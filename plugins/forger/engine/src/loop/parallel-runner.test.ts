@@ -80,6 +80,30 @@ describe('parallelism 1', () => {
 });
 
 describe('parallelism 2', () => {
+  test('a fetch that fails when a worker is placed is waited out and halts nothing', async () => {
+    let fetches = 0;
+    const capture = (cmd: string): CommandResult => {
+      if (cmd.startsWith('git fetch') && ++fetches > 1 && fetches < 4) return {stdout: '', stderr: 'timed out after 120s', exitCode: 124};
+      return ok();
+    };
+    const t = setup(2, only('tk_a', 'tk_b'), slow, () => '', capture);
+    await t.runner.run(2);
+    expect(t.calls.map(c => c.cwd.split('/').pop()).sort()).toEqual(['tk_a', 'tk_b']);
+    expect(t.calls.every(c => !c.abort?.aborted)).toBe(true);
+    expect(existsSync(join(t.root, '.forger', 'HALT'))).toBe(false);
+    const log = readFileSync(join(t.root, '.forger', 'work.log'), 'utf-8');
+    expect(log).toContain('waiting 15s');
+    expect(log).toContain('waiting 30s');
+  });
+
+  test('a remote that never answers ends a bounded run as unreachable, with no halt', async () => {
+    const t = setup(2, only('tk_a'), slow, () => '', cmd => (cmd.startsWith('git fetch') ? {stdout: '', stderr: 'timed out after 120s', exitCode: 124} : ok()));
+    expect(await t.runner.run(1)).toBe(false);
+    expect(t.calls).toEqual([]);
+    expect(existsSync(join(t.root, '.forger', 'HALT'))).toBe(false);
+    expect(readFileSync(join(t.root, '.forger', 'events.jsonl'), 'utf-8')).toContain('"unreachable"');
+  }, 30_000);
+
   test('the runner takes each worker\'s workspace from the sandbox, not from git', async () => {
     const prepared: string[] = [];
     const cleaned: string[] = [];

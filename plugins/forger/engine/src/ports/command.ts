@@ -18,6 +18,17 @@ export type ProbeRunner = (command: string, cwd: string, timeoutMs: number) => C
 
 export type CapturingRunner = (cmd: string) => CommandResult;
 
+/** The exit code of a command that was ended at its time limit. */
+export const TIMED_OUT_EXIT = 124;
+
+const WORD = String.raw`(?:'[^']*'|"[^"]*"|\\.|[^\s'"\\])+`;
+const NETWORK_GIT = new RegExp(String.raw`^\s*git(?:\s+(?:-[Cc]\s+${WORD}|--${WORD}))*\s+(?:fetch|ls-remote|push|pull|clone)(?=\s|$)`);
+
+/** Whether a command is a git call that talks to a remote, and so can hang on a silent connection. Pure. */
+export function isNetworkGit(cmd: string): boolean {
+  return NETWORK_GIT.test(cmd);
+}
+
 /** A plain runner seen as a capturing one: output is stdout, and a throw is a failure with its message as stderr. */
 export function capturing(run: CommandRunner): CapturingRunner {
   return cmd => {

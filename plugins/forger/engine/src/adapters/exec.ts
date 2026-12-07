@@ -2,39 +2,92 @@
  * The real command runners: a shell command in a working directory, through
  * execSync. One swallows failures to empty output; the other keeps stdout,
  * stderr and the exit code so a caller can tell a failure from an empty answer.
+ * A git call that talks to a remote runs under a time limit in both.
  */
 
-import {execSync} from 'child_process';
+import {execFileSync, execSync, type ExecSyncOptionsWithStringEncoding} from 'child_process';
 
-import type {CapturingRunner, CommandResult, CommandRunner, ProbeRunner} from '../ports';
+import {DEFAULT_CONFIG} from '../config';
+import {TIMED_OUT_EXIT, isNetworkGit, type CapturingRunner, type CommandResult, type CommandRunner, type ProbeRunner} from '../ports';
+
+export interface NetworkGitLimit {
+  limitSeconds: number;
+  log: (message: string) => void;
+}
+
+let networkGit: NetworkGitLimit = {limitSeconds: DEFAULT_CONFIG.limits.networkGitTimeoutSeconds, log: message => console.error(message)};
+
+/** Set for the whole process, so that no runner built anywhere is left without the project's limit. */
+export function configureNetworkGit(next: NetworkGitLimit): void {
+  networkGit = next;
+}
+
+/**
+ * execSync's own timeout ends only the shell: git's transport helper lives on,
+ * holds the pipes and keeps the caller waiting. This child starts the command as
+ * a process group and ends the group, with SIGTERM first so git removes its lock
+ * files.
+ */
+const LIMITER = `
+const {spawn} = require('child_process');
+const [ms, cwd, command] = process.argv.slice(1);
+const child = spawn(command, {cwd, shell: true, detached: true, stdio: 'inherit'});
+let late = false;
+const signal = name => { try { process.kill(-child.pid, name); } catch {} };
+const end = code => { signal('SIGKILL'); process.exit(code); };
+process.on('SIGINT', () => end(130));
+process.on('SIGTERM', () => end(143));
+setTimeout(() => { late = true; signal('SIGTERM'); setTimeout(() => end(${TIMED_OUT_EXIT}), 2000); }, Number(ms));
+child.on('error', () => process.exit(1));
+child.on('exit', code => late ? end(${TIMED_OUT_EXIT}) : process.exit(code ?? 1));
+`;
+
+/** execSync, except that a network git command has a time limit and is tried once more when it passes it. */
+function exec(cmd: string, options: ExecSyncOptionsWithStringEncoding & {cwd: string}, limit: NetworkGitLimit): string {
+  if (!isNetworkGit(cmd)) return execSync(cmd, options);
+  for (let attempt = 1; ; attempt++) {
+    const started = Date.now();
+    try {
+      // Run from `/`: bun would load a .env or bunfig.toml of the checkout it starts in.
+      return execFileSync(process.execPath, ['-e', LIMITER, String(limit.limitSeconds * 1000), options.cwd, cmd], {...options, cwd: '/'});
+    } catch (e) {
+      if ((e as {status?: number | null}).status !== TIMED_OUT_EXIT) throw e;
+      const ran = ((Date.now() - started) / 1000).toFixed(1);
+      limit.log(`Timed out: \`${cmd}\` ran ${ran}s, past the limit of ${limit.limitSeconds}s, and was ended${attempt === 1 ? '; trying once more' : ''}`);
+      if (attempt === 2) throw e;
+    }
+  }
+}
 
 /** A CommandRunner backed by real git in the given working directory. */
-export function execRunner(cwd: string): CommandRunner {
+export function execRunner(cwd: string, limit?: NetworkGitLimit): CommandRunner {
   return (cmd: string): string => {
     try {
-      return execSync(cmd, {cwd, encoding: 'utf-8', maxBuffer: 64 * 1024 * 1024}).trim();
+      return exec(cmd, {cwd, encoding: 'utf-8', maxBuffer: 64 * 1024 * 1024}, limit ?? networkGit).trim();
     } catch {
       return '';
     }
   };
 }
 
-export function execCapture(cwd: string, env?: Record<string, string>): CapturingRunner {
+export function execCapture(cwd: string, env?: Record<string, string>, limit?: NetworkGitLimit): CapturingRunner {
   return (cmd: string): CommandResult => {
+    const used = limit ?? networkGit;
     try {
-      const stdout = execSync(cmd, {
+      const stdout = exec(cmd, {
         cwd,
         env: env ? {...process.env, ...env} : process.env,
         encoding: 'utf-8',
         maxBuffer: 64 * 1024 * 1024,
         stdio: ['ignore', 'pipe', 'pipe'],
-      });
+      }, used);
       return {stdout: stdout.trim(), stderr: '', exitCode: 0};
     } catch (e) {
       const err = e as {stdout?: string | Buffer; stderr?: string | Buffer; status?: number | null};
+      const timedOut = err.status === TIMED_OUT_EXIT && isNetworkGit(cmd);
       return {
         stdout: String(err.stdout ?? '').trim(),
-        stderr: String(err.stderr ?? '').trim(),
+        stderr: timedOut ? `timed out after ${used.limitSeconds}s` : String(err.stderr ?? '').trim(),
         exitCode: typeof err.status === 'number' ? err.status : 1,
       };
     }
@@ -52,7 +105,7 @@ export const execProbe: ProbeRunner = (command, cwd, timeoutMs) => {
     return {
       stdout: String(err.stdout ?? '').trim(),
       stderr: timedOut ? `timed out after ${Math.round(timeoutMs / 1000)}s` : String(err.stderr ?? '').trim(),
-      exitCode: timedOut ? 124 : typeof err.status === 'number' ? err.status : 1,
+      exitCode: timedOut ? TIMED_OUT_EXIT : typeof err.status === 'number' ? err.status : 1,
     };
   }
 };

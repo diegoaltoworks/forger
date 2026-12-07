@@ -7,7 +7,9 @@ world, and is tested against real processes.
 ## Files
 
 - `exec.ts` - command runners over `execSync`. One turns a failure into empty
-  output. One keeps stdout, stderr and the exit code.
+  output. One keeps stdout, stderr and the exit code. In both, a git command
+  that talks to a remote has a time limit. At the limit the engine ends its
+  process group and tries once more. `configureNetworkGit` sets the limit.
 - `supervise.ts` - spawns a worker as its own process group and ends the whole
   group at the deadline.
 - `host-sandbox.ts` - the `host` `Sandbox`: a git worktree, the worker as its own process group, the timeout.
