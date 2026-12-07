@@ -47,3 +47,4 @@
 {"event":"picked","at":"2026-12-07T09:07:52.560Z","iteration":300,"ticket":"issue-590","reason":null,"commands":"engine"}
 {"event":"merged","at":"2026-12-07T09:14:37.816Z","iteration":300,"ticket":"issue-590","reason":null}
 {"event":"picked","at":"2026-12-07T09:14:54.299Z","iteration":301,"ticket":"issue-591","reason":null,"commands":"engine"}
+{"event":"owner_review","at":"2026-12-07T09:20:52.930Z","iteration":301,"ticket":"issue-591","reason":"PR #633"}
