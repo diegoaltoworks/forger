@@ -5,6 +5,8 @@ text and the tree before a worker is spent on it.
 
 ## Files
 
+- `count.ts` - a warning, never a problem, for a ticket with more criteria than
+  `criteria.max_count`, pure.
 - `problems.ts` - three problems, pure. A criterion names a path that is
   not in the tree and that the ticket does not create. A criterion only holds
   after the merge. `effort:large` has no `Not split:` entry.

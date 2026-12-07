@@ -9,6 +9,7 @@
 
 import {checkGuards} from './guards';
 import {checkProbes} from './probe';
+import {countWarnings} from './ticket-size/count';
 import {parseCriteria} from './verdict';
 
 import {absoluteRuleWarnings} from './absolute-rule';
@@ -26,6 +27,8 @@ export interface CriterionOptions {
   subjectiveWords?: string[];
   /** The named UI states of `ui.json`. */
   uiStates?: string[];
+  /** Past this many criteria the ticket is warned about. */
+  maxCount?: number;
 }
 
 export interface CriterionVerdict {
@@ -131,5 +134,5 @@ export function checkTicketCriteria(body: string, options: CriterionOptions = {}
   if (criteria.length === 0) problems.push('the ticket has no acceptance criteria (checkbox items under an Acceptance heading)');
   const guards = checkGuards(body);
   problems.push(...guards.problems, ...checkProbes(body));
-  return {ok: problems.length === 0, criteria, problems, warnings: [...guards.warnings, ...placementWarnings(body), ...absoluteRuleWarnings(body, options.uiStates ?? []), ...textOnlyWarnings(body, criteria)]};
+  return {ok: problems.length === 0, criteria, problems, warnings: [...guards.warnings, ...placementWarnings(body), ...absoluteRuleWarnings(body, options.uiStates ?? []), ...textOnlyWarnings(body, criteria), ...countWarnings(criteria.length, options.maxCount)]};
 }

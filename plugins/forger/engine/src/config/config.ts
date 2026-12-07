@@ -166,8 +166,8 @@ export interface WorkloopConfig {
   supervise: SuperviseSettings;
   /** `repeated_min_seconds`: a command must run longer than this to count as a repeated check in `report`. */
   measures: {repeated_min_seconds: number};
-  /** What `check ticket` holds acceptance criteria to; `subjective_words` extends the built-in list. */
-  criteria: {subjective_words: string[]};
+  /** What `check ticket` holds acceptance criteria to; `subjective_words` extends the built-in list, and more criteria than `max_count` warns. */
+  criteria: {subjective_words: string[]; max_count: number};
   /**
    * Path globs of the files that hold guarantees (thresholds, budgets, baselines, layout floors).
    * `facts --guards` lists them; null uses the coverage baseline and the approved-baselines
@@ -317,7 +317,7 @@ export const DEFAULT_CONFIG: WorkloopConfig = {
   deps: {cooldown_days: 7, max_tickets: 5},
   supervise: DEFAULT_SUPERVISE,
   measures: {repeated_min_seconds: 30},
-  criteria: {subjective_words: []},
+  criteria: {subjective_words: [], max_count: 12},
   guards: null,
   state: {home: 'local', branch: 'forger-state'},
   local_only: [],
@@ -419,6 +419,10 @@ export function mergeConfig(
   if (typeof measures.repeated_min_seconds !== 'number' || !(measures.repeated_min_seconds >= 0)) {
     throw new Error(`measures.repeated_min_seconds must be a number of 0 or more, got ${JSON.stringify(measures.repeated_min_seconds)}`);
   }
+  const criteria = {...base.criteria, ...(user.criteria ?? {})};
+  if (!Number.isInteger(criteria.max_count) || criteria.max_count < 1) {
+    throw new Error(`criteria.max_count must be a positive integer, got ${JSON.stringify(criteria.max_count)}`);
+  }
   const verify = {...base.verify, ...(user.verify ?? {})};
   validateCiProves(verify.ci_proves);
   validateGenerated(verify.generated);
@@ -445,7 +449,7 @@ export function mergeConfig(
     deps,
     supervise,
     measures,
-    criteria: {...base.criteria, ...(user.criteria ?? {})},
+    criteria,
     release: user.release ? {files: user.release.files ?? [], changelog: user.release.changelog ?? 'CHANGELOG.md'} : base.release,
     guards: user.guards ?? base.guards,
     skills: {...base.skills, ...(user.skills ?? {})},
