@@ -4,7 +4,7 @@ import {randomUUID} from 'crypto';
 
 import {agentFor, execCapture, findHarness, sandboxFor, sandboxSite, slcrProvider} from '../adapters';
 import {publishesVerifyStatus, queueHome, resolveModel, ticketNaming} from '../config';
-import {appendMark, issueOfTicket, awaitCleanEngine, engineChangedMessage, engineChanges, eventLine, flakyReason, loopRootOf, otherEngine, otherEngineMessage, otherEngineReason, otherEngineRun, terminalEvent, ticketFlaky, verdictsHome, verifierTier, verifyPr, workerIdentity, type Mark, type VerifyResult} from '../loop';
+import {appendMark, runCommandsFile, shellQuote, issueOfTicket, awaitCleanEngine, engineChangedMessage, engineChanges, eventLine, flakyReason, loopRootOf, otherEngine, otherEngineMessage, otherEngineReason, otherEngineRun, terminalEvent, ticketFlaky, verdictsHome, verifierTier, verifyPr, workerIdentity, type Mark, type VerifyResult} from '../loop';
 import type {StatusEvent} from '../ports';
 import {titleReader} from '../tracker';
 import type {Command, CommandContext} from './command';
@@ -83,6 +83,13 @@ export function markRun(ctx: CommandContext, mark: Mark): void {
   }
 }
 
+/** Inside a worker's run, the verifier's commands also go to the run's command log. */
+function runLogFlag(ctx: CommandContext): string {
+  const worker = workerIdentity(ctx.deps.env ?? process.env);
+  if (!worker) return '';
+  return ` --run-log ${shellQuote(runCommandsFile(join(loopRootOf(ctx.run(), ctx.projectRoot), ctx.config.paths.output), worker.iteration))}`;
+}
+
 /** Verifies one PR's head with the project's verifier; shared by `verify` and `recover`. */
 export function verifyOne(ctx: CommandContext, pr: number): Promise<VerifyResult> {
   const {config, projectRoot} = ctx;
@@ -111,7 +118,7 @@ export function verifyOne(ctx: CommandContext, pr: number): Promise<VerifyResult
     },
     checksTimeoutMs: parseInt(ctx.values.timeout as string, 10) * 1000,
     sessionId: randomUUID(),
-    runLogged: `bun ${join(ctx.pluginRoot, 'bin', 'work.ts')} run-logged`,
+    runLogged: `bun ${join(ctx.pluginRoot, 'bin', 'work.ts')} run-logged${runLogFlag(ctx)}`,
     warn: message => console.error(message),
     capture: ctx.capture(),
     specReport: dir => slcrProvider({projectRoot: dir, baseBranch: config.base_branch}).report('head'),

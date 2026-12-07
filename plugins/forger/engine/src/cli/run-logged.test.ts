@@ -60,3 +60,13 @@ test('run-logged keeps the result lines of a long output and marks the record tr
   expect(run.output).toContain('(pass) early test');
   expect(run.output.length).toBeLessThan(201_000);
 });
+
+test('run-logged adds the command and its seconds, without the output, to the log of the run', async () => {
+  const d = copy();
+  const runLog = join(d, 'output', 'commands-1.jsonl');
+  await runLogged(['--file', join(d, 'log.jsonl'), '--run-log', runLog, '--', 'echo hello']);
+  const [run] = parseCommandLog(readFileSync(runLog, 'utf-8'));
+  expect(run.command).toBe('echo hello');
+  expect(run.output).toBe('');
+  expect(run.seconds).toBeGreaterThanOrEqual(0);
+});

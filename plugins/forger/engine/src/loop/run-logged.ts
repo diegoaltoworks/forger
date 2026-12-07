@@ -28,7 +28,7 @@ export function parseCommandLog(text: string): CommandRun[] {
     if (!line.trim()) continue;
     try {
       const r = JSON.parse(line) as Partial<CommandRun>;
-      if (typeof r.command === 'string' && typeof r.exit === 'number') runs.push({command: r.command, exit: r.exit, output: typeof r.output === 'string' ? r.output : '', ...(typeof r.dir === 'string' ? {dir: r.dir} : {}), ...(r.truncated === true ? {truncated: true} : {})});
+      if (typeof r.command === 'string' && typeof r.exit === 'number') runs.push({command: r.command, exit: r.exit, output: typeof r.output === 'string' ? r.output : '', ...(typeof r.dir === 'string' ? {dir: r.dir} : {}), ...(r.truncated === true ? {truncated: true} : {}), ...(typeof r.seconds === 'number' ? {seconds: r.seconds} : {})});
     } catch {
       // skip
     }

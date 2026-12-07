@@ -17,6 +17,8 @@ export interface CommandRun {
   dir?: string;
   /** Set when the output was cut to the limit; the test result lines are kept whole all the same. */
   truncated?: boolean;
+  /** How long it ran; a log written without it has none. */
+  seconds?: number;
 }
 
 export interface CopyRecord {

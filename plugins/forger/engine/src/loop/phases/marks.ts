@@ -15,6 +15,11 @@ export function marksFile(outputDir: string, iteration: number): string {
   return join(outputDir, `phases-${iteration}.jsonl`);
 }
 
+/** The commands a run sent through `run-logged`, kept after the verifier's copy is gone. */
+export function runCommandsFile(outputDir: string, iteration: number): string {
+  return join(outputDir, `commands-${iteration}.jsonl`);
+}
+
 export function appendMark(outputDir: string, iteration: number, mark: Mark): void {
   mkdirSync(outputDir, {recursive: true});
   appendFileSync(marksFile(outputDir, iteration), `${JSON.stringify(mark)}\n`);
@@ -22,6 +27,7 @@ export function appendMark(outputDir: string, iteration: number, mark: Mark): vo
 
 export function clearMarks(outputDir: string, iteration: number): void {
   rmSync(marksFile(outputDir, iteration), {force: true});
+  rmSync(runCommandsFile(outputDir, iteration), {force: true});
 }
 
 export function readMarks(outputDir: string, iteration: number): {verifies: VerifyRound[]; merged: number | null} {
