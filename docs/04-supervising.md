@@ -245,6 +245,16 @@ improvise them:
   `events` and in the report's recovered section); a block or unclear keeps the
   HALT and files a ticket for the revert, citing the verdict. Every other kind
   keeps the HALT, and the report gives the one recommended action for it.
+- A pushed green pull request is finished by the engine. Before a worker
+  starts on a picked ticket, the engine looks for the ticket's open pull
+  request. One the loop's account opened whose checks did not fail goes
+  through `verify` and then `merge`, the steps `recover` runs, and no worker
+  starts. When `verify` or `merge` refuses, or a check failed, the worker
+  starts told which pull request is open and what refused it. A ticket whose
+  Merge section says `owner reviews` is never merged this way. A run that ends
+  with its pull request pushed, open and not failing is recorded as
+  `waiting-verify`: not a failure, and it does not count towards the halt on
+  consecutive failures.
 
 ## Critique
 

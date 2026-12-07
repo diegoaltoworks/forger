@@ -11,6 +11,8 @@ Pure:
   the run built the engine's pick, declined it, or took another ticket.
 - `aside/` - a worker's stop sets its ticket aside (ADR 0020). See its README.
 - `delivery/` - runs the delivery pack's commands after a merge. See its README.
+- `open-pr/` - a picked ticket's open green pull request is verified and merged
+  by the engine before any worker starts. See its README.
 - `decline.ts` - what a decline record must hold, and how a run of declines
   becomes a halt.
 - `absolute-rule.ts` - warns when a ticket with UI states states an absolute design rule and carries no measured number.

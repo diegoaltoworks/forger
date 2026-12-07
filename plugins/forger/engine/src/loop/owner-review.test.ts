@@ -60,7 +60,8 @@ describe('the owner-review outcome', () => {
     expect(decideOutcome({...facts, pr: {...open, checks: 'failure', checks_ok: false}}).status).not.toBe('owner-review');
   });
   test('a when-green ticket left unmerged is still a failure', () => {
-    expect(decideOutcome({...facts, ownerReviews: false})).toMatchObject({status: 'failed', result: 'failure'});
+    expect(decideOutcome({...facts, ownerReviews: false, pr: {...open, checks: 'failure', checks_ok: false}})).toMatchObject({status: 'failed', result: 'failure'});
+    expect(decideOutcome({...facts, ownerReviews: false, pushed: false, pr: null})).toMatchObject({status: 'failed', result: 'failure'});
   });
 });
 

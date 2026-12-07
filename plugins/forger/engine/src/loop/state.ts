@@ -19,6 +19,7 @@ export type AutomationStatus =
   | 'running'
   | 'completed'
   | 'owner-review'
+  | 'waiting-verify'
   | 'merged-red'
   | 'unverified'
   | 'partial'

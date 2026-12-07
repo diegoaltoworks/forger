@@ -23,6 +23,7 @@ import {releaseArgs} from '../supervisor';
 import {openBacklog} from './open-backlog';
 import {storedPlanFor} from './pipeline';
 import {findCommand, renderHelp} from './registry';
+import {openPrPorts} from './recover';
 
 /** The git top-level of a directory, or null when it is not inside a repository. */
 export function gitTopLevel(dir: string): string | null {
@@ -77,7 +78,7 @@ export function contextFor(base: Pick<CommandContext, 'values' | 'positionals' |
     },
     get runner() {
       const box = sandboxFor(ctx.config.sandbox, execCapture(ctx.projectRoot), sandboxSite(ctx.config, ctx.projectRoot, ctx.pluginRoot));
-      return (runner ??= new AutomationRunner(ctx.projectRoot, ctx.config, ctx.backlog, {stateStore: ctx.stateStore, lease: leaseSettingsFor(ctx.config), gitRunner: execRunner(ctx.projectRoot), gitCapture: execCapture(ctx.projectRoot), probeRunner: execProbe, sandbox: box, agent: agentFor(findHarness(ctx.config.harness), ctx.config.model_prices, box), pluginRoot: ctx.pluginRoot, workerCommands: root => workerCommandsSource(findHarness(ctx.config.harness), ctx.pluginRoot, root), resolvePlan: ticket => storedPlanFor(ctx, ticket), haltTracker: ctx.tracker().queue === 'tracker' ? new StatusIssueHalt(ctx.tracker(), Date.now, undefined, text => postable(text, ctx.projectRoot, homedir())) : undefined}));
+      return (runner ??= new AutomationRunner(ctx.projectRoot, ctx.config, ctx.backlog, {stateStore: ctx.stateStore, lease: leaseSettingsFor(ctx.config), gitRunner: execRunner(ctx.projectRoot), gitCapture: execCapture(ctx.projectRoot), probeRunner: execProbe, sandbox: box, agent: agentFor(findHarness(ctx.config.harness), ctx.config.model_prices, box), pluginRoot: ctx.pluginRoot, workerCommands: root => workerCommandsSource(findHarness(ctx.config.harness), ctx.pluginRoot, root), resolvePlan: ticket => storedPlanFor(ctx, ticket), openPr: openPrPorts(ctx), haltTracker: ctx.tracker().queue === 'tracker' ? new StatusIssueHalt(ctx.tracker(), Date.now, undefined, text => postable(text, ctx.projectRoot, homedir())) : undefined}));
     },
   };
   return ctx;

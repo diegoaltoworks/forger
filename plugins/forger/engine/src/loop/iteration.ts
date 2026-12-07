@@ -34,6 +34,7 @@ import {readVerdicts, recordedDecision} from './verdict-store';
 import {actualOf, failedProbe, parseProbes, probeFailureComment, probePromptSection, runProbes, type ProbeRun} from './probe';
 import {probeHandBack} from './probe-io';
 import {buildPrompt} from './prompt';
+import {beforeWorker, type OpenPrPorts} from './open-pr';
 import {workerEnv} from './worker-env';
 import {gatherFacts, takeSnapshot, ticketFromBranch, type GitRunFacts, type RunSnapshot} from './run-facts';
 import {type InFlightRun, endRun, type LoopStore, stallUpdate, startRun, updateRun} from './state';
@@ -66,6 +67,8 @@ export interface IterationContext {
   pluginRoot?: string;
   /** Where a worker started in `root` takes its commands from; absent, a pick records none. */
   workerCommands?(root: string): 'engine' | 'other';
+  /** Finds and finishes a picked ticket's open pull request before a worker; absent, every pick starts a worker. */
+  openPr?: OpenPrPorts;
 }
 
 /**
@@ -146,8 +149,12 @@ export async function runIteration(
     placement?.finish(false);
     return false;
   }
+  const early = attemptedTask && ctx.openPr ? await beforeWorker(attemptedTask, mergeMode(ownBody) === 'owner reviews', ctx.openPr) : null;
+  if (early?.merged) return settleEarlyMerge(ctx, sessionId, iteration, attemptedTask, early.pr, countStall, placement);
+  if (early?.detail) ctx.logger.log('WARN', early.detail);
   const deadline = new Date(Date.now() + timeoutMinutes * 60 * 1000);
-  const prompt = buildPrompt(ctx.config, iteration, state.completed_tasks, attemptedTask, placement !== undefined, deadline, probePromptSection(probes));
+  const extra = [probePromptSection(probes), early?.note ?? ''].filter(s => s !== '').join('\n\n');
+  const prompt = buildPrompt(ctx.config, iteration, state.completed_tasks, attemptedTask, placement !== undefined, deadline, extra);
   const tier = ctx.backlog.tier(attemptedTask);
   ctx.logger.log('INFO', `Running the agent (session: ${sessionId.slice(0, 8)}...)`);
   if (attemptedTask) {
@@ -259,6 +266,17 @@ export async function runIteration(
   if (placement && keepsWork(outcome) && placement.keepWork()) outcome.keptWork = true;
   const settled = settle(ctx, sessionId, iteration, ticket, backlogCompleted, outcome, countStall && !engineChanged, declined, ticket === null ? null : ctx.backlog.footprint(ticket, body));
   placement?.finish(outcome.status === 'conflict');
+  return settled;
+}
+
+/** Records a merge the engine made before any worker: the ticket is completed and no session was spent on it. */
+async function settleEarlyMerge(ctx: IterationContext, sessionId: string, iteration: number, ticket: string | null, pr: number, countStall: boolean, placement?: Placement): Promise<boolean> {
+  ctx.logger.log('INFO', `PR #${pr} for ${ticket} was open and green; the engine verified and merged it, no worker started`);
+  await ctx.refreshBacklog();
+  const backlogCompleted = ticket !== null && ctx.backlog.isCompleted(ticket);
+  const outcome: Outcome = {status: 'completed', result: 'success', merged: true, error: null, warning: null, halt: null};
+  const settled = settle(ctx, sessionId, iteration, ticket, backlogCompleted, outcome, countStall);
+  placement?.finish(false);
   return settled;
 }
 
@@ -398,10 +416,12 @@ function settle(
     state.last_error = outcome.error;
   } else if (outcome.status === 'owner-review') {
     if (ticket && !state.owner_review_tasks.includes(ticket)) state.owner_review_tasks.push(ticket);
+  } else if (outcome.status === 'waiting-verify') {
+    ctx.logger.log('INFO', `Iteration ${iteration}: ${outcome.warning}`);
   } else if (outcome.setAside === undefined) {
     ctx.logger.log('WARN', `Iteration ${iteration} signaled STOP`);
   }
-  if (outcome.warning) ctx.logger.log('WARN', `Iteration ${iteration}: ${outcome.warning}`);
+  if (outcome.warning && outcome.status !== 'waiting-verify') ctx.logger.log('WARN', `Iteration ${iteration}: ${outcome.warning}`);
 
   // The first iteration after a start has no earlier run in this session to
   // have stalled behind, so it is never counted.
