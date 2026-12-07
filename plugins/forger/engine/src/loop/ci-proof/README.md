@@ -9,6 +9,7 @@ lists its command. The verifier does not run it.
   - The criterion is the command in backticks, then "exits 0", "passes" or
     "succeeds".
   - Every named check must have succeeded. A skipped check ran nothing.
+  - While a named check can still succeed, the criterion waits for it.
 - `read.ts` - reads the entries from the base branch's config, and the checks
   of the exact head. Anything it cannot read proves nothing.
 

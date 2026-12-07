@@ -4,7 +4,7 @@
 
 import type {CiProof} from '../../config';
 import {normalizeCommand} from '../evidence-check';
-import {successfulChecks} from '../pr-checks';
+import {namedChecks, successfulChecks} from '../pr-checks';
 import type {CheckedEntry, Criterion} from '../verdict';
 
 /** The whole criterion: anything said beyond "it succeeds" is something a check's result does not show. */
@@ -33,5 +33,24 @@ export function provenBy(criteria: Criterion[], proofs: CiProof[], rollup: unkno
     if (!proof || !proof.checks.every(n => passed.has(n))) return [];
     const evidence = proof.checks.map(n => ({kind: 'ci' as const, ref: `${n}: passed`}));
     return [{criterion, checks: proof.checks, entry: {criterion: criterion.id, verdict: 'met' as const, evidence}}];
+  });
+}
+
+/**
+ * The criteria not proven yet that still can be: while the head's checks are
+ * unfinished, every named check has succeeded, is running or has yet to report.
+ */
+export function stillProvable(criteria: Criterion[], proofs: CiProof[], rollup: unknown, ciConfigured: boolean): Criterion[] {
+  const checks = namedChecks(rollup);
+  const unfinished = checks.length === 0 ? ciConfigured : checks.some(c => c.result === 'pending');
+  if (!unfinished) return [];
+  const passed = successfulChecks(rollup);
+  const canSucceed = (name: string): boolean => {
+    const runs = checks.filter(c => c.name === name);
+    return passed.has(name) || runs.length === 0 || (runs.some(c => c.result === 'pending') && !runs.some(c => c.result === 'failed'));
+  };
+  return criteria.filter(criterion => {
+    const proof = proofFor(criterion, proofs);
+    return proof !== null && !proof.checks.every(n => passed.has(n)) && proof.checks.every(canSucceed);
   });
 }

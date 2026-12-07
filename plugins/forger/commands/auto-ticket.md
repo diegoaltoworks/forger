@@ -206,6 +206,9 @@ bun "${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts" verify --pr <pr> 
 bun "${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts" merge --pr <pr> --json
 git checkout <base-branch> && git pull
 ```
+Run `verify` as soon as the PR is open, without waiting for CI yourself: it
+judges while the checks run and waits for them only at its end.
+
 **Read the ticket's `## Merge` section first.** Missing, or `when green`, means
 you merge as below. `owner reviews` means the owner merges: build, run the gates,
 open the PR and run `verify` on the criteria a machine can check, then do not run
