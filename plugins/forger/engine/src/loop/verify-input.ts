@@ -21,6 +21,8 @@ export interface VerifierInput {
   /** Criteria the engine decided itself; listed so the verifier does not judge them. */
   decided?: Criterion[];
   gate: GateResult;
+  /** Criteria already met from the head's checks, with the checks each was taken from. */
+  fromChecks?: {text: string; checks: string[]}[];
   /** Images the PR changed under docs/screenshots/; empty when it changed none. */
   screenshots?: string[];
   /** Changed images the owner approved as baselines; `check ui` already holds them to the baseline, so they are not judged. */
@@ -70,6 +72,9 @@ export function buildVerifierInput(input: VerifierInput): string {
     ...((input.decided ?? []).length > 0
       ? ['', '## Decided by the engine (do not judge these)', ...(input.decided ?? []).map(c => `- ${c.text}`)]
       : []),
+    ...((input.fromChecks ?? []).length > 0
+      ? ['', '## Already met from the checks (do not judge or run these)', ...(input.fromChecks ?? []).map(c => `- ${c.text} (checks: ${c.checks.join(', ')})`)]
+      : []),
     '',
     `## Gate result for the head commit: ${gate}`,
     '',
@@ -116,6 +121,8 @@ export interface VerdictRecord {
   verifier: string;
   decision: Decision;
   entries: CheckedEntry[];
+  /** The criteria met from the head's checks without being run, with those checks; set only by the engine. */
+  fromChecks?: {criterion: string; checks: string[]}[];
   /** Why the output was rejected; empty when it was valid. */
   problems: string[];
   at: string;

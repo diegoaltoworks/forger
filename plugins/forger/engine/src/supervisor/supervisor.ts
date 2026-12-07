@@ -105,11 +105,12 @@ export function orient(i: OrientInputs): OrientPlan {
 
 export type Authority = 'alone' | 'alone_and_report' | 'owner' | 'never';
 
-/** The approval table in `docs/04-supervising.md`, one row per action. */
+/** The approval table in `docs/04-supervising.md`, as it answers the manager. */
 export const APPROVAL_POLICY = {
   file_tickets: 'alone',
   queue_backlog_by_pr: 'alone',
   start_runner: 'alone',
+  restart_dead_runner: 'alone',
   attach_watcher: 'alone',
   record_note_or_process_rule_by_pr: 'alone',
   stop_runner_on_wrong_base: 'alone_and_report',
@@ -132,9 +133,26 @@ export const APPROVAL_POLICY = {
 
 export type ApprovalAction = keyof typeof APPROVAL_POLICY;
 
+export const APPROVAL_ROLES = ['manager', 'supervisor'] as const;
+
+export type ApprovalRole = (typeof APPROVAL_ROLES)[number];
+
+/**
+ * All the supervisor may do without the owner. It is a process with no
+ * judgement, so it never gets an action the manager does not have.
+ */
+const SUPERVISOR_POLICY: Partial<Record<ApprovalAction, Authority>> = {
+  start_runner: 'alone',
+  restart_dead_runner: 'alone',
+  resume_after_known_recovery: 'alone_and_report',
+};
+
 /** An action the table does not list needs the owner. */
-export function approvalFor(action: string): Authority {
-  return Object.hasOwn(APPROVAL_POLICY, action) ? APPROVAL_POLICY[action as ApprovalAction] : 'owner';
+export function approvalFor(action: string, role: ApprovalRole = 'manager'): Authority {
+  if (!Object.hasOwn(APPROVAL_POLICY, action)) return 'owner';
+  const manager = APPROVAL_POLICY[action as ApprovalAction];
+  if (role === 'manager' || manager === 'never') return manager;
+  return SUPERVISOR_POLICY[action as ApprovalAction] ?? 'owner';
 }
 
 export interface OwnerItem {
