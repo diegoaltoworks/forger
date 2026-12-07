@@ -166,8 +166,8 @@ export async function runIteration(
     ctx.logger.log('WARN', `The ${ctx.agent.harnessId ?? 'harness'} harness reports no usage for ${model}: this run has no spend limit, only the ${timeoutMinutes} minute timeout`);
   }
   const base = ctx.config.base_branch;
-  // With workers side by side another worker's merge moves base too, so only
-  // the PR's own state can say this run merged.
+  // An empty base SHA marks a run in a worktree, which the close-out of a dead
+  // runner reads from the ticket's own branch.
   const snapshot = placement ? {...takeSnapshot(git, base), baseSha: ''} : takeSnapshot(git, base);
   updateRun(state, sessionId, {snapshot});
   ctx.store.save(state);

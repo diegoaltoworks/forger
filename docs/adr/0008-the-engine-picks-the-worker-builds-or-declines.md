@@ -38,6 +38,7 @@ The engine decides what is built. The worker decides only whether the pick can b
 | the pick, merged | none | built (success, as today) |
 | the pick, not merged | none | failed, as today |
 | none | for the pick | declined |
+| the pick, not merged | for the pick | declined |
 | another ticket | none | off-pick (failure) |
 | another ticket | for the pick | off-pick (failure); the decline is still honoured |
 | none | for another ticket | failed (the record is not for this run's pick) |

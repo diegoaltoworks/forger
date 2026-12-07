@@ -109,8 +109,8 @@ test per branch) turns them into a status.
 ```mermaid
 flowchart TD
     S[pick the next ticket] --> W[run one worker under a deadline]
-    W --> F[gather facts: base moved, PR checks, branch pushed, backlog status, timeout, claim, decline record]
-    F --> M{base branch moved?}
+    W --> F[gather facts: own work merged, PR checks, branch pushed, backlog status, timeout, claim, decline record]
+    F --> M{the run's own work merged?}
     M -- yes --> R{PR checks failing or pending?}
     R -- yes --> MR[merged-red: failure, halt naming the PR and check]
     R -- no --> V{passing verdict for the PR head?}
@@ -137,7 +137,7 @@ After a merge, a project with the delivery pack gets its own commands run before
 
 The engine's pick is the contract, and the worker's prompt names it: the worker builds that ticket or declines it, and is never asked to choose. A run with no workable ticket gets a prompt that says so. A branch for any other ticket is `off-pick`,
 a failure, even when its own PR merged: the work is real but is never counted as
-the pick's completion. A decline record for the pick, with nothing built, is
+the pick's completion. A decline record for the pick, with nothing merged, is
 `declined`, the one sanctioned exit, and it is made with
 `decline --ticket <id> --reason blocked|too-large|unclear --detail <text>`: the
 command writes the record and takes the ticket out of the backlog (on GitHub the
@@ -435,9 +435,9 @@ taken only if it may run together with every running ticket (a ticket declared
 it waiting). Each worker builds in its own worktree and branch, is told to stay
 current with `rebase --ticket`, and keeps its own timeout.
 
-Facts are read per worker, from its worktree. With others merging, base moving
-is no evidence of this run's merge, so only the worker's own PR can say it
-merged. If the branch is pushed and unmerged when the worker ends, the engine
+Facts are read per worker, from its worktree. A run merged only when its own PR
+merged or a commit it made is on the base branch; the base moving is no evidence,
+since other tickets merge too. If the branch is pushed and unmerged when the worker ends, the engine
 rebases it once more: a branch that still conflicts ends the run as `conflict`.
 That is a failure that counts once, never a halt; the branch is dropped locally
 and on the remote, the ticket stays open, and a later run takes it again.
