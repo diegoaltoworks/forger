@@ -3,6 +3,7 @@ import {mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
 
+import {workerEnv} from '../loop';
 import type {CommandRunner} from '../ports';
 import {main} from './main';
 
@@ -14,13 +15,14 @@ afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, {recursive: true, force: true});
 });
 
-function project(tracker: Record<string, unknown>): void {
+function project(tracker: Record<string, unknown>): string {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'forger-ticket-')));
   dirs.push(root);
   mkdirSync(join(root, '.forger'));
   writeFileSync(join(root, '.forger', 'backlog.json'), JSON.stringify({features: {}}));
   writeFileSync(join(root, '.forger', 'workloop.config.json'), JSON.stringify({tracker}));
   process.chdir(root);
+  return root;
 }
 
 async function ticket(argv: string[], run: CommandRunner): Promise<{out: string; err: string; code: number}> {
@@ -73,5 +75,69 @@ describe('work ticket', () => {
       expect(missing.out).toBe('');
       process.exitCode = 0;
     }
+  });
+});
+
+describe('a ticket read through the configured tracker', () => {
+  const site = {kind: 'jira', jira: {site: 'https://example.invalid', project: 'ABC'}};
+  const heading = (text: string) => ({type: 'heading', attrs: {level: 2}, content: [{type: 'text', text}]});
+  const paragraph = (text: string) => ({type: 'paragraph', content: [{type: 'text', text}]});
+  const tasks = (...items: string[]) => ({type: 'taskList', content: items.map(text => ({type: 'taskItem', attrs: {state: 'TODO'}, content: [{type: 'text', text}]}))});
+  const description = {type: 'doc', version: 1, content: [heading('Acceptance'), tasks('one', 'two'), heading('Merge'), paragraph('owner reviews')]};
+  /** Jira answers for ABC-4; GitHub has an unrelated issue 4 with no criteria that says when green. */
+  function trackers(calls: string[]): CommandRunner {
+    return cmd => {
+      calls.push(cmd);
+      if (cmd.includes('ABC-4')) return `${JSON.stringify({key: 'ABC-4', fields: {summary: 'The title', description, labels: ['P1'], status: {statusCategory: {key: 'new'}}}})}\n200`;
+      if (cmd.startsWith('gh issue')) return JSON.stringify({labels: [], body: '## Merge\n\nwhen green\n'});
+      if (cmd.includes('rev-parse --is-inside-work-tree')) return 'false';
+      if (cmd.startsWith('git diff --name-only')) return 'src/a.ts\n';
+      if (cmd.startsWith('git ')) return '';
+      throw new Error(`unexpected: ${cmd}`);
+    };
+  }
+  async function quietly(argv: string[], run: CommandRunner, env: Record<string, string | undefined> = {}): Promise<{out: string; err: string; code: number}> {
+    const out: string[] = [];
+    const err: string[] = [];
+    const log = spyOn(console, 'log').mockImplementation((...a: unknown[]) => void out.push(a.join(' ')));
+    const error = spyOn(console, 'error').mockImplementation((...a: unknown[]) => void err.push(a.join(' ')));
+    try {
+      await main(argv, {run, env});
+    } finally {
+      log.mockRestore();
+      error.mockRestore();
+    }
+    const code = Number(process.exitCode ?? 0);
+    process.exitCode = 0;
+    return {out: out.join('\n'), err: err.join('\n'), code};
+  }
+  const asked = (calls: string[]) => ({jira: calls.some(c => c.includes('ABC-4')), github: calls.some(c => c.startsWith('gh issue'))});
+
+  test("merge reads the worker's ticket from the configured tracker", async () => {
+    project(site);
+    const calls: string[] = [];
+    const r = await quietly(['merge', '--pr', '12', '--json'], trackers(calls), workerEnv('issue-4', 1));
+    expect(r.code).toBe(1);
+    expect(JSON.parse(r.out).reason).toContain('owner reviews');
+    expect(asked(calls)).toEqual({jira: true, github: false});
+  });
+
+  test('the ticket check, the contract and the pipeline read a ticket from the configured tracker', async () => {
+    const root = project(site);
+    const check: string[] = [];
+    const ticket = await quietly(['check', 'ticket', '4', '--json'], trackers(check));
+    expect(ticket.err).not.toContain('could not read issue');
+    expect(asked(check)).toEqual({jira: true, github: false});
+
+    const contract: string[] = [];
+    writeFileSync(join(root, 'v.json'), JSON.stringify([{criterion: 'c1', verdict: 'met', evidence: [{kind: 'command', ref: 'bun test'}]}]));
+    const verdict = await quietly(['contract', '--slot', 'verify', '--file', 'v.json', '--issue', '4', '--json'], trackers(contract));
+    expect(JSON.parse(verdict.out).problems).toEqual(['missing criterion c2: two']);
+    expect(asked(contract)).toEqual({jira: true, github: false});
+
+    const pipeline: string[] = [];
+    const plan = await quietly(['pipeline', '--issue', '4', '--json'], trackers(pipeline));
+    expect(plan.err).toBe('');
+    expect(asked(pipeline)).toEqual({jira: true, github: false});
   });
 });

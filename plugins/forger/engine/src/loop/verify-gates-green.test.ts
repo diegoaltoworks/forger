@@ -2,6 +2,7 @@ import {afterEach, describe, expect, test} from 'bun:test';
 import {mkdtempSync, realpathSync, rmSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
+import {githubTracker} from '../tracker';
 
 import type {AgentRunner, CommandRunner} from '../ports';
 import {verifyPr, type VerifyOptions} from './verify';
@@ -41,6 +42,7 @@ function setup(criterion: string, rollups: unknown[], gatesFails = false) {
   const opts: VerifyOptions = {
     pr: 5,
     queue: 'tracker',
+    tracker: githubTracker(run),
     publishStatus: true,
     ticketNaming: 'closing-reference',
     backlogFile: '',

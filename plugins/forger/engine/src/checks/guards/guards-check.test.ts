@@ -5,6 +5,7 @@ import {join} from 'path';
 
 import {runGuardsCheck} from './guards-check';
 import type {CommandRunner} from '../../ports';
+import {githubTracker} from '../../tracker';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -57,12 +58,14 @@ describe('runGuardsCheck', () => {
 
   test('the ticket Decisions naming the guard file let it through', () => {
     const body = `## Decisions\n\n- owner: ${BASELINE} may drop\n`;
-    expect(runGuardsCheck(repo({[BASELINE]: '{"line_coverage": 80}'}), git({...lowered, body}))).toEqual([]);
+    const run = git({...lowered, body});
+    expect(runGuardsCheck(repo({[BASELINE]: '{"line_coverage": 80}'}), run, githubTracker(run))).toEqual([]);
   });
 
   test('a branch that is not a ticket branch gets no decisions', () => {
     const body = `## Decisions\n\n- owner: ${BASELINE}\n`;
-    expect(runGuardsCheck(repo({[BASELINE]: '{"line_coverage": 80}'}), git({...lowered, body, branch: 'main'}))).toHaveLength(1);
+    const run = git({...lowered, body, branch: 'main'});
+    expect(runGuardsCheck(repo({[BASELINE]: '{"line_coverage": 80}'}), run, githubTracker(run))).toHaveLength(1);
   });
 
   test('deleting a guard file or a test file fails, a moved test file does not', () => {

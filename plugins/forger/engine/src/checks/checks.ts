@@ -17,7 +17,7 @@ import {runHooksCheck} from './hooks';
 import {runModelsCheck} from './models';
 import {runDeliveryCheck} from './delivery';
 import {runJourneysCheck} from './journeys';
-import type {CommandRunner, Harness, SpecProvider} from '../ports';
+import type {CommandRunner, Harness, SpecProvider, Tracker} from '../ports';
 import {runSafetyCheckOutput} from './safety';
 import {runSpecDecision} from './spec';
 import {runStructureCheck} from './structure';
@@ -26,6 +26,7 @@ import {runUiCheckOutput} from './ui';
 import {commandFilePaths, listOpinions, LOCK_PATH, loadPacks, parseLock, type Lock, type LoadedPack, type Opinion} from '../packs';
 import {applyWaivers, parseWaivers, staleWaivers, WAIVERS_PATH, type Finding, type WaivedFinding, type Waiver} from './waivers';
 import {forgerPath, jiraSettingsOf, loadConfig} from '../config';
+import {trackerFacts, type TicketFacts} from '../catalogue';
 import {trackerLines} from '../tracker';
 import {capturing} from '../ports';
 import {classifyGaps, gapsFail, gapsOpen, type Gap, type ReportedGap} from './gaps';
@@ -59,6 +60,8 @@ export interface CheckContext {
   run: CommandRunner;
   /** Where requirement reports come from; absent means none installed. */
   spec?: SpecProvider;
+  /** The configured tracker, where a branch's ticket is read; absent means no ticket can be read. */
+  tracker?: Tracker;
   /** The harness whose hook settings `check hooks` reads; absent means none to check. */
   harness?: Harness;
   /** Where the engine's commands are; `check commands` compares the harness's command files with them. */
@@ -77,12 +80,17 @@ export function loadWaivers(projectRoot: string): Waiver[] {
   return existsSync(file) ? parseWaivers(readFileSync(file, 'utf-8')) : [];
 }
 
+/** The catalogue's ticket facts as `tracker` gives them; none without a tracker. */
+export function ticketLookup(tracker: Tracker | undefined): ((tickets: number[]) => TicketFacts | null) | undefined {
+  return tracker && (tickets => trackerFacts(tracker, tickets));
+}
+
 /** Every check forger can run; a pack's manifest names these by id. */
 export const CHECKS: Record<string, (ctx: CheckContext) => Finding[] | CheckOutput> = {
-  docs: ctx => runDocsCheck(ctx.projectRoot, ctx.run),
+  docs: ctx => runDocsCheck(ctx.projectRoot, ctx.run, undefined, ticketLookup(ctx.tracker)),
   arch: ctx => runArchCheckOutput(ctx.projectRoot, ctx.run),
   decisions: ctx => runDecisionsCheck(ctx.projectRoot, ctx.run),
-  guards: ctx => runGuardsCheck(ctx.projectRoot, ctx.run),
+  guards: ctx => runGuardsCheck(ctx.projectRoot, ctx.run, ctx.tracker),
   safety: ctx => runSafetyCheckOutput(ctx.projectRoot, ctx.run),
   delivery: ctx => runDeliveryCheck(ctx.projectRoot),
   journeys: ctx => runJourneysCheck(ctx.projectRoot, ctx.run),
@@ -90,7 +98,7 @@ export const CHECKS: Record<string, (ctx: CheckContext) => Finding[] | CheckOutp
   tests: ctx => runTestsCheck(ctx.projectRoot, ctx.run),
   coverage: ctx => runCoverageCheck(ctx.projectRoot, ctx.run),
   structure: ctx => {
-    const {findings, gaps} = runStructureCheck(ctx.projectRoot, ctx.run);
+    const {findings, gaps} = runStructureCheck(ctx.projectRoot, ctx.run, ctx.tracker);
     return {findings, gaps};
   },
   ui: ctx => runUiCheckOutput(ctx.projectRoot, ctx.run),
@@ -103,7 +111,7 @@ export const CHECKS: Record<string, (ctx: CheckContext) => Finding[] | CheckOutp
       .map(l => ({file: '.forger/workloop.config.json', line: 1, rule: 'tracker-ready', opinion: 'base.tracker-ready', detail: l.text}));
   },
   spec: ctx => {
-    const {findings, gaps} = runSpecDecision(ctx.run, ctx.spec);
+    const {findings, gaps} = runSpecDecision(ctx.run, ctx.spec, ctx.tracker);
     return {findings, gaps};
   },
 };
@@ -156,14 +164,14 @@ export function formatReport(report: CheckReport): string {
   return lines.join('\n');
 }
 
-export function runChecks(projectRoot: string, pluginRoot: string, run: CommandRunner, spec?: SpecProvider, harness?: Harness): CheckReport {
+export function runChecks(projectRoot: string, pluginRoot: string, run: CommandRunner, spec?: SpecProvider, harness?: Harness, tracker?: Tracker): CheckReport {
   const lockPath = forgerPath(projectRoot, LOCK_PATH);
   if (!existsSync(lockPath)) throw new Error(`${LOCK_PATH} not found; run setup to install packs`);
   const lock = parseLock(readFileSync(lockPath, 'utf-8'));
   const available = loadPacks(pluginRoot);
   const ids = checksToRun(available, lock);
   const waivers = loadWaivers(projectRoot);
-  const ctx: CheckContext = {projectRoot, run, spec, harness, pluginRoot};
+  const ctx: CheckContext = {projectRoot, run, spec, harness, pluginRoot, tracker};
   const outputs = ids.map(check => {
     const out = CHECKS[check](ctx);
     return {check, ...(Array.isArray(out) ? {findings: out} : out)};

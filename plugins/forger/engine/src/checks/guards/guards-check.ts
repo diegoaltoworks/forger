@@ -10,8 +10,7 @@ import {existsSync, readFileSync} from 'fs';
 import {join} from 'path';
 
 import {forgerPath, loadConfig} from '../../config';
-import {githubTracker} from '../../tracker';
-import type {CommandRunner} from '../../ports';
+import type {CommandRunner, Tracker} from '../../ports';
 import {BASELINE_MANIFEST} from '../../ui';
 import {mergeBase, parseNameStatus} from '../decisions';
 import type {Finding} from '../waivers';
@@ -44,11 +43,12 @@ function testGlobs(projectRoot: string): string[] {
   return Array.isArray(paths) && paths.every(p => typeof p === 'string') ? (paths as string[]) : ['**/*.test.*', '**/*.spec.*'];
 }
 
-export function decisionsOfBranch(run: CommandRunner): string {
+export function decisionsOfBranch(run: CommandRunner, tracker: Tracker | undefined): string {
+  if (!tracker) return '';
   const issue = /^feat\/issue-(\d+)/.exec(run('git rev-parse --abbrev-ref HEAD').trim())?.[1];
   if (!issue) return '';
   try {
-    return decisionsText(githubTracker(run).text(Number(issue)));
+    return decisionsText(tracker.text(Number(issue)));
   } catch {
     return '';
   }
@@ -68,7 +68,8 @@ function budgetDirections(projectRoot: string, run: CommandRunner, mb: string) {
   return {...onDisk, ...read(() => run(`git show ${mb}:${BUDGETS_PATH}`))};
 }
 
-export function runGuardsCheck(projectRoot: string, run: CommandRunner): Finding[] {
+/** `tracker` is where the branch's ticket and its Decisions are read; absent, no Decision excuses a finding. */
+export function runGuardsCheck(projectRoot: string, run: CommandRunner, tracker?: Tracker): Finding[] {
   const mb = mergeBase(run, loadConfig(projectRoot).base_branch);
   const changes = parseNameStatus(run(`git diff --name-status --no-renames ${mb}`));
   const untracked = run('git ls-files --others --exclude-standard').split('\n').filter(p => p !== '');
@@ -100,5 +101,5 @@ export function runGuardsCheck(projectRoot: string, run: CommandRunner): Finding
       findings.push(...skipsIn(c.path, lines));
     }
   }
-  return findings.length === 0 ? [] : withoutDecided(findings, decisionsOfBranch(run));
+  return findings.length === 0 ? [] : withoutDecided(findings, decisionsOfBranch(run, tracker));
 }

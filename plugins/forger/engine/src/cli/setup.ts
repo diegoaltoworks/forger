@@ -125,7 +125,7 @@ export const setup: Command = {
         let checks: UpgradeChecks | undefined;
         if (upgradeChangedFiles(upgrade)) {
           try {
-            checks = {failing: failingChecksOf(runChecks(setupRoot(ctx), pluginRoot, ctx.run(), specProvider(ctx), harnessOfRoot(setupRoot(ctx))))};
+            checks = {failing: failingChecksOf(runChecks(setupRoot(ctx), pluginRoot, ctx.run(), specProvider(ctx), harnessOfRoot(setupRoot(ctx)), openTracker(loadConfig(setupRoot(ctx)), ctx.run(), ctx.capture())))};
           } catch (e) {
             checks = {error: (e as Error).message};
           }

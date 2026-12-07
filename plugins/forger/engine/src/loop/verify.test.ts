@@ -2,6 +2,7 @@ import {afterEach, describe, expect, test} from 'bun:test';
 import {existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
+import {githubTracker} from '../tracker';
 
 import type {AgentRunner, CapturingRunner, CommandRunner} from '../ports';
 import {chooseSetup, commandLogFile, installStep, LOCKFILE_INSTALLS, replyFile, verdictFile, verifyPr, VerifyInfraError, type VerifyOptions} from './verify';
@@ -45,6 +46,7 @@ function fixture() {
   const opts: VerifyOptions = {
     pr: 5,
     queue: 'tracker',
+    tracker: githubTracker(run),
     publishStatus: true,
     ticketNaming: 'closing-reference',
     backlogFile: '',
@@ -133,7 +135,7 @@ describe('verifyPr', () => {
       if (cmd.startsWith('git worktree remove')) throw new Error('not a working tree');
       return f.run(cmd);
     };
-    await verifyPr(run, f.agentSaying('x'), f.opts);
+    await verifyPr(run, f.agentSaying('x'), {...f.opts, tracker: githubTracker(run)});
     expect(readdirSync(f.scratch)).toEqual([]);
     expect(f.calls).toContain('git worktree prune');
   });
@@ -144,7 +146,7 @@ describe('verifyPr', () => {
       if (cmd.includes('bun install')) throw Object.assign(new Error('write failed: Disk quota exceeded'), {code: 'EDQUOT'});
       return f.run(cmd);
     };
-    const err = await verifyPr(run, f.agentSaying('x'), {...f.opts, setup: 'bun install'}).catch(e => e);
+    const err = await verifyPr(run, f.agentSaying('x'), {...f.opts, tracker: githubTracker(run), setup: 'bun install'}).catch(e => e);
     expect(err).toBeInstanceOf(VerifyInfraError);
     expect(err.message).toContain(`out of space in ${f.scratch}`);
     expect(err.message).toMatch(/free/);
@@ -160,7 +162,7 @@ describe('verifyPr', () => {
       if (cmd.startsWith('git worktree add')) throw new Error('fatal: could not create work tree dir: No space left on device');
       return f.run(cmd);
     };
-    const err = await verifyPr(run, f.agentSaying('x'), f.opts).catch(e => e);
+    const err = await verifyPr(run, f.agentSaying('x'), {...f.opts, tracker: githubTracker(run)}).catch(e => e);
     expect(err).toBeInstanceOf(VerifyInfraError);
     expect(err.message).toContain(f.scratch);
     expect(readdirSync(f.scratch)).toEqual([]);
@@ -172,7 +174,7 @@ describe('verifyPr', () => {
       if (cmd.startsWith('git worktree add')) throw new Error('fatal: bad object');
       return f.run(cmd);
     };
-    const err = await verifyPr(run, f.agentSaying('x'), f.opts).catch(e => e);
+    const err = await verifyPr(run, f.agentSaying('x'), {...f.opts, tracker: githubTracker(run)}).catch(e => e);
     expect(err).not.toBeInstanceOf(VerifyInfraError);
     expect(err.message).toBe('fatal: bad object');
   });
@@ -190,7 +192,7 @@ describe('verifyPr', () => {
         return f.agentSaying('x').run(o);
       },
     };
-    await verifyPr(run, agent, {...f.opts, setup: 'bun install --frozen-lockfile'});
+    await verifyPr(run, agent, {...f.opts, tracker: githubTracker(run), setup: 'bun install --frozen-lockfile'});
     expect(order).toEqual(['setup', 'agent']);
     const setup = f.calls.find(c => c.includes('bun install'));
     expect(setup).toContain(`cd '${f.cwds[0]}' && bun install`);
@@ -216,7 +218,7 @@ describe('verifyPr', () => {
       if (cmd.includes('bun install')) throw new Error('EROFS');
       return f.run(cmd);
     };
-    const err = await verifyPr(run, f.agentSaying('x'), {...f.opts, setup: 'bun install'}).catch(e => e);
+    const err = await verifyPr(run, f.agentSaying('x'), {...f.opts, tracker: githubTracker(run), setup: 'bun install'}).catch(e => e);
     expect(err).toBeInstanceOf(VerifyInfraError);
     expect(err.message).toContain('infrastructure error');
     expect(f.prompts).toEqual([]);
@@ -271,7 +273,7 @@ describe('verifyPr', () => {
       if (cmd.startsWith('git worktree add')) writeFileSync(join(f.cwdOf(cmd), 'bun.lock'), '');
       return f.run(cmd);
     };
-    const record = await verifyPr(run, f.agentSaying('x'), {...f.opts, setup: '', gates: 'bun test', warn: m => warnings.push(m)});
+    const record = await verifyPr(run, f.agentSaying('x'), {...f.opts, tracker: githubTracker(run), setup: '', gates: 'bun test', warn: m => warnings.push(m)});
     expect(f.calls.some(c => c.includes('install'))).toBe(false);
     expect(warnings).toEqual([]);
     expect(record.setup).toBeNull();
@@ -284,7 +286,7 @@ describe('verifyPr', () => {
       if (cmd.startsWith('git worktree add')) writeFileSync(join(f.cwdOf(cmd), 'package-lock.json'), '');
       return f.run(cmd);
     };
-    await verifyPr(run, f.agentSaying('x'), {...f.opts, gates: 'bun test', warn: m => warnings.push(m)});
+    await verifyPr(run, f.agentSaying('x'), {...f.opts, tracker: githubTracker(run), gates: 'bun test', warn: m => warnings.push(m)});
     expect(f.calls.some(c => c.includes(`cd '${f.cwds[0]}' && npm ci`))).toBe(true);
     expect(warnings).toEqual([]);
     expect(f.prompts[0]).toContain('with its dependencies installed');
@@ -355,7 +357,7 @@ describe('verifyPr', () => {
       const f = fixture();
       const rollup = [{__typename: 'StatusContext', context: 'forger/verify', state: 'FAILURE'}];
       const run: CommandRunner = c => (c.startsWith('gh pr view') ? JSON.stringify({...JSON.parse(view), statusCheckRollup: rollup}) : f.run(c));
-      await verifyPr(run, f.agentSaying('x'), f.opts);
+      await verifyPr(run, f.agentSaying('x'), {...f.opts, tracker: githubTracker(run)});
       expect(f.prompts[0]).not.toContain('forger/verify');
     });
   });
@@ -368,7 +370,7 @@ describe('verifyPr', () => {
       const f = fixture();
       const run: CommandRunner = cmd => (cmd.startsWith('gh issue view') ? bound : f.run(cmd));
       const out = JSON.stringify({verdict: [{criterion: 'c2', verdict: 'met', evidence: [{kind: 'command', ref: 'bun test'}]}]});
-      const record = await verifyPr(run, f.agentSaying(out), {...f.opts, specReport: () => report});
+      const record = await verifyPr(run, f.agentSaying(out), {...f.opts, tracker: githubTracker(run), specReport: () => report});
       expect(record.entries).toEqual([
         {criterion: 'c1', verdict: 'met', evidence: [{kind: 'check', ref: 'spec:R-1'}]},
         {criterion: 'c2', verdict: 'met', evidence: [{kind: 'command', ref: 'bun test'}]},
@@ -381,7 +383,7 @@ describe('verifyPr', () => {
     test('when every criterion is bound and satisfied the verifier is not run', async () => {
       const f = fixture();
       const run: CommandRunner = cmd => (cmd.startsWith('gh issue view') ? '## Acceptance\n- [ ] one [spec:R-1]\n' : f.run(cmd));
-      const record = await verifyPr(run, f.agentSaying('never read'), {...f.opts, specReport: () => report});
+      const record = await verifyPr(run, f.agentSaying('never read'), {...f.opts, tracker: githubTracker(run), specReport: () => report});
       expect(f.prompts).toEqual([]);
       expect(record.decision).toBe('pass');
       expect(existsSync(verdictFile(f.verdicts, 5, 'deadbeef'))).toBe(true);
@@ -390,7 +392,7 @@ describe('verifyPr', () => {
     test('an unreadable spec leaves every criterion with the verifier', async () => {
       const f = fixture();
       const run: CommandRunner = cmd => (cmd.startsWith('gh issue view') ? bound : f.run(cmd));
-      await verifyPr(run, f.agentSaying('x'), {...f.opts, specReport: () => { throw new Error('boom'); }});
+      await verifyPr(run, f.agentSaying('x'), {...f.opts, tracker: githubTracker(run), specReport: () => { throw new Error('boom'); }});
       expect(f.prompts[0]).toContain('c1: refuses a failed check');
     });
   });
@@ -399,14 +401,14 @@ describe('verifyPr', () => {
     const f = fixture();
     const noTicket = JSON.stringify({...JSON.parse(view), headRefName: 'wip', body: ''});
     const run: CommandRunner = c => (c.startsWith('gh pr view') ? noTicket : f.run(c));
-    await expect(verifyPr(run, f.agentSaying('x'), f.opts)).rejects.toThrow(/Closes #<n>.*## Acceptance/);
+    await expect(verifyPr(run, f.agentSaying('x'), {...f.opts, tracker: githubTracker(run)})).rejects.toThrow(/Closes #<n>.*## Acceptance/);
   });
 
   test('takes the ticket from Closes #n in the body when the branch names none', async () => {
     const f = fixture();
     const withBody = JSON.stringify({...JSON.parse(view), headRefName: 'docs/x', body: 'Closes #9'});
     const run: CommandRunner = c => (c.startsWith('gh pr view') ? withBody : f.run(c));
-    const record = await verifyPr(run, f.agentSaying('x'), f.opts);
+    const record = await verifyPr(run, f.agentSaying('x'), {...f.opts, tracker: githubTracker(run)});
     expect(record.ticket).toBe('issue-9');
     expect(f.prompts[0]).toContain('first');
   });
@@ -415,7 +417,7 @@ describe('verifyPr', () => {
     const f = fixture();
     const withBody = JSON.stringify({...JSON.parse(view), headRefName: 'docs/x', body: '## Acceptance\n- [ ] the doc names the fix\n'});
     const run: CommandRunner = c => (c.startsWith('gh pr view') ? withBody : f.run(c));
-    const record = await verifyPr(run, f.agentSaying('x'), f.opts);
+    const record = await verifyPr(run, f.agentSaying('x'), {...f.opts, tracker: githubTracker(run)});
     expect(record.ticket).toBe('pr-5');
     expect(record.entries.map(e => e.criterion)).toEqual(['c1']);
     expect(f.prompts[0]).toContain('the doc names the fix');
@@ -427,7 +429,7 @@ describe('verifyPr', () => {
     writeFileSync(backlogFile, JSON.stringify({features: {'sim-engine': {acceptance_criteria: ['it simulates']}}}));
     const local = JSON.stringify({...JSON.parse(view), headRefName: 'feat/sim-engine', body: ''});
     const run: CommandRunner = c => (c.startsWith('gh pr view') ? local : f.run(c));
-    const record = await verifyPr(run, f.agentSaying('x'), {...f.opts, queue: 'file', publishStatus: false, ticketNaming: 'backlog-id', backlogFile});
+    const record = await verifyPr(run, f.agentSaying('x'), {...f.opts, tracker: githubTracker(run), queue: 'file', publishStatus: false, ticketNaming: 'backlog-id', backlogFile});
     expect(record.ticket).toBe('sim-engine');
     expect(f.prompts[0]).toContain('it simulates');
   });
@@ -435,7 +437,18 @@ describe('verifyPr', () => {
   test('refuses a ticket with no criteria', async () => {
     const f = fixture();
     const run: CommandRunner = c => (c.startsWith('gh issue view') ? 'no boxes' : f.run(c));
-    await expect(verifyPr(run, f.agentSaying('x'), f.opts)).rejects.toThrow('no acceptance criteria');
+    await expect(verifyPr(run, f.agentSaying('x'), {...f.opts, tracker: githubTracker(run)})).rejects.toThrow('no acceptance criteria');
+  });
+
+  test("verify reads a ticket's criteria from the configured tracker", async () => {
+    const f = fixture();
+    const read: number[] = [];
+    const run: CommandRunner = c => (c.startsWith('gh issue view') ? 'an unrelated GitHub issue with no boxes' : f.run(c));
+    const jira = {text: (n: number) => (read.push(n), '## Acceptance\n- [ ] the Jira criterion\n')} as VerifyOptions['tracker'];
+    const record = await verifyPr(run, f.agentSaying('x'), {...f.opts, tracker: jira});
+    expect(read).toEqual([9]);
+    expect(record.entries.map(e => e.criterion)).toEqual(['c1']);
+    expect(f.prompts[0]).toContain('the Jira criterion');
   });
 
   test('reads criteria from a file backlog off GitHub', async () => {
@@ -504,7 +517,7 @@ describe('screenshot evidence', () => {
       if (cmd.includes('--name-only')) return names;
       return f.run(cmd);
     };
-    return {...f, run};
+    return {...f, run, opts: {...f.opts, tracker: githubTracker(run)}};
   }
 
   test('a named UI state with no changed screenshot is cannot_tell and the verifier is not asked about it', async () => {
@@ -534,7 +547,7 @@ describe('screenshot evidence', () => {
       }
       return f.run(cmd);
     };
-    const record = await verifyPr(runWithTree, f.agentSaying(out), f.opts);
+    const record = await verifyPr(runWithTree, f.agentSaying(out), {...f.opts, tracker: githubTracker(runWithTree)});
     expect(record.entries.find(e => e.criterion === 'u1')?.verdict).toBe('not_met');
     expect(record.decision).toBe('block');
     expect(f.prompts[0]).toContain(`- ${shot}`);
@@ -550,7 +563,7 @@ describe('screenshot evidence', () => {
       return f.run(cmd);
     };
     const out = JSON.stringify({verdict: [{criterion: 'c1', verdict: 'met', evidence: [{kind: 'command', ref: 'bun test'}]}]});
-    await verifyPr(run, f.agentSaying(out), f.opts);
+    await verifyPr(run, f.agentSaying(out), {...f.opts, tracker: githubTracker(run)});
     const prompt = f.prompts[0];
     expect(prompt.split('## Changed screenshots')[1].split('## Approved')[0]).toContain('- docs/screenshots/filled.png');
     expect(prompt.split('## Changed screenshots')[1].split('## Approved')[0]).not.toContain(shot);
@@ -565,7 +578,7 @@ describe('screenshot evidence', () => {
       return f.run(cmd);
     };
     const out = JSON.stringify({verdict: [{criterion: 'c1', verdict: 'met', evidence: [{kind: 'command', ref: 'bun test'}]}]});
-    await verifyPr(run, f.agentSaying(out), f.opts);
+    await verifyPr(run, f.agentSaying(out), {...f.opts, tracker: githubTracker(run)});
     expect(f.prompts[0]).toContain(`## Changed screenshots\n- ${shot}`);
     expect(f.prompts[0]).not.toContain('## Approved screenshots');
   });

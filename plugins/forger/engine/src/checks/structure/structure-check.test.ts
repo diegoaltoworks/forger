@@ -4,6 +4,7 @@ import {tmpdir} from 'os';
 import {join} from 'path';
 
 import type {CommandRunner} from '../../ports';
+import {githubTracker} from '../../tracker';
 import {runStructureCheck, updateStructureBaseline, writeStructureBaseline} from './structure-check';
 
 const dirs: string[] = [];
@@ -65,7 +66,8 @@ describe('runStructureCheck', () => {
     writeStructureBaseline(root, runner(SRC));
     const empty = JSON.stringify({entries: []});
     expect(runStructureCheck(root, runner(SRC, {base: empty})).findings.map(f => f.file)).toEqual(['.forger/structure-baseline.json']);
-    expect(runStructureCheck(root, runner(SRC, {base: empty, decisions: '- .forger/structure-baseline.json may grow'})).findings).toEqual([]);
+    const decided = runner(SRC, {base: empty, decisions: '- .forger/structure-baseline.json may grow'});
+    expect(runStructureCheck(root, decided, githubTracker(decided)).findings).toEqual([]);
     expect(runStructureCheck(root, runner(SRC)).findings).toEqual([]);
   });
 

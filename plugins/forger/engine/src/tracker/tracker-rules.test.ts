@@ -34,4 +34,8 @@ describe('the tracker port stays whole', () => {
     const hits = find(/tracker\.kind|trackerKind|\bkind\b[^=\n]*\}\s*=\s*[\w.]*tracker\b/, rel => /^(config|tracker)\//.test(rel) || setup.has(rel));
     expect(hits).toEqual([]);
   });
+
+  test('no source file outside the tracker folder and the command context makes the GitHub tracker itself', () => {
+    expect(find(/\bgithubTracker\(/, rel => rel.startsWith('tracker/') || rel === 'cli/main.ts')).toEqual([]);
+  });
 });

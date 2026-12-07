@@ -55,10 +55,16 @@ to link stays a pure decision over the ticket's text.
 A function that applies these reads the ticket's labels back through the same
 tracker to check the label held.
 
-The GitHub adapter lives in `plugins/forger/engine/src/tracker/`. `openTracker`
-gives it for every kind, since a ticket named by a number is read from GitHub
-whatever the kind; `local` and `none` differ in where the backlog is. A command
-reaches the tracker through its context's `tracker()`. Selection stays with the
+The adapters live in `plugins/forger/engine/src/tracker/`. `openTracker` gives
+the GitHub one for `github`, `local` and `none`, since for those kinds a ticket
+named by a number is read from GitHub; they differ in where the backlog is.
+For `jira` it gives the Jira one. A command reaches the tracker through its
+context's `tracker()`, and every ticket read goes through it: `verify` reads the
+criteria there, `merge` the worker's Merge section, and `contract`, `pipeline`
+and `check ticket` the ticket they are given. The spec, guards, structure and
+docs checks read the branch's ticket from the tracker their caller hands them;
+without one they read no ticket. Only the tracker folder makes a tracker of a
+given kind itself, and a test in it holds that. Selection stays with the
 `Backlog` interface, and pull requests stay on the code host.
 
 ## Adding a kind
