@@ -300,7 +300,10 @@
       "ticket": "issue-613",
       "pid": null,
       "session_id": "fd6296a7-d2fa-45bd-b731-833509168c59",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-07T21:09:26.010Z",
       "plan": {
         "stages": [
