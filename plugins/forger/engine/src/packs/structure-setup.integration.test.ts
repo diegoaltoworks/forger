@@ -123,3 +123,91 @@ describe('defaults from repo facts', () => {
     expect(structureDefaults({deps: [], workspaces: []})).toEqual({server_guards: [], boundaries: []});
   });
 });
+
+const manifest = (name: string, fields: Record<string, Record<string, string>> = {}): string => JSON.stringify({name, ...fields});
+
+function workspaceRepo(packages: Record<string, string>): {root: string; run: (c: string) => string} {
+  return repo({
+    'package.json': JSON.stringify({workspaces: ['packages/*']}),
+    ...Object.fromEntries(Object.entries(packages).map(([dir, text]) => [`packages/${dir}/package.json`, text])),
+  });
+}
+
+const mayImport = (root: string): Record<string, string[]> =>
+  Object.fromEntries((JSON.parse(read(root, '.forger/structure.json')).boundaries as {name: string; may_import: string[]}[]).map(b => [b.name, b.may_import]));
+
+describe('may_import from the workspace graph', () => {
+  test('a package may import the workspace packages its package.json depends on', () => {
+    const {root, run} = workspaceRepo({
+      app: manifest('@x/app', {dependencies: {'@x/a': '*'}, devDependencies: {'@x/b': '*'}, peerDependencies: {'@x/c': '*'}, optionalDependencies: {'@x/d': '*'}}),
+      a: manifest('@x/a'),
+      b: manifest('@x/b'),
+      c: manifest('@x/c'),
+      d: manifest('@x/d'),
+    });
+    const result = runSetup(root, PLUGIN_ROOT, {run});
+    expect(mayImport(root)['packages/app']).toEqual(['packages/a', 'packages/b', 'packages/c', 'packages/d']);
+    expect(formatSetup(result)).toContain('packages/app (packages/app/**) may import packages/a, packages/b, packages/c, packages/d');
+    expect(runStructureCheck(root, run).findings).toEqual([]);
+  });
+
+  test('a package that depends on no workspace package may import none', () => {
+    const {root} = workspaceRepo({a: manifest('a'), b: manifest('b', {dependencies: {a: '*'}})});
+    const result = runSetup(root, PLUGIN_ROOT, {});
+    expect(mayImport(root)).toEqual({'packages/a': [], 'packages/b': ['packages/a']});
+    expect(formatSetup(result)).toContain('packages/a (packages/a/**) may import no other group');
+  });
+
+  test('a dependency that is not a workspace package adds nothing to may_import', () => {
+    const {root} = workspaceRepo({a: manifest('a', {dependencies: {zod: '1.0.0', a: '*'}})});
+    runSetup(root, PLUGIN_ROOT, {});
+    expect(mayImport(root)).toEqual({'packages/a': []});
+  });
+
+  test('a package.json that cannot be read gives that package an empty may_import', () => {
+    const {root} = workspaceRepo({a: '{not json', b: 'null', c: manifest('c', {dependencies: {a: '*'}})});
+    runSetup(root, PLUGIN_ROOT, {});
+    expect(mayImport(root)).toEqual({'packages/a': [], 'packages/b': [], 'packages/c': []});
+  });
+
+  test('two workspace packages that depend on each other are both written and reported as a cycle', () => {
+    const {root} = workspaceRepo({a: manifest('a', {dependencies: {b: '*'}}), b: manifest('b', {devDependencies: {a: '*'}})});
+    const result = runSetup(root, PLUGIN_ROOT, {});
+    expect(mayImport(root)).toEqual({'packages/a': ['packages/b'], 'packages/b': ['packages/a']});
+    expect(result.structure?.cycles).toEqual([['packages/a', 'packages/b']]);
+    expect(formatSetup(result)).toContain('finding: dependency cycle between packages/a, packages/b');
+  });
+});
+
+describe('rules left off', () => {
+  const offLine = (key: string): string => `${key} is off: nothing in the repository told setup what to write; the key "${key}" in .forger/structure.json turns it on`;
+
+  test('setup prints each structure rule it left off with the key that turns it on', () => {
+    const {root} = repo();
+    const text = formatSetup(runSetup(root, PLUGIN_ROOT, {}));
+    for (const key of ['boundaries', 'server_guards', 'frozen']) expect(text).toContain(offLine(key));
+  });
+
+  test('a rule setup filled is not reported as off', () => {
+    const {root} = repo({'package.json': JSON.stringify({workspaces: ['packages/*'], dependencies: {next: '1.0.0'}}), 'packages/a/index.ts': 'export {};\n'});
+    const text = formatSetup(runSetup(root, PLUGIN_ROOT, {}));
+    expect(text).not.toContain(offLine('boundaries'));
+    expect(text).not.toContain(offLine('server_guards'));
+    expect(text).toContain(offLine('frozen'));
+  });
+
+  test('a repository with no workspaces gets no boundary and a line that says boundaries are off', () => {
+    const {root} = repo({'package.json': manifest('solo', {dependencies: {zod: '1.0.0'}})});
+    const result = runSetup(root, PLUGIN_ROOT, {});
+    expect(mayImport(root)).toEqual({});
+    expect(formatSetup(result)).toContain(offLine('boundaries'));
+  });
+
+  test('setup over an existing structure.json leaves its boundaries and reports nothing as off', () => {
+    const kept = '{"boundaries": [{"name": "mine", "paths": ["src/**"]}]}\n';
+    const {root} = repo({'.forger/structure.json': kept});
+    const result = runSetup(root, PLUGIN_ROOT, {});
+    expect(read(root, '.forger/structure.json')).toBe(kept);
+    expect(formatSetup(result)).not.toContain('is off:');
+  });
+});
