@@ -5,15 +5,16 @@
  * sits here behind the injected runner and agent.
  */
 
+import {randomUUID} from 'crypto';
 import {existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync} from 'fs';
 import {join} from 'path';
 
 import {DEFAULT_GENERATED, type CiProof, type Tier} from '../config';
 import {capturing, type AgentRunner, type CapturingRunner, type CommandRunner, type SpecReport, type Tracker} from '../ports';
 import {BASELINE_MANIFEST, parseBaselines, withoutBaseline, type BaselineManifest} from '../ui';
-import {takenFromChecks} from './ci-proof';
+import {provenBy, stillProvable, takenFromChecks} from './ci-proof';
 import {issueNumber} from './decline';
-import {ciConfigured, failingChecks, PR_FIELDS, parsePr} from './pr-checks';
+import {ciConfigured, failingChecks, namedChecks, PR_FIELDS, parsePr} from './pr-checks';
 import {alreadyRerun, markRerun, rerunFailedJobs, rerunMarker, failedTests, type FlakyGate} from './flaky-gate';
 import {decideGatesGreen, fromGatesCommand, type GatesGreen, isGatesGreen, stillPending} from './gates-green';
 import {mergeEntries, partitionCriteria} from './mechanical';
@@ -67,7 +68,7 @@ export interface VerifyOptions {
   runLogged?: string;
   /** The configured gates command; run in the copy to decide "Gates green" on a repository without CI. */
   gates?: string;
-  /** How long "Gates green" waits for unfinished checks before it is cannot_tell; 0 or absent does not wait. */
+  /** How long the criteria that need the checks wait for unfinished ones before they are cannot_tell; 0 or absent does not wait. */
   checksTimeoutMs?: number;
   /** Told when no setup ran in the copy, or the base's baselines could not be read. */
   warn?: (message: string) => void;
@@ -221,26 +222,48 @@ export function copyRecord(root: string, commands: CommandRun[]): CopyRecord {
   };
 }
 
-/** Decides each "Gates green" criterion from the head's CI checks, waiting for unfinished ones; the verifier model never sees it. */
-async function decideGates(run: CommandRunner, opts: VerifyOptions, criteria: Criterion[], rollup: unknown, base: string | undefined, dir: string, head: string): Promise<CheckedEntry[]> {
-  const ci = base ? ciConfigured(run, base) : false;
+/** The waiting on the checks of the verified head. All its waits share one limit. */
+function checksWatch(run: CommandRunner, opts: VerifyOptions, head: string) {
   const pollMs = opts.pollMs ?? 10_000;
   const sleep = opts.sleep ?? (ms => new Promise<void>(r => setTimeout(r, ms)));
-  const marker = rerunMarker(opts.verdictsDir, opts.pr, head);
-  const read = () => withoutVerifyStatus((JSON.parse(run(`gh pr view ${opts.pr} --json statusCheckRollup`)) as {statusCheckRollup?: unknown}).statusCheckRollup);
-  const wait = async (c: Criterion, start: GatesGreen, startRollup: unknown): Promise<{result: GatesGreen; rollup: unknown}> => {
-    let current = startRollup;
-    let result = start;
-    for (let waited = 0; result.state === 'pending' && waited < (opts.checksTimeoutMs ?? 0); waited += pollMs) {
+  let waited = 0;
+  /** Null once the pull request has moved on: another head's checks decide nothing here. */
+  const read = (): unknown => {
+    const view = JSON.parse(run(`gh pr view ${opts.pr} --json headRefOid,statusCheckRollup`)) as {headRefOid?: string; statusCheckRollup?: unknown};
+    return view.headRefOid && view.headRefOid !== head ? null : withoutVerifyStatus(view.statusCheckRollup);
+  };
+  return {
+    /** Reads until `done` holds, the limit is spent or the head moves; returns the last rollup of the verified head. */
+    async until(start: unknown, done: (rollup: unknown) => boolean): Promise<unknown> {
+      let current = start;
+      while (!done(current) && waited < (opts.checksTimeoutMs ?? 0)) {
+        await sleep(pollMs);
+        waited += pollMs;
+        const next = read();
+        if (next === null) break;
+        current = next;
+      }
+      return current;
+    },
+    /** The checks one poll from now, with the whole limit ahead of them; null once the head has moved. */
+    async afresh(): Promise<unknown> {
+      waited = 0;
       await sleep(pollMs);
-      current = read();
-      result = decideGatesGreen(c, current, ci);
-    }
-    return {result, rollup: current};
+      return read();
+    },
+  };
+}
+
+/** Decides each "Gates green" criterion from the head's CI checks, waiting for unfinished ones; the verifier model never sees it. */
+async function decideGates(run: CommandRunner, opts: VerifyOptions, criteria: Criterion[], rollup: unknown, ci: boolean, dir: string, head: string, watch: ReturnType<typeof checksWatch>): Promise<CheckedEntry[]> {
+  const marker = rerunMarker(opts.verdictsDir, opts.pr, head);
+  const wait = async (c: Criterion, startRollup: unknown): Promise<{result: GatesGreen; rollup: unknown}> => {
+    const current = await watch.until(startRollup, r => decideGatesGreen(c, r, ci).state !== 'pending');
+    return {result: decideGatesGreen(c, current, ci), rollup: current};
   };
   const entries: CheckedEntry[] = [];
   for (const c of criteria) {
-    let {result, rollup: current} = await wait(c, decideGatesGreen(c, rollup, ci), rollup);
+    let {result, rollup: current} = await wait(c, rollup);
     if (result.state === 'decided' && result.entry.verdict === 'not_met' && failingChecks(current).length > 0 && !alreadyRerun(marker)) {
       const failed = failingChecks(current);
       markRerun(marker);
@@ -248,10 +271,11 @@ async function decideGates(run: CommandRunner, opts: VerifyOptions, criteria: Cr
       if (!rerun.started) {
         result = {state: 'decided', entry: {...result.entry, evidence: [...result.entry.evidence, {kind: 'ci', ref: `rerun not started: ${rerun.why}`}]}};
       } else {
-        await sleep(pollMs);
-        const fresh = read();
-        const again = await wait(c, decideGatesGreen(c, fresh, ci), fresh);
-        if (again.result.state === 'decided' && again.result.entry.verdict === 'met') {
+        const fresh = await watch.afresh();
+        const again = fresh === null ? {result} : await wait(c, fresh);
+        if (fresh === null) {
+          // the rerun's result belongs to checks that can no longer be read, so the failure stands
+        } else if (again.result.state === 'decided' && again.result.entry.verdict === 'met') {
           opts.onFlaky?.({pr: opts.pr, head, check: failed.join(', '), tests: rerun.tests});
           result = {state: 'decided', entry: {...again.result.entry, evidence: [...again.result.entry.evidence, {kind: 'ci', ref: `${failed.join(', ')}: failed, then passed on a rerun with no change`}]}};
         } else if (again.result.state === 'decided') {
@@ -334,27 +358,37 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
     const screenshots = withoutBaseline(changed, manifest);
     const approved = changed.filter(c => !screenshots.includes(c));
     const unseen = changed.length === 0 ? uiStates : [];
+    const watch = checksWatch(run, opts, head);
+    const startRollup = withoutVerifyStatus(view.statusCheckRollup);
+    let ci: boolean | undefined;
+    const hasCi = () => (ci ??= view.baseRefName ? ciConfigured(run, view.baseRefName) : false);
     const gateCriteria = criteria.filter(isGatesGreen);
-    const gatesDecided = gateCriteria.length > 0 ? await decideGates(run, opts, gateCriteria, withoutVerifyStatus(view.statusCheckRollup), view.baseRefName, dir, head) : [];
+    const gates = async (from: unknown) => (gateCriteria.length > 0 ? decideGates(run, opts, gateCriteria, from, hasCi(), dir, head, watch) : []);
+    // Without CI the gates command decides, and it runs in the copy before the verifier has written to it.
+    const gatesFirst = gateCriteria.length > 0 && namedChecks(startRollup).length === 0 && !hasCi() ? await gates(startRollup) : null;
     const source = {pr: opts.pr, head, base: view.baseRefName, configPath: opts.configPath, loaded: opts.ciProves ?? []};
-    const proven = takenFromChecks(run, source, criteria.filter(c => !gateCriteria.includes(c)));
-    const taken = new Set([...gateCriteria, ...proven.map(p => p.criterion)]);
+    const others = criteria.filter(c => !gateCriteria.includes(c));
+    const {proven, proofs, rollup} = takenFromChecks(run, source, others);
+    const waiting = opts.checksTimeoutMs && rollup !== undefined ? stillProvable(others, proofs, rollup, hasCi()) : [];
+    const taken = new Set([...gateCriteria, ...proven.map(p => p.criterion), ...waiting]);
     const {mechanical: specDecided, remaining: toJudge} = partitionCriteria(criteria.filter(c => !taken.has(c)), report);
-    const mechanical = [...gatesDecided, ...proven.map(p => p.entry), ...specDecided, ...unseenStates(unseen)];
-    const fromChecks = proven.length > 0 ? {fromChecks: proven.map(p => ({criterion: p.criterion.id, checks: p.checks}))} : {};
     const remaining = toJudge.filter(c => !unseen.includes(c));
     const subject = {pr: opts.pr, head, ticket, verifier: opts.model, at: (opts.now?.() ?? new Date()).toISOString()};
-    if (remaining.length === 0) {
-      return writeRecord(opts, setup, log, {...subject, ...fromChecks, verifier: 'spec-check', ...mergeEntries(criteria, mechanical, []), problems: []});
-    }
-    const {diff, summarised} = verifierDiff(run, opts.capture ?? capturing(run), {pr: opts.pr, head, base: view.baseRefName, configPath: opts.configPath, loaded: opts.generated ?? DEFAULT_GENERATED});
-    // A changed screenshot is opened by the verifier, so it is not among the unread.
-    const unread = summarised.filter(f => !screenshots.includes(f));
     const gate = {checks: pr.checks, failing_checks: pr.failing_checks};
+    let read: {diff: string; unread: string[]} | undefined;
+    const diffOnce = () => {
+      if (read) return read;
+      const {diff, summarised} = verifierDiff(run, opts.capture ?? capturing(run), {pr: opts.pr, head, base: view.baseRefName, configPath: opts.configPath, loaded: opts.generated ?? DEFAULT_GENERATED});
+      // A changed screenshot is opened by the verifier, so it is not among the unread.
+      return (read = {diff, unread: summarised.filter(f => !screenshots.includes(f))});
+    };
+    let asks = 0;
     const ask = async (criteriaAsked: Criterion[], failed?: {criterion: string; citations: string[]}[]) => {
+      const {diff, unread} = diffOnce();
       const result = await agent.run({
-        prompt: buildVerifierInput({criteria: criteriaAsked, decided: gateCriteria, fromChecks: proven.map(p => ({text: p.criterion.text, checks: p.checks})), diff, summarised: unread.length > 0, gate, setupRan: Boolean(setup), screenshots, approved, runLogged, failedCitations: failed}),
-        sessionId: opts.sessionId,
+        prompt: buildVerifierInput({criteria: criteriaAsked, decided: [...gateCriteria, ...waiting.filter(c => !criteriaAsked.includes(c))], fromChecks: proven.map(p => ({text: p.criterion.text, checks: p.checks})), diff, summarised: unread.length > 0, gate, setupRan: Boolean(setup), screenshots, approved, runLogged, failedCitations: failed}),
+        // a harness refuses a session id it has already used
+        sessionId: asks++ === 0 ? opts.sessionId : randomUUID(),
         tier: opts.tier,
         model: opts.model,
         workerCommand: opts.verifierCommand,
@@ -373,19 +407,42 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
       const judged = recordVerdict(subject, criteriaAsked, reply, holds);
       return {holds, reply, judged: {...judged, entries: noteCutOutput(judged.entries, commands, record.roots)}};
     };
-    const first = await ask(remaining);
-    let judged = first.judged;
-    const redo = judged.problems.length === 0 ? judged.entries.filter(e => e.demoted?.startsWith(EVIDENCE_DEMOTION)) : [];
-    if (redo.length > 0) {
-      const failed = redo.map(e => ({criterion: e.criterion, citations: failedCitations(e.evidence, first.holds)}));
-      const second = await ask(remaining.filter(c => redo.some(e => e.criterion === c.id)), failed);
-      if (second.judged.problems.length === 0) {
-        const again = new Map(second.judged.entries.map(e => [e.criterion, e]));
-        judged = {...judged, entries: judged.entries.map(e => again.get(e.criterion) ?? e)};
-        judged = {...judged, decision: reduceVerdict(judged.entries)};
+    const judge = async (asked: Criterion[]) => {
+      const first = await ask(asked);
+      let judged = first.judged;
+      const redo = judged.problems.length === 0 ? judged.entries.filter(e => e.demoted?.startsWith(EVIDENCE_DEMOTION)) : [];
+      if (redo.length > 0) {
+        const failed = redo.map(e => ({criterion: e.criterion, citations: failedCitations(e.evidence, first.holds)}));
+        const second = await ask(asked.filter(c => redo.some(e => e.criterion === c.id)), failed);
+        if (second.judged.problems.length === 0) {
+          const again = new Map(second.judged.entries.map(e => [e.criterion, e]));
+          judged = {...judged, entries: judged.entries.map(e => again.get(e.criterion) ?? e)};
+          judged = {...judged, decision: reduceVerdict(judged.entries)};
+        }
       }
+      return {judged, reply: first.reply};
+    };
+    const rounds = remaining.length > 0 ? [await judge(remaining)] : [];
+
+    // Only now is anything waited for: the checks ran while the verifier was judging.
+    const settled = waiting.length > 0 ? await watch.until(rollup, r => stillProvable(waiting, proofs, r, hasCi()).length === 0) : rollup;
+    const provenLate = provenBy(waiting, proofs, settled);
+    const pending = waiting.length > 0 ? stillProvable(waiting, proofs, settled, hasCi()) : [];
+    const unproven = waiting.filter(c => !pending.includes(c) && !provenLate.some(p => p.criterion === c));
+    if (unproven.length > 0) rounds.push(await judge(unproven));
+    const gatesDecided = gatesFirst ?? (await gates(waiting.length > 0 ? settled : startRollup));
+
+    const allProven = [...proven, ...provenLate];
+    const mechanical = [...gatesDecided, ...allProven.map(p => p.entry), ...pending.map(stillPending), ...specDecided, ...unseenStates(unseen)];
+    const fromChecks = allProven.length > 0 ? {fromChecks: allProven.map(p => ({criterion: p.criterion.id, checks: p.checks}))} : {};
+    if (rounds.length === 0) {
+      return writeRecord(opts, setup, log, {...subject, ...fromChecks, verifier: 'spec-check', ...mergeEntries(criteria, mechanical, []), problems: []});
     }
-    return writeRecord(opts, setup, log, {...judged, ...fromChecks, ...(unread.length > 0 ? {summarised: unread} : {}), ...mergeEntries(criteria, mechanical, judged.entries), problems: judged.problems}, first.reply);
+    const unreadable = rounds.find(r => r.judged.noVerdict);
+    const unread = read?.unread ?? [];
+    const entries = rounds.flatMap(r => r.judged.entries);
+    const problems = rounds.flatMap(r => r.judged.problems);
+    return writeRecord(opts, setup, log, {...subject, ...(unreadable ? {noVerdict: true} : {}), ...fromChecks, ...(unread.length > 0 ? {summarised: unread} : {}), ...mergeEntries(criteria, mechanical, entries), problems}, (unreadable ?? rounds[0]).reply);
   } catch (e) {
     return outOfSpace(e);
   } finally {

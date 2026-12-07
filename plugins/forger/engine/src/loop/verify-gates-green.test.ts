@@ -24,7 +24,7 @@ function setup(criterion: string, rollups: unknown[], gatesFails = false) {
   let views = 0;
   const run: CommandRunner = cmd => {
     calls.push(cmd);
-    if (cmd.startsWith('gh pr view') && cmd.includes('headRefOid')) {
+    if (cmd.startsWith('gh pr view') && cmd.includes('headRefName')) {
       return JSON.stringify({number: 5, state: 'OPEN', headRefOid: 'abc', headRefName: 'feat/issue-9', body: '', baseRefName: 'main', statusCheckRollup: rollups[0]});
     }
     if (cmd.startsWith('gh pr view')) return JSON.stringify({statusCheckRollup: rollups[Math.min(++views, rollups.length - 1)]});

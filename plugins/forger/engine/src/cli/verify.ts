@@ -136,9 +136,10 @@ export const verify: Command = {
                    Run a fresh-context verifier on the PR's head (the ticket's criteria, the diff and
                    the gate result, never the worker's claims) and record its verdict per criterion
                    (exit 1 unless every criterion is met); on GitHub it also sets the forger/verify
-                   status on the head: success for a pass, failure otherwise. "Gates green" is decided
-                   from the head's CI checks, waiting up to the timeout for unfinished ones. A criterion that only says a
-                   command listed in verify.ci_proves succeeds is met when its named checks succeeded on the head. A binary file,
+                   status on the head: success for a pass, failure otherwise. The verifier starts without
+                   waiting for the head's CI checks. "Gates green" is decided from them at the end, waiting up to the timeout
+                   for unfinished ones; so is a criterion that only says a command listed in verify.ci_proves succeeds, which
+                   is met when its named checks succeeded on the head. A binary file,
                    or one matching verify.generated, is one line in the verifier's diff (summarised in the JSON). A verdict that is not a pass
                    keeps the copy's command log beside the verdict record (commandLog in the JSON).
                    Refuses (exit 1, no verdict, no status) when the engine's own source has uncommitted changes

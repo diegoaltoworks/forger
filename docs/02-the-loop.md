@@ -275,12 +275,19 @@ head counts by the run that started last, so a superseded cancelled run fails
 nothing. A check is a job of one workflow, and a run with no start time always
 counts.
 
+`verify` does not wait for the head's checks before it starts the verifier, so
+it can be run as soon as the PR is open. Every criterion that does not need the
+checks is judged at once. The two kinds that do, "Gates green" and the commands
+of `verify.ci_proves`, are decided at the end: the engine waits for unfinished
+checks there, up to `--timeout`. A criterion whose checks are still unfinished
+at that limit is `cannot_tell` with `missing: pending`, so the verdict is no
+pass. The verdict is for the head `verify` started on. Once the PR has moved to
+another head, the new head's checks decide nothing in it.
+
 The criterion "Gates green" is not put to the model. The engine decides it from
 the CI checks on the head, leaving out `forger/verify`, the verdict's own
-status: every check successful is `met` with `ci` evidence naming the checks, a
-failure is `not_met` naming the failing checks, and checks still running are
-waited for up to `--timeout` before the criterion is `cannot_tell` with
-`missing: pending`. Trailing words such as "including the e2e job" name checks
+status: every check successful is `met` with `ci` evidence naming the checks,
+and a failure is `not_met` naming the failing checks. Trailing words such as "including the e2e job" name checks
 that must be among the successes. A repository with no CI runs the configured
 `gates` command in the verifier's copy and decides from its exit code. The
 verifier's input lists the criterion as decided by the engine.
@@ -301,9 +308,12 @@ A project can say which of its CI checks prove a command, in
 recorded `met` from the checks of the exact head when every named check
 succeeded, with `ci` evidence naming them, and the verifier is told not to run
 it. The verdict record lists each one under `fromChecks`, and the printed
-verdict and a hand-over comment name the checks. When a named check is missing,
-pending, skipped or failed, the criterion is run in the copy as any other
-command; nothing is waited for and nothing is inferred from a check's name.
+verdict and a hand-over comment name the checks. While a named check can still
+succeed, because it is running or has yet to report on an unfinished head, the
+criterion waits for it with "Gates green". When a named check is missing from
+finished checks, skipped or failed, the criterion is run in the copy as any
+other command. `--timeout 0` waits for nothing and runs it at once. Nothing is
+inferred from a check's name.
 
 When the PR changes images under `docs/screenshots/`, the verifier opens each
 one and checks it against the ticket's "UI states" section and any criterion

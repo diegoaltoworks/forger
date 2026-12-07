@@ -716,3 +716,118 @@ describe('the kept reply', () => {
     expect(statuses).toEqual([expect.stringContaining("-f description='no verdict read'")]);
   });
 });
+
+describe('verify and checks that are still running', () => {
+  const check = (name: string, conclusion: string | null) => ({__typename: 'CheckRun', name, status: conclusion ? 'COMPLETED' : 'IN_PROGRESS', conclusion});
+  const running = [check('test', null)];
+  const passed = [check('test', 'SUCCESS')];
+  const failed = [check('test', 'FAILURE')];
+
+  /** `later` is what each read after the first finds, the last one for good. */
+  function watched(start: unknown[], later: unknown[][] = [], more: {headLater?: string; gates?: boolean} = {}) {
+    const f = fixture();
+    const events: string[] = [];
+    let polls = 0;
+    let slept = 0;
+    const run: CommandRunner = cmd => {
+      if (cmd.startsWith('gh pr view') && cmd.includes('headRefName')) {
+        return JSON.stringify({number: 5, state: 'OPEN', headRefOid: 'deadbeef', headRefName: 'feat/issue-9', body: '', baseRefName: 'main', statusCheckRollup: start});
+      }
+      if (cmd.startsWith('gh pr view')) {
+        const rollup = slept === 0 ? start : later[Math.min(polls++, later.length - 1)] ?? start;
+        return JSON.stringify({headRefOid: slept > 0 ? (more.headLater ?? 'deadbeef') : 'deadbeef', statusCheckRollup: rollup});
+      }
+      if (cmd.startsWith('gh issue view')) return `## Acceptance\n- [ ] ${more.gates === false ? 'first' : 'Gates green'}\n- [ ] \`bun run check\` exits 0\n- [ ] third\n`;
+      if (cmd.includes('run-the-gates')) events.push('gates command');
+      return f.run(cmd);
+    };
+    const prompts: string[] = [];
+    const sessions: string[] = [];
+    const agent: AgentRunner = {
+      async run(o) {
+        events.push('verifier');
+        sessions.push(o.sessionId);
+        prompts.push(o.prompt);
+        writeFileSync(`${o.cwd}.commands.jsonl`, JSON.stringify({command: 'bun test', exit: 0, output: ''}) + '\n');
+        const asked = [...o.prompt.matchAll(/^- (c\d+):/gm)].map(m => m[1]);
+        return {exitCode: 0, signal: null, timedOut: false, output: JSON.stringify({verdict: asked.map(criterion => ({criterion, verdict: 'met', evidence: [{kind: 'command', ref: 'bun test'}]}))})};
+      },
+    };
+    const opts: VerifyOptions = {
+      ...f.opts,
+      tracker: githubTracker(run),
+      setup: '',
+      ciProves: [{command: 'bun run check', checks: ['test']}],
+      checksTimeoutMs: 5,
+      pollMs: 1,
+      sleep: async () => {
+        slept++;
+        events.push('wait');
+      },
+    };
+    return {run, agent, opts, prompts, sessions, events, verdicts: f.verdicts};
+  }
+  const verdicts = (r: {entries: {criterion: string; verdict: string; missing?: string}[]}) => r.entries.map(e => `${e.criterion}:${e.verdict}${e.missing ? `:${e.missing}` : ''}`);
+
+  test("verify starts the verifier while the head's checks are still running", async () => {
+    const w = watched(running, [passed]);
+    await verifyPr(w.run, w.agent, w.opts);
+    expect(w.events[0]).toBe('verifier');
+    expect(w.prompts[0]).toContain('- c3:');
+    expect(w.prompts[0]).not.toContain('- c1:');
+    expect(w.prompts[0]).not.toContain('- c2:');
+  });
+
+  test('a criterion that needs the checks is decided when they conclude', async () => {
+    const w = watched(running, [running, passed]);
+    const record = await verifyPr(w.run, w.agent, w.opts);
+    expect(verdicts(record)).toEqual(['c1:met', 'c2:met', 'c3:met']);
+    expect(record.decision).toBe('pass');
+    expect(record.fromChecks).toEqual([{criterion: 'c2', checks: ['test']}]);
+    expect(w.prompts).toHaveLength(1);
+    expect(w.events).toEqual(['verifier', 'wait', 'wait']);
+  });
+
+  test('verify gives no passing verdict while a check it needs is pending past its limit', async () => {
+    const w = watched(running, [running]);
+    const record = await verifyPr(w.run, w.agent, w.opts);
+    expect(verdicts(record)).toEqual(['c1:cannot_tell:pending', 'c2:cannot_tell:pending', 'c3:met']);
+    expect(record.decision).toBe('unclear');
+    expect(w.events.filter(e => e === 'wait')).toHaveLength(5);
+  });
+
+  test('a verdict given while the head moved is bound to the head it started on', async () => {
+    const w = watched(running, [passed], {headLater: 'cafef00d'});
+    const record = await verifyPr(w.run, w.agent, w.opts);
+    expect(record.head).toBe('deadbeef');
+    expect(verdicts(record)).toEqual(['c1:cannot_tell:pending', 'c2:cannot_tell:pending', 'c3:met']);
+    expect(record.decision).toBe('unclear');
+    expect(existsSync(verdictFile(w.verdicts, 5, 'deadbeef'))).toBe(true);
+    expect(existsSync(verdictFile(w.verdicts, 5, 'cafef00d'))).toBe(false);
+  });
+
+  test('with checks that had concluded before verify started, the verdict is the same as today', async () => {
+    const w = watched(passed);
+    const record = await verifyPr(w.run, w.agent, w.opts);
+    expect(verdicts(record)).toEqual(['c1:met', 'c2:met', 'c3:met']);
+    expect(record.fromChecks).toEqual([{criterion: 'c2', checks: ['test']}]);
+    expect(w.events).toEqual(['verifier']);
+  });
+
+  test('a command whose check ends red is put to the verifier after the wait', async () => {
+    const w = watched(running, [failed], {gates: false});
+    const record = await verifyPr(w.run, w.agent, w.opts);
+    expect(w.events).toEqual(['verifier', 'wait', 'verifier']);
+    expect(w.prompts[1]).toContain('- c2:');
+    expect(new Set(w.sessions).size).toBe(2);
+    expect(w.prompts[1]).not.toContain('- c3:');
+    expect(verdicts(record)).toEqual(['c1:met', 'c2:met', 'c3:met']);
+    expect(record.fromChecks).toBeUndefined();
+  });
+
+  test('with no CI the gates command runs before the verifier writes to the copy', async () => {
+    const w = watched([]);
+    await verifyPr(w.run, w.agent, {...w.opts, gates: 'run-the-gates', ciProves: []});
+    expect(w.events).toEqual(['gates command', 'verifier']);
+  });
+});

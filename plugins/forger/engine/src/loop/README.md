@@ -85,7 +85,8 @@ Touch the world (their own files, the terminal, the clock):
 
 - `verify.ts` - `verify --pr`. It makes a writable throwaway copy of the PR
   head with dependencies installed. It runs the verifier through the
-  `AgentRunner`. It writes the record per PR and head commit.
+  `AgentRunner` while the head's checks run, then waits for the criteria that
+  need them. It writes the record per PR and head commit.
 - `runner.ts` - the outer loop: lock, halt, stall and failure limits, status
   and watch displays.
 - `halt-tracker.ts` - the `halted` label and status body on the pinned loop
