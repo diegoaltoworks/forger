@@ -3,7 +3,7 @@ import {join} from 'path';
 import {randomUUID} from 'crypto';
 
 import {agentFor, execCapture, findHarness, sandboxFor, sandboxSite, slcrProvider} from '../adapters';
-import {publishesVerifyStatus, queueHome, resolveModel, ticketNaming} from '../config';
+import {CONFIG_FILE, detectLayout, publishesVerifyStatus, queueHome, resolveModel, ticketNaming} from '../config';
 import {appendMark, runCommandsFile, shellQuote, issueOfTicket, awaitCleanEngine, engineChangedMessage, engineChanges, eventLine, flakyReason, loopRootOf, otherEngine, otherEngineMessage, otherEngineReason, otherEngineRun, terminalEvent, ticketFlaky, verdictsHome, verifierTier, verifyPr, workerIdentity, type Mark, type VerifyResult} from '../loop';
 import type {StatusEvent} from '../ports';
 import {titleReader} from '../tracker';
@@ -106,6 +106,8 @@ export function verifyOne(ctx: CommandContext, pr: number): Promise<VerifyResult
     tmpDir: join(loopRootOf(ctx.run(), projectRoot), config.paths.tmp),
     tier,
     setup: config.verify.setup,
+    ciProves: config.verify.ci_proves,
+    configPath: `${detectLayout(projectRoot).dir}/${CONFIG_FILE}`,
     model: resolveModel(tier.model, config.models),
     verifierCommand: 'forger:verify',
     pluginRoot: ctx.pluginRoot,
@@ -134,7 +136,8 @@ export const verify: Command = {
                    the gate result, never the worker's claims) and record its verdict per criterion
                    (exit 1 unless every criterion is met); on GitHub it also sets the forger/verify
                    status on the head: success for a pass, failure otherwise. "Gates green" is decided
-                   from the head's CI checks, waiting up to the timeout for unfinished ones. A verdict that is not a pass
+                   from the head's CI checks, waiting up to the timeout for unfinished ones. A criterion that only says a
+                   command listed in verify.ci_proves succeeds is met when its named checks succeeded on the head. A verdict that is not a pass
                    keeps the copy's command log beside the verdict record (commandLog in the JSON).
                    Refuses (exit 1, no verdict, no status) when the engine's own source has uncommitted changes
                    that outlast limits.engineChangedWaitSeconds.
@@ -161,7 +164,10 @@ export const verify: Command = {
       console.log(
         values.json
           ? JSON.stringify(record)
-          : `PR #${record.pr} at ${record.head.slice(0, 7)}: ${record.decision}${record.status && !record.status.error ? ` (${record.status.context}: ${record.status.state})` : ''}\n${record.entries.map(e => `  ${e.criterion}: ${e.verdict}`).join('\n')}`
+          : `PR #${record.pr} at ${record.head.slice(0, 7)}: ${record.decision}${record.status && !record.status.error ? ` (${record.status.context}: ${record.status.state})` : ''}\n${record.entries.map(e => {
+              const taken = record.fromChecks?.find(f => f.criterion === e.criterion);
+              return `  ${e.criterion}: ${e.verdict}${taken ? ` (taken from the checks ${taken.checks.join(', ')})` : ''}`;
+            }).join('\n')}`
       );
     } catch (e) {
       console.error(`verify: ${(e as Error).message}`);

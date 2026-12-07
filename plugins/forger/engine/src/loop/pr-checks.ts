@@ -104,6 +104,17 @@ export function namedChecks(rollup: unknown): {name: string; result: EntryResult
   return latestRuns(rollup).map(e => ({name: e.name ?? e.context ?? 'unnamed check', result: entryResult(e)}));
 }
 
+/** The names whose every run concluded in success: a skipped or neutral check passes a merge but ran nothing. */
+export function successfulChecks(rollup: unknown): Set<string> {
+  const names = new Map<string, boolean>();
+  for (const e of latestRuns(rollup)) {
+    const name = e.name ?? e.context ?? 'unnamed check';
+    const succeeded = entryResult(e) === 'passed' && (e.conclusion ?? e.state ?? '').toUpperCase() === 'SUCCESS';
+    names.set(name, succeeded && (names.get(name) ?? true));
+  }
+  return new Set([...names].filter(([, succeeded]) => succeeded).map(([name]) => name));
+}
+
 export function failingChecks(rollup: unknown): string[] {
   return latestRuns(rollup)
     .filter(e => entryResult(e) === 'failed')

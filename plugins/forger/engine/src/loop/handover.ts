@@ -68,6 +68,8 @@ export interface HandedOver {
   rounds: number;
   open: OpenCriterion[];
   reword: string[];
+  /** What the latest verdict took from the checks without running it. */
+  fromChecks?: VerdictRecord['fromChecks'];
 }
 
 /** Tickets whose verification ran out of rounds without a pass, for the loop report. */
@@ -77,7 +79,9 @@ export function handedOver(records: VerdictRecord[], maxRounds: number): HandedO
   const out: HandedOver[] = [];
   for (const [pr, rs] of byPr) {
     const m = nextMove(rs, maxRounds);
-    if (m.move === 'hand_over') out.push({ticket: rs[0].ticket, pr, rounds: m.rounds, open: m.open, reword: m.reword});
+    if (m.move !== 'hand_over') continue;
+    const fromChecks = inOrder(rs)[rs.length - 1].fromChecks;
+    out.push({ticket: rs[0].ticket, pr, rounds: m.rounds, open: m.open, reword: m.reword, ...(fromChecks ? {fromChecks} : {})});
   }
   return out.sort((a, b) => a.pr - b.pr);
 }
@@ -93,6 +97,9 @@ export function handoverComment(h: HandedOver, texts: Record<string, string>): s
   ];
   if (h.reword.length > 0) {
     parts.push('', `Judged cannot_tell more than once; reword or make mechanical: ${h.reword.join(', ')}`);
+  }
+  if (h.fromChecks) {
+    parts.push('', 'Met from the checks, not run:', ...h.fromChecks.map(f => `- ${f.criterion}: taken from the checks ${f.checks.join(', ')}`));
   }
   return parts.join('\n');
 }

@@ -296,6 +296,15 @@ was already rerun leaves the criterion `not_met`. A red check is never waved
 through, and a repository with no CI reruns a failing `gates` command once in
 the verifier's copy under the same rules.
 
+A project can say which of its CI checks prove a command, in
+`verify.ci_proves`. A criterion that only says such a command succeeds is
+recorded `met` from the checks of the exact head when every named check
+succeeded, with `ci` evidence naming them, and the verifier is told not to run
+it. The verdict record lists each one under `fromChecks`, and the printed
+verdict and a hand-over comment name the checks. When a named check is missing,
+pending, skipped or failed, the criterion is run in the copy as any other
+command; nothing is waited for and nothing is inferred from a check's name.
+
 When the PR changes images under `docs/screenshots/`, the verifier opens each
 one and checks it against the ticket's "UI states" section and any criterion
 about what is visible. Each state is an entry in the verdict, judged from the
