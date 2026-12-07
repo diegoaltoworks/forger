@@ -8,7 +8,7 @@ import {detectLayout, forgerPath, jiraSettingsOf} from '../config';
 import {jiraTicketLabel} from '../tracker';
 import {gitignoreLines} from '../packs';
 import {engineStartLine, readEngineStart} from './detach';
-import {buildReport, formatReport, mergedInPeriod, orient as orientPlan, failedDeliveryItems, proposedAdrs, reportPeriod, uncausedClearItems, waitingIssues, ownerReviewPrs, OWNER_LABELS, lastComparedCommit, processChangeItems, processChangesFromLog, readComparisons, type ProcessChangesRead, type AdrText, type OwnerReviewPr, type MergedPrFact, type OwnerItem, type WaitingIssue} from '../supervisor';
+import {buildReport, formatReport, formatWaiting, mergedInPeriod, orient as orientPlan, failedDeliveryItems, proposedAdrs, reportPeriod, uncausedClearItems, waitingIssues, ownerReviewPrs, OWNER_LABELS, lastComparedCommit, processChangeItems, processChangesFromLog, readComparisons, type ProcessChangesRead, type AdrText, type OwnerReviewPr, type MergedPrFact, type OwnerItem, type WaitingIssue} from '../supervisor';
 import {hooksGateProblems, hooksGateRefusal} from '../checks';
 import type {Command, CommandContext} from './command';
 import {harnessOfRoot} from './harness-of';
@@ -121,10 +121,30 @@ export function readOrient(ctx: CommandContext) {
   return {status, plan, branch, events};
 }
 
+/** What the report is built from that decides who waits on the owner. */
+function waitingInputs(ctx: CommandContext, {status, plan, branch, events}: ReturnType<typeof readOrient>, processChanges: ProcessChangesRead) {
+  const jira = jiraSettingsOf(ctx.config);
+  return {
+    ownerWaiting: [...ownerWaiting(ctx), ...uncausedClearItems(events), ...failedDeliveryItems(events), ...processChangeItems(processChanges)],
+    ticketLabel: jira ? (t: string) => jiraTicketLabel(jira, t) : undefined,
+    status,
+    plan,
+    haltKind: standingHalt(events)?.event ?? null,
+    branch,
+    baseBranch: ctx.config.base_branch,
+  };
+}
+
+/** The report's waiting-on-the-owner section alone, without moving the last-report marker. */
+export function waitingSection(ctx: CommandContext): string {
+  return formatWaiting(buildReport(waitingInputs(ctx, readOrient(ctx), readProcessChanges(ctx))).waiting_on_owner).join('\n');
+}
+
 function supervise(which: 'orient' | 'report') {
   return (ctx: CommandContext): void => {
     const {values, projectRoot, config} = ctx;
-    const {status, plan, branch, events} = readOrient(ctx);
+    const oriented = readOrient(ctx);
+    const {plan, events} = oriented;
     const marker = join(projectRoot, config.paths.output, LAST_REPORT);
     const period = reportPeriod(values.since, lastReportAt(marker));
     let merged: string[] | undefined;
@@ -138,20 +158,14 @@ function supervise(which: 'orient' | 'report') {
     }
     const processChanges = which === 'report' ? readProcessChanges(ctx) : ({kind: 'unread'} as ProcessChangesRead);
     const out = which === 'orient' ? {...plan, engine_start: readEngineStart(ctx)} : buildReport({
-          ownerWaiting: [...ownerWaiting(ctx), ...uncausedClearItems(events), ...failedDeliveryItems(events), ...processChangeItems(processChanges)],
+          ...waitingInputs(ctx, oriented, processChanges),
           processChanges: processChanges.kind === 'changes' ? processChanges.value : null,
           merged,
           period,
-          ticketLabel: jiraSettingsOf(config) ? t => jiraTicketLabel(jiraSettingsOf(config)!, t) : undefined,
-          status,
           measures: gatherMeasures(ctx),
           cycleTime: gatherCycleTime(ctx, period),
-          plan,
-          haltKind: standingHalt(events)?.event ?? null,
           recovered: events.filter(e => e.event === 'recovered').map(e => `${e.ticket ?? 'no ticket'}: ${e.reason ?? 'recovered'} (${e.at})`),
           flakyGates: events.filter(e => e.event === 'flaky_gate').map(e => e.reason ?? 'unnamed gate'),
-          branch,
-          baseBranch: config.base_branch,
           handedOver: handedOver(readAllVerdicts(verdictsHome(ctx.run(), projectRoot, config.paths.verdicts)), config.limits.maxVerifyRounds),
         });
     if (which === 'report' && values.since === undefined) {

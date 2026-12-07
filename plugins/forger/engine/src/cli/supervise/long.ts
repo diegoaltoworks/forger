@@ -8,6 +8,7 @@ import type {StateStore} from '../../ports';
 import {formatTick, repoNames, superviseLoops, type LoopTick, type SupervisedLoop} from '../../supervisor';
 import type {CommandContext} from '../command';
 import {followedRepo, reposOf} from '../multi';
+import {scrubber} from './tell';
 
 const LEASE_FILE = 'supervisor-lease.json';
 
@@ -33,7 +34,8 @@ export async function superviseRepos(ctx: CommandContext, tick: (loop: CommandCo
   const self = `${hostname()}:${process.pid}:${crypto.randomUUID().slice(0, 8)}`;
   const loggers = new Map<string, Logger>();
   const print = ctx.values.json ? () => {} : (line: string) => console.log(line);
-  const note = (repo: string, text: string): void => {
+  const note = (repo: string, raw: string): void => {
+    const text = scrubber(ctx, paths[names.indexOf(repo)]!)(raw);
     const line = `supervise [${repo}] ${text}`;
     const logger = loggers.get(repo);
     // A repository whose config could not be read has no log to write to.
@@ -65,12 +67,13 @@ export async function superviseRepos(ctx: CommandContext, tick: (loop: CommandCo
     }
   });
   const report = (result: LoopTick): void => {
-    const [, ...lines] = formatTick([result]).split('\n');
+    const scrub = scrubber(ctx, paths[names.indexOf(result.repo)]!);
+    const [, ...lines] = scrub(formatTick([result])).split('\n');
     const logger = loggers.get(result.repo)!;
     for (const line of lines.filter(l => l !== '  did: nothing' && l !== '  queued: nothing')) {
       logger.log(result.error === null && result.done.every(d => d.ok) ? 'INFO' : 'WARN', `supervise [${result.repo}] ${line.trim()}`);
     }
-    if (ctx.values.json) console.log(JSON.stringify(result));
+    if (ctx.values.json) console.log(JSON.stringify(result, (_key, value: unknown) => (typeof value === 'string' ? scrub(value) : value)));
   };
   const stopped = await superviseLoops({
     loops,

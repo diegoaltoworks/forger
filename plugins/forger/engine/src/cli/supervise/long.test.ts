@@ -136,9 +136,12 @@ describe('supervise --repos', () => {
   });
 
   test('the supervise settings are validated and have defaults', () => {
-    expect(mergeConfig({}).supervise).toEqual({interval_seconds: 300, max_restarts: 3});
-    expect(mergeConfig({supervise: {max_restarts: 0}}).supervise).toEqual({interval_seconds: 300, max_restarts: 0});
+    expect(mergeConfig({}).supervise).toEqual({interval_seconds: 300, max_restarts: 3, digest_minutes: 60});
+    expect(mergeConfig({supervise: {max_restarts: 0, digest_minutes: 60}}).supervise).toEqual({interval_seconds: 300, max_restarts: 0, digest_minutes: 60});
     for (const bad of [0, 1.5, '60']) expect(() => mergeConfig({supervise: {interval_seconds: bad as number}})).toThrow('supervise.interval_seconds');
     for (const bad of [-1, 1.5, '3']) expect(() => mergeConfig({supervise: {max_restarts: bad as number}})).toThrow('supervise.max_restarts');
+    for (const bad of [0, 1.5, '60']) expect(() => mergeConfig({supervise: {digest_minutes: bad as number}})).toThrow('supervise.digest_minutes');
+    for (const bad of [' ', 3]) expect(() => mergeConfig({supervise: {notify_command: bad as string}})).toThrow('supervise.notify_command');
+    expect(mergeConfig({supervise: {notify_command: 'notify'}}).supervise.notify_command).toBe('notify');
   });
 });

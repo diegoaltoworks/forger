@@ -8,6 +8,7 @@ import type {Command, CommandContext} from '../command';
 import {reposOf} from '../multi';
 import {readOrient} from '../supervisor';
 import {superviseRepos} from './long';
+import {tell} from './tell';
 
 const STEP_ARGS: Record<EngineStepName, string[]> = {
   start: ['run', '--continuous', '--detach'],
@@ -89,6 +90,7 @@ function tick(ctx: CommandContext, repo: string, guarded = false): LoopTick {
   } catch (err) {
     out.error = (err as Error).message;
   }
+  tell(ctx, repo, out.queued);
   return out;
 }
 
@@ -102,7 +104,8 @@ export const supervise: Command = {
                    \`supervise.max_restarts\` engine starts with no merge between them it queues restart_limit instead
   supervise --once [--repos PATH,PATH] [--json]
                    One tick of the supervisor, with no AI: for each loop, start or restart its engine or run \`recover\`
-                   as the approval table allows, and queue the rest for the owner. Exits 1 when a step failed or a loop could not be read`,
+                   as the approval table allows, and queue the rest for the owner. Each new queued item is told on the loop's status issue
+                   and to \`supervise.notify_command\`: a halt or a failed start at once, the rest as a digest. Exits 1 when a step failed or a loop could not be read`,
   run(ctx) {
     if (!ctx.values.once) {
       if (ctx.values.repos !== undefined) return superviseRepos(ctx, (loop, repo) => tick(loop, repo, true));

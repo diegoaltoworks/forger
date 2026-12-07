@@ -9,6 +9,8 @@ import type {AutomationState} from './state';
 
 export const HALT_LABEL = 'halted';
 export const LOOP_ISSUE_TITLE = 'Forger loop';
+/** Starts every comment the supervisor writes on the loop issue, so none is read as the reason of a halt. */
+export const SUPERVISOR_COMMENT = 'forger supervisor:';
 
 export interface HaltFacts {
   /** The pinned issue carries the halted label. */

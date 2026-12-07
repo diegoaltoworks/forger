@@ -127,10 +127,10 @@ export function jiraTracker(capture: CapturingRunner, config: Config, log: (line
     state(n): TicketState {
       return {state: isDone(readIssue(n)) ? 'CLOSED' : 'OPEN', closedBy: []};
     },
-    lastComment(n) {
-      const page = json<{comments?: Array<{body?: AdfNode}>}>({method: 'GET', path: `${issuePath(n)}/comment?orderBy=-created&maxResults=1`});
-      const last = page.comments?.[0]?.body;
-      return last ? adfToMarkdown(last).trim() : '';
+    lastComment(n, notStartingWith) {
+      const page = json<{comments?: Array<{body?: AdfNode}>}>({method: 'GET', path: `${issuePath(n)}/comment?orderBy=-created&maxResults=${notStartingWith === undefined ? 1 : 50}`});
+      const texts = (page.comments ?? []).map(c => (c.body ? adfToMarkdown(c.body).trim() : ''));
+      return texts.find(t => notStartingWith === undefined || !t.startsWith(notStartingWith)) ?? '';
     },
     exists: n => send({method: 'GET', path: `${issuePath(n)}?fields=summary`}).exitCode === 0,
     list: (q): TicketSummary[] => search(queryJql(q), q.limit).map(i => ({number: numberOfKey(i.key), title: i.fields?.summary ?? ''})),
