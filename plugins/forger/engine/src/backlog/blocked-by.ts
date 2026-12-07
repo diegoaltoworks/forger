@@ -53,6 +53,25 @@ export function dependencyAnomalies(view: DependencyView, unfinished: (issue: nu
   return out;
 }
 
+/**
+ * One line for each closed, uncompleted issue that open tickets depend on, with
+ * how many it holds: otherwise they leave the queue with nothing saying why.
+ * `dependencies` is one list per open ticket; `closedIssue` gives a dependency's
+ * issue number when it is closed and does not count.
+ */
+export function heldByClosedAnomalies(dependencies: string[][], closedIssue: (id: string) => number | null): string[] {
+  const held = new Map<number, number>();
+  for (const ids of dependencies) {
+    for (const id of ids) {
+      const issue = closedIssue(id);
+      if (issue !== null) held.set(issue, (held.get(issue) ?? 0) + 1);
+    }
+  }
+  return [...held]
+    .sort(([a], [b]) => a - b)
+    .map(([issue, n]) => `#${issue} is closed with no merge behind it, so it is not completed and holds ${n} ticket${n === 1 ? '' : 's'}`);
+}
+
 /** The blockers still to link: declared, not already native, not the issue itself. */
 export function blockersToLink(issue: number, declared: number[], native: number[]): number[] {
   return declared.filter(n => n !== issue && !native.includes(n));

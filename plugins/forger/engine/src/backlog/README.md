@@ -8,7 +8,8 @@ reads; a tracker is an adapter behind it.
 - `backlog.ts` - the `Backlog` interface and the pure selection: workable
   tickets, the next pick, the model tier. Pure.
 - `blocked-by.ts` - the issue numbers under a ticket's `Blocked by` heading,
-  and where they disagree with the native blocked-by. Pure.
+  and where they disagree with the native blocked-by. Pure. It also names the
+  closed issues that hold tickets.
 - `outside-prs.ts` - open pull requests the loop did not open, and which tickets
   they hold back. Pure.
 - `link-blockers.ts` - links those numbers as native blocked-by, through the

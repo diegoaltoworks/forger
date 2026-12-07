@@ -300,6 +300,40 @@ describe('AutomationRunner timed-out log', () => {
   });
 });
 
+describe('AutomationRunner and a ticket closed by a commit', () => {
+  test('a ticket merged by a squash commit is added to the completed tickets of the state', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'forger-runner-'));
+    dirs.push(root);
+    let spawned = false;
+    const gh = (cmd: string) => {
+      const answer = (stdout: string) => ({exitCode: 0, stdout, stderr: ''});
+      if (cmd.includes('/compare/')) return answer('behind');
+      if (!cmd.startsWith('gh api graphql')) return answer(cmd.startsWith('gh pr list') ? '[]' : 'loop');
+      const node = {
+        number: 7,
+        state: spawned ? 'CLOSED' : 'OPEN',
+        labels: {nodes: [{name: 'ready-for-agent'}]},
+        timelineItems: {nodes: spawned ? [{closer: {__typename: 'Commit', oid: 'bbb'}}] : []},
+      };
+      return answer(JSON.stringify([{data: {repository: {issues: {nodes: [node]}}}}]));
+    };
+    const config = mergeConfig({tracker: {kind: 'github'}});
+    const runner = new AutomationRunner(root, config, githubBacklog(gh, config), {
+      stateStore: localStateFor(root, config),
+      agent: {run: async () => {
+        spawned = true;
+        return {exitCode: 0, signal: null, output: '<process>complete</process>', timedOut: false};
+      }},
+      gitRunner: sceneRunner({merge: true, branch: 'feat/issue-7', prCheck: 'SUCCESS'}, () => spawned),
+    });
+    mkdirSync(join(root, '.forger', 'verdicts'), {recursive: true});
+    writeFileSync(join(root, '.forger', 'verdicts', 'pr-75-head75.json'), JSON.stringify({pr: 75, head: 'head75', decision: 'pass', entries: []}));
+
+    expect(await runner.runIteration(1)).toBe(true);
+    expect(readState(root).completed_tasks).toEqual(['issue-7']);
+  });
+});
+
 describe('AutomationRunner outcome from facts', () => {
   const timedOut: AgentResult = {exitCode: 1, signal: 'SIGKILL', output: '', timedOut: true};
 

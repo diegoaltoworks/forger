@@ -1,14 +1,14 @@
 /**
  * The Backlog read from GitHub Issues (ADR 0001). One GraphQL query fetches the
  * open issues carrying the intake label, with their labels and their native
- * blocked-by issues (each with the PR that closed it), plus the most recently
- * closed intake issues - enough to see the ticket an iteration just closed.
+ * blocked-by issues (each with the PR or commit that closed it), plus the most
+ * recently closed intake issues - enough to see the ticket an iteration just closed.
  * Older closed issues are never scanned: a dependency's status comes with the
  * blocker itself. The mapping from issues to tickets is pure and tested against
  * recorded responses; the gh call goes through an injectable runner.
  */
 
-import {dependencyAnomalies, parseBlockedBy} from './blocked-by';
+import {dependencyAnomalies, heldByClosedAnomalies, parseBlockedBy} from './blocked-by';
 import {type Backlog, type BacklogData, type Ticket, backlogFrom} from './backlog';
 import type {WorkloopConfig} from '../config';
 import type {CapturingRunner} from '../ports';
@@ -24,7 +24,7 @@ export interface IssueNode {
   number: number;
   state: string;
   labels?: Page<{name: string}>;
-  timelineItems?: {nodes?: Array<{closer?: {__typename?: string; merged?: boolean} | null}>};
+  timelineItems?: {nodes?: Array<{closer?: {__typename?: string; merged?: boolean; oid?: string} | null}>};
 }
 
 export interface TrackedIssue extends IssueNode {
@@ -46,7 +46,7 @@ export const PAGE = {issues: 30, labels: 20, blockers: 5, recentlyClosed: 20} as
 export const QUERY_COST_BUDGET = 5;
 
 const CLOSER = `timelineItems(itemTypes: [CLOSED_EVENT], last: 1) {
-  nodes { ... on ClosedEvent { closer { __typename ... on PullRequest { merged } } } }
+  nodes { ... on ClosedEvent { closer { __typename ... on PullRequest { merged } ... on Commit { oid } } } }
 }`;
 
 const LABELS = `labels(first: ${PAGE.labels}) { totalCount nodes { name } }`;
@@ -83,15 +83,34 @@ function isIgnored(labels: string[], tracker: TrackerSettings): boolean {
   return labels.some(l => tracker.ignore.some(p => labelMatches(l, p)));
 }
 
+function lastCloser(issue: IssueNode) {
+  if (issue.state !== 'CLOSED') return null;
+  const events = issue.timelineItems?.nodes ?? [];
+  return events[events.length - 1]?.closer ?? null;
+}
+
 /**
  * Closed by a merged PR, from the issue's last close event. An issue closed by
  * hand, or by a PR that was closed unmerged, is not.
  */
 export function closedByMergedPr(issue: IssueNode): boolean {
-  if (issue.state !== 'CLOSED') return false;
-  const events = issue.timelineItems?.nodes ?? [];
-  const closer = events[events.length - 1]?.closer;
+  const closer = lastCloser(issue);
   return closer?.__typename === 'PullRequest' && closer.merged === true;
+}
+
+/** The commit that closed the issue, when its last close event names one. */
+export function closingCommit(issue: IssueNode): string | null {
+  const closer = lastCloser(issue);
+  return closer?.__typename === 'Commit' ? (closer.oid ?? null) : null;
+}
+
+/** Whether a commit is on the base branch. */
+export type OnBase = (oid: string) => boolean;
+
+/** An issue that is a ticket: it carries the intake label and no ignored one. */
+function isWork(issue: IssueNode, tracker: TrackerSettings): boolean {
+  const labels = labelsOf(issue);
+  return labels.includes(tracker.label) && !isIgnored(labels, tracker);
 }
 
 /**
@@ -100,20 +119,22 @@ export function closedByMergedPr(issue: IssueNode): boolean {
  * label - is only ever seen as a blocker: it is satisfied once closed, since a
  * decision closes without a PR.
  */
-export function issueStatus(issue: IssueNode, tracker: TrackerSettings): string {
+export function issueStatus(issue: IssueNode, tracker: TrackerSettings, onBase: OnBase = () => false): string {
   const labels = labelsOf(issue);
-  const isWork = labels.includes(tracker.label) && !isIgnored(labels, tracker);
-  if (!isWork) return issue.state === 'CLOSED' ? 'completed' : 'untracked';
-  if (issue.state === 'CLOSED') return closedByMergedPr(issue) ? 'completed' : 'closed';
+  if (!isWork(issue, tracker)) return issue.state === 'CLOSED' ? 'completed' : 'untracked';
+  if (issue.state === 'CLOSED') {
+    const commit = closingCommit(issue);
+    return closedByMergedPr(issue) || (commit !== null && onBase(commit)) ? 'completed' : 'closed';
+  }
   if (labels.includes('owner-review')) return 'owner_review';
   if (labels.includes('needs-human')) return 'needs_human';
   if (labels.includes('deferred')) return 'deferred';
   return 'not_started';
 }
 
-export function ticketFromIssue(issue: TrackedIssue, tracker: TrackerSettings): Ticket {
+export function ticketFromIssue(issue: TrackedIssue, tracker: TrackerSettings, onBase?: OnBase): Ticket {
   const labels = labelsOf(issue);
-  const ticket: Ticket = {status: issueStatus(issue, tracker), issue: issue.number};
+  const ticket: Ticket = {status: issueStatus(issue, tracker, onBase), issue: issue.number};
   const priority = labels.find(l => /^P[0-3]$/.test(l));
   if (priority) ticket.priority = priority;
   const effort = labels.find(l => l.startsWith('effort:'));
@@ -130,18 +151,23 @@ export function ticketFromIssue(issue: TrackedIssue, tracker: TrackerSettings): 
  * issue. Ignored issues and blockers outside the fetched set are kept, never as
  * work, so their dependants can see whether they are done.
  */
-export function backlogFromIssues(issues: TrackedIssue[], tracker: TrackerSettings, outside: OpenPr[] = []): BacklogData {
+export function backlogFromIssues(
+  issues: TrackedIssue[],
+  tracker: TrackerSettings,
+  outside: OpenPr[] = [],
+  onBase?: OnBase
+): BacklogData {
   const features: Record<string, Ticket> = {};
   const sorted = [...issues].sort((a, b) => a.number - b.number);
   for (const issue of sorted) {
     features[ticketId(issue.number)] = isIgnored(labelsOf(issue), tracker)
-      ? {status: issueStatus(issue, tracker), issue: issue.number}
-      : ticketFromIssue(issue, tracker);
+      ? {status: issueStatus(issue, tracker, onBase), issue: issue.number}
+      : ticketFromIssue(issue, tracker, onBase);
   }
   for (const issue of sorted) {
     for (const blocker of issue.blockedBy?.nodes ?? []) {
       const id = ticketId(blocker.number);
-      if (!features[id]) features[id] = {status: issueStatus(blocker, tracker), issue: blocker.number};
+      if (!features[id]) features[id] = {status: issueStatus(blocker, tracker, onBase), issue: blocker.number};
     }
   }
   const anomalies: string[] = [];
@@ -165,6 +191,16 @@ export function backlogFromIssues(issues: TrackedIssue[], tracker: TrackerSettin
     const holding = holdingPrs(outside, issue.number);
     if (ticket.status === 'not_started' && holding.length > 0) ticket.held_by_prs = holding;
   }
+  const open = sorted.filter(i => i.state !== 'CLOSED' && isWork(i, tracker));
+  anomalies.push(
+    ...heldByClosedAnomalies(
+      open.map(i => (features[ticketId(i.number)] as Ticket).depends_on ?? []),
+      id => {
+        const blocker = features[id] as Ticket | undefined;
+        return blocker?.status === 'closed' ? (blocker.issue as number) : null;
+      }
+    )
+  );
   anomalies.push(...outside.map(outsidePrAnomaly));
   return {features, anomalies};
 }
@@ -335,7 +371,39 @@ export function readOutsidePrs(run: CapturingRunner): {prs: OpenPr[]; anomaly: s
   }
 }
 
-export function readIssueBacklog(run: CapturingRunner, tracker: TrackerSettings): BacklogData {
+export function compareCommand(base: string, oid: string): string {
+  const branch = base.split('/').map(encodeURIComponent).join('/');
+  return `gh api ${shellQuote(`repos/{owner}/{repo}/compare/${branch}...${oid}?per_page=1`)} --jq .status`;
+}
+
+/**
+ * Asks the code host, since the local base branch may be behind. A commit it
+ * does not know (404) is not on the base; any other failure fails the read.
+ * A commit found on the base is remembered in `seen`, as it stays there.
+ */
+function commitsOnBase(run: CapturingRunner, base: string, seen: Set<string>): OnBase {
+  return oid => {
+    if (seen.has(oid)) return true;
+    const result = run(compareCommand(base, oid));
+    if (result.exitCode !== 0) {
+      if (/\(HTTP 404\)/.test(result.stderr)) return false;
+      if (isRateLimited(result.stderr) || isUnreachable(result.stderr)) throw ghFailure(run, result.exitCode, result.stderr);
+      throw new Error(
+        `GitHub backlog: could not read whether commit ${oid} is on ${base}: gh exited ${result.exitCode}, on stderr: ${result.stderr.trim()}`
+      );
+    }
+    const on = ['behind', 'identical'].includes(result.stdout.trim());
+    if (on) seen.add(oid);
+    return on;
+  };
+}
+
+export function readIssueBacklog(
+  run: CapturingRunner,
+  tracker: TrackerSettings,
+  base: string,
+  seen: Set<string> = new Set()
+): BacklogData {
   const result = run(issuesCommand(tracker));
   if (result.exitCode !== 0 || result.stdout.trim() === '') {
     throw ghFailure(run, result.exitCode, result.stderr);
@@ -344,11 +412,12 @@ export function readIssueBacklog(run: CapturingRunner, tracker: TrackerSettings)
   const cut = new Set(cutShortBlockers(first).map(i => i.number));
   const issues = first.map(i => (cut.has(i.number) ? withWholeBlockers(run, i) : i));
   const {prs, anomaly} = readOutsidePrs(run);
-  const data = backlogFromIssues(issues, tracker, prs);
+  const data = backlogFromIssues(issues, tracker, prs, commitsOnBase(run, base, seen));
   if (anomaly) data.anomalies = [...(data.anomalies ?? []), anomaly];
   return data;
 }
 
 export function githubBacklog(run: CapturingRunner, config: WorkloopConfig): Backlog {
-  return backlogFrom(() => readIssueBacklog(run, config.tracker), config);
+  const seen = new Set<string>();
+  return backlogFrom(() => readIssueBacklog(run, config.tracker, config.base_branch, seen), config);
 }
