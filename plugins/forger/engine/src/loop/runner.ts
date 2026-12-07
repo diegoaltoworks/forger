@@ -14,6 +14,7 @@ import {describeBlocked, pick, schedule, startDecision, type Backlog, type Folde
 import {capturing, type AgentRunner, type CapturingRunner, type CommandRunner, type ProbeRunner, type StateStore, type Tracker} from '../ports';
 import {openTracker} from '../tracker';
 import {type AutomationState, currentTicket, LoopStore} from './state';
+import {avoidedFootprints, markAnswered} from './aside';
 import type {TrackerHalt} from './halt-tracker';
 import {Logger, colors} from './logger';
 import {runDelivery} from './delivery';
@@ -528,6 +529,18 @@ export class AutomationRunner {
     this.backlog.avoid([]);
   }
 
+  /** Lets the pick take the set-aside tickets the owner has answered since; the backlog is read again for them. */
+  private async releaseAnswered(): Promise<void> {
+    const state = this.store.load();
+    if (state.set_aside_tasks.every(e => e.answered)) return;
+    const marked = markAnswered(state.set_aside_tasks, parseAllEvents(this.stateStore.readEvents()));
+    if (marked === null) return;
+    state.set_aside_tasks = marked;
+    this.store.save(state);
+    this.backlog.avoid(avoidedFootprints(marked));
+    await this.refreshBacklog();
+  }
+
   private async loop(iterations: number, continuous: boolean): Promise<void> {
     this.resumeIfLabelCleared();
     if (this.store.isHalted()) {
@@ -571,6 +584,7 @@ export class AutomationRunner {
         break;
       }
 
+      await this.releaseAnswered();
       await this.refuseUncheckable();
       const remaining = this.getRemainingTasks();
 
@@ -739,6 +753,7 @@ export class AutomationRunner {
           killTimer = setTimeout(() => abort.abort(), killGraceSeconds * 1000);
         }
       } else {
+        await this.releaseAnswered();
         await this.refuseUncheckable();
         const state = this.store.load();
         const remaining = this.getRemainingTasks();

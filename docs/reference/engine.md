@@ -20,7 +20,10 @@ A worker's `stop`, plain or `stop conflict`, sets its ticket aside and does not
 halt: the issue is labelled `needs-human` with the reason commented, a
 `set_aside` event is recorded and the next pick skips tickets that share a
 footprint with it. `limits.maxSetAside` set-asides in a row with no merge
-between them halt the loop; a merge resets the count.
+between them halt the loop; a merge resets the count. `decide` on a ticket set
+aside records an `answered` event; before each pick the engine reads the events
+and stops avoiding every ticket answered since it was set aside, so it does not
+end as nothing workable while one waits to be taken again.
 
 A run that exits non-zero with an authentication, billing, network or sandbox-limit error is
 an infrastructure error, not a worker failure: the loop halts at once with the

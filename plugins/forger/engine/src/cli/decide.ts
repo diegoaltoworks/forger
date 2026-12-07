@@ -1,4 +1,4 @@
-import {answerCommands, appendDecision, decisionEntry, haltedOnIssue, parseAllEvents, setAsideReasons, standingHalt} from '../loop';
+import {answerCommands, answeredEvent, appendDecision, decisionEntry, eventLine, haltedOnIssue, parseAllEvents, setAsideReasons, standingHalt} from '../loop';
 import type {Command} from './command';
 
 function refuse(message: string): void {
@@ -38,6 +38,15 @@ export const decide: Command = {
     if (wasSetAside) {
       requeued = answerCommands(issue, config.tracker.label).every(w => tracker.apply(w, {whole: true}).exitCode === 0);
       if (!requeued) console.error(`decide: recorded the decision, but could not return #${issue} to the queue; relabel it by hand`);
+    }
+    const now = new Date();
+    const answered = requeued ? answeredEvent(events, issue, text, now) : null;
+    if (answered) {
+      try {
+        stateStore.appendEvent(eventLine(answered), now);
+      } catch (e) {
+        console.error(`decide: #${issue} is back in the queue, but a running engine will not see it until it restarts: ${(e as Error).message}`);
+      }
     }
     const cleared = haltedOnIssue(halt, issue);
     if (cleared) runner.clearHalt('halt_cleared', null, {cause: issue, notADefect: null}, text);
