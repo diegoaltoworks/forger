@@ -11,6 +11,7 @@ export const FLAGS = {
   continuous: {type: 'boolean', default: false},
   detach: {type: 'boolean', default: false},
   once: {type: 'boolean', default: false},
+  unit: {type: 'boolean', default: false},
   json: {type: 'boolean', default: false},
   update: {type: 'boolean', default: false},
   states: {type: 'boolean', default: false},

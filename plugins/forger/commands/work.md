@@ -33,6 +33,13 @@ stop. Every command below runs from the repo root as
 - If `tracker.kind` is `github`, open intake issues are already in the backlog
   report; mention any that are not yet adopted.
 
+When `supervisor` in the `orient` or `status` JSON is not null, a supervisor
+(`work supervise --repos`) holds the loop. Whatever the action says, start no
+engine and attach no watcher of your own: skip steps 2 and 3, read
+`work facts --json` and `work report --json`, and tell the owner a supervisor is
+running, with its `pid` and `host`. A `surface_halt` is still surfaced as below.
+When it is null, go on as follows.
+
 Act on the action, never on your own reading of a label:
 
 - `surface_halt`: read the reason and stop. Do not clear a HALT. Tell the owner

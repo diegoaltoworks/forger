@@ -279,3 +279,16 @@ the session ends, and the loop stands idle. `--detach` starts an engine that no
 session owns.
 
 </details>
+
+<details>
+<summary><b>Keeping loops running on a host</b></summary>
+
+The [supervisor](../04-supervising.md#the-supervisor) starts and restarts the
+engines of the repositories you name. This prints what keeps it alive, for you
+to install:
+
+```sh
+bun "$FORGER_ROOT/bin/work.ts" supervise --unit --repos /path/to/repo,/path/to/other
+```
+
+</details>

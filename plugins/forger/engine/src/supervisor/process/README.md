@@ -14,6 +14,9 @@ owner.
   injected channels.
 - `run.ts` - the long-running supervisor: the leases, the wake on an event and
   the interval. Pure over injected loops, clock and sleep.
+- `holder.ts` - which supervisor holds a loop, from its lease. Pure.
+- `unit.ts` - the service definition or container command that keeps the
+  supervisor alive. Pure.
 
 ## Entry point
 

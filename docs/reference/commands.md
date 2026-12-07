@@ -60,7 +60,7 @@ $ bun ${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts status --json
 | Command | What it does |
 |---|---|
 | `orient` | Says what the manager should do on arrival: surface a halt, attach, start or nothing. |
-| `supervise` | The supervisor, with no AI: starts, restarts or recovers as the approval table allows, and queues the rest for the owner. `--repos PATH,PATH` keeps it running over those loops until `SIGTERM` or `SIGINT`; `--once` takes one tick. |
+| `supervise` | The supervisor, with no AI: starts, restarts or recovers as the approval table allows, and queues the rest for the owner. `--repos PATH,PATH` keeps it running over those loops until `SIGTERM` or `SIGINT`; `--once` takes one tick; `--unit` prints the service definition or container command that keeps it alive, and installs nothing. |
 | `watch` | Shows live status, or follows the events of several loops. |
 | `events` | Lists the terminal and mid-run events so far. |
 | `await-event` | Blocks until an event past the first N arrives. |

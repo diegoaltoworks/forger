@@ -4,6 +4,10 @@ The manager is the interactive session that works with the owner. The supervisor
 is a process with no AI in it
 ([ADR 0024](adr/0024-the-supervisor-is-a-process-and-the-manager-is-a-session.md)).
 
+## The supervisor
+
+### What it does alone
+
 `supervise --once [--repos PATH,PATH]` is one tick of the supervisor, over those
 repositories or the current one. For each loop it starts the engine, restarts
 one that died without a halt, or runs `recover`, as far as the approval table
@@ -25,6 +29,8 @@ It also guards against an engine that is started over and over. Past
 `restart_limit` and starts that loop's engine no more. A merge resets the count,
 so start the engine by hand once the cause is dealt with.
 
+### What it tells the owner, and when
+
 Both forms tell the owner what they leave for them. A `halt`, a `timeout`, a
 `start_failed` and a `restart_limit` are told at once. The rest go together as a
 digest, at most once per `supervise.digest_minutes`, and the digest is the
@@ -39,6 +45,30 @@ text, and is not told again until it changes or what it was about has ended
 logged and stops nothing; the item counts as told when the comment was written.
 Environment values and tokens are removed from the text before it is sent,
 logged or recorded.
+
+### Its settings
+
+The `supervise` block of the [config](reference/configuration.md) holds
+`interval_seconds`, `max_restarts`, `digest_minutes` and `notify_command`, per
+repository.
+
+### How to keep it alive
+
+`supervise --unit --repos PATH,PATH` prints a service definition that restarts
+the supervisor when it fails: a systemd user unit on Linux, a launchd agent on
+macOS, and when a loop uses the docker sandbox a container command with a
+restart policy. It writes and installs nothing: what a machine runs at start is
+the owner's decision. Save the printed text where its first lines say.
+
+The definition reads its environment from `~/.config/forger/supervisor.env`.
+That file sets the plugin folder (`FORGER_PLUGIN_ROOT`), a `PATH` that finds
+`bun`, `git` and `gh`, the model credential and the tracker token. It holds a
+secret: keep it readable by its owner only, and never in a repository.
+
+`status` and `orient` say when a supervisor holds a loop, with its process id.
+The manager then starts no engine and attaches no watcher of its own.
+
+## The manager's session
 
 The manager walks the same layers every session, in order, and reports
 against them. Improvising each session is what this replaces.
