@@ -122,6 +122,10 @@ describe('orient', () => {
 });
 
 describe('approval policy', () => {
+  test('the approval table answers alone and report for file_structure_tickets', () => {
+    expect(approvalFor('file_structure_tickets')).toBe('alone_and_report');
+  });
+
   test('matches the table: runner alone, halt owner, budget never', () => {
     expect(approvalFor('start_runner')).toBe('alone');
     expect(approvalFor('open_pr_for_pushed_branch')).toBe('alone_and_report');

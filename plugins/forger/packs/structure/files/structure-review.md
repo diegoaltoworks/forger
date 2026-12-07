@@ -24,12 +24,43 @@ For each, say split or keep, and why. A long file is not a finding by itself.
 
 Record the structure decision as an ADR.
 
-Draft the follow-up tickets in the review, in this order, for the owner to file:
+Draft the follow-up tickets under `## Drafted tickets`. When the review merges, the loop files each one as a queued ticket, so write each to be built as it stands.
+A ticket of one phase waits for every ticket of the phase before it:
 
-1. Enforcement: rules into `.forger/structure.json`, boundaries, frozen folders.
-2. Expand: create the new folders.
-3. Migrate: move files in batches.
-4. Contract: empty the baseline, then freeze.
+1. `enforcement`: rules into `.forger/structure.json`, boundaries, frozen folders.
+2. `expand`: create the new folders.
+3. `migrate`: move files in batches.
+4. `contract`: empty the baseline, then freeze.
+
+Give each draft the shape of the indented example, written without the indent. `Blocked by` holds the titles of other drafts, one a line, or "none"; each criterion takes a form `check ticket` accepts.
+`check drafts docs/review-code-structure.md` says what is wrong with one. With nothing to draft, write "none".
+
+    ## Drafted tickets
+
+    ### Freeze the folder that outgrew its purpose
+
+    Priority: P2
+    Phase: enforcement
+
+    #### Problem
+
+    The folder takes every new file, whatever it is about.
+
+    #### What to build
+
+    List the folder as frozen.
+
+    #### Acceptance
+
+    - [ ] `check structure` exits 0
+
+    #### Knock-on
+
+    `.forger/structure.json`
+
+    #### Blocked by
+
+    none
 
 ## Acceptance
 
@@ -39,6 +70,7 @@ Draft the follow-up tickets in the review, in this order, for the owner to file:
 - [ ] `grep -c "## Keep" docs/review-code-structure.md` prints a number of at least 1
 - [ ] `grep -c "## Long files" docs/review-code-structure.md` prints a number of at least 1
 - [ ] `grep -c "## Drafted tickets" docs/review-code-structure.md` prints a number of at least 1
+- [ ] `check drafts docs/review-code-structure.md` exits 0
 - [ ] `grep -rlc "structure" docs/adr` prints a number of at least 1
 - [ ] Gates green
 

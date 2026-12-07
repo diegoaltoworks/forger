@@ -42,6 +42,8 @@ export * from './reviews/access-review-io';
 export * from './reviews/schedule';
 export * from './reviews/structure-review';
 export * from './reviews/structure-review-io';
+export * from './reviews/draft-plan';
+export * from './reviews/file-drafts';
 export * from './status-report';
 export * from './mechanical';
 export * from './evidence-check';

@@ -45,6 +45,7 @@ Pure:
   - `schedule.ts` - what every kind shares.
   - `structure-review.ts` - when a structure review is due.
   - `access-review.ts` - when an access review is due.
+  - `draft-plan.ts` and `file-drafts.ts` - file the tickets a merged structure review drafted.
   - The `-io` files file them.
 - `state.ts` - the loop state record and `LoopStore`, which persists it
   through the `StateStore` port.
