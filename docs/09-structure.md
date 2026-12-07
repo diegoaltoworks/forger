@@ -33,6 +33,7 @@ A ticket is judged on its own diff. Its tests pass, its types hold, its review f
 ## What enforces it
 
 - **`check structure`** applies the rules from `.forger/structure.json`, and a **ratchet** baseline: a repository starts green on what it already has, the baseline only shrinks, and a branch that grows it needs the owner's decision.
+- **Setup** writes what the repository already declares: each workspace package's `may_import` follows the dependencies in its `package.json`, and each rule left empty is printed with the key that turns it on.
 - **The worker's instructions** carry a Structure section, so code is placed by feature from the first line.
 - **`## Placement` in a ticket** names where new code goes, and `check ticket` refuses a flagged folder unless the ticket moves the code or names a structure blocker.
 - **The periodic structure review** is one whole-repo ticket the loop files after enough merges, or when the baseline holds too many entries.
