@@ -193,6 +193,12 @@ export class LoopStore {
     return decideHalt(this.haltFacts()).halted;
   }
 
+  /** The text of each halt source that is set, so a halt a person wrote is told from the engine's. */
+  haltTexts(): string[] {
+    const f = this.haltFacts();
+    return [...(f.label ? [f.labelReason?.trim() ?? ''] : []), ...(f.file === null ? [] : [f.file.trim()])];
+  }
+
   /** True when only the local file halts, so `resume` knows what to remove. */
   haltFileExists(): boolean {
     return existsSync(this.haltFile);

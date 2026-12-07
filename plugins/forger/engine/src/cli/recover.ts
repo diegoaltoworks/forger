@@ -1,7 +1,7 @@
 import {VIEWER_COMMAND} from '../backlog';
 import {ticketNaming} from '../config';
 import {filedLabels} from '../tracker';
-import {ciConfigured, mergePr, parseAllEvents, recover as recoverHalt, standingHalt, ticketBranch, verdictsHome, viewPr, type OpenPrPorts} from '../loop';
+import {ciConfigured, issueNumber, mergePr, parseAllEvents, recover as recoverHalt, standingHalt, ticketBranch, unresolvedTickets, verdictsHome, viewPr, type OpenPrPorts, type TicketNow} from '../loop';
 import type {Command, CommandContext} from './command';
 import {verifyOne} from './verify';
 
@@ -49,13 +49,25 @@ export function openPrPorts(ctx: CommandContext): OpenPrPorts {
   };
 }
 
+/** The ticket as the tracker has it now; null when it names no issue or cannot be read. */
+function ticketNow(ctx: CommandContext, ticket: string): TicketNow | null {
+  const issue = issueNumber(ticket);
+  if (issue === null) return null;
+  return quiet<TicketNow | null>(() => {
+    const tracker = ctx.tracker();
+    const fact = tracker.ticketFacts([issue]).get(issue);
+    return {closed: fact?.closed === true, merged: (fact?.mergedPr ?? null) !== null, facts: tracker.facts(issue)};
+  }, null);
+}
+
 export const recover: Command = {
   name: 'recover',
   needs: 'loop',
   flags: ['json'],
   help: `  recover [--json] Recover the standing halt when its recovery is known and checkable: an unverified merge is
                    verified, and a pass resumes the loop (a recovered event); a block or unclear keeps the HALT and
-                   files a ticket for the revert. Any other halt stays, with the one recommended action`,
+                   files a ticket for the revert. A halt on set-asides clears once every ticket it names has changed or
+                   merged. Any other halt stays, with the one recommended action`,
   async run(ctx) {
     const {values, runner, stateStore, config} = ctx;
     const halt = runner.statusReport().halted ? standingHalt(parseAllEvents(stateStore.readEvents())) : null;
@@ -66,6 +78,8 @@ export const recover: Command = {
         return tracker.apply({kind: 'file', title, body, labels: filedLabels(tracker.queue, config.tracker.label)}).trim();
       },
       resume: detail => runner.recoverHalt(detail),
+      haltTexts: () => runner.haltTexts(),
+      unresolved: tickets => unresolvedTickets(tickets, runner.setAsides(), ticket => ticketNow(ctx, ticket)),
     });
     console.log(values.json ? JSON.stringify(result) : result.detail);
     if (!result.recovered && result.kind !== 'none') process.exitCode = 1;

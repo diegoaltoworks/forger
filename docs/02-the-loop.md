@@ -152,8 +152,10 @@ A worker's `stop` is a verdict on its one ticket, not on the loop. The engine
 labels the issue `needs-human`, posts the reason (or, for a `stop conflict`,
 the options), records a `set_aside` event and picks again. The next pick also
 skips every ticket that shares a footprint with one set aside in this run.
-`limits.maxSetAside` tickets set aside in a row, with no merge between them,
-halt the loop, since the cause is then unlikely to be the tickets. An
+`limits.maxSetAside` set-asides for a shared cause (credentials, network, a red
+base branch, a reason the engine cannot place) in a row, with no merge into the
+base between them, halt the loop. A set-aside that is the ticket's own does not
+count. An
 infrastructure error, a merge on red checks, an unverified merge, a backlog
 entry that reads completed with nothing merged, too many failures in a row and
 a stall still halt, because none of those belongs to one ticket

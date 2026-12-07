@@ -244,8 +244,22 @@ improvise them:
   keyed by the halt's event kind. An `unverified` halt runs `verify` on the
   merged head: a pass resumes the loop and writes a `recovered` event (seen in
   `events` and in the report's recovered section); a block or unclear keeps the
-  HALT and files a ticket for the revert, citing the verdict. Every other kind
-  keeps the HALT, and the report gives the one recommended action for it.
+  HALT and files a ticket for the revert, citing the verdict. A halt on
+  set-asides is cleared once every ticket it names has been edited, relabelled
+  or closed, or its pull request has merged. A HALT written by hand is never
+  cleared. Every other kind keeps the HALT, and the report gives the one
+  recommended action for it.
+- The halt on set-asides counts only shared causes. Each set-aside has a kind.
+  `ticket`: the ticket is too large or unclear, a criterion needs a decision,
+  `verify` reached no pass, or an outside pull request holds it. `shared`:
+  credentials, network, a red base branch, gates failing on an untouched tree,
+  an engine refusal, and any reason the engine cannot place. A `ticket`
+  set-aside is handed to the owner and the loop goes on, without counting
+  towards the stall limit; with nothing left workable the run ends as
+  `blocked_on_owner`. `limits.maxSetAside` shared causes in a row halt the
+  loop, and the halt lists each ticket, reason and kind. Any merge into the
+  base branch, by the loop or by hand, starts the count again. A decline counts
+  in the run of declines only.
 - A pushed green pull request is finished by the engine. Before a worker
   starts on a picked ticket, the engine looks for the ticket's open pull
   request. One the loop's account opened whose checks did not fail goes

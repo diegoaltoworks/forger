@@ -23,7 +23,8 @@ describe('setAsideUpdate', () => {
     expect(u.halt).toBeNull();
     u = setAsideUpdate(u.set_aside_tasks, u.consecutive_set_asides, entry('issue-3'), false, 3);
     expect(u.consecutive_set_asides).toBe(3);
-    expect(u.halt).toContain('Set aside 3 tickets in a row with no merge between them: issue-1, issue-2, issue-3');
+    expect(u.halt).toContain('Set aside 3 tickets in a row');
+    for (const t of ['issue-1', 'issue-2', 'issue-3']) expect(u.halt).toContain(`- ${t} (shared): ${t} stopped`);
   });
 
   test('a merge between two set-asides resets the count', () => {

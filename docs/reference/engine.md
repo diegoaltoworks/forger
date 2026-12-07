@@ -21,8 +21,9 @@ pick.
 A worker's `stop`, plain or `stop conflict`, sets its ticket aside and does not
 halt: the issue is labelled `needs-human` with the reason commented, a
 `set_aside` event is recorded and the next pick skips tickets that share a
-footprint with it. `limits.maxSetAside` set-asides in a row with no merge
-between them halt the loop; a merge resets the count. `decide` on a ticket set
+footprint with it. `limits.maxSetAside` set-asides for a shared cause in a row
+with no merge into the base between them halt the loop; a set-aside that is the
+ticket's own does not count, and any merge into the base resets the count. `decide` on a ticket set
 aside records an `answered` event; before each pick the engine reads the events
 and stops avoiding every ticket answered since it was set aside, so it does not
 end as nothing workable while one waits to be taken again.

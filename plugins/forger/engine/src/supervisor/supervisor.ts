@@ -188,7 +188,7 @@ export function buildReport(i: ReportInputs): Report {
   if (plan.action === 'surface_halt') {
     waiting.push({
       question: `The loop is halted: ${plan.reason}`,
-      recommendation: conflictAnswer(plan.reason) ?? recommendationFor(i.haltKind ?? null),
+      recommendation: conflictAnswer(plan.reason) ?? recommendationFor(i.haltKind ?? null, plan.reason),
       because: 'clearing a halt blindly can march the loop past unmerged work',
     });
   }

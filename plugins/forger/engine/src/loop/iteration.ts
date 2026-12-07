@@ -15,7 +15,7 @@ import {resolveModel, type WorkloopConfig} from '../config';
 import type {AgentRunner, CommandRunner, ProbeRunner, Tracker} from '../ports';
 import {parseClaim, type Claim} from './claim';
 import {conflictComment, conflictReask, parseConflict, type Conflict} from './conflict';
-import {avoidedFootprints, setAsideComment, setAsideOnTracker, setAsideUpdate, type SetAsideEntry} from './aside';
+import {asideKind, avoidedFootprints, avoidedTickets, setAsideComment, setAsideOnTracker, setAsideUpdate, ticketFingerprint, type AsideKind, type SetAsideEntry} from './aside';
 import {engineChangedHalt} from './engine-changed';
 import type {EventExtra, EventKind, TerminalEventKind} from './events';
 import {declineUpdate, type DeclineEntry} from './decline';
@@ -264,7 +264,8 @@ export async function runIteration(
     outcome.status === 'declined' && record ? {ticket: record.ticket, reason: record.reason, iteration} : null;
   const body = ticket === attemptedTask ? ownBody : ticket === null ? null : ctx.backlog.body(ticket);
   if (placement && keepsWork(outcome) && placement.keepWork()) outcome.keptWork = true;
-  const settled = settle(ctx, sessionId, iteration, ticket, backlogCompleted, outcome, countStall && !engineChanged, declined, ticket === null ? null : ctx.backlog.footprint(ticket, body));
+  const kind = outcome.setAside === undefined ? undefined : asideKind(outcome.setAside, {conflict: outcome.conflictStop !== undefined, verdict: verdictOf(ctx, gitFacts.pr, root)});
+  const settled = settle(ctx, sessionId, iteration, ticket, backlogCompleted, outcome, countStall && !engineChanged && kind !== 'ticket', declined, ticket === null ? null : ctx.backlog.footprint(ticket, body), kind);
   placement?.finish(outcome.status === 'conflict');
   return settled;
 }
@@ -358,6 +359,29 @@ function handToOwnerOnStop(ctx: IterationContext, ticket: string | null, reason:
   for (const problem of setAsideOnTracker(ctx.tracker, issue, comment, conflict !== undefined)) ctx.logger.log('WARN', problem);
 }
 
+/** The head of the base branch on the remote; null when it cannot be read. */
+function remoteBaseHead(ctx: IterationContext): string | null {
+  try {
+    return ctx.gitRunner(`git ls-remote origin refs/heads/${ctx.config.base_branch}`).split(/\s/)[0] || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Keeps the ticket as the hand-over left it, so `recover` can tell whether anyone has touched it since. */
+function rememberTicket(ctx: IterationContext, ticket: string): void {
+  const issue = issueOfTicket(ticket);
+  if (issue === null || ctx.tracker.queue !== 'tracker') return;
+  try {
+    const seen = ticketFingerprint(ctx.tracker.facts(issue));
+    const state = ctx.store.load();
+    state.set_aside_tasks = state.set_aside_tasks.map(e => (e.ticket === ticket ? {...e, seen} : e));
+    ctx.store.save(state);
+  } catch (e) {
+    ctx.logger.log('WARN', `Could not read #${issue} after setting it aside: ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
 /** Marks the PR and its issue, records the event and remembers the ticket; label failures are logged, not fatal. */
 function handToOwner(ctx: IterationContext, iteration: number, ticket: string | null, pr: number): void {
   const marks = ownerReviewLabelCommands(pr, issueOfTicket(ticket));
@@ -390,7 +414,8 @@ function settle(
   outcome: Outcome,
   countStall: boolean,
   declined: DeclineEntry | null = null,
-  footprint: Footprint | null = null
+  footprint: Footprint | null = null,
+  kind: AsideKind = 'shared'
 ): boolean {
   const {maxStallIterations, maxConsecutiveDeclines, maxSetAside} = ctx.config.limits;
   // Read afresh: other runs wrote the state while this one was away.
@@ -432,12 +457,14 @@ function settle(
   const declines = declineUpdate(state.declined_tasks, state.consecutive_declines, declined, maxConsecutiveDeclines);
   state.declined_tasks = declines.declined_tasks;
   state.consecutive_declines = declines.consecutive_declines;
-  const aside: SetAsideEntry | null = outcome.setAside === undefined ? null : {ticket: ticket ?? 'no ticket', reason: outcome.setAside, iteration, footprint};
+  const aside: SetAsideEntry | null = outcome.setAside === undefined ? null : {ticket: ticket ?? 'no ticket', reason: outcome.setAside, iteration, footprint, kind};
+  const head = aside?.kind === 'shared' ? remoteBaseHead(ctx) : null;
+  if (aside && head) aside.base = head;
   const asides = setAsideUpdate(state.set_aside_tasks, state.consecutive_set_asides, aside, outcome.merged, maxSetAside);
   state.set_aside_tasks = asides.set_aside_tasks;
   state.consecutive_set_asides = asides.consecutive_set_asides;
   ctx.store.save(state);
-  ctx.backlog.avoid(avoidedFootprints(state.set_aside_tasks));
+  ctx.backlog.avoid(avoidedFootprints(state.set_aside_tasks), avoidedTickets(state.set_aside_tasks));
 
   if (outcome.merged && outcome.result === 'success') ctx.afterMerge?.(iteration, ticket);
 
@@ -445,6 +472,7 @@ function settle(
     ctx.logger.log('WARN', `Iteration ${iteration} set ${aside.ticket} aside: ${aside.reason.split('\n')[0]}`);
     ctx.emit('set_aside', iteration, ticket, aside.reason);
     handToOwnerOnStop(ctx, ticket, aside.reason, outcome.conflictStop, outcome.keptWork === true);
+    rememberTicket(ctx, aside.ticket);
   }
 
   if (outcome.ownerReviewPr !== undefined) handToOwner(ctx, iteration, ticket, outcome.ownerReviewPr);

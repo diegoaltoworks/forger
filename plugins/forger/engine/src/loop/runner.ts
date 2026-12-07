@@ -14,7 +14,7 @@ import {describeBlocked, pick, schedule, startDecision, type Backlog, type Folde
 import {capturing, type AgentRunner, type CapturingRunner, type CommandRunner, type ProbeRunner, type StateStore, type Tracker} from '../ports';
 import {openTracker} from '../tracker';
 import {type AutomationState, currentTicket, LoopStore} from './state';
-import {avoidedFootprints, markAnswered} from './aside';
+import {avoidedFootprints, markAnswered, avoidedTickets, describeWaiting, waitingOnOwner, carriedRun, type SetAsideEntry} from './aside';
 import type {TrackerHalt} from './halt-tracker';
 import {Logger, colors} from './logger';
 import {runDelivery} from './delivery';
@@ -523,9 +523,9 @@ export class AutomationRunner {
     if (this.store.hasTracker() && !this.store.isHalted() && this.store.load().status === 'halted') this.clearHalt();
   }
 
-  /** A new run starts with no ticket set aside; the tickets labelled needs-human stay out of the queue on their own. */
+  /** A new run holds no ticket back; the tickets labelled needs-human stay out of the queue on their own. */
   private startRunAside(state: AutomationState): void {
-    state.set_aside_tasks = [];
+    state.set_aside_tasks = carriedRun(state.set_aside_tasks, state.consecutive_set_asides);
     this.backlog.avoid([]);
   }
 
@@ -537,7 +537,7 @@ export class AutomationRunner {
     if (marked === null) return;
     state.set_aside_tasks = marked;
     this.store.save(state);
-    this.backlog.avoid(avoidedFootprints(marked));
+    this.backlog.avoid(avoidedFootprints(marked), avoidedTickets(marked));
     await this.refreshBacklog();
   }
 
@@ -591,12 +591,12 @@ export class AutomationRunner {
       const currentState = this.store.load();
 
       const decision = startDecision(this.backlog.report());
-      if (decision === 'completed') {
+      if (decision === 'completed' && this.waiting().length === 0) {
         this.logger.log('SUCCESS', 'All tasks completed!');
         this.emit('completed', currentState.iteration, null, null);
         break;
       }
-      if (decision === 'blocked_on_owner') {
+      if (decision !== 'spawn') {
         this.endBlockedOnOwner(currentState.iteration);
         break;
       }
@@ -623,9 +623,25 @@ export class AutomationRunner {
     this.showStatus();
   }
 
+  private waiting(): SetAsideEntry[] {
+    return waitingOnOwner(this.store.load().set_aside_tasks, t => this.backlog.isCompleted(t));
+  }
+
+  /** Why the standing halt reads as it does, one text for the label and one for the file; for `recover`. */
+  haltTexts(): string[] {
+    return this.store.haltTexts();
+  }
+
+  /** The tickets set aside in the run, for `recover`. */
+  setAsides(): SetAsideEntry[] {
+    return this.store.load().set_aside_tasks;
+  }
+
   /** Nothing is workable: end the run without a worker and without a HALT. */
   private endBlockedOnOwner(iteration: number): void {
-    const reason = describeBlocked(this.backlog.blocked());
+    const blocked = this.backlog.blocked();
+    const waiting = this.waiting();
+    const reason = [waiting.length > 0 ? describeWaiting(waiting) : '', blocked.length > 0 || waiting.length === 0 ? describeBlocked(blocked) : ''].filter(s => s !== '').join('; ');
     this.logger.log('WARN', `Nothing workable; waiting on the owner: ${reason}`);
     this.emit('blocked_on_owner', iteration, null, reason);
   }
@@ -804,7 +820,7 @@ export class AutomationRunner {
         await this.refuseUncheckable();
         const state = this.store.load();
         const remaining = this.getRemainingTasks();
-        if (remaining === 0 && running.size === 0) {
+        if (remaining === 0 && running.size === 0 && this.waiting().length === 0) {
           this.logger.log('SUCCESS', 'All tasks completed!');
           this.emit('completed', state.iteration, null, null);
           break;
@@ -828,7 +844,7 @@ export class AutomationRunner {
           this.endRun('unreachable', gaveUp);
           break;
         }
-        if (running.size === 0 && startDecision(this.backlog.report()) === 'blocked_on_owner') {
+        if (running.size === 0 && (startDecision(this.backlog.report()) === 'blocked_on_owner' || (remaining === 0 && this.waiting().length > 0))) {
           this.endBlockedOnOwner(state.iteration);
           break;
         }

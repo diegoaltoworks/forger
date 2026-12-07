@@ -70,7 +70,8 @@ function isTicket(data: unknown): data is Ticket {
 export function workableTasks(
   data: BacklogData | null,
   config: WorkloopConfig,
-  avoid: Footprint[] = []
+  avoid: Footprint[] = [],
+  skip: readonly string[] = []
 ): Array<{priority: number; label: string; name: string}> {
   const all = tickets(data);
   const isCompleted = (id: string): boolean => all[id]?.status === 'completed';
@@ -78,7 +79,7 @@ export function workableTasks(
   const candidates: Array<{priority: number; label: string; name: string}> = [];
   for (const [name, ticket] of Object.entries(all)) {
     if (!isTicket(ticket)) continue;
-    if (ticket.status !== 'not_started') continue;
+    if (ticket.status !== 'not_started' || skip.includes(name)) continue;
     if (!isThisRepo(ticket, config)) continue;
     if (heldPrs(ticket).length > 0) continue;
     if (avoid.length > 0 && avoid.some(a => footprintsShare(ticket.body ? parseFootprint(ticket.body) : null, a))) continue;
@@ -143,14 +144,14 @@ export function describeBlocked(blocked: BlockedTicket[]): string {
   return blocked.map(b => `${b.id} blocked by ${b.blockedBy.map(x => `${x.id} (${x.status})`).join(', ')}`).join('; ');
 }
 
-export function workableCount(data: BacklogData | null, config: WorkloopConfig, avoid: Footprint[] = []): number {
-  return workableTasks(data, config, avoid).length;
+export function workableCount(data: BacklogData | null, config: WorkloopConfig, avoid: Footprint[] = [], skip: readonly string[] = []): number {
+  return workableTasks(data, config, avoid, skip).length;
 }
 
 /** The workable tickets in the engine's order, each with the footprint its text declares. */
-export function candidateTickets(data: BacklogData | null, config: WorkloopConfig, avoid: Footprint[] = []): Schedulable[] {
+export function candidateTickets(data: BacklogData | null, config: WorkloopConfig, avoid: Footprint[] = [], skip: readonly string[] = []): Schedulable[] {
   const all = tickets(data);
-  return workableTasks(data, config, avoid).map(t => {
+  return workableTasks(data, config, avoid, skip).map(t => {
     const ticket = all[t.name];
     return {id: t.name, footprint: ticket?.body ? parseFootprint(ticket.body) : null, serial: ticket?.serial === true};
   });
@@ -165,8 +166,8 @@ export function dependencyGraph(data: BacklogData | null): Record<string, string
   return graph;
 }
 
-export function nextTaskName(data: BacklogData | null, config: WorkloopConfig, avoid: Footprint[] = []): string | null {
-  return workableTasks(data, config, avoid)[0]?.name ?? null;
+export function nextTaskName(data: BacklogData | null, config: WorkloopConfig, avoid: Footprint[] = [], skip: readonly string[] = []): string | null {
+  return workableTasks(data, config, avoid, skip)[0]?.name ?? null;
 }
 
 /** Model and budget for a ticket, by priority and scaled by declared effort. */
@@ -214,8 +215,8 @@ function heldTickets(data: BacklogData | null, config: WorkloopConfig): Array<{i
     .map(([id, t]) => ({id, prs: heldPrs(t)}));
 }
 
-export function backlogReport(data: BacklogData | null, config: WorkloopConfig, avoid: Footprint[] = []): BacklogReport {
-  const workable = workableTasks(data, config, avoid).map(t => ({id: t.name, priority: t.label}));
+export function backlogReport(data: BacklogData | null, config: WorkloopConfig, avoid: Footprint[] = [], skip: readonly string[] = []): BacklogReport {
+  const workable = workableTasks(data, config, avoid, skip).map(t => ({id: t.name, priority: t.label}));
   return {workable, remaining: remainingTasks(data, config), next: workable[0]?.id ?? null, anomalies: data?.anomalies ?? [], held: heldTickets(data, config)};
 }
 
@@ -253,8 +254,8 @@ export interface Backlog {
   blocked(): BlockedTicket[];
   /** Read the tickets now, replacing what was read before. */
   refresh(): void;
-  /** Tickets that share a footprint with one of these are not workable until it is cleared; an empty list clears it. */
-  avoid(footprints: Footprint[]): void;
+  /** The `tickets` named, and any that share a footprint with one of `footprints`, are not workable until cleared; empty lists clear it. */
+  avoid(footprints: Footprint[], tickets?: string[]): void;
 }
 
 /** A Backlog over any loader; implementations differ only in where the tickets come from. */
@@ -262,11 +263,12 @@ export function backlogFrom(load: () => BacklogData | null, config: WorkloopConf
   let read: {data: BacklogData | null} | null = null;
   const data = (): BacklogData | null => (read ??= {data: load()}).data;
   let avoided: Footprint[] = [];
+  let skipped: string[] = [];
   return {
     remaining: () => remainingTasks(data(), config),
-    workableCount: () => workableCount(data(), config, avoided),
-    next: () => nextTaskName(data(), config, avoided),
-    candidates: () => candidateTickets(data(), config, avoided),
+    workableCount: () => workableCount(data(), config, avoided, skipped),
+    next: () => nextTaskName(data(), config, avoided, skipped),
+    candidates: () => candidateTickets(data(), config, avoided, skipped),
     body: ticket => {
       const t = tickets(data())[ticket];
       return isTicket(t) && typeof t.body === 'string' ? t.body : null;
@@ -280,13 +282,14 @@ export function backlogFrom(load: () => BacklogData | null, config: WorkloopConf
     tier: ticket => tierFor(data(), config, ticket),
     isCompleted: ticket => isTicketCompleted(data(), ticket),
     has: ticket => hasTicket(data(), ticket),
-    report: () => backlogReport(data(), config, avoided),
+    report: () => backlogReport(data(), config, avoided, skipped),
     blocked: () => blockedTickets(data(), config),
     refresh: () => {
       read = {data: load()};
     },
-    avoid: footprints => {
+    avoid: (footprints, tickets = []) => {
       avoided = footprints;
+      skipped = tickets;
     },
   };
 }
