@@ -16,6 +16,9 @@ export interface CommandResult {
 /** Runs a probe command in a directory with a time limit; a command that outlives it comes back as exit 124. */
 export type ProbeRunner = (command: string, cwd: string, timeoutMs: number) => CommandResult;
 
+/** Runs the owner's notify command in a directory with the text on its standard input, under a time limit. */
+export type NotifyRunner = (command: string, cwd: string, input: string) => CommandResult;
+
 export type CapturingRunner = (cmd: string) => CommandResult;
 
 /** The exit code of a command that was ended at its time limit. */

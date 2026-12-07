@@ -8,7 +8,7 @@
 import {execFileSync, execSync, type ExecSyncOptionsWithStringEncoding} from 'child_process';
 
 import {DEFAULT_CONFIG} from '../config';
-import {TIMED_OUT_EXIT, isNetworkGit, type CapturingRunner, type CommandResult, type CommandRunner, type ProbeRunner} from '../ports';
+import {TIMED_OUT_EXIT, isNetworkGit, type CapturingRunner, type CommandResult, type CommandRunner, type NotifyRunner, type ProbeRunner} from '../ports';
 
 export interface NetworkGitLimit {
   limitSeconds: number;
@@ -107,5 +107,20 @@ export const execProbe: ProbeRunner = (command, cwd, timeoutMs) => {
       stderr: timedOut ? `timed out after ${Math.round(timeoutMs / 1000)}s` : String(err.stderr ?? '').trim(),
       exitCode: timedOut ? TIMED_OUT_EXIT : typeof err.status === 'number' ? err.status : 1,
     };
+  }
+};
+
+const NOTIFY_LIMIT_MS = 60_000;
+
+/** The command's whole process group is ended at the limit, so a hung one cannot hold the supervisor. */
+export const execNotify: NotifyRunner = (command, cwd, input) => {
+  try {
+    execFileSync(process.execPath, ['-e', LIMITER, String(NOTIFY_LIMIT_MS), cwd, command], {cwd: '/', input, encoding: 'utf-8', stdio: ['pipe', 'pipe', 'pipe']});
+    return {stdout: '', stderr: '', exitCode: 0};
+  } catch (e) {
+    const err = e as {stderr?: string | Buffer; status?: number | null; message: string};
+    // A command that exits without reading all of its input raises EPIPE with a status of 0.
+    if (err.status === 0) return {stdout: '', stderr: '', exitCode: 0};
+    return {stdout: '', stderr: String(err.stderr ?? '').trim() || err.message, exitCode: typeof err.status === 'number' ? err.status : 1};
   }
 };

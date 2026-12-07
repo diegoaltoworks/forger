@@ -30,7 +30,7 @@
     "verdicts": ".forger/verdicts"
   },
   "deps": { "cooldown_days": 7, "max_tickets": 5 },
-  "supervise": { "interval_seconds": 300, "max_restarts": 3 },
+  "supervise": { "interval_seconds": 300, "max_restarts": 3, "digest_minutes": 60 },
   "measures": { "repeated_min_seconds": 30 },
   "skills": {},
   "tracker": { "kind": "github", "label": "ready-for-agent", "ignore": ["wayfinder:*"], "loop_logins": [] }

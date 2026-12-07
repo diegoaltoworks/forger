@@ -5,7 +5,7 @@
  */
 
 import type {Tracker} from '../ports';
-import {HALT_LABEL, LOOP_ISSUE_TITLE} from './halt-label';
+import {HALT_LABEL, LOOP_ISSUE_TITLE, SUPERVISOR_COMMENT} from './halt-label';
 
 export const HALT_READ_TTL_MS = 30_000;
 
@@ -58,7 +58,7 @@ export class StatusIssueHalt implements TrackerHalt {
       if (issue !== null) {
         const labels = this.tracker.labels(issue).map(l => l.toLowerCase());
         if (labels.includes(HALT_LABEL)) {
-          const reason = this.tracker.lastComment(issue);
+          const reason = this.tracker.lastComment(issue, SUPERVISOR_COMMENT);
           value = {label: true, reason: reason === '' ? null : reason};
         }
       }
@@ -80,6 +80,12 @@ export class StatusIssueHalt implements TrackerHalt {
     const issue = this.find();
     if (issue !== null) this.tracker.apply({kind: 'labels', ticket: issue, add: [], remove: [HALT_LABEL]});
     this.cached = {at: this.now(), value: {label: false, reason: null}};
+  }
+
+  /** A comment from the supervisor to the owner; it never becomes a halt's reason. */
+  comment(text: string): void {
+    const issue = this.ensure();
+    this.tracker.apply({kind: 'comment', ticket: issue, body: `${SUPERVISOR_COMMENT}\n\n${this.scrub(text)}`});
   }
 
   writeStatus(body: string): void {

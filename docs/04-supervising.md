@@ -25,6 +25,21 @@ It also guards against an engine that is started over and over. Past
 `restart_limit` and starts that loop's engine no more. A merge resets the count,
 so start the engine by hand once the cause is dealt with.
 
+Both forms tell the owner what they leave for them. A `halt`, a `timeout`, a
+`start_failed` and a `restart_limit` are told at once. The rest go together as a
+digest, at most once per `supervise.digest_minutes`, and the digest is the
+**Waiting on you** section of `report`. Telling is a comment on the loop's
+status issue and, when `supervise.notify_command` is set, that command with the
+text on its standard input. A loop whose backlog is a local file has no status
+issue, so only the command reaches its owner.
+
+Each item told is recorded as an `owner_told` event with its kind, ticket and
+text, and is not told again until it changes or what it was about has ended
+(the halt is cleared, the ticket is picked again). A failed notify command is
+logged and stops nothing; the item counts as told when the comment was written.
+Environment values and tokens are removed from the text before it is sent,
+logged or recorded.
+
 The manager walks the same layers every session, in order, and reports
 against them. Improvising each session is what this replaces.
 

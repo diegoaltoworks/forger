@@ -42,6 +42,7 @@ describe('the Jira tracker', () => {
     expect(t.facts(7)).toEqual({labels: ['P1'], body: 'text of ABC-7'});
     expect(t.labels(7)).toEqual(['P1']);
     expect(t.lastComment(7)).toBe('the last');
+    expect(t.lastComment(7, 'the ')).toBe('');
     expect(t.exists(7)).toBe(true);
     expect(t.exists(8)).toBe(false);
     expect(() => t.text(8)).toThrow(/404/);

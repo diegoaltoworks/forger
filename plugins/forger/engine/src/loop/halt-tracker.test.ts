@@ -40,6 +40,15 @@ describe('StatusIssueHalt', () => {
     expect(none.calls.some(c => c.includes('--remove-label'))).toBe(false);
   });
 
+  test("a comment from the supervisor is marked, and the halt's reason is read past it", () => {
+    const f = fake(cmd => (cmd.startsWith('gh issue list') ? LISTED : cmd.includes('--json labels') ? 'halted\n' : 'owner stop\n'));
+    const halt = new StatusIssueHalt(githubTracker(f.run));
+    halt.comment('halt - owner stop');
+    halt.read();
+    expect(f.calls.find(c => c.startsWith('gh issue comment 7'))).toContain('forger supervisor:');
+    expect(f.calls).toContain(`gh issue view 7 --json comments --jq '[.comments[].body | select(startswith("forger supervisor:") | not)] | last // empty'`);
+  });
+
   test('read reports the label and the last comment as the reason', () => {
     const f = fake(cmd => {
       if (cmd.startsWith('gh issue list')) return LISTED;

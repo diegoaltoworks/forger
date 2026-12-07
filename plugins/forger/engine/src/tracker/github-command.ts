@@ -10,7 +10,10 @@ export const githubRead = {
   title: (n: number): string => `gh issue view ${n} --json title --jq .title`,
   labels: (n: number): string => `gh issue view ${n} --json labels --jq ".labels[].name"`,
   state: (n: number): string => `gh issue view ${n} --json state,closedByPullRequestsReferences`,
-  lastComment: (n: number): string => `gh issue view ${n} --json comments --jq ".comments[-1].body // empty"`,
+  lastComment: (n: number, notStartingWith?: string): string =>
+    notStartingWith === undefined
+      ? `gh issue view ${n} --json comments --jq ".comments[-1].body // empty"`
+      : `gh issue view ${n} --json comments --jq '[.comments[].body | select(startswith("${notStartingWith}") | not)] | last // empty'`,
   exists: (n: number): string => `gh issue view ${n} --json number`,
   account: (): string => 'gh api user --jq .login',
   repoLabels: (): string => 'gh label list --limit 1000 --json name --jq ".[].name"',

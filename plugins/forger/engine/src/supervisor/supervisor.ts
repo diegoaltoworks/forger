@@ -254,6 +254,12 @@ export function buildReport(i: ReportInputs): Report {
   };
 }
 
+/** The report's waiting-on-the-owner section, which is also the supervisor's digest. */
+export function formatWaiting(items: OwnerItem[]): string[] {
+  const lines = items.map(o => `- ${o.question} - I recommend ${o.recommendation}, because ${o.because}.`);
+  return ['**Waiting on you**', ...(lines.length ? lines : ['- none'])];
+}
+
 export function formatReport(r: Report): string {
   const list = (items: string[]): string[] => (items.length ? items.map(t => `- ${t}`) : ['- none']);
   return [
@@ -278,8 +284,7 @@ export function formatReport(r: Report): string {
     '**Next**',
     ...list(r.next),
     '',
-    '**Waiting on you**',
-    ...list(r.waiting_on_owner.map(o => `${o.question} - I recommend ${o.recommendation}, because ${o.because}.`)),
+    ...formatWaiting(r.waiting_on_owner),
     ...(r.process_changes === null ? [] : ['', '**Process changes since the last comparison**', ...list(r.process_changes.changes.map(processChangeLine))]),
     ...(r.measures === null ? [] : ['', '**Measures**', ...formatReportMeasures(r.measures)]),
     ...(r.cycle_time === null ? [] : ['', '**Cycle time**', ...formatCycleTime(r.cycle_time)]),

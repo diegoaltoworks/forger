@@ -9,6 +9,9 @@ owner.
 - `tick.ts` - turns a loop's facts into engine steps and queued items. It also
   says what a failed step leaves behind, and prints the result. Pure.
 - `guard.ts` - the restart guard, counted from the loop's events. Pure.
+- `tell.ts` - which queued items the owner has not been told, from the loop's
+  events. It sends the urgent ones at once and the rest as a digest. Pure over
+  injected channels.
 - `run.ts` - the long-running supervisor: the leases, the wake on an event and
   the interval. Pure over injected loops, clock and sleep.
 

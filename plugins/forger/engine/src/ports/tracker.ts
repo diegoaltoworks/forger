@@ -94,7 +94,7 @@ export interface Tracker {
   title(ticket: number): string;
   labels(ticket: number): string[];
   state(ticket: number): TicketState;
-  lastComment(ticket: number): string;
+  lastComment(ticket: number, notStartingWith?: string): string;
   exists(ticket: number): boolean;
   list(query: TicketQuery): TicketSummary[];
   /** The tickets of a query with their labels and text. */

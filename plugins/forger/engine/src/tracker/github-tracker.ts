@@ -28,7 +28,7 @@ export function githubTracker(run: CommandRunner, capture: CapturingRunner = cap
       const data = JSON.parse(call(githubRead.state(n))) as {state?: string; closedByPullRequestsReferences?: Array<{number?: number}>};
       return {state: data.state ?? 'UNKNOWN', closedBy: (data.closedByPullRequestsReferences ?? []).map(r => r.number).filter((x): x is number => typeof x === 'number')};
     },
-    lastComment: n => call(githubRead.lastComment(n)).trim(),
+    lastComment: (n, notStartingWith) => call(githubRead.lastComment(n, notStartingWith)).trim(),
     exists: n => call(githubRead.exists(n), {whole: true}).exitCode === 0,
     list: q => JSON.parse(call(githubRead.list(q))) as Array<{number: number; title: string}>,
     tickets: q =>
