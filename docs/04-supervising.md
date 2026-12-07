@@ -4,6 +4,15 @@ The manager is the interactive session that works with the owner. The supervisor
 is a process with no AI in it
 ([ADR 0024](adr/0024-the-supervisor-is-a-process-and-the-manager-is-a-session.md)).
 
+`supervise --once [--repos PATH,PATH]` is one tick of the supervisor, over those
+repositories or the current one. For each loop it starts the engine, restarts
+one that died without a halt, or runs `recover`, as far as the approval table
+lets the supervisor. Everything else it queues for the owner: a halt or a
+timeout it cannot recover, a start that failed, a ticket set aside or waiting
+for an answer, and a PR waiting for review. It exits 1 when a step failed or a
+loop could not be read. `recover` verifies an unverified merge with the
+verifier; the supervisor itself calls no model.
+
 The manager walks the same layers every session, in order, and reports
 against them. Improvising each session is what this replaces.
 

@@ -27,6 +27,8 @@ export interface CliDeps {
   collectionRoots?: () => string[];
   /** Starts this command again with the same arguments and returns its exit code; the real one spawns a child with the same stdio. */
   restart?: () => number;
+  /** Runs one of this engine's commands in a repository and waits for it; the real one spawns the plugin's CLI there. */
+  engine?: (repo: string, args: string[]) => {exitCode: number; stdout: string; stderr: string};
   /** Starts a command in a new session and returns its pid; the real one spawns a detached process. */
   spawnSession?: (argv: string[], cwd: string) => number;
 }
@@ -47,6 +49,8 @@ export interface CommandContext {
   run(): CommandRunner;
   /** The same runner keeping stderr and the exit code, for a caller that must tell a refusal from an empty answer. */
   capture(): CapturingRunner;
+  /** The same command's context in the repository at this path. */
+  at(projectRoot: string): CommandContext;
   /** The tracker for the configured kind, over the runners above. */
   tracker(): Tracker;
   readonly projectRoot: string;

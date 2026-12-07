@@ -1,0 +1,106 @@
+import {resolve} from 'path';
+
+import {jiraSettingsOf} from '../../config';
+import {mergedPrOf, setAsideReasons, standingHalt, waitingOnOwner} from '../../loop';
+import {failedStepItem, formatTick, planTick, repoNames, setAsideItems, tickSucceeded, waitingItems, type EngineStepName, type TickFacts, type LoopTick, type QueuedItem, type ReviewPr} from '../../supervisor';
+import {jiraTicketLabel} from '../../tracker';
+import type {Command, CommandContext} from '../command';
+import {reposOf} from '../multi';
+import {readOrient} from '../supervisor';
+
+const STEP_ARGS: Record<EngineStepName, string[]> = {
+  start: ['run', '--continuous', '--detach'],
+  restart: ['run', '--continuous', '--detach'],
+  recover: ['recover'],
+};
+
+function spawnEngine(pluginRoot: string) {
+  return (repo: string, args: string[]) => {
+    const out = Bun.spawnSync(['bun', resolve(pluginRoot, 'bin/work.ts'), ...args], {cwd: repo, stdout: 'pipe', stderr: 'pipe'});
+    return {exitCode: out.exitCode, stdout: out.stdout.toString(), stderr: out.stderr.toString()};
+  };
+}
+
+/** Whether `recover` already filed its revert ticket; an unanswered tracker counts as filed, so none is filed twice. */
+function revertFiled(ctx: CommandContext, pr: number | null): boolean {
+  if (pr === null) return false;
+  try {
+    return ctx.tracker().tickets({state: 'all', title: `Revert or fix PR #${pr}:`}).length > 0;
+  } catch {
+    return true;
+  }
+}
+
+/** The items parked for the owner. */
+function readWaiting(ctx: CommandContext, reasons: ReadonlyMap<number, string>): QueuedItem[] {
+  const tracker = ctx.tracker();
+  if (tracker.queue !== 'tracker') return setAsideItems(waitingOnOwner(ctx.runner.setAsides(), t => ctx.backlog.isCompleted(t)));
+  const issues = ['needs-info', 'needs-human'].flatMap(label => tracker.tickets({state: 'open', label, limit: 100}));
+  const unique = [...new Map(issues.map(i => [i.number, i])).values()];
+  const prs = JSON.parse(ctx.run()('gh pr list --state open --label owner-review --limit 100 --json number,title,url,headRefName')) as ReviewPr[];
+  const jira = jiraSettingsOf(ctx.config);
+  const items = waitingItems(unique, prs, reasons);
+  return jira ? items.map(i => ({...i, ticket: i.ticket === null ? null : jiraTicketLabel(jira, i.ticket)})) : items;
+}
+
+function readFacts(ctx: CommandContext): {facts: TickFacts; error: string | null} {
+  const {status, plan, events} = readOrient(ctx);
+  let waiting: QueuedItem[] = [];
+  let error: string | null = null;
+  try {
+    waiting = readWaiting(ctx, setAsideReasons(events));
+  } catch (err) {
+    error = `the items waiting on the owner: ${(err as Error).message}`;
+  }
+  let halt: TickFacts['halt'] = null;
+  if (plan.action === 'surface_halt') {
+    const event = standingHalt(events);
+    halt = {event, reason: plan.reason, revertFiled: event?.event === 'unverified' && revertFiled(ctx, mergedPrOf(event.reason))};
+  }
+  return {facts: {plan, engineDied: status.runner.pid !== null && !status.runner.alive, halt, waiting}, error};
+}
+
+function tick(ctx: CommandContext, repo: string): LoopTick {
+  const out: LoopTick = {repo, done: [], queued: [], error: null};
+  try {
+    const {facts, error} = readFacts(ctx);
+    out.error = error;
+    const engine = ctx.deps.engine ?? spawnEngine(ctx.pluginRoot);
+    for (const s of planTick(facts)) {
+      if (s.step === 'queue') {
+        out.queued.push(s.item);
+        continue;
+      }
+      const r = engine(ctx.projectRoot, STEP_ARGS[s.step]);
+      const ok = r.exitCode === 0;
+      const detail = (ok ? r.stdout : r.stderr || r.stdout).trim() || `exit ${r.exitCode}`;
+      out.done.push({step: s.step, ok, detail});
+      if (!ok) out.queued.push(failedStepItem(s.step, detail, facts));
+    }
+  } catch (err) {
+    out.error = (err as Error).message;
+  }
+  return out;
+}
+
+export const supervise: Command = {
+  name: 'supervise',
+  needs: 'none',
+  flags: ['once', 'repos', 'json'],
+  help: `  supervise --once [--repos PATH,PATH] [--json]
+                   One tick of the supervisor, with no AI: for each loop, start or restart its engine or run \`recover\`
+                   as the approval table allows, and queue the rest for the owner. Exits 1 when a step failed or a loop could not be read`,
+  run(ctx) {
+    if (!ctx.values.once) {
+      console.error('supervise: pass --once');
+      process.exitCode = 1;
+      return;
+    }
+    const paths = ctx.values.repos === undefined ? null : reposOf(ctx);
+    const loops = paths === null
+      ? [tick(ctx, repoNames([ctx.projectRoot])[0]!)]
+      : repoNames(paths).map((name, i) => tick(ctx.at(paths[i]!), name));
+    console.log(ctx.values.json ? JSON.stringify({loops}) : formatTick(loops));
+    if (!tickSucceeded(loops)) process.exitCode = 1;
+  },
+};

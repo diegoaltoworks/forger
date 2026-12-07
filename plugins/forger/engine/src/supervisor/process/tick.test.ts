@@ -1,0 +1,85 @@
+import {describe, expect, test} from 'bun:test';
+
+import {terminalEvent, type EventKind} from '../../loop';
+import {failedStepItem, planTick, setAsideItems, waitingItems, type TickFacts} from './tick';
+
+const quiet: TickFacts = {plan: {action: 'attach', reason: 'a runner is alive'}, engineDied: false, halt: null, waiting: []};
+const ready: TickFacts = {...quiet, plan: {action: 'start', reason: '2 ticket(s) remain'}};
+const SET_ASIDE = 'Set aside 3 tickets in a row: issue-1, issue-2, issue-3';
+
+function halted(kind: EventKind, reason: string, revertFiled = false): TickFacts {
+  return {...quiet, plan: {action: 'surface_halt', reason}, halt: {event: terminalEvent(kind, 3, 'issue-7', reason), reason, revertFiled}};
+}
+
+describe('one tick of the supervisor', () => {
+  test('a loop with ready tickets and no engine gets a start step', () => {
+    expect(planTick(ready)).toEqual([{step: 'start'}]);
+  });
+
+  test('a loop whose engine died without a halt gets a restart step', () => {
+    expect(planTick({...ready, engineDied: true})).toEqual([{step: 'restart'}]);
+  });
+
+  test('a halt whose recovery is known gets a recover step, and any other halt is queued for the owner', () => {
+    expect(planTick(halted('unverified', 'PR #4 merged with no verdict'))).toEqual([{step: 'recover'}]);
+    expect(planTick(halted('halted', SET_ASIDE))).toEqual([{step: 'recover'}]);
+    for (const [event, kind] of [['merged_red', 'halt'], ['stalled', 'halt'], ['halted', 'halt'], ['timed_out', 'timeout']] as const) {
+      const [step, ...rest] = planTick(halted(event, 'something broke'));
+      expect(rest).toEqual([]);
+      expect(step).toMatchObject({step: 'queue', item: {kind, ticket: 'issue-7'}});
+    }
+  });
+
+  test('a halt with no event, no PR to verify or a revert ticket already filed is queued', () => {
+    const unnamed: TickFacts = {...quiet, halt: {event: null, reason: 'stop', revertFiled: false}};
+    for (const facts of [unnamed, halted('unverified', 'no number'), halted('unverified', 'PR #4 merged', true)]) {
+      expect(planTick(facts).map(s => s.step)).toEqual(['queue']);
+    }
+  });
+
+  test('a loop with a live engine and nothing waiting gets no step', () => {
+    expect(planTick(quiet)).toEqual([]);
+    expect(planTick({...quiet, plan: {action: 'nothing_to_do', reason: 'empty'}, engineDied: true})).toEqual([]);
+  });
+
+  test('a step the approval table does not allow the supervisor is queued for the owner', () => {
+    for (const facts of [ready, {...ready, engineDied: true}, halted('unverified', 'PR #4 merged')]) {
+      for (const answer of ['owner', 'never'] as const) {
+        const steps = planTick(facts, () => answer);
+        expect(steps.map(s => s.step)).toEqual(['queue']);
+      }
+    }
+    const asked: string[] = [];
+    planTick(ready, action => (asked.push(action), 'alone'));
+    planTick({...ready, engineDied: true}, action => (asked.push(action), 'alone'));
+    planTick(halted('unverified', 'PR #4 merged'), action => (asked.push(action), 'alone_and_report'));
+    expect(asked).toEqual(['start_runner', 'restart_dead_runner', 'resume_after_known_recovery']);
+  });
+
+  test('a failed recover leaves the halt, and a failed start leaves start_failed', () => {
+    const facts = halted('unverified', 'PR #4 merged');
+    expect(failedStepItem('recover', 'verified block', facts)).toMatchObject({kind: 'halt', ticket: 'issue-7'});
+    expect(failedStepItem('start', 'Not starting: hooks', ready)).toMatchObject({kind: 'start_failed', text: 'start failed: Not starting: hooks'});
+  });
+
+  test('a ticket set aside in a local backlog becomes a set_aside item', () => {
+    expect(setAsideItems([{ticket: 'a', reason: 'gates stayed red\nmore'}])).toEqual([{kind: 'set_aside', ticket: 'a', text: 'gates stayed red'}]);
+  });
+
+  test('parked issues and PRs left for review become items of their kinds', () => {
+    const items = waitingItems(
+      [
+        {number: 9, title: 'Nine', labels: ['needs-human']},
+        {number: 2, title: 'Two', labels: ['needs-info']},
+        {number: 3, title: 'Three', labels: ['needs-triage']},
+      ],
+      [{number: 12, title: 'feat: x', url: 'u', headRefName: 'feat/issue-5'}],
+      new Map([[9, 'gates stayed red\nmore']])
+    );
+    expect(items).toEqual([
+      {kind: 'needs_info', ticket: 'issue-2', text: 'Two'},
+      {kind: 'set_aside', ticket: 'issue-9', text: 'Nine: gates stayed red'},
+      {kind: 'owner_review', ticket: 'issue-5', text: 'PR #12 feat: x: u'},
+    ]);
+  });
+});

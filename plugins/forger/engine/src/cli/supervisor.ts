@@ -83,41 +83,48 @@ function hooksGate(ctx: CommandContext): string | null {
   }
 }
 
+/** The facts and the decision of `orient`, which `supervise` acts on as well. */
+export function readOrient(ctx: CommandContext) {
+  const {projectRoot, config, runner} = ctx;
+  const status = runner.statusReport();
+  const haltFile = join(projectRoot, config.paths.halt);
+  const branch = ctx.run()('git branch --show-current');
+  let missing: string[] | undefined;
+  let requiresVerify: boolean | null | undefined;
+  if (ctx.tracker().queue === 'tracker') {
+    requiresVerify = requiresVerifyStatus(ctx.capture(), config.base_branch);
+    try {
+      missing = missingLabels(loopLabels(config.tracker.label), listRepoLabels(ctx.tracker())).map(l => l.name);
+    } catch {
+      missing = undefined;
+    }
+  }
+  const lease = viewLease(ctx.stateStore.readLease(), new Date(), {host: hostname(), isAlive: pidAlive});
+  const events = parseAllEvents(ctx.stateStore.readEvents());
+  const plan = orientPlan({
+    stopped: signalStop(events),
+    lease,
+    baseSync: readBaseSync(ctx.run(), config.base_branch, gitignoreLines(detectLayout(projectRoot).dir)),
+    backlogAnomalies: ctx.backlog.report().anomalies,
+    blockers: ctx.backlog.blocked().map(b => describeBlocked([b])),
+    missingLabels: missing,
+    requiresVerify,
+    hooksGate: hooksGate(ctx),
+    status,
+    haltReason: haltReasonOf(
+      existsSync(haltFile) ? readFileSync(haltFile, 'utf-8') : null,
+      ctx.tracker().queue === 'tracker' ? new StatusIssueHalt(ctx.tracker()).read() : {label: false, reason: null}
+    ),
+    branch,
+    baseBranch: config.base_branch,
+  });
+  return {status, plan, branch, events};
+}
+
 function supervise(which: 'orient' | 'report') {
   return (ctx: CommandContext): void => {
-    const {values, projectRoot, config, runner} = ctx;
-    const status = runner.statusReport();
-    const haltFile = join(projectRoot, config.paths.halt);
-    const branch = ctx.run()('git branch --show-current');
-    let missing: string[] | undefined;
-    let requiresVerify: boolean | null | undefined;
-    if (ctx.tracker().queue === 'tracker') {
-      requiresVerify = requiresVerifyStatus(ctx.capture(), config.base_branch);
-      try {
-        missing = missingLabels(loopLabels(config.tracker.label), listRepoLabels(ctx.tracker())).map(l => l.name);
-      } catch {
-        missing = undefined;
-      }
-    }
-    const lease = viewLease(ctx.stateStore.readLease(), new Date(), {host: hostname(), isAlive: pidAlive});
-    const events = parseAllEvents(ctx.stateStore.readEvents());
-    const plan = orientPlan({
-      stopped: signalStop(events),
-      lease,
-      baseSync: readBaseSync(ctx.run(), config.base_branch, gitignoreLines(detectLayout(projectRoot).dir)),
-      backlogAnomalies: ctx.backlog.report().anomalies,
-      blockers: ctx.backlog.blocked().map(b => describeBlocked([b])),
-      missingLabels: missing,
-      requiresVerify,
-      hooksGate: hooksGate(ctx),
-      status,
-      haltReason: haltReasonOf(
-        existsSync(haltFile) ? readFileSync(haltFile, 'utf-8') : null,
-        ctx.tracker().queue === 'tracker' ? new StatusIssueHalt(ctx.tracker()).read() : {label: false, reason: null}
-      ),
-      branch,
-      baseBranch: config.base_branch,
-    });
+    const {values, projectRoot, config} = ctx;
+    const {status, plan, branch, events} = readOrient(ctx);
     const marker = join(projectRoot, config.paths.output, LAST_REPORT);
     const period = reportPeriod(values.since, lastReportAt(marker));
     let merged: string[] | undefined;

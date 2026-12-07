@@ -19,6 +19,7 @@ the real `CommandRunner` and agent spawn from `adapters/` to the core.
 - `contract.ts` - `contract --slot`: gathers the diff, the ticket's criteria
   and the gates command. It hands them to the validators in `pipeline/` and
   records the attempt.
+- `supervise/` - `supervise --once`: reads each loop's facts as `orient` does, and runs the steps `supervisor/process` decides as engine commands.
 - `intent.ts` - `intent --request`: reads the repo's manifest dependencies and prints the `intent/` classification.
 - `eval.ts` - `eval --slot`: loads a slot's cases and runs the skill on each
   through the harness agent. It scores the results in `pipeline/` and writes the report.
