@@ -31,6 +31,7 @@ import {inWorktree} from './worktree';
 import {worktreeWorkspace, type WorkspaceSandbox} from './worktree-workspace';
 import {pidAlive, RunnerLock} from './lock';
 import {criterionOptions, refuseUncheckable} from './ticket-check';
+import {repoTree} from './ticket-size';
 import {eventLine, parseAllEvents, terminalEvent, type EventExtra, type EventKind, type TerminalEvent, type TerminalEventKind} from './events';
 import {UNCAUSED, type HaltClearWhy} from './halt-clear';
 import {appendSchedule} from './schedule-log';
@@ -287,9 +288,12 @@ export class AutomationRunner {
   /** Takes workable tickets whose criteria cannot be checked out of the queue before a pick. GitHub only: a local ticket has no text. */
   async refuseUncheckable(): Promise<void> {
     if (this.tracker.queue !== 'tracker') return;
-    const tickets = this.backlog.candidates().map(c => ({id: c.id, body: this.backlog.body(c.id)}));
+    const tickets = this.backlog.candidates().map(c => ({id: c.id, body: this.backlog.body(c.id), effort: this.backlog.effort(c.id)}));
     const target = {intakeLabel: this.config.tracker.label, backlogFile: join(this.projectRoot, this.config.paths.backlog)};
-    const {refused, errors} = refuseUncheckable(this.tracker, target, tickets, criterionOptions(this.projectRoot, this.config));
+    const {refused, errors} = refuseUncheckable(this.tracker, target, tickets, {
+      ...criterionOptions(this.projectRoot, this.config),
+      tree: repoTree(this.projectRoot, this.gitRunner),
+    });
     for (const r of refused) this.logger.log('WARN', `Refused ${r.ticket}: ${r.problems.join('; ')}`);
     for (const e of errors) this.logger.log('ERROR', `Could not refuse ${e}`);
     if (refused.length > 0) await this.refreshBacklog();

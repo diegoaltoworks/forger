@@ -295,3 +295,54 @@ describe('check delivery', () => {
     expect(r.out + r.err).not.toContain('not configured');
   });
 });
+
+describe('check ticket size', () => {
+  const GREEN = '- [ ] `bun run check` exits 0\n';
+
+  /** A checkout holding one tracked test file; the tracker answers the body and the labels. */
+  function sized(body: string, labels: string[] = []): CommandContext {
+    const root = project();
+    mkdirSync(join(root, 'src'));
+    writeFileSync(join(root, 'src/cart.test.ts'), '');
+    const run = (cmd: string): string => {
+      if (cmd.startsWith('git ls-files')) return 'src/cart.test.ts\n';
+      if (cmd.startsWith('git check-ignore')) throw new Error('not ignored');
+      if (cmd.startsWith('gh api graphql')) return JSON.stringify({data: {repository: {issues: {nodes: []}}}});
+      if (cmd.includes('--json labels')) return labels.join('\n');
+      return body;
+    };
+    return {values: {}, positionals: ['check', 'ticket', '5'], projectRoot: root, pluginRoot: root, run: () => run, capture: () => capturing(run), tracker: () => githubTracker(run, capturing(run))} as unknown as CommandContext;
+  }
+
+  test('check ticket refuses a criterion that names a path that does not exist and that the ticket does not create', async () => {
+    const r = await capture(sized('## Acceptance\n- [ ] Tests in `src/basket.test.ts` pass\n- [ ] Tests in `src/cart.test.ts` pass\n'));
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('#5: 1 problem(s)');
+    expect(r.out).toContain('`src/basket.test.ts`');
+  });
+
+  test('check ticket accepts a missing path that What to build or Placement names', async () => {
+    const built = '## What to build\n\n### Tests\n\nAdd `src/basket.test.ts`.\n\n## Placement\n\n`src/basket`\n\n## Acceptance\n- [ ] Tests in `src/basket.test.ts` pass\n- [ ] `src/basket` holds a test that passes\n';
+    expect((await capture(sized(built))).code).toBe(0);
+  });
+
+  test('check ticket refuses a criterion that only holds after the merge', async () => {
+    const r = await capture(sized('## Acceptance\n- [ ] After merge, `gh run list` on the base branch reports success\n'));
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('before the merge');
+    expect(r.out).toContain('follow-up ticket');
+  });
+
+  test('check ticket refuses effort:large with no Not split entry under Decisions', async () => {
+    const r = await capture(sized(`## Acceptance\n${GREEN}\n## Decisions\n\nnone\n`, ['effort:large']));
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('effort:large');
+    expect(r.out).toContain('Not split:');
+  });
+
+  test('check ticket accepts effort:large with a Not split entry', async () => {
+    for (const entry of ['- Not split: one migration', '- 2000-01-01, someone: Not split: one migration']) {
+      expect((await capture(sized(`## Acceptance\n${GREEN}\n## Decisions\n\n${entry}\n`, ['effort:large']))).code).toBe(0);
+    }
+  });
+});

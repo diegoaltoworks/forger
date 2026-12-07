@@ -26,6 +26,8 @@ Each criterion takes one of four forms, or the ticket is refused before a worker
 
 Words such as "better", "nice", "fast" and "looks right" fail the check; say what is measured instead.
 
+A criterion is also refused when it names a path in backticks that is not in the tree and that "What to build" or "Placement" does not name, or when it can only be read after the merge. A ticket labelled `effort:large` is refused unless "Decisions" has an entry that begins `Not split:`.
+
 ## UI states
 
 <What the screen shows when empty, loading, failed and full, or "none" when no screen changes. Name each state; a state that is not its own route needs a `states` entry in `.forger/ui.json` (route plus steps), so `screenshot` can capture it. Put what must hold on the state under that entry's `assert` (no console errors, a region not blank, in the viewport, shown or hidden, a hue), so a defect fails before anyone looks.>

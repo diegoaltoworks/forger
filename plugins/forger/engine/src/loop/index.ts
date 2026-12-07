@@ -3,6 +3,7 @@ export * from './claim';
 export * from './absolute-rule';
 export * from './criteria';
 export * from './ticket-check';
+export * from './ticket-size';
 export * from './aside';
 export * from './delivery';
 export * from './decline';

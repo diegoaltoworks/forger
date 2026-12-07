@@ -13,6 +13,7 @@ import type {Tracker} from '../ports';
 import {defaultGuards, type GuardSources} from './guards';
 import {checkTicketCriteria, type CriterionOptions, type TicketCheck} from './criteria';
 import {leaveQueue, type DeclineTarget} from './decline-io';
+import {sizeProblems, type TreeFacts} from './ticket-size';
 
 /** The named states of `ui.json`: strings, or objects with a `name`. */
 export function uiStatesOf(projectRoot: string): string[] {
@@ -32,9 +33,12 @@ export function criterionOptions(projectRoot: string, config: WorkloopConfig): C
 }
 
 /** The comment detail for a refused ticket; pure. */
-export function refusalDetail(check: TicketCheck): string {
-  const lines = check.problems.map(p => `- ${p}`);
-  return `These acceptance criteria cannot be checked:\n\n${lines.join('\n')}\n\nEach criterion takes one of four forms: a named test that must pass; a command with its expected exit code or output; a number with a unit and a source (a spike's thresholds row, an ADR or a cited reference); a named UI state with its assertions or a screenshot.`;
+export function refusalDetail(check: TicketCheck, size: string[] = []): string {
+  const list = (problems: string[]): string => problems.map(p => `- ${p}`).join('\n');
+  const sized = size.length > 0 ? `This ticket cannot be built as written:\n\n${list(size)}` : '';
+  if (check.problems.length === 0) return sized;
+  const criteria = `These acceptance criteria cannot be checked:\n\n${list(check.problems)}\n\nEach criterion takes one of four forms: a named test that must pass; a command with its expected exit code or output; a number with a unit and a source (a spike's thresholds row, an ADR or a cited reference); a named UI state with its assertions or a screenshot.`;
+  return sized === '' ? criteria : `${criteria}\n\n${sized}`;
 }
 
 export interface Refusal {
@@ -50,8 +54,8 @@ export interface Refusal {
 export function refuseUncheckable(
   tracker: Tracker,
   target: DeclineTarget,
-  tickets: Array<{id: string; body: string | null}>,
-  options: CriterionOptions,
+  tickets: Array<{id: string; body: string | null; effort?: string | null}>,
+  options: CriterionOptions & {tree?: TreeFacts},
   now: () => string = () => new Date().toISOString()
 ): {refused: Refusal[]; errors: string[]} {
   const refused: Refusal[] = [];
@@ -59,10 +63,11 @@ export function refuseUncheckable(
   for (const t of tickets) {
     if (t.body === null) continue;
     const check = checkTicketCriteria(t.body, options);
-    if (check.ok) continue;
     try {
-      leaveQueue(tracker, target, {ticket: t.id, reason: 'unclear', detail: refusalDetail(check), at: now()});
-      refused.push({ticket: t.id, problems: check.problems});
+      const size = sizeProblems(t.body, {effort: t.effort, tree: options.tree});
+      if (check.ok && size.length === 0) continue;
+      leaveQueue(tracker, target, {ticket: t.id, reason: 'unclear', detail: refusalDetail(check, size), at: now()});
+      refused.push({ticket: t.id, problems: [...check.problems, ...size]});
     } catch (e) {
       errors.push(`${t.id}: ${(e as Error).message}`);
     }

@@ -31,6 +31,8 @@
 - [ ] <a testable outcome of a behaviour; never an exact shade, a palette size or a pixel count>
 - [ ] <stored records from before carry forward unchanged, where a stored shape changes>
 
+A criterion is also refused when it names a path in backticks that is not in the tree and that "What to build" or "Placement" does not name, or when it can only be read after the merge. A ticket labelled `effort:large` is refused unless "Decisions" has an entry that begins `Not split:`.
+
 ## UI states
 
 <What the screen shows when empty, loading, failed and full, or "none" when no screen changes.>

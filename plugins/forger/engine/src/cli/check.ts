@@ -36,7 +36,7 @@ import {
 import {checkContract, contractItems, formatContract, resolveSandboxImage, findHarness, playwrightAuditor, playwrightScreenshotter, shellAppServer} from '../adapters';
 import {jiraSettingsOf, loadConfig} from '../config';
 import {checkSequencing} from '../backlog';
-import {WORKER_ITERATION_VAR, WORKER_ROLE_VAR, WORKER_TICKET_VAR, checkTicketCriteria, criterionOptions, placementProblems} from '../loop';
+import {WORKER_ITERATION_VAR, WORKER_ROLE_VAR, WORKER_TICKET_VAR, checkTicketCriteria, criterionOptions, hasNotSplit, placementProblems, repoTree, sizeProblems} from '../loop';
 import {placementContext} from './placement-context';
 import type {CommandRunner, Harness, Tracker} from '../ports';
 import {UiInfrastructureError} from '../ports';
@@ -162,6 +162,17 @@ export const check: Command = {
         result.problems.push(...placementProblems(body, placementContext(projectRoot, ctx.tracker(), native)));
       } catch (e) {
         result.warnings.push(`could not check the Placement against the structure: ${(e as Error).message}`);
+      }
+      let effort: string | null = null;
+      try {
+        if (!hasNotSplit(body) && ctx.tracker().labels(n).includes('effort:large')) effort = 'large';
+      } catch (e) {
+        result.warnings.push(`could not read the labels for the effort: ${(e as Error).message}`);
+      }
+      try {
+        result.problems.push(...sizeProblems(body, {effort, tree: repoTree(projectRoot, ctx.run())}));
+      } catch (e) {
+        result.warnings.push(`could not check the paths the criteria name: ${(e as Error).message}`);
       }
       result.ok = result.problems.length === 0;
       console.log(

@@ -67,3 +67,14 @@ describe('refuseUncheckable', () => {
     expect(out.errors[0]).toContain('issue-1');
   });
 });
+
+describe('refuseUncheckable on a ticket that cannot be built as written', () => {
+  test('refuses a large ticket with checkable criteria, and says why without faulting them', () => {
+    const t = fakeTracker();
+    const out = refuseUncheckable(githubTracker(t.run), target, [{id: 'issue-4', body: '## Acceptance\n- [ ] Gates green', effort: 'large'}], {});
+    expect(out.refused.map(r => r.ticket)).toEqual(['issue-4']);
+    const comment = t.commands.find(c => c.includes('gh issue comment 4'));
+    expect(comment).toContain('Not split:');
+    expect(comment).not.toContain('cannot be checked');
+  });
+});
