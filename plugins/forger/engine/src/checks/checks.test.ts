@@ -1,8 +1,13 @@
-import {unreadGaps, unreadSources} from './gaps';
-import {describe, expect, test} from 'bun:test';
+import {unreadGaps, unreadSources, type Gap} from './gaps';
+import {afterEach, describe, expect, test} from 'bun:test';
+import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'fs';
+import {tmpdir} from 'os';
+import {join} from 'path';
 
-import {buildReport, checksToRun, formatReport} from './checks';
+import type {TicketFacts} from '../catalogue';
+import {buildReport, checksToRun, CHECKS, formatReport, ticketLookup, type CheckContext} from './checks';
 import type {LoadedPack} from '../packs';
+import type {CommandRunner, SpecProvider, Tracker} from '../ports';
 import type {Finding, Waiver} from './waivers';
 
 const pack = (id: string, checks: string[]): LoadedPack => ({
@@ -118,5 +123,65 @@ describe('unread-language gaps in the report', () => {
     expect(r.ok).toBe(true);
     expect(r.results[0].status).toBe('unmeasured');
     expect(r.results[0].gaps.map(g => g.severity)).toEqual(['warn']);
+  });
+});
+
+describe('the ticket a check reads', () => {
+  const dirs: string[] = [];
+  afterEach(() => {
+    for (const d of dirs.splice(0)) rmSync(d, {recursive: true, force: true});
+  });
+  function repo(files: Record<string, string>): string {
+    const root = mkdtempSync(join(tmpdir(), 'forger-checks-'));
+    dirs.push(root);
+    for (const [name, body] of Object.entries(files)) {
+      mkdirSync(join(root, name, '..'), {recursive: true});
+      writeFileSync(join(root, name), body);
+    }
+    return root;
+  }
+  /** A tracker of another kind than GitHub: the text and the facts come from it alone. */
+  const elsewhere = (body: string, facts: TicketFacts): Tracker => ({text: () => body, ticketFacts: () => facts}) as unknown as Tracker;
+  /** A runner with no GitHub: any gh command fails. */
+  const noGithub =
+    (answers: (cmd: string) => string): CommandRunner =>
+    cmd => {
+      if (cmd.startsWith('gh ')) throw new Error('no GitHub here');
+      return answers(cmd);
+    };
+  const findings = (out: Finding[] | {findings: Finding[]; gaps: Gap[]}): {findings: Finding[]; gaps: Gap[]} => (Array.isArray(out) ? {findings: out, gaps: []} : out);
+
+  test('the spec, guards and docs checks read a ticket from the configured tracker', () => {
+    const provider: SpecProvider = {report: () => ({requirements: [{id: 'a', modality: 'MUST', state: 'satisfied'}]}), slice: () => null};
+    const spec: CheckContext = {projectRoot: repo({}), run: noGithub(cmd => (cmd.startsWith('git branch') ? 'feat/issue-7' : '')), spec: provider, tracker: elsewhere('Satisfies: a', new Map())};
+    expect(findings(CHECKS.spec(spec))).toEqual({findings: [], gaps: []});
+    expect(findings(CHECKS.spec({...spec, tracker: undefined})).gaps.map(g => g.opinion)).toContain('spec.ticket-names-requirements');
+
+    const baseline = '.forger/coverage-baseline.json';
+    const guardsRun = noGithub(cmd => {
+      if (cmd.startsWith('git merge-base')) return 'abc123';
+      if (cmd.startsWith('git rev-parse')) return 'feat/issue-9';
+      if (cmd.startsWith('git diff --name-status')) return `M\t${baseline}`;
+      if (cmd === `git show abc123:${baseline}`) return '{"line_coverage": 90}';
+      return '';
+    });
+    const guards: CheckContext = {
+      projectRoot: repo({'.forger/testing.json': JSON.stringify({coverage_baseline: baseline, test_paths: ['**/*.test.ts']}), [baseline]: '{"line_coverage": 80}'}),
+      run: guardsRun,
+      tracker: elsewhere(`## Decisions\n\n- owner: ${baseline} may drop\n`, new Map()),
+    };
+    expect(CHECKS.guards(guards)).toEqual([]);
+    expect(findings(CHECKS.guards({...guards, tracker: undefined})).findings.map(f => f.file)).toEqual([baseline]);
+
+    const catalogue = 'docs/06-failure-catalogue.md';
+    const fixed = ['## Open', '', '| Failure | What it looks like | Issue |', '|---|---|---|', '', '## Fixed', '', '| Failure | What it looked like | Fixed by |', '|---|---|---|', '| A hang | hung | [#205](https://github.com/o/r/issues/205) - merged in [#9](https://github.com/o/r/pull/9) |', ''].join('\n');
+    const docs: CheckContext = {
+      projectRoot: repo({[catalogue]: fixed, '.forger/forger.lock.json': JSON.stringify({packs: [{id: 'docs', version: '1.0.0', files: []}]})}),
+      run: noGithub(cmd => (cmd === 'git branch --show-current' ? 'main' : catalogue)),
+      tracker: elsewhere('', new Map([[205, {closed: false, mergedPr: null}]])),
+    };
+    expect(findings(CHECKS.docs(docs)).findings.map(f => f.rule)).toEqual(['catalogue-stale-status']);
+    expect(findings(CHECKS.docs({...docs, tracker: undefined})).findings).toEqual([]);
+    expect(ticketLookup(undefined)).toBeUndefined();
   });
 });

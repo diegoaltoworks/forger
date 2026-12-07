@@ -57,6 +57,7 @@ function setup(rollups: unknown[], o: Opts = {}) {
   const opts: VerifyOptions = {
     pr: 5,
     queue: 'tracker',
+    tracker: githubTracker(run),
     publishStatus: true,
     ticketNaming: 'closing-reference',
     backlogFile: '',

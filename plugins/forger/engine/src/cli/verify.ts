@@ -79,6 +79,7 @@ export function verifyOne(ctx: CommandContext, pr: number): Promise<VerifyResult
   return verifyPr(ctx.run(), ctx.deps.agent ?? agentFor(findHarness(config.harness), config.model_prices, sandboxFor(config.sandbox, execCapture(projectRoot), sandboxSite(config, projectRoot, ctx.pluginRoot))), {
     pr,
     queue: queueHome(config),
+    tracker: ctx.tracker(),
     publishStatus: publishesVerifyStatus(config),
     ticketNaming: ticketNaming(config),
     ticketOfTitle: titleReader(config),

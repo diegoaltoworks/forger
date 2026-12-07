@@ -1,6 +1,7 @@
 import {describe, expect, test} from 'bun:test';
 
-import {SpecOutputError, type RequirementModality, type RequirementState, type SpecProvider, type SpecReport} from '../../ports';
+import {SpecOutputError, type CommandRunner, type RequirementModality, type RequirementState, type SpecProvider, type SpecReport, type Tracker} from '../../ports';
+import {githubTracker} from '../../tracker';
 import {absentSpecProvider, decideSpec, issueFromBranch, parseSatisfies, summarize} from './spec';
 import {runSpecDecision} from './spec-check';
 
@@ -76,20 +77,21 @@ describe('decideSpec', () => {
 describe('runSpecDecision', () => {
   const provider: SpecProvider = {report: () => rep(['a', 'MUST', 'satisfied']), slice: () => null};
   const gh = (branch: string, body: string) => (cmd: string) => (cmd.startsWith('git branch') ? branch : body);
+  const decide = (run: CommandRunner, p: SpecProvider) => runSpecDecision(run, p, githubTracker(run));
   test('reads the issue named by the branch', () => {
-    const d = runSpecDecision(gh('feat/issue-7', 'Satisfies: a'), provider);
+    const d = decide(gh('feat/issue-7', 'Satisfies: a'), provider);
     expect(d).toMatchObject({findings: [], gaps: []});
   });
   test('with no provider it reports a gap', () => {
-    expect(runSpecDecision(gh('feat/issue-7', 'Satisfies: a'), absentSpecProvider).gaps.map(g => g.modality)).toContain('MUST');
+    expect(decide(gh('feat/issue-7', 'Satisfies: a'), absentSpecProvider).gaps.map(g => g.modality)).toContain('MUST');
   });
   test('an unreadable issue is a gap, not a throw', () => {
     const boom = (cmd: string): string => {
       if (cmd.startsWith('git branch')) return 'feat/issue-7';
       throw new Error('gh down');
     };
-    expect(runSpecDecision(boom, provider).gaps[0].opinion).toBe('spec.ticket-names-requirements');
-    expect(runSpecDecision(gh('main', ''), provider).gaps[0].opinion).toBe('spec.ticket-names-requirements');
+    expect(decide(boom, provider).gaps[0].opinion).toBe('spec.ticket-names-requirements');
+    expect(decide(gh('main', ''), provider).gaps[0].opinion).toBe('spec.ticket-names-requirements');
   });
 });
 

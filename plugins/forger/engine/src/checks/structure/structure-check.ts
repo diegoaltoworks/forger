@@ -9,7 +9,7 @@ import {existsSync, readFileSync, writeFileSync} from 'fs';
 import {join} from 'path';
 
 import {forgerPath, loadConfig} from '../../config';
-import type {CommandRunner} from '../../ports';
+import type {CommandRunner, Tracker} from '../../ports';
 import {mergeBase} from '../decisions';
 import {projectFiles} from '../files';
 import {unreadGaps, unreadSources, type Gap, type UnreadSource} from '../gaps';
@@ -63,13 +63,13 @@ function baselineAtBase(projectRoot: string, run: CommandRunner): StructureBasel
   return text.trim() === '' ? null : parseStructureBaseline(text);
 }
 
-export function runStructureCheck(projectRoot: string, run: CommandRunner): StructureOutput {
+export function runStructureCheck(projectRoot: string, run: CommandRunner, tracker?: Tracker): StructureOutput {
   const baseline = readBaseline(projectRoot);
   const {fresh, recorded} = classify(observations(projectRoot, run), baseline);
   const findings = fresh.map(toFinding);
   if (baseline) {
     const before = baselineAtBase(projectRoot, run);
-    if (before) findings.push(...withoutDecided(baselineGrew(before, baseline), decisionsOfBranch(run)));
+    if (before) findings.push(...withoutDecided(baselineGrew(before, baseline), decisionsOfBranch(run, tracker)));
   }
   return {findings, warnings: recorded.map(toFinding), gaps: unreadGaps(structureUnread(projectRoot, run), STRUCTURE_IMPORTS_OPINION)};
 }

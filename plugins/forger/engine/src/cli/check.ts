@@ -4,6 +4,7 @@ import {
   formatViolations,
   runArchCheck,
   runChecks,
+  ticketLookup,
   appendCheckRecords,
   applyWaivers,
   loadWaivers,
@@ -36,12 +37,12 @@ import {jiraSettingsOf, loadConfig} from '../config';
 import {checkSequencing} from '../backlog';
 import {WORKER_ITERATION_VAR, WORKER_TICKET_VAR, checkTicketCriteria, criterionOptions, placementProblems} from '../loop';
 import {placementContext} from './placement-context';
-import type {CommandRunner, Harness} from '../ports';
+import type {CommandRunner, Harness, Tracker} from '../ports';
 import {UiInfrastructureError} from '../ports';
 import {harnessOfRoot} from './harness-of';
 import {commandFilePaths} from '../packs';
 import {loopRootOf, realHookIo} from './hook';
-import {formatTrackerLines, githubTracker, trackerLines} from '../tracker';
+import {formatTrackerLines, trackerLines} from '../tracker';
 import type {Command} from './command';
 import {specProvider} from './spec-provider';
 
@@ -52,7 +53,7 @@ function checkWorker(env: Record<string, string | undefined>): {ticket: string; 
   return ticket ? {ticket, iteration: Number.isInteger(n) && n >= 0 ? n : 0} : null;
 }
 
-const SINGLE = {hooks: (root: string) => runHooksCheck(root, harnessOfRoot(root)), docs: runDocsCheck, arch: runArchCheck, decisions: runDecisionsCheck, guards: runGuardsCheck, safety: runSafetyCheck, delivery: (root: string) => runDeliveryCheck(root), journeys: (root: string, run: CommandRunner) => runJourneysCheck(root, run).findings, budgets: (root: string, run: CommandRunner) => runBudgetsCheck(root, run).findings, tests: runTestsCheck, coverage: runCoverageCheck, ui: runUiCheck};
+const SINGLE = {hooks: (root: string) => runHooksCheck(root, harnessOfRoot(root)), docs: (root: string, run: CommandRunner, tracker: () => Tracker) => runDocsCheck(root, run, undefined, ticketLookup(tracker())), arch: runArchCheck, decisions: runDecisionsCheck, guards: (root: string, run: CommandRunner, tracker: () => Tracker) => runGuardsCheck(root, run, tracker()), safety: runSafetyCheck, delivery: (root: string) => runDeliveryCheck(root), journeys: (root: string, run: CommandRunner) => runJourneysCheck(root, run).findings, budgets: (root: string, run: CommandRunner) => runBudgetsCheck(root, run).findings, tests: runTestsCheck, coverage: runCoverageCheck, ui: runUiCheck};
 
 function commandPathsOf(pluginRoot: string, harness: Harness | undefined): string[] {
   return harness ? commandFilePaths(pluginRoot, harness) : [];
@@ -119,7 +120,7 @@ export const check: Command = {
     }
     if (positionals[1] === undefined) {
       try {
-        const report = runChecks(projectRoot, pluginRoot, ctx.run(), specProvider(ctx), harnessOfRoot(projectRoot));
+        const report = runChecks(projectRoot, pluginRoot, ctx.run(), specProvider(ctx), harnessOfRoot(projectRoot), ctx.tracker());
         console.log(values.json ? JSON.stringify(report) : values.summary ? formatSummary(report) : formatCheckReport(report));
         if (!report.ok) process.exitCode = 1;
         const warning = appendCheckRecords(report, checkWorker(process.env), loopRootOf(realHookIo, projectRoot, projectRoot), loadConfig(projectRoot).paths.checks);
@@ -139,7 +140,7 @@ export const check: Command = {
       }
       let body: string;
       try {
-        body = githubTracker(ctx.run()).text(n);
+        body = ctx.tracker().text(n);
       } catch (e) {
         console.error(`check ticket: could not read issue #${n}: ${(e as Error).message}`);
         process.exitCode = 1;
@@ -157,7 +158,7 @@ export const check: Command = {
         result.warnings.push(`could not compare with the other open tickets: ${(e as Error).message}`);
       }
       try {
-        result.problems.push(...placementProblems(body, placementContext(projectRoot, githubTracker(ctx.run()), native)));
+        result.problems.push(...placementProblems(body, placementContext(projectRoot, ctx.tracker(), native)));
       } catch (e) {
         result.warnings.push(`could not check the Placement against the structure: ${(e as Error).message}`);
       }
@@ -191,7 +192,7 @@ export const check: Command = {
       return;
     }
     if (positionals[1] === 'spec') {
-      const {findings, gaps, summary} = runSpecDecision(ctx.run(), specProvider(ctx));
+      const {findings, gaps, summary} = runSpecDecision(ctx.run(), specProvider(ctx), ctx.tracker());
       console.log(values.json ? JSON.stringify({findings, gaps, summary}) : formatViolations(findings, 'spec') + gaps.map(g => `\ngap (${g.modality}): ${g.opinion}: ${g.detail}`).join(''));
       if (findings.length > 0 || gaps.some(g => g.modality === 'MUST')) process.exitCode = 1;
       return;
@@ -205,7 +206,7 @@ export const check: Command = {
           console.log(values.json ? JSON.stringify(out) : values.baseline ? `structure baseline: ${n} entries recorded` : `structure baseline: ${n} entries removed`);
           return;
         }
-        const {findings, warnings} = runStructureCheck(projectRoot, run);
+        const {findings, warnings} = runStructureCheck(projectRoot, run, ctx.tracker());
         const open = applyWaivers(findings, loadWaivers(projectRoot)).violations;
         const shape = (f: {file: string; line: number; rule: string; detail: string}) => ({rule: f.rule, path: f.file, line: f.line, message: f.detail});
         if (values.json) console.log(JSON.stringify({findings: open.map(shape), warnings: warnings.map(shape)}));
@@ -250,7 +251,7 @@ export const check: Command = {
     let violations;
     try {
       const run = ctx.run();
-      const found = positionals[1] === 'models' ? runModelsCheck(loadConfig(projectRoot), harnessOfRoot(projectRoot)) : positionals[1] === 'commands' ? runCommandsCheck(projectRoot, commandPathsOf(pluginRoot, harnessOfRoot(projectRoot)), run) : SINGLE[positionals[1] as keyof typeof SINGLE](projectRoot, run);
+      const found = positionals[1] === 'models' ? runModelsCheck(loadConfig(projectRoot), harnessOfRoot(projectRoot)) : positionals[1] === 'commands' ? runCommandsCheck(projectRoot, commandPathsOf(pluginRoot, harnessOfRoot(projectRoot)), run) : SINGLE[positionals[1] as keyof typeof SINGLE](projectRoot, run, () => ctx.tracker());
       violations = applyWaivers(found, loadWaivers(projectRoot)).violations;
     } catch (e) {
       console.error((e as Error).message);

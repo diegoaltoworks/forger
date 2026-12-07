@@ -9,8 +9,7 @@ import {existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, write
 import {join} from 'path';
 
 import type {Tier} from '../config';
-import type {AgentRunner, CapturingRunner, CommandRunner, SpecReport} from '../ports';
-import {githubTracker} from '../tracker';
+import type {AgentRunner, CapturingRunner, CommandRunner, SpecReport, Tracker} from '../ports';
 import {BASELINE_MANIFEST, parseBaselines, withoutBaseline, type BaselineManifest} from '../ui';
 import {issueNumber} from './decline';
 import {ciConfigured, failingChecks, PR_FIELDS, parsePr} from './pr-checks';
@@ -29,6 +28,8 @@ import {setVerifyStatus, withoutVerifyStatus, type VerifyStatusOutcome} from './
 export interface VerifyOptions {
   pr: number;
   queue: 'tracker' | 'file';
+  /** The configured tracker; a ticket's criteria are read from it when `queue` is `tracker`. */
+  tracker: Pick<Tracker, 'text'>;
   /** Whether the verify status goes to the code host. */
   publishStatus: boolean;
   ticketNaming: 'closing-reference' | 'backlog-id' | 'key-in-title';
@@ -174,7 +175,7 @@ function criteriaFor(run: CommandRunner, opts: VerifyOptions, ticket: string): {
   if (opts.queue === 'tracker') {
     const issue = issueNumber(ticket);
     if (issue === null) throw new Error(`"${ticket}" is not an issue-<n> ticket`);
-    const body = githubTracker(run).text(issue);
+    const body = opts.tracker.text(issue);
     return {criteria: parseCriteria(body), uiStates: parseUiStates(body)};
   }
   const data = JSON.parse(readFileSync(opts.backlogFile, 'utf-8')) as {features?: Record<string, {acceptance_criteria?: string[]}>};
