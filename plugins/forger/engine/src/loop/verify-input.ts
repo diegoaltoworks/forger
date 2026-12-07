@@ -9,6 +9,7 @@
 import type {Tier, WorkloopConfig} from '../config';
 import {checkVerdict, reduceVerdict, type CheckedEntry, type Criterion, type Decision, type Evidence, type VerdictEntry} from './verdict';
 import type {ChecksConclusion} from './pr-checks';
+import {keptSection, noteInstruction, type KeptJudgement} from './verify-progress/judgements';
 
 export interface GateResult {
   checks: ChecksConclusion | 'unknown';
@@ -33,6 +34,10 @@ export interface VerifierInput {
   setupRan?: boolean;
   /** The command prefix that records a command in the copy's log; absent when no log is kept. */
   runLogged?: string;
+  /** The command prefix that reports one judgement as it is reached; absent when none is kept. */
+  note?: string;
+  /** What an earlier attempt on this head judged; listed so the verifier does not judge it again. */
+  kept?: KeptJudgement[];
   /** Citations of the previous round that did not check out, per criterion; present in the second round. */
   failedCitations?: {criterion: string; citations: string[]}[];
 }
@@ -53,6 +58,7 @@ export function buildVerifierInput(input: VerifierInput): string {
     'For each criterion answer "met", "not_met" or "cannot_tell". "met" and "not_met" need evidence: a file with line (kind "file", ref "path:line"), a command you ran (kind "command"), or a test name (kind "test", ref the name the run reported, "describe > test" for a test inside a describe). Run a test tool so that it prints one line per test with the name of the test (for vitest its verbose reporter, for Playwright its list reporter); a test that was skipped is not evidence. If you cannot tell, say cannot_tell; do not guess.',
     'The engine checks every piece of evidence against what it recorded in the copy: a file must exist and the line be in it, a test must appear passed in a recorded run, a command must be in the command log with exit 0, a screenshot must exist. A "met" whose evidence does not check out is turned into "cannot_tell". Every "cannot_tell" must carry "missing", one of: no_state (no screenshot or state shows it), no_test (no test covers it), no_data (nothing to observe it with), infra (the environment failed), ambiguous_criterion (the criterion cannot be decided as written); an answer without it is rejected.',
     ...(input.runLogged ? [`Run every command you cite through ${input.runLogged} -- <command>, which records it; a command run any other way is not in the log. A cited command is matched on its folder and its words: a leading "cd FOLDER &&" or a sh -c or bash -c wrapper and the style of quoting do not matter, but the folder, the arguments and the exit code 0 do.`] : []),
+    ...(input.note ? [noteInstruction(input.note)] : []),
     'Reply with one JSON object and nothing after it: {"verdict":[{"criterion":"c1","verdict":"met","evidence":[{"kind":"file","ref":"src/a.ts:10"}]},{"criterion":"c2","verdict":"cannot_tell","missing":"no_test","evidence":[]}]}. Judge every criterion exactly once, using the ids below.',
     ...(input.failedCitations && input.failedCitations.length > 0
       ? ['', '## Second round', 'Your previous answer cited evidence the engine could not confirm. Re-judge these criteria and fix or replace the citations:', ...input.failedCitations.map(f => `- ${f.criterion}: ${f.citations.join('; ')}`)]
@@ -77,6 +83,7 @@ export function buildVerifierInput(input: VerifierInput): string {
     ...((input.fromChecks ?? []).length > 0
       ? ['', '## Already met from the checks (do not judge or run these)', ...(input.fromChecks ?? []).map(c => `- ${c.text} (checks: ${c.checks.join(', ')})`)]
       : []),
+    ...keptSection(input.kept ?? []),
     '',
     `## Gate result for the head commit: ${gate}`,
     '',
@@ -159,8 +166,10 @@ export function recordVerdict(
   criteria: Criterion[],
   reply: string,
   resolves: (e: Evidence) => boolean,
+  settled: ReadonlySet<string> = new Set(),
 ): VerdictRecord {
-  const verdict = extractVerdict(reply);
+  // a verifier that repeats a kept judgement does not make the rest of its reply invalid
+  const verdict = extractVerdict(reply)?.filter(e => !settled.has(e.criterion)) ?? null;
   const checked = verdict ? checkVerdict(criteria, verdict, resolves) : null;
   const unread = reply.trim() === '' ? 'the verifier said nothing' : 'the verifier reply holds no JSON verdict';
   const problems = verdict ? checked!.problems : [unread];

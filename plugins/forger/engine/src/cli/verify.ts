@@ -122,6 +122,7 @@ export function verifyOne(ctx: CommandContext, pr: number): Promise<VerifyResult
     checksTimeoutMs: parseInt(ctx.values.timeout as string, 10) * 1000,
     sessionId: randomUUID(),
     runLogged: `bun ${join(ctx.pluginRoot, 'bin', 'work.ts')} run-logged${runLogFlag(ctx)}`,
+    verifyNote: `bun ${join(ctx.pluginRoot, 'bin', 'work.ts')} verify-note`,
     warn: message => console.error(message),
     capture: ctx.capture(),
     specReport: dir => slcrProvider({projectRoot: dir, baseBranch: config.base_branch}).report('head'),
@@ -142,6 +143,8 @@ export const verify: Command = {
                    is met when its named checks succeeded on the head. A binary file,
                    or one matching verify.generated, is one line in the verifier's diff (summarised in the JSON). A verdict that is not a pass
                    keeps the copy's command log beside the verdict record (commandLog in the JSON).
+                   The verifier reports each judgement as it reaches it (verify-note); when an attempt gives
+                   no usable verdict, the next one on the same head judges only the criteria not yet kept.
                    Refuses (exit 1, no verdict, no status) when the engine's own source has uncommitted changes
                    that outlast limits.engineChangedWaitSeconds.
                    A worker that runs it from another engine than the one that started it is refused too

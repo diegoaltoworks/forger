@@ -25,6 +25,7 @@ import {buildVerifierInput, recordVerdict, type VerdictRecord} from './verify-in
 import {WORKER_WORKTREE_VAR} from './worker-env';
 import {freeBytes, isOutOfSpace, makeScratch, outOfSpaceMessage, removeScratch} from './scratch';
 import {resolveSubject} from './verify-subject';
+import {dropKept, judgementsFile, readKept, VERIFY_RUN_VAR, type VerifyRun} from './verify-progress';
 import {verifierDiff} from './verify-diff';
 import {setVerifyStatus, withoutVerifyStatus, type VerifyStatusOutcome} from './verify-status';
 
@@ -66,6 +67,8 @@ export interface VerifyOptions {
   capture?: CapturingRunner;
   /** The command prefix that records a command in the copy's log (`run-logged --file <log>` is appended); absent when no log is kept. */
   runLogged?: string;
+  /** The command prefix the verifier reports one judgement with; absent when none is kept. */
+  verifyNote?: string;
   /** The configured gates command; run in the copy to decide "Gates green" on a repository without CI. */
   gates?: string;
   /** How long the criteria that need the checks wait for unfinished ones before they are cannot_tell; 0 or absent does not wait. */
@@ -382,18 +385,21 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
       // A changed screenshot is opened by the verifier, so it is not among the unread.
       return (read = {diff, unread: summarised.filter(f => !screenshots.includes(f))});
     };
+    const notes = judgementsFile(opts.verdictsDir, opts.pr, head);
+    const kept = readKept(notes, criteria);
+    const settledIds = new Set(kept.map(k => k.criterion));
     let asks = 0;
     const ask = async (criteriaAsked: Criterion[], failed?: {criterion: string; citations: string[]}[]) => {
       const {diff, unread} = diffOnce();
       const result = await agent.run({
-        prompt: buildVerifierInput({criteria: criteriaAsked, decided: [...gateCriteria, ...waiting.filter(c => !criteriaAsked.includes(c))], fromChecks: proven.map(p => ({text: p.criterion.text, checks: p.checks})), diff, summarised: unread.length > 0, gate, setupRan: Boolean(setup), screenshots, approved, runLogged, failedCitations: failed}),
+        prompt: buildVerifierInput({criteria: criteriaAsked, decided: [...gateCriteria, ...waiting.filter(c => !criteriaAsked.includes(c))], fromChecks: proven.map(p => ({text: p.criterion.text, checks: p.checks})), diff, summarised: unread.length > 0, gate, setupRan: Boolean(setup), screenshots, approved, runLogged, failedCitations: failed, note: opts.verifyNote, kept}),
         // a harness refuses a session id it has already used
         sessionId: asks++ === 0 ? opts.sessionId : randomUUID(),
         tier: opts.tier,
         model: opts.model,
         workerCommand: opts.verifierCommand,
         cwd: dir,
-        env: {[WORKER_WORKTREE_VAR]: dir},
+        env: {[WORKER_WORKTREE_VAR]: dir, ...(opts.verifyNote ? {[VERIFY_RUN_VAR]: JSON.stringify({notes, log, root: dir, criteria: criteriaAsked} satisfies VerifyRun)} : {})},
         readOnly: true,
         ref: `pull/${opts.pr}/head`,
         pluginRoot: opts.pluginRoot,
@@ -404,10 +410,14 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
       const record = copyRecord(dir, commands);
       const holds = (e: Parameters<typeof evidenceHolds>[1]) => evidenceHolds(record, e);
       const reply = result.reply ?? result.output;
-      const judged = recordVerdict(subject, criteriaAsked, reply, holds);
+      const judged = recordVerdict(subject, criteriaAsked, reply, holds, settledIds);
       return {holds, reply, judged: {...judged, entries: noteCutOutput(judged.entries, commands, record.roots)}};
     };
-    const judge = async (asked: Criterion[]) => {
+    const reused: CheckedEntry[] = [];
+    const judge = async (wanted: Criterion[]) => {
+      reused.push(...kept.filter(k => wanted.some(c => c.id === k.criterion)).map(({text: _, ...entry}) => entry));
+      const asked = wanted.filter(c => !settledIds.has(c.id));
+      if (asked.length === 0) return [];
       const first = await ask(asked);
       let judged = first.judged;
       const redo = judged.problems.length === 0 ? judged.entries.filter(e => e.demoted?.startsWith(EVIDENCE_DEMOTION)) : [];
@@ -420,29 +430,31 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
           judged = {...judged, decision: reduceVerdict(judged.entries)};
         }
       }
-      return {judged, reply: first.reply};
+      return [{judged, reply: first.reply}];
     };
-    const rounds = remaining.length > 0 ? [await judge(remaining)] : [];
+    const rounds = remaining.length > 0 ? await judge(remaining) : [];
 
     // Only now is anything waited for: the checks ran while the verifier was judging.
     const settled = waiting.length > 0 ? await watch.until(rollup, r => stillProvable(waiting, proofs, r, hasCi()).length === 0) : rollup;
     const provenLate = provenBy(waiting, proofs, settled);
     const pending = waiting.length > 0 ? stillProvable(waiting, proofs, settled, hasCi()) : [];
     const unproven = waiting.filter(c => !pending.includes(c) && !provenLate.some(p => p.criterion === c));
-    if (unproven.length > 0) rounds.push(await judge(unproven));
+    if (unproven.length > 0) rounds.push(...(await judge(unproven)));
     const gatesDecided = gatesFirst ?? (await gates(waiting.length > 0 ? settled : startRollup));
 
     const allProven = [...proven, ...provenLate];
     const mechanical = [...gatesDecided, ...allProven.map(p => p.entry), ...pending.map(stillPending), ...specDecided, ...unseenStates(unseen)];
     const fromChecks = allProven.length > 0 ? {fromChecks: allProven.map(p => ({criterion: p.criterion.id, checks: p.checks}))} : {};
-    if (rounds.length === 0) {
+    // An attempt that gave no usable verdict leaves its judgements for the next one on this head.
+    if (rounds.every(r => !r.judged.noVerdict && r.judged.problems.length === 0)) dropKept(notes);
+    if (rounds.length === 0 && reused.length === 0) {
       return writeRecord(opts, setup, log, {...subject, ...fromChecks, verifier: 'spec-check', ...mergeEntries(criteria, mechanical, []), problems: []});
     }
     const unreadable = rounds.find(r => r.judged.noVerdict);
     const unread = read?.unread ?? [];
-    const entries = rounds.flatMap(r => r.judged.entries);
+    const entries = [...reused, ...rounds.flatMap(r => r.judged.entries)];
     const problems = rounds.flatMap(r => r.judged.problems);
-    return writeRecord(opts, setup, log, {...subject, ...(unreadable ? {noVerdict: true} : {}), ...fromChecks, ...(unread.length > 0 ? {summarised: unread} : {}), ...mergeEntries(criteria, mechanical, entries), problems}, (unreadable ?? rounds[0]).reply);
+    return writeRecord(opts, setup, log, {...subject, ...(unreadable ? {noVerdict: true} : {}), ...fromChecks, ...(unread.length > 0 ? {summarised: unread} : {}), ...mergeEntries(criteria, mechanical, entries), problems}, (unreadable ?? rounds[0])?.reply);
   } catch (e) {
     return outOfSpace(e);
   } finally {

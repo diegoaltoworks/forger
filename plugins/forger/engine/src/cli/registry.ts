@@ -40,6 +40,7 @@ import {linkBlockersCommand} from './link-blockers';
 import {recover} from './recover';
 import {ui} from './ui';
 import {verify} from './verify';
+import {verifyNote} from './verify-note';
 import {critique} from './critique';
 import {replay} from './replay';
 import {rebase, worktree} from './worktree';
@@ -71,6 +72,7 @@ export const COMMANDS: Command[] = [
   facts,
   merge,
   verify,
+  verifyNote,
   critique,
   replay,
   runLogged,

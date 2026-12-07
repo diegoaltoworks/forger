@@ -95,6 +95,9 @@ export const FLAGS = {
   lesson: {type: 'string'},
   request: {type: 'string'},
   evidence: {type: 'string', multiple: true},
+  criterion: {type: 'string'},
+  result: {type: 'string'},
+  missing: {type: 'string'},
   help: {type: 'boolean', short: 'h', default: false},
 } as const;
 

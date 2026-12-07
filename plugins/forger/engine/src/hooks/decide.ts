@@ -27,6 +27,8 @@ export interface WorkerFacts {
   worktree?: {path: string; loopRoot: string; cwd: string};
   /** The hosts a worker may not name because the tracker is read through `work ticket`; empty for a tracker the worker reads with the code host's tool. */
   trackerHosts?: string[];
+  /** Whether this session is the verifier of a running `verify`. */
+  verifier?: boolean;
 }
 
 const ALLOW: HookDecision = {allow: true};
@@ -34,7 +36,16 @@ const ALLOW: HookDecision = {allow: true};
 /** The rule of the worker's hook that no policy file turns off: the tracker's site, which a worker reads through `work ticket`. */
 export const TRACKER_SITE_RULE = 'tracker-site';
 
-export function ruleMessage(rule: DefaultRule | typeof TRACKER_SITE_RULE, baseBranch: string): string {
+/** The other rule no policy file turns off: a judgement of a verdict is the verifier's to report. */
+export const VERIFY_NOTE_RULE = 'verify-note';
+
+function reportsJudgement(words: string[]): boolean {
+  return words.some((w, i) => w === 'verify-note' && i > 0 && /(^|\/)work(\.ts)?$|^\$/.test(words[i - 1]));
+}
+
+type BuiltinRule = DefaultRule | typeof TRACKER_SITE_RULE | typeof VERIFY_NOTE_RULE;
+
+export function ruleMessage(rule: BuiltinRule, baseBranch: string): string {
   switch (rule) {
     case 'merge':
       return 'Refused: a worker does not merge by hand. Stop at PR open and green: `work verify --pr <n>`, then `work merge --pr <n>`, which merges only on green checks and a passing verdict.';
@@ -48,6 +59,8 @@ export function ruleMessage(rule: DefaultRule | typeof TRACKER_SITE_RULE, baseBr
       return 'Refused: this path is in the loop\'s checkout, outside your worktree. All work happens in your worktree; read the loop\'s checkout by path, never enter or write it.';
     case TRACKER_SITE_RULE:
       return 'Refused: a worker never calls the tracker\'s site. Read a ticket with `work ticket <n>`; the engine reads and moves the issues.';
+    case VERIFY_NOTE_RULE:
+      return 'Refused: only the verifier of a running verify reports a judgement. Run `work verify --pr <n>`, which starts it.';
   }
 }
 
@@ -274,7 +287,7 @@ export function commandOf(call: ToolCall): string | null {
 
 /** The worker's hook: the first rule the call breaks, in policy order, or allow. */
 export function decideWorker(policy: HookPolicy, call: ToolCall, facts: WorkerFacts): HookDecision {
-  const refuse = (rule: DefaultRule | typeof TRACKER_SITE_RULE, command: string): HookDecision => ({allow: false, rule, message: ruleMessage(rule, facts.baseBranch), command});
+  const refuse = (rule: BuiltinRule, command: string): HookDecision => ({allow: false, rule, message: ruleMessage(rule, facts.baseBranch), command});
   const leave = policy.rules.includes('leave-worktree') ? facts.worktree : undefined;
   if (EDIT_TOOLS.has(call.tool_name)) {
     const path = inputPath(call.tool_input);
@@ -304,6 +317,7 @@ export function decideWorker(policy: HookPolicy, call: ToolCall, facts: WorkerFa
       if (broken) return refuse(rule, command);
     }
     if (words.some(w => namesHost(w, facts.trackerHosts ?? []))) return refuse(TRACKER_SITE_RULE, command);
+    if (!facts.verifier && reportsJudgement(words)) return refuse(VERIFY_NOTE_RULE, command);
     const joined = words.join(' ');
     for (const deny of policy.deny) {
       if (new RegExp(deny.pattern).test(joined)) return {allow: false, rule: deny.id, message: deny.message, command};
