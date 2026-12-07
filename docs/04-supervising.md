@@ -246,7 +246,7 @@ improvise them:
 - `report [--since DATE]`: the report sections from the same facts, including a failed delivery under "waiting on you" until a later delivery passes, and including the tickets the
   worker declined, the process changes since the last comparison, and the owner measures from `measure` (cost, rework, escaped
   defects, interventions), and the cycle time of the period's runs.
-- `approval <action>`: who may do an action, from the table below.
+- `approval <action> [--as manager|supervisor]`: who may do an action, from the table below.
 - `critique --pr N [--threshold high|medium|low] [--force] [--json]`: after a
   merged change the audience sees (a ui path or a capture in the diff), run the
   critique below. A change that is not visual, a plan with no verbatim brief and
@@ -333,23 +333,32 @@ refused. Heredoc bodies are data, so a git command quoted in one is not judged.
 ## Approval reference
 
 The table is encoded in the engine and tested; `approval <action>` answers from
-it, and an action it does not list needs the owner.
+it for the manager, and `approval <action> --as supervisor` for the supervisor.
+An action it does not list needs the owner, whichever role asks. The supervisor
+never has an action the manager does not.
 
-| Action | Manager alone | Owner's word |
-|---|---|---|
-| File, label, order tickets | yes | |
-| Add tickets to the backlog by PR, merge it when checks pass | yes | |
-| Start the engine, attach a watcher | yes | |
-| Record a note or a process rule by PR | yes | |
-| Stop an engine that is about to build on a wrong base | yes, report at once | |
-| Open a PR for a worker's pushed, gated branch | yes, report it | |
-| Resume after a known-recovery halt whose check passes | yes, report it | |
-| File the tickets a critique raises above its threshold | yes, report them | |
-| Clear any other HALT, reset counters | | yes |
-| File a release ticket (`release --file`) | | yes |
-| Close issues, delete branches with unmerged work | | yes |
-| Touch production data or secrets | | yes |
-| Publish anything outside the repository | | yes |
-| Change a principle, this table or a blocking check | | yes |
-| Approve or re-approve a screenshot baseline (`ui approve`) | | yes |
-| Raise the run budget | | never |
+- `alone`: the role does it.
+- `alone_and_report`: the role does it and reports it.
+- `owner`: only on the owner's word.
+- `never`: not done.
+
+| Action | Name | Manager | Supervisor |
+|---|---|---|---|
+| File, label, order tickets | `file_tickets` | `alone` | `owner` |
+| Add tickets to the backlog by PR, merge it when checks pass | `queue_backlog_by_pr` | `alone` | `owner` |
+| Start the engine | `start_runner` | `alone` | `alone` |
+| Restart an engine that died without a halt | `restart_dead_runner` | `alone` | `alone` |
+| Attach a watcher | `attach_watcher` | `alone` | `owner` |
+| Record a note or a process rule by PR | `record_note_or_process_rule_by_pr` | `alone` | `owner` |
+| Stop an engine that is about to build on a wrong base (report at once) | `stop_runner_on_wrong_base` | `alone_and_report` | `owner` |
+| Open a PR for a worker's pushed, gated branch | `open_pr_for_pushed_branch` | `alone_and_report` | `owner` |
+| Resume after a known-recovery halt whose check passes | `resume_after_known_recovery` | `alone_and_report` | `alone_and_report` |
+| File the tickets a critique raises above its threshold | `file_critique_tickets` | `alone_and_report` | `owner` |
+| Clear any other HALT, reset counters | `clear_halt`, `reset_counters` | `owner` | `owner` |
+| File a release ticket (`release --file`) | `file_release_ticket` | `owner` | `owner` |
+| Close issues, delete branches with unmerged work | `close_issues`, `delete_unmerged_branch` | `owner` | `owner` |
+| Touch production data or secrets | `touch_production` | `owner` | `owner` |
+| Publish anything outside the repository | `publish_outside_repository` | `owner` | `owner` |
+| Change a principle, this table or a blocking check | `change_principle`, `change_approval_table`, `change_blocking_check` | `owner` | `owner` |
+| Approve or re-approve a screenshot baseline (`ui approve`) | `ui_approve` | `owner` | `owner` |
+| Raise the run budget | `raise_budget` | `never` | `never` |

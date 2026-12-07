@@ -1,9 +1,11 @@
+import {readFileSync} from 'fs';
+import {join} from 'path';
 import {describe, expect, test} from 'bun:test';
 
 import type {Measures} from './measure';
 import {jiraClosingTicket, jiraTicketLabel} from '../tracker';
 import {picksToPrs} from './rework';
-import {APPROVAL_POLICY, approvalFor, buildReport, formatReport, orient} from './supervisor';
+import {APPROVAL_POLICY, APPROVAL_ROLES, approvalFor, buildReport, formatReport, orient} from './supervisor';
 import {buildStatus, conflictHalt, signalStop, terminalEvent} from '../loop';
 import {defaultState} from '../loop';
 
@@ -137,6 +139,52 @@ describe('approval policy', () => {
     for (const a of ['change_principle', 'change_approval_table', 'change_blocking_check'] as const) {
       expect(APPROVAL_POLICY[a]).toBe('owner');
     }
+  });
+});
+
+describe('approval policy by role', () => {
+  const actions = Object.keys(APPROVAL_POLICY);
+  const supervisorAlone = ['start_runner', 'restart_dead_runner', 'resume_after_known_recovery'];
+
+  test('the supervisor may alone start an engine and restart one that died without a halt', () => {
+    expect(approvalFor('start_runner', 'supervisor')).toBe('alone');
+    expect(approvalFor('restart_dead_runner', 'supervisor')).toBe('alone');
+    expect(approvalFor('restart_dead_runner', 'manager')).toBe('alone');
+  });
+
+  test('the supervisor may resume after a known-recovery halt and must report it', () => {
+    expect(approvalFor('resume_after_known_recovery', 'supervisor')).toBe('alone_and_report');
+  });
+
+  test('every other action the manager may do alone needs the owner when the supervisor asks', () => {
+    const others = actions.filter(a => !supervisorAlone.includes(a) && approvalFor(a) !== 'never');
+    expect(others.some(a => approvalFor(a).startsWith('alone'))).toBe(true);
+    for (const a of others) expect([a, approvalFor(a, 'supervisor')]).toEqual([a, 'owner']);
+  });
+
+  test('raising the run budget is never, for both roles', () => {
+    for (const role of APPROVAL_ROLES) expect(approvalFor('raise_budget', role)).toBe('never');
+  });
+
+  test('an action the table does not list needs the owner, for both roles', () => {
+    for (const role of APPROVAL_ROLES) {
+      expect(approvalFor('something_new', role)).toBe('owner');
+      expect(approvalFor('constructor', role)).toBe('owner');
+    }
+  });
+
+  test('the approval table in the supervising guide matches the table in the engine', () => {
+    const guide = readFileSync(join(import.meta.dir, '../../../../../docs/04-supervising.md'), 'utf-8');
+    const rows = guide
+      .split('## Approval reference')[1]
+      .split('\n')
+      .filter(line => line.startsWith('|'))
+      .map(line => line.split('|').slice(1, -1).map(cell => cell.trim().replaceAll('`', '')));
+    const [header, , ...body] = rows;
+    expect(header).toEqual(['Action', 'Name', 'Manager', 'Supervisor']);
+    const documented = body.flatMap(([, names, manager, supervisor]) => names.split(', ').map(name => [name, manager, supervisor]));
+    const encoded = actions.map(a => [a, approvalFor(a, 'manager'), approvalFor(a, 'supervisor')]);
+    expect(documented.sort()).toEqual(encoded.sort());
   });
 });
 

@@ -967,6 +967,30 @@ describe('supervisor commands', () => {
     expect(await capture(['approval', 'start_runner'])).toBe('alone');
   });
 
+  test('approval with no role answers for the manager', async () => {
+    process.chdir(tmpdir());
+    expect(await capture(['approval', 'file_tickets'])).toBe('alone');
+    expect(await capture(['approval', 'file_tickets', '--as', 'manager'])).toBe('alone');
+    expect(await capture(['approval', 'file_tickets', '--as', 'supervisor'])).toBe('owner');
+  });
+
+  test('approval refuses a role it does not know and records nothing', async () => {
+    const root = projectWith({});
+    process.chdir(root);
+    const exit = process.exitCode;
+    expect(await capture(['approval', 'start_runner', '--as', 'worker'])).toBe('');
+    expect(process.exitCode).toBe(1);
+    process.exitCode = exit ?? 0;
+    expect(existsSync(join(root, '.forger', 'events.jsonl'))).toBe(false);
+  });
+
+  test('approval records which role asked when it is the supervisor', async () => {
+    const root = projectWith({});
+    process.chdir(root);
+    expect(await capture(['approval', 'clear_halt', '--as', 'supervisor'])).toBe('owner');
+    expect(readFileSync(join(root, '.forger', 'events.jsonl'), 'utf-8')).toContain('"reason":"clear_halt: owner (as supervisor)"');
+  });
+
   test('approval inside a project records the ask, and events still lists terminal events only', async () => {
     const root = projectWith({});
     process.chdir(root);

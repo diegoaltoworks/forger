@@ -86,7 +86,7 @@ $ bun ${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts status --json
 | `merge` | Waits for every check, then squash-merges only a passing, verified PR, and closes the ticket when the base is not the default branch, which the code host would leave open. A worker running it (or `verify`) from another engine than the one that started it is refused and given the command to run. |
 | `handover` | After a failed verify, says the next move or hands the ticket to the owner. |
 | `critique` | Runs a critic on a change the audience sees and files its findings as tickets. |
-| `approval` | Says who may do an action: alone, alone and report, the owner or never. |
+| `approval` | Says who may do an action: alone, alone and report, the owner or never. It answers for the manager, or with `--as supervisor` for the supervisor. |
 | `replay` | Files stored owner requests as issues in a sample repository. |
 
 ### Checks

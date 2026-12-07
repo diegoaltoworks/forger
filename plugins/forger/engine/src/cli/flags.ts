@@ -57,6 +57,7 @@ export const FLAGS = {
   opinion: {type: 'string'},
   opinions: {type: 'boolean', default: false},
   from: {type: 'string'},
+  as: {type: 'string'},
   since: {type: 'string'},
   report: {type: 'boolean', default: false},
   diff: {type: 'boolean', default: false},
