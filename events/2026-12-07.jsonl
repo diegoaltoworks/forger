@@ -1,1 +1,2 @@
 {"event":"picked","at":"2026-12-07T06:46:28.115Z","iteration":283,"ticket":"issue-578","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-07T06:48:33.564Z","iteration":283,"ticket":"issue-578","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-578/plugins/forger"}
