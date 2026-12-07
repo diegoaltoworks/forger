@@ -9,6 +9,8 @@ Pure:
 
 - `outcome.ts` - the outcome of a run, decided from facts. It tells whether
   the run built the engine's pick, declined it, or took another ticket.
+- `ci-proof/` - the criteria `verify` takes from the head's checks, by
+  `verify.ci_proves`. See its README.
 - `aside/` - a worker's stop sets its ticket aside (ADR 0020). See its README.
 - `deps/` - the version each dependency should move to. See its README.
 - `delivery/` - runs the delivery pack's commands after a merge. See its README.
