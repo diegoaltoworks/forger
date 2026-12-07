@@ -1,6 +1,6 @@
 {
   "id": "structure",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "The shape of the source tree: folders that stay small, prefixes that become folders, names that do not repeat their folder, and a ratchet baseline so an existing repository is not red on day one.",
   "detect": [],
   "files": [
