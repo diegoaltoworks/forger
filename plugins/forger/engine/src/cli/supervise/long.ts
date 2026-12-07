@@ -2,24 +2,12 @@ import {mkdirSync} from 'fs';
 import {hostname} from 'os';
 import {join} from 'path';
 
-import {gitStateStore, localStateStore} from '../../adapters';
 import {DEFAULT_LEASE_TTL_SECONDS, Logger, pidAlive} from '../../loop';
-import type {StateStore} from '../../ports';
 import {formatTick, repoNames, superviseLoops, type LoopTick, type SupervisedLoop} from '../../supervisor';
 import type {CommandContext} from '../command';
 import {followedRepo, reposOf} from '../multi';
+import {supervisorLeaseStore} from './lease';
 import {scrubber} from './tell';
-
-const LEASE_FILE = 'supervisor-lease.json';
-
-/** The supervisor's own lease, kept where the loop's state lives and apart from the engine's. */
-function leaseStore(ctx: CommandContext): StateStore {
-  const {projectRoot: root, config} = ctx;
-  const tmp = join(root, config.paths.tmp);
-  if (config.state.home === 'branch') return gitStateStore({repo: root, branch: config.state.branch, tmpDir: tmp, leaseFile: LEASE_FILE});
-  mkdirSync(tmp, {recursive: true});
-  return localStateStore({state: join(root, config.paths.state), events: join(root, config.paths.events), lease: join(tmp, LEASE_FILE)});
-}
 
 function onSignals(handler: (signal: string) => void): void {
   for (const signal of ['SIGTERM', 'SIGINT'] as const) process.on(signal, () => handler(signal));
@@ -48,7 +36,8 @@ export async function superviseRepos(ctx: CommandContext, tick: (loop: CommandCo
     try {
       const loop = ctx.at(path);
       const {config} = loop;
-      const lease = leaseStore(loop);
+      mkdirSync(join(path, config.paths.tmp), {recursive: true});
+      const lease = supervisorLeaseStore(loop);
       const followed = followedRepo(name, path);
       loggers.set(name, new Logger(join(path, config.paths.log), print));
       return [{

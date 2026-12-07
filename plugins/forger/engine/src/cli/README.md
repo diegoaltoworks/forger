@@ -19,7 +19,9 @@ the real `CommandRunner` and agent spawn from `adapters/` to the core.
 - `contract.ts` - `contract --slot`: gathers the diff, the ticket's criteria
   and the gates command. It hands them to the validators in `pipeline/` and
   records the attempt.
-- `supervise/` - `supervise`: reads each loop's facts as `orient` does. It runs what `supervisor/process` decides as engine commands. `--once` is one tick; `--repos` runs until signalled.
+- `supervise/` - `supervise`: reads each loop's facts as `orient` does. It runs what `supervisor/process` decides as engine commands.
+  With `--once` it takes one tick. With `--repos` it runs until signalled.
+  With `--unit` it prints what keeps it alive. The lease read here also tells `status` and `orient` who holds a loop.
 - `split/` - `split <n>`: files a declined ticket's parts as drafts through `loop/split`.
 - `intent.ts` - `intent --request`: reads the repo's manifest dependencies and prints the `intent/` classification.
 - `eval.ts` - `eval --slot`: loads a slot's cases and runs the skill on each

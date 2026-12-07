@@ -33,6 +33,8 @@ export interface CliDeps {
   onStop?: (handler: (signal: string) => void) => void;
   /** Stands in for the clock, in milliseconds. */
   now?: () => number;
+  /** Stands in for the host's platform, which decides the service definition `supervise --unit` prints. */
+  platform?: string;
   /** Starts a command in a new session and returns its pid; the real one spawns a detached process. */
   spawnSession?: (argv: string[], cwd: string) => number;
 }

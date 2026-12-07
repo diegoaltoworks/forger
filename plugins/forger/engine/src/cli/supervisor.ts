@@ -8,9 +8,10 @@ import {detectLayout, forgerPath, jiraSettingsOf} from '../config';
 import {jiraTicketLabel} from '../tracker';
 import {gitignoreLines} from '../packs';
 import {engineStartLine, readEngineStart} from './detach';
-import {buildReport, formatReport, formatWaiting, mergedInPeriod, orient as orientPlan, failedDeliveryItems, proposedAdrs, reportPeriod, uncausedClearItems, waitingIssues, ownerReviewPrs, OWNER_LABELS, lastComparedCommit, processChangeItems, processChangesFromLog, readComparisons, type ProcessChangesRead, type AdrText, type OwnerReviewPr, type MergedPrFact, type OwnerItem, type WaitingIssue} from '../supervisor';
+import {buildReport, formatReport, formatWaiting, mergedInPeriod, orient as orientPlan, failedDeliveryItems, proposedAdrs, reportPeriod, uncausedClearItems, waitingIssues, ownerReviewPrs, OWNER_LABELS, lastComparedCommit, supervisorLine, processChangeItems, processChangesFromLog, readComparisons, type ProcessChangesRead, type AdrText, type OwnerReviewPr, type MergedPrFact, type OwnerItem, type WaitingIssue} from '../supervisor';
 import {hooksGateProblems, hooksGateRefusal} from '../checks';
 import type {Command, CommandContext} from './command';
+import {readSupervisor} from './supervise/lease';
 import {harnessOfRoot} from './harness-of';
 import {gatherCycleTime, gatherMeasures} from './measure';
 import {reportRepos} from './multi';
@@ -157,7 +158,8 @@ function supervise(which: 'orient' | 'report') {
       }
     }
     const processChanges = which === 'report' ? readProcessChanges(ctx) : ({kind: 'unread'} as ProcessChangesRead);
-    const out = which === 'orient' ? {...plan, engine_start: readEngineStart(ctx)} : buildReport({
+    const supervisor = which === 'orient' ? readSupervisor(ctx) : null;
+    const out = which === 'orient' ? {...plan, engine_start: readEngineStart(ctx), supervisor} : buildReport({
           ...waitingInputs(ctx, oriented, processChanges),
           processChanges: processChanges.kind === 'changes' ? processChanges.value : null,
           merged,
@@ -174,7 +176,7 @@ function supervise(which: 'orient' | 'report') {
     }
     if (values.json) console.log(JSON.stringify(out));
     else if (which === 'report') console.log(formatReport(out as ReturnType<typeof buildReport>));
-    else console.log([`${plan.action}: ${plan.reason}`, engineStartLine(ctx), ...plan.anomalies.map(a => `! ${a}`)].join('\n'));
+    else console.log([`${plan.action}: ${plan.reason}`, engineStartLine(ctx), ...(supervisor ? [supervisorLine(supervisor)] : []), ...plan.anomalies.map(a => `! ${a}`)].join('\n'));
   };
 }
 
@@ -182,7 +184,7 @@ export const orient: Command = {
   name: 'orient',
   needs: 'loop',
   flags: ['json', 'from'],
-  help: '  orient [--json] [--from local|branch]  What the manager should do on arrival: surface_halt, attach, start, nothing_to_do',
+  help: '  orient [--json] [--from local|branch]  What the manager should do on arrival: surface_halt, attach, start, nothing_to_do; and whether a supervisor holds the loop',
   run: supervise('orient'),
 };
 
