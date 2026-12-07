@@ -16,7 +16,7 @@ A ticket is judged on its own diff. Its tests pass, its types hold, its review f
 6. **Names drifting from the glossary, and redirects with no rule for removing them.** Fix: the glossary wins. A redirect carries the condition for its removal, and is deleted when the condition holds.
 7. **Leftovers.** Re-export shims, and prototype flags kept after their decision. Fix: import from the source and delete the shim (`structure.shim`); remove a flag when its decision is made.
 8. **Layer folders gathering orchestration, and infrastructure loose at the top.** Fix: orchestration moves into the feature that owns it, and infrastructure gets its own folder.
-9. **Very large files.** Inline sub-parts, or data beside the functions that use it. Fix: sub-parts become files in a feature folder, and data moves to its own file.
+9. **Very large files.** Inline sub-parts, or data beside the functions that use it. Fix: sub-parts become files in a feature folder, and data moves to its own file. Length alone is not the fault, so `check structure` only warns, and asks whoever grew the file to split it or say why not (`structure.file-length`).
 10. **Boundaries that only hold by care.** Fix: state them as rules a check enforces: groups with the groups they may import, server-only code carrying its guard, no cycles (`structure.boundary`, `structure.server-guard`, `structure.cycle`).
 11. **Scattered test doubles.** Each test file carries its own fake. Fix: one shared home for doubles, beside the thing they stand in for.
 12. **What to keep.** Responses parsed against the shared schema, and failures expressed as one typed union. These are the opposite of drift, so a refactor preserves them.

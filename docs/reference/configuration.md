@@ -36,6 +36,21 @@ Every field of `.forger/workloop.config.json`.
 | `release` | `{ files, changelog }`. `files` lists `{ path, key }`, JSON files with the key that holds the version; `changelog` is the changelog path, default `CHANGELOG.md`. Absent, releases are not configured; see [releases](release.md). |
 
 
+## Structure
+
+`.forger/structure.json` comes with the structure pack, and an unknown key or a wrong type is refused by name.
+What each rule is for is in the pack's `structure.md`; see also [structure](../09-structure.md).
+
+| Key | What it sets |
+|---|---|
+| `source_extensions`, `ignore` | Which files are measured. |
+| `test_patterns` | Which of them are tests. |
+| `folder_limit`, `prefix_cluster`, `frozen`, `entry_files` | The folder and naming rules. |
+| `server_guards`, `client_markers`, `boundaries`, `cycles` | The import rules. |
+| `review` | `{ every_merged, warnings_over }`: when the loop files a structure review; `0` turns a trigger off. |
+| `file_length_indicator` | `{ source, tests }`, in lines, each a whole number of at least `1`. Default `300` and `600`. A longer file is a warning, never a failure. |
+| `file_length_exempt` | A list of `{ glob, reason }` for files that are rightly long; an entry with no reason is refused. Default none. |
+
 ## Credentials
 
 ```json

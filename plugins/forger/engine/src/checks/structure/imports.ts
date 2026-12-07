@@ -7,7 +7,8 @@
 
 import {extractorFor, resolveImport, type ImportExtractor, type ImportRef} from '../arch';
 import {globToRegExp} from '../waivers';
-import type {Boundary, Observation, StructureConfig} from './structure';
+import type {Boundary, StructureConfig} from './config';
+import type {Observation} from './structure';
 
 interface Parsed {
   path: string;
