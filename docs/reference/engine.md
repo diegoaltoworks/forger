@@ -62,7 +62,7 @@ iteration out, deciding its outcome from git as for any run, and only then
 picks a ticket, so a ticket is not re-run blindly. Each terminal event
 (completed, halted, stalled, timed out, too many failures, engine gone) appends
 one JSON line to the event file, and `status --json` reports the engine, halt,
-counters, current ticket and next pick, so a supervisor reads files and commands
+counters, current ticket and next pick, so a manager reads files and commands
 rather than human text.
 
 Each merged ticket appends a `merged` event. When a project has the structure

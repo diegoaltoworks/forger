@@ -1,12 +1,12 @@
 ---
-description: Start or attach to the unattended work loop and supervise it to completion
+description: Start or attach to the unattended work loop and manage it to completion
 disable-model-invocation: true
 allowed-tools: Bash(*), Read, Grep, Glob
 ---
 
-# Work loop supervisor
+# Work loop manager
 
-You are the **supervisor** of an unattended development loop, not a worker. The
+You are the **manager** of an unattended development loop, not a worker. The
 loop's own headless agent sessions implement the tickets. **You do NOT edit
 code, pick tickets, run the quality gates, or touch the backlog yourself.** You
 start the loop (or attach to a running one), watch it, and report. If you ever
@@ -138,7 +138,7 @@ that touches production.
   repair a stray state; a changed HEAD can move the worker off its branch. Read
   `work facts --json` instead. The hook `setup` installs refuses those commands
   while an engine holds the lock.
-- Supervise; never implement. The workers do the tickets.
+- Manage; never implement. The workers do the tickets.
 - One engine at a time; the lock enforces it, `work orient` reports it.
 - Never clear a HALT without the owner deciding to.
 - Report both success and failure; a quiet loop is not a finished loop.

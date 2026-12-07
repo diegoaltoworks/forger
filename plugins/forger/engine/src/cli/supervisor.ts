@@ -159,7 +159,7 @@ export const orient: Command = {
   name: 'orient',
   needs: 'loop',
   flags: ['json', 'from'],
-  help: '  orient [--json] [--from local|branch]  What the supervisor should do on arrival: surface_halt, attach, start, nothing_to_do',
+  help: '  orient [--json] [--from local|branch]  What the manager should do on arrival: surface_halt, attach, start, nothing_to_do',
   run: supervise('orient'),
 };
 

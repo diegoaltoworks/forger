@@ -5,7 +5,7 @@ This page explains the ideas behind forger. To install and start, read the
 
 Deterministic tools and skills that let any model forge ahead reliably:
 an unattended development loop in which a worker builds one ticket at a time, a
-supervisor turns the owner's requests into tickets and watches the work land, and
+manager turns the owner's requests into tickets and watches the work land, and
 a refinement loop turns every correction and every failure into a better process.
 
 At its core, forger reaches for determinism. Anything that must come out the
@@ -78,8 +78,8 @@ flowchart LR
 | Layer | Who runs it | What it does | Where it lives here |
 |---|---|---|---|
 | **Engine and worker** | a detached engine, headless sessions | picks the next ticket, runs one worker per ticket under a budget, counts outcomes, halts on trouble | `plugins/forger/` |
-| **Supervisor** | an interactive session with the owner | intake, ordering, dispatch, watching, verifying, reporting | `docs/04-supervising.md` |
-| **Refinement** | the supervisor, within the owner's approval policy | turns corrections, failures and friction into rules, templates, checks and tools | `docs/05-refining-the-process.md` |
+| **Manager** | an interactive session with the owner | intake, ordering, dispatch, watching, verifying, reporting | `docs/04-supervising.md` |
+| **Refinement** | the manager, within the owner's approval policy | turns corrections, failures and friction into rules, templates, checks and tools | `docs/05-refining-the-process.md` |
 
 ## 🧩 Bring your own skills
 
@@ -101,7 +101,7 @@ slots, and `/forger:setup` offers it when the collection is installed. The slots
 1. [Principles](docs/01-principles.md) - the few ideas everything else follows from.
 2. [The loop](docs/02-the-loop.md) - roles, files, states and invariants.
 3. [Tickets](docs/03-tickets.md) - what a good ticket and a good PR carry.
-4. [Supervising](docs/04-supervising.md) - the supervisor's playbook, layer by layer.
+4. [Managing the loop](docs/04-supervising.md) - the manager's playbook, layer by layer.
 5. [Refining the process](docs/05-refining-the-process.md) - how the process improves itself.
 6. [Failure catalogue](docs/06-failure-catalogue.md) - failures seen in real runs, their causes and their fixes.
 7. [Roadmap](docs/07-roadmap.md) - what to build next.

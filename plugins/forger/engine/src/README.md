@@ -19,8 +19,8 @@ import a folder, not its files.
 | [`migrate/`](migrate/README.md) | Moving a repo from the legacy layout to `.forger/` |
 | [`packs/`](packs/README.md) | Pack manifests, `setup`, skill slots |
 | [`pipeline/`](pipeline/README.md) | The pipeline definition, the project overlay and the plan resolved for one ticket |
-| [`hooks/`](hooks/README.md) | The harness hook's decision: what a worker or supervisor is refused, and the policy it reads |
-| [`supervisor/`](supervisor/README.md) | Read-only facts, the supervisor's decisions, measures and retro records |
+| [`hooks/`](hooks/README.md) | The harness hook's decision: what a worker or manager is refused, and the policy it reads |
+| [`supervisor/`](supervisor/README.md) | Read-only facts, the manager's decisions, measures and retro records |
 | [`config/`](config/README.md) | Loading `.forger/workloop.config.json` and its defaults, and the one place that names forger's folder |
 | [`ports/`](ports/README.md) | The types the core is written against and the adapters implement: `CommandRunner`, `AgentRunner`, `Harness`, `AppServer`, `Screenshotter` |
 | [`adapters/`](adapters/README.md) | Running a command, spawning the agent, serving and photographing an app |

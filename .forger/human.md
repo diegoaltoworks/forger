@@ -1,6 +1,6 @@
 # Notes for the owner
 
-What only the owner can do. Workers and the supervisor add to this; the owner
+What only the owner can do. Workers and the manager add to this; the owner
 clears items.
 
 ## Owner steps

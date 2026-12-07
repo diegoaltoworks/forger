@@ -16,7 +16,7 @@ typing `/forger` in the harness surfaces the set.
 |---|---|
 | `/forger:setup` | **Onboarding** - scaffold `.forger/`, pick the tracker, and create the intake label. Idempotent; never overwrites. |
 | `/forger:plan` | **Interactive planner** - grounds itself in the repo, scopes the session, interviews you in rounds, then crystallises a plan doc, tracker issues and queued tickets. Needs a human to answer. |
-| `/forger:work` | **Supervisor** - start (or attach to) the loop, watch it, report on completion or halt. Idempotent: "start it, or show me where it's at." Never implements. |
+| `/forger:work` | **Manager** - start (or attach to) the loop, watch it, report on completion or halt. Idempotent: "start it, or show me where it's at." Never implements. |
 | `/forger:update` | **Updater** - carry a set-up repository through an update of forger: upgrade the install, settle conflicts with you, land the files by pull request and see `check` pass. Refuses while an engine is alive; never starts the loop. |
 
 ### Machine-internal
@@ -27,7 +27,7 @@ typing `/forger` in the harness surfaces the set.
 | `/forger:retro` | **Refinement** - captures a signal verbatim, finds the cause from `measure`, writes a rule record or edits the project's own process by PR, and drafts an upstream issue for a lesson that holds everywhere. |
 | `/forger:auto-plan` | **Autonomous planner** - turns a spec, phase doc, resolved wayfinder map, or `ready-for-agent` issues into tickets with no questions, so the loop can plan the next chunk unattended. |
 
-`/forger:work` never implements - it supervises. The implementing is done by
+`/forger:work` never implements - it manages. The implementing is done by
 the harness processes the engine spawns, each running
 `/forger:auto-ticket`.
 
@@ -59,7 +59,7 @@ $ bun ${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts status --json
 
 | Command | What it does |
 |---|---|
-| `orient` | Says what the supervisor should do on arrival: surface a halt, attach, start or nothing. |
+| `orient` | Says what the manager should do on arrival: surface a halt, attach, start or nothing. |
 | `watch` | Shows live status, or follows the events of several loops. |
 | `events` | Lists the terminal and mid-run events so far. |
 | `await-event` | Blocks until an event past the first N arrives. |

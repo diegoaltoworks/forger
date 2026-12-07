@@ -37,7 +37,7 @@ adapters. Any model that can run a command and read its JSON can work between
 the boundaries, because the decisions are not in the model. A model is chosen
 per role for cost and quality - a `fast`, `standard` or `deep` tier, mapped to a
 model id in the config - and never because a decision depends on it. Prose
-names the role: the worker, the supervisor, the agent adapter. The harness
+names the role: the worker, the manager, the agent adapter. The harness
 sits behind the `AgentRunner` interface, so a second one is an adapter, not a
 rewrite. `check docs` flags a model or vendor name in prose outside the adapter
 docs. See [ADR 0005](adr/0005-any-model-any-harness.md).
@@ -54,13 +54,13 @@ expand, migrate in batches, contract, each its own ticket.
 A worker remembers nothing between tickets. Everything it must know lives in
 files it reads at the start: the process doc, the backlog, the ticket, the work
 order, the code. If the next worker needs to know it, it is written down where
-the next worker will read it. A rule that lives only in a supervisor's head, or
+the next worker will read it. A rule that lives only in a manager's head, or
 in a chat, is lost at the next session.
 
 ## 3. Verify, never trust
 
 What a worker says it did, what the engine's log says it is doing, and what
-actually happened disagree often enough to matter. The supervisor checks facts:
+actually happened disagree often enough to matter. The manager checks facts:
 the checked-out branch, its commits, the PR, CI's own logs, the deploy. "Exited
 cleanly" is not "merged", and a quiet loop is not a finished loop.
 

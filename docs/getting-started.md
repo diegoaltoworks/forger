@@ -166,7 +166,7 @@ Use the row for your harness.
 | Codex | `$forger-work` |
 | Copilot | `/forger-work` |
 
-The supervisor starts one engine, or attaches to the one already running. It
+The manager starts one engine, or attaches to the one already running. It
 prints the engine's pid and the first ticket, then reports each event as it
 lands: a merged ticket, a halt or a stall. Run it again at any time: it never
 starts a second engine.

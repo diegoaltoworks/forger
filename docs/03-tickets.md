@@ -9,7 +9,7 @@ ticket is written to be implemented without guessing and without asking.
   verifiable on its own, sized to one fresh context window.
 - **The owner's words.** The request quoted, not paraphrased, so the worker can
   judge intent when the spec runs out.
-- **Investigated first.** The supervisor reads the code and the logs before
+- **Investigated first.** The manager reads the code and the logs before
   filing, and names the likely cause with file paths. A ticket that says where to
   look saves a worker an hour.
 - **Defaults stated.** Where a choice was needed, the ticket makes it and says
@@ -60,7 +60,7 @@ Subjective words ("sharpens", "better", "nice", "looks right", "fast") fail a
 criterion; a project adds its own under `criteria.subjective_words` in the
 config. `check ticket <n>` reports the failing criteria. The engine runs the same
 check before a pick: a failing ticket swaps the intake label for `needs-info`,
-gets a comment naming the criteria, and is skipped. A supervisor runs it before
+gets a comment naming the criteria, and is skipped. A manager runs it before
 filing, and the build tickets `auto-plan` writes must pass it.
 
 ## Sections
@@ -71,7 +71,7 @@ in one line ("Design review: none"), so its absence is a decision, not an oversi
 | Section | Holds |
 |---|---|
 | Owner request / Problem | the owner's words, and what is wrong or wanted |
-| What exists / Likely cause | what the supervisor found in the code, logs or data |
+| What exists / Likely cause | what the manager found in the code, logs or data |
 | What to build | the change, with the defaults chosen, and which journey of the product brief it serves or that it is upkeep |
 | Acceptance | testable checkboxes |
 | Placement | the folder each piece of new code goes in, as backticked paths, or "none". A missing section warns in `check ticket`; a folder that is frozen or recorded over its limit in the structure baseline is refused unless the ticket moves files out of it or is blocked by an open ticket labelled `structure` |
