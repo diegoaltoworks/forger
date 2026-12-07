@@ -20,10 +20,15 @@ const STEPS = SLASH_COMMANDS.map(c => c.replace('/forger:', ''));
 
 /** How a reader starts a packaged command in each harness: `/forger:x` under Claude Code, `forger-x` as a command or skill elsewhere. */
 const START_PREFIX: Record<string, string> = {claude: '/forger:', opencode: '/forger-', codex: '$forger-', copilot: '/forger-'};
-const HARNESS_ROWS = (text: string, heading: string) =>
-  (text.split(/^## /m).find(s => s.replace(EMOJI, '').startsWith(`${heading}\n`)) ?? '').split('\n').filter(l => /^\|\s*(Claude Code|OpenCode|Codex|Copilot)\s*\|/.test(l));
-const inlineCode = (line: string) => [...line.matchAll(/`([^`]+)`/g)].map(m => m[1]);
 const HARNESS_NAMES: Record<string, string> = {claude: 'Claude Code', opencode: 'OpenCode', codex: 'Codex', copilot: 'Copilot'};
+/** The harnesses whose install is folded away; the default one stands in the open. */
+const FOLDED = HARNESSES.filter(h => h.id !== 'claude');
+const STEPS_SHOWN = ['setup', 'plan', 'work'];
+
+const section = (text: string, heading: string) => text.split(/^## /m).find(s => s.replace(EMOJI, '').startsWith(`${heading}\n`)) ?? '';
+const detailsBlocks = (text: string) => [...text.matchAll(/<details>\n<summary><b>(.+?)<\/b><\/summary>\n([\s\S]*?)<\/details>/g)].map(m => ({name: m[1], body: m[2]}));
+const outsideDetails = (text: string) => text.replace(/<details>[\s\S]*?<\/details>/g, '');
+const inlineCode = (line: string) => [...line.matchAll(/`([^`]+)`/g)].map(m => m[1]);
 
 const EMOJI = /^\p{Extended_Pictographic}\uFE0F?\s+/u;
 
@@ -89,35 +94,44 @@ describe('the root README', () => {
     const purpose = prose.slice(h1 + 1).find(l => l.trim() !== '');
     expect(purpose).toBeDefined();
     expect(purpose).not.toMatch(/^\s*(#|\[!|!\[|<|```)/);
-    expect(headings(text).filter(h => prose.some(l => l.replace(/^(## )\p{Extended_Pictographic}\uFE0F?\s+/u, '$1') === `## ${h}`))).toEqual(['Install', 'Start', 'Why', 'Learn more', 'Licence']);
+    expect(headings(text).filter(h => prose.some(l => l.replace(/^(## )\p{Extended_Pictographic}\uFE0F?\s+/u, '$1') === `## ${h}`))).toEqual(['Install', 'What you say', 'Why', 'When not to use forger', 'Learn more', 'Licence']);
   });
 
   test('install and start commands exist', () => {
     const text = read('README.md');
-    const install = HARNESS_ROWS(text, 'Install');
-    expect(install.flatMap(inlineCode).some(c => c.startsWith('claude plugin install'))).toBe(true);
-    const lines = [...install, ...HARNESS_ROWS(text, 'Start')].flatMap(inlineCode);
-    expect(lines.map(unknownCommand).filter(Boolean)).toEqual([]);
+    const open = fencedCommands(outsideDetails(section(text, 'Install')));
+    expect(open).toContain('claude plugin install forger@forger');
+    const said = fencedCommands(section(text, 'What you say')).filter(l => l.startsWith('You:')).map(l => l.replace(/^You:\s+/, ''));
+    expect(said).toEqual(STEPS_SHOWN.map(step => `${START_PREFIX.claude}${step}`));
+    const inline = inlineCode(section(text, 'Install')).filter(c => /^(claude |[/$]forger)/.test(c));
+    expect([...fencedCommands(section(text, 'Install')), ...said, ...inline].map(unknownCommand).filter(Boolean)).toEqual([]);
   });
 
   test('root README names every supported harness', () => {
-    const text = read('README.md');
-    for (const section of ['Install', 'Start']) {
-      const rows = HARNESS_ROWS(text, section);
-      expect(rows.map(r => r.split('|')[1].trim())).toEqual(HARNESSES.map(h => HARNESS_NAMES[h.id]));
-    }
-    for (const h of HARNESSES.filter(h => h.id !== 'claude')) {
-      const row = HARNESS_ROWS(text, 'Install').find(r => r.includes(HARNESS_NAMES[h.id])) ?? '';
-      expect(row).toContain(`setup --harness ${h.id}`);
-    }
+    const blocks = detailsBlocks(section(read('README.md'), 'Install'));
+    expect(blocks.map(b => b.name)).toEqual(FOLDED.map(h => HARNESS_NAMES[h.id]));
+    FOLDED.forEach((h, i) => expect(fencedCommands(blocks[i].body).join('\n')).toContain(`setup --harness ${h.id}`));
   });
 
-  test('each harness row starts setup, plan and work with that harness\'s command names', () => {
-    const rows = HARNESS_ROWS(read('README.md'), 'Start');
-    for (const h of HARNESSES) {
-      const row = rows.find(r => r.includes(HARNESS_NAMES[h.id])) ?? '';
-      expect(inlineCode(row)).toEqual(['setup', 'plan', 'work'].map(step => `${START_PREFIX[h.id]}${step}`));
-    }
+  test('each harness block holds status, commands, command names and how to update, in order', () => {
+    const blocks = detailsBlocks(read('README.md'));
+    FOLDED.forEach((h, i) => {
+      const body = blocks[i]?.body ?? '';
+      const at = ['Status:', '```', 'Commands:', 'To update'].map(mark => body.indexOf(mark));
+      expect(at.every(n => n >= 0)).toBe(true);
+      expect(at).toEqual([...at].sort((a, b) => a - b));
+      const names = body.split('\n').find(l => l.startsWith('Commands:')) ?? '';
+      expect(inlineCode(names)).toEqual(STEPS_SHOWN.map(step => `${START_PREFIX[h.id]}${step}`));
+    });
+  });
+
+  test('unproven adapters are said in each status line and the limits, nowhere else', () => {
+    const text = read('README.md');
+    const unproven = /not yet proven/g;
+    const inBlocks = detailsBlocks(text).map(b => b.body.match(unproven)?.length ?? 0);
+    expect(inBlocks).toEqual(FOLDED.map(() => 1));
+    expect(section(text, 'When not to use forger').match(unproven)?.length).toBe(1);
+    expect(text.match(unproven)?.length).toBe(FOLDED.length + 1);
   });
 });
 

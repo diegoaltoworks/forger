@@ -18,7 +18,7 @@ A worker's `stop` no longer halts. This holds for a plain stop, for `stop confli
 
 The loop still halts for a cause that is not one ticket's: an infrastructure error, a merge on red checks, an unverified merge, a backlog entry that reads completed with nothing merged, too many failures in a row, a stall.
 
-`limits.maxSetAside` bounds the run. That many set-asides in a row, with no merge between them, halt the loop, since the cause is then unlikely to be the tickets. A merge resets the count; `resume` clears it.
+`limits.maxSetAside` bounds the run of shared causes. That many set-asides for a shared cause in a row, with no merge into the base branch between them, halt the loop. A set-aside that is the ticket's own (too large, unclear, awaiting a decision) does not count, and a reason the engine cannot place counts as shared. Any merge into the base resets the count; `resume` clears it, and so does `recover` once every ticket the halt names has changed or merged.
 
 `set_aside` is a recorded event, not a terminal one, so a watcher does not wake on it. `report` lists each ticket set aside under "waiting on you" with its reason. `decide <n>` on such a ticket removes `needs-human` and restores the intake label, so the next pick can take it.
 

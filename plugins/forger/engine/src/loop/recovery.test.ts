@@ -17,6 +17,8 @@ function ports(decision: 'pass' | 'block' | 'unclear') {
       return 'https://example/issues/9';
     },
     resume: d => calls.push(`resume ${d}`),
+    haltTexts: () => [],
+    unresolved: t => t,
   };
   return {p, calls};
 }

@@ -82,9 +82,9 @@ export function headingAnchors(text: string): string[] {
     const base = m[1]
       .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
       .replace(/[`*_~]/g, '')
+      .trim()
       .toLowerCase()
       .replace(/[^\p{L}\p{N} _-]/gu, '')
-      .trim()
       .replace(/ /g, '-');
     const n = seen.get(base) ?? 0;
     seen.set(base, n + 1);

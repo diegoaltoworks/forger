@@ -66,6 +66,12 @@ describe('headingAnchors', () => {
   });
 });
 
+describe('headingAnchors on a heading that starts with a symbol', () => {
+  test('keeps the hyphen GitHub makes of the space after it', () => {
+    expect(headingAnchors('## \u{1F4E6} Install\n##   Spaced  \n## Done \u{1F680}')).toEqual(['-install', 'spaced', 'done-']);
+  });
+});
+
 describe('resolveRepoPath', () => {
   test.each([
     ['docs/a.md', 'b.md', 'docs/b.md'],
