@@ -291,14 +291,16 @@ verifier, and a `met` on a state with no resolving screenshot is demoted to
 The engine does not take a `met` on the verifier's word. The verifier runs the
 commands it cites through `run-logged`, which appends each command with its exit
 code and output to a log the engine owns. It clears the variables under which a
-test tool prints failures only, so a passed test shows in the log. Output past the log's limit is cut, but every test result line is kept and the record says `truncated`; a demoted test citation says so when a record was cut. Every
+test tool prints failures only, so a passed test shows in the log. Output past the log's limit is cut, but every test result line is kept and the record says `truncated`; a demoted test citation says so when a run it cites was cut, or, when it names no
+run, when any record was cut. Every
 citation is then checked against what the engine recorded in the copy: a `file`
 exists and the line is within it, a `test` appears in a recorded run and passed
 (the run's result lines are read in four forms: bun's `(pass) name`, TAP's `ok N - name`, a vitest line per test and a Playwright `list` line, colour codes removed; a vitest file line names no test, and a skipped test never counts; cited as the run reported it, or as `describe > test` with the enclosing
 describes in order and the last part the test's own name), a `command` is in the
 log with exit 0 (matched on the folder it ran in and its shell words, so a leading
 `cd <folder> &&`, a `sh -c` or `bash -c` wrapper and the style of quoting do not
-matter; `run-logged` records the folder relative to the copy), a `screenshot` exists under `docs/screenshots/`. A `met` with a
+matter; `run-logged` records the folder relative to the copy, a `cd` into the copy
+by its absolute path is read the same way, and one that leads outside the copy matches nothing), a `screenshot` exists under `docs/screenshots/`. A `met` with a
 citation that does not check out becomes `cannot_tell`, and the verifier is asked
 once more about those criteria with the failed citations named. Every
 `cannot_tell` carries `missing`, one of `no_state`, `no_test`, `no_data`,
