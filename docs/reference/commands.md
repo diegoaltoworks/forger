@@ -16,7 +16,7 @@ typing `/forger` in the harness surfaces the set.
 |---|---|
 | `/forger:setup` | **Onboarding** - scaffold `.forger/`, pick the tracker, and create the intake label. Idempotent; never overwrites. |
 | `/forger:plan` | **Interactive planner** - grounds itself in the repo, scopes the session, interviews you in rounds, then crystallises a plan doc, tracker issues and queued tickets. Needs a human to answer. |
-| `/forger:work` | **Supervisor** - start (or attach to) the loop, watch it, report on completion or halt. Idempotent: "start it, or show me where it's at." Never implements. |
+| `/forger:work` | **Manager** - start (or attach to) the loop, watch it, report on completion or halt. Idempotent: "start it, or show me where it's at." Never implements. |
 | `/forger:update` | **Updater** - carry a set-up repository through an update of forger: upgrade the install, settle conflicts with you, land the files by pull request and see `check` pass. Refuses while an engine is alive; never starts the loop. |
 
 ### Machine-internal
@@ -27,7 +27,7 @@ typing `/forger` in the harness surfaces the set.
 | `/forger:retro` | **Refinement** - captures a signal verbatim, finds the cause from `measure`, writes a rule record or edits the project's own process by PR, and drafts an upstream issue for a lesson that holds everywhere. |
 | `/forger:auto-plan` | **Autonomous planner** - turns a spec, phase doc, resolved wayfinder map, or `ready-for-agent` issues into tickets with no questions, so the loop can plan the next chunk unattended. |
 
-`/forger:work` never implements - it supervises. The implementing is done by
+`/forger:work` never implements - it manages. The implementing is done by
 the harness processes the engine spawns, each running
 `/forger:auto-ticket`.
 
@@ -46,7 +46,7 @@ $ bun ${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts status --json
 | Command | What it does |
 |---|---|
 | `run` | Runs the loop for N iterations, or until the backlog is done with `--continuous`; `--detach` keeps it alive after the session ends. |
-| `status` | Shows the engine's pid and liveness, any halt, the counters, the current ticket and the next pick. |
+| `status` | Shows the engine's pid and liveness, any halt, the counters, the current ticket and the next pick, and flags an open release pull request whose latest checks were cancelled. |
 | `halt` | Halts the loop by hand, with an optional reason. |
 | `resume` | Clears a halt and carries on. Needs `--cause <issue>` or `--not-a-defect "<why>"`, recorded with the failure. |
 | `decide` | `decide <n> "<text>"` records the owner's answer under the Decisions section of an issue, with who and when; clears the halt when the loop is halted on that ticket. |
@@ -59,11 +59,12 @@ $ bun ${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts status --json
 
 | Command | What it does |
 |---|---|
-| `orient` | Says what the supervisor should do on arrival: surface a halt, attach, start or nothing. |
+| `orient` | Says what the manager should do on arrival: surface a halt, attach, start or nothing. |
 | `watch` | Shows live status, or follows the events of several loops. |
 | `events` | Lists the terminal and mid-run events so far. |
 | `await-event` | Blocks until an event past the first N arrives. |
 | `release` | Plans the next version from the tickets merged since the current one, files the release ticket, writes the version and changelog entry, and checks them. See [releases](release.md). |
+| `deps` | `deps --plan` lists, for each direct dependency of the root and workspace packages, the newest stable version published for at least `deps.cooldown_days`: `bumps` (patch and minor), `majors`, `held` (with the day the cooldown ends) and what is not measured. Reads the npm registry through `npm view`; changes and files nothing. |
 | `report` | Reports across loops: merged, in progress, next, waiting on the owner, the process changes since the last recorded comparison of two replays, and the measures. |
 | `measure` | Reports runs, failures by cause, time, cost, rework and escaped defects, and with a journeys file the share of merged PRs that changed a journey against upkeep. With `--opinions`, reports per installed opinion with a check how many runs and tickets failed and how they ended (fixed, waived, open), and per ticket-template section how many merged tickets answered none. Given a route or state and a selector, reports the text's width against the room it has at each viewport, locale and text scale, worst case first. |
 | `retro` | Writes a rule record or an upstream issue draft from a captured signal; `retro demote` lists opinions that do not earn their place and drafts the demotion, filing nothing. |

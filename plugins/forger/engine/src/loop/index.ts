@@ -59,3 +59,5 @@ export * from './lease';
 export * from './worker-env';
 export * from './worktree-workspace';
 export * from './open-pr';
+export * from './phases';
+export * from './deps';

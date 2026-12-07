@@ -2,8 +2,8 @@ import {describe, expect, test} from 'bun:test';
 import {readFileSync} from 'fs';
 import {join} from 'path';
 
-import {backlogReport} from './backlog';
-import {mergeConfig} from '../config';
+import {backlogReport, formatBacklogReport} from './backlog';
+import {loopAccounts, mergeConfig} from '../config';
 import {
   type IssueNode,
   type TrackedIssue,
@@ -28,8 +28,8 @@ import {
 } from './github-backlog';
 import type {CommandResult} from '../ports';
 import {graphqlCost} from './graphql-cost';
-import {RateLimitError} from '../loop';
-import {OPEN_PRS_COMMAND, VIEWER_COMMAND, mergedPrsCommand} from './outside-prs';
+import {RateLimitError, openPrMove} from '../loop';
+import {OPEN_PRS_COMMAND, VIEWER_COMMAND, mergedPrNaming, mergedPrsCommand} from './outside-prs';
 
 /** A real `gh api graphql --paginate --slurp` response, recorded. */
 const recorded = readFileSync(join(import.meta.dir, 'github-issues.json'), 'utf-8');
@@ -379,7 +379,7 @@ describe('an open outside PR', () => {
     const backlog = tracked([{number: 188, title: 'fix the thing', author: {login: 'someone'}, closingIssuesReferences: [{number: 3}]}]);
     expect(backlog.next()).toBe('issue-4');
     const report = backlog.report();
-    expect(report.held).toEqual([{id: 'issue-3', prs: [188]}]);
+    expect(report.held).toEqual([{id: 'issue-3', prs: [188], accounts: ['someone']}]);
     expect(report.remaining).toBe(2);
     expect(backlog.blocked().map(b => b.id)).toEqual(['issue-3']);
     expect(backlog.blocked()[0]?.blockedBy[0]?.id).toBe('PR #188');
@@ -387,7 +387,7 @@ describe('an open outside PR', () => {
 
   test('the issue number in the title holds the ticket too', () => {
     const backlog = tracked([{number: 9, title: 'Fix #3 properly', author: {login: 'someone'}, closingIssuesReferences: []}]);
-    expect(backlog.report().held).toEqual([{id: 'issue-3', prs: [9]}]);
+    expect(backlog.report().held).toEqual([{id: 'issue-3', prs: [9], accounts: ['someone']}]);
   });
 
   test('a longer number in the title does not match', () => {
@@ -624,5 +624,58 @@ describe('a ticket whose pull request merged', () => {
 
   test('an unreadable list of merged pull requests is reported', () => {
     expect(read('fail').report().anomalies).toEqual([expect.stringContaining('merged pull requests could not be read')]);
+  });
+});
+
+describe('tracker.loop_logins', () => {
+  const ok = (stdout: string): CommandResult => ({stdout, stderr: '', exitCode: 0});
+  const openPr = (author: string) => ({number: 40, title: 'fix', author: {login: author}, closingIssuesReferences: [{number: 3}]});
+
+  function read(author: string, loop_logins?: string[], viewer: CommandResult = ok('loop\n')) {
+    return githubBacklog(cmd => {
+      if (cmd === VIEWER_COMMAND) return viewer;
+      if (cmd === OPEN_PRS_COMMAND) return ok(JSON.stringify([openPr(author)]));
+      if (cmd === mergedPrsCommand('main')) return ok('[]');
+      return ok(JSON.stringify([{data: {repository: {issues: {nodes: [issue(3), issue(4)]}}}}]));
+    }, mergeConfig({tracker: {loop_logins}}));
+  }
+
+  test("a pull request opened by an account in tracker.loop_logins is the loop's own", () => {
+    const backlog = read('Earlier', ['earlier']);
+    expect(backlog.next()).toBe('issue-3');
+    expect(backlog.report().held).toEqual([]);
+    expect(backlog.report().anomalies).toEqual([]);
+    const merged = {number: 41, author: 'earlier', branch: 'feat/issue-3', body: '', mergedAt: ''};
+    expect(mergedPrNaming([merged], loopAccounts('loop', ['Earlier']), 3)?.number).toBe(41);
+    const found = {number: 40, author: 'earlier', checks: 'success' as const, failing_checks: []};
+    expect(openPrMove(found, false, loopAccounts('loop', ['Earlier']))).toEqual({move: 'finish', pr: 40});
+  });
+
+  test('a pull request opened by an account not listed still holds its ticket', () => {
+    const backlog = read('someone', ['earlier']);
+    expect(backlog.next()).toBe('issue-4');
+    expect(backlog.report().held).toEqual([{id: 'issue-3', prs: [40], accounts: ['someone']}]);
+    const found = {number: 40, author: 'someone', checks: 'success' as const, failing_checks: []};
+    expect(openPrMove(found, false, loopAccounts('loop', ['earlier']))).toEqual({move: 'none'});
+  });
+
+  test("with no tracker.loop_logins only the current account's pull requests are the loop's own", () => {
+    expect(read('loop').next()).toBe('issue-3');
+    expect(read('earlier').next()).toBe('issue-4');
+    expect(loopAccounts('loop')).toEqual(['loop']);
+  });
+
+  test('a listed account is not trusted while the current account cannot be read', () => {
+    expect(loopAccounts('', ['earlier'])).toEqual([]);
+    const backlog = read('someone', ['earlier'], {stdout: '', stderr: 'boom', exitCode: 1});
+    expect(backlog.report().anomalies).toContainEqual(expect.stringContaining('open pull requests could not be read'));
+  });
+
+  test('backlog names the account of an outside pull request that holds a ticket', () => {
+    const report = read('someone').report();
+    expect(report.held[0]?.accounts).toEqual(['someone']);
+    expect(report.anomalies).toEqual([expect.stringContaining('list it in tracker.loop_logins')]);
+    expect(formatBacklogReport(report)).toContain('~ issue-3 waits on the owner: PR #40 from someone is open');
+    expect(formatBacklogReport(report)).toContain('tracker.loop_logins');
   });
 });

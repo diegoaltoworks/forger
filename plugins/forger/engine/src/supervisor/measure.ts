@@ -4,7 +4,7 @@
  * events and CI's run list. Pure; the CLI gathers the inputs.
  */
 
-import {formatHaltClears, haltClearCounts, type HaltClearCounts, type ScheduleRecord, type TerminalEvent, type VerdictRecord} from '../loop';
+import {formatHaltClears, haltClearCounts, type HaltClearCounts, type ScheduleRecord, type TerminalEvent, type VerdictRecord, parsePhasesLine, type Phases} from '../loop';
 import {formatStoredPlan, parsePlanLine, type StoredPlan} from '../pipeline';
 import {computeRework, formatRework, type ReworkInputs, type ReworkMeasures} from './rework';
 import {computeJourneyShare, formatJourneyShare, type JourneyPaths, type JourneyShare} from './journey-share';
@@ -23,6 +23,10 @@ export interface IterationRecord {
   parallelism?: number | null;
   /** The pipeline plan the run started with; absent in a log written before plans were kept. */
   plan?: StoredPlan;
+  /** The seconds of each phase the run reached; absent in a log written before they were kept. */
+  phases?: Phases;
+  /** The run ended at its time limit with a pull request open. */
+  atDeadline?: boolean;
 }
 
 export interface BudgetRecord {
@@ -65,8 +69,19 @@ export interface WorkerCommands {
   not_recorded: number;
 }
 
+export interface RunPhases {
+  iteration: number;
+  ticket: string | null;
+  elapsed_seconds: number;
+  /** Empty for a run recorded with none. */
+  phases: Phases;
+  at_deadline?: true;
+}
+
 export interface Measures {
   window: {last: number | null; iterations: number};
+  /** Where each run's time went, oldest first. */
+  run_phases: RunPhases[];
   runs: {total: number; ok: number; failed: number; by_cause: Record<string, number>};
   /** Share of runs in the window by how they related to the engine's pick; 0 when there are no runs. */
   pick: {off_pick: number; off_pick_share: number; declined: number; declined_share: number};
@@ -122,8 +137,13 @@ export function parseIterationLog(text: string): IterationRecord | null {
     else if (outcome.startsWith('exited with code')) cause = 'nonzero_exit';
   }
   const plan = parsePlanLine(field('plan'));
+  // Only the header: the worker's output below it may hold any line.
+  const header = text.split(/^=== output ===$/m)[0];
+  const phases = /^phases: (.*)$/m.exec(header)?.[1];
   return {
     ...(plan ? {plan} : {}),
+    ...(phases === undefined ? {} : {phases: parsePhasesLine(phases)}),
+    ...(/^at_deadline: true$/m.test(header) ? {atDeadline: true} : {}),
     iteration: Number(head[1]),
     ticket: ticket === null || ticket === 'none picked' ? null : ticket,
     elapsedSeconds: elapsed === null ? 0 : parseInt(elapsed, 10) || 0,
@@ -367,6 +387,7 @@ export function computeMeasures(inputs: MeasureInputs): Measures {
 
   return {
     window: {last: inputs.last, iterations: windowed.length},
+    run_phases: windowed.map(it => ({iteration: it.iteration, ticket: it.ticket, elapsed_seconds: it.elapsedSeconds, phases: it.phases ?? {}, ...(it.atDeadline ? {at_deadline: true as const} : {})})),
     runs: {total: windowed.length, ok: windowed.length - failed, failed, by_cause: byCause},
     pick: {off_pick: offPick, off_pick_share: share(offPick), declined: declinedRuns, declined_share: share(declinedRuns)},
     verification: verificationMeasures(inputs.verdicts ?? [], windowed),

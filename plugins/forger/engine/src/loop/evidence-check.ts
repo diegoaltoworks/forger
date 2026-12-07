@@ -4,7 +4,7 @@
  * Pure: the files and the command log are handed in as a `CopyRecord`.
  */
 
-import {isAbsolute, join, normalize} from 'path';
+import {isAbsolute, join, normalize, relative} from 'path';
 
 import {EVIDENCE_DEMOTION, type Evidence} from './verdict';
 
@@ -17,6 +17,8 @@ export interface CommandRun {
   dir?: string;
   /** Set when the output was cut to the limit; the test result lines are kept whole all the same. */
   truncated?: boolean;
+  /** How long it ran; a log written without it has none. */
+  seconds?: number;
 }
 
 export interface CopyRecord {
@@ -24,6 +26,8 @@ export interface CopyRecord {
   fileLines(path: string): number | null;
   /** The commands the engine saw run in the copy. */
   commands: CommandRun[];
+  /** The absolute paths the root of the copy goes by: as made, and with its links resolved. */
+  roots?: string[];
 }
 
 export const SCREENSHOTS_DIR = 'docs/screenshots/';
@@ -123,32 +127,42 @@ export function shellWords(line: string): string[] {
   return words;
 }
 
-const folderOf = (p: string): string => normalize(p || '.').replace(/\/+$/, '') || '.';
+const folderOf = (p: string): string => normalize(p || '.').replace(/(?<=.)\/+$/, '');
+
+const leavesCopy = (folder: string): boolean => isAbsolute(folder) || folder === '..' || folder.startsWith('../');
+
+/** An absolute folder inside the copy, relative to its root; any other folder as it is. */
+function fromRoot(folder: string, roots: string[]): string {
+  if (!isAbsolute(folder)) return folder;
+  const inside = roots.map(r => relative(r, folder) || '.').find(rel => !leavesCopy(rel));
+  return inside ?? folder;
+}
 
 /**
  * A command and the folder it ran in, in one form: a `sh -c` or `bash -c`
- * wrapper removed, a leading `cd <folder> &&` counted into the folder, and the
- * rest split into shell words so the style of quoting does not matter.
+ * wrapper removed, a leading `cd <folder> &&` counted into the folder, a folder
+ * named by its absolute path in the copy made relative to it, and the rest split
+ * into shell words so the style of quoting does not matter.
  */
-export function normalizeCommand(command: string, dir = '.'): {dir: string; words: string[]} {
+export function normalizeCommand(command: string, dir = '.', roots: string[] = []): {dir: string; words: string[]} {
   let words = shellWords(command);
   let folder = folderOf(dir);
   for (let guard = 0; guard < 8; guard++) {
     if ((words[0] === 'sh' || words[0] === 'bash') && words[1] === '-c' && words.length === 3) {
       words = shellWords(words[2]);
     } else if (words[0] === 'cd' && words.length > 3 && words[2] === '&&') {
-      folder = folderOf(join(folder, words[1]));
+      folder = folderOf(isAbsolute(words[1]) ? words[1] : join(folder, words[1]));
       words = words.slice(3);
     } else break;
   }
-  return {dir: folder, words};
+  return {dir: fromRoot(folder, roots), words};
 }
 
-/** Whether a cited command is a logged one: the same folder and the same words. */
-export function sameCommand(cited: string, run: CommandRun, citedDir = '.'): boolean {
-  const a = normalizeCommand(cited, citedDir);
-  const b = normalizeCommand(run.command, run.dir ?? '.');
-  return a.dir === b.dir && a.words.length > 0 && a.words.length === b.words.length && a.words.every((w, i) => w === b.words[i]);
+/** Whether a cited command is a logged one: the same folder, inside the copy, and the same words. */
+export function sameCommand(cited: string, run: CommandRun, roots: string[] = [], citedDir = '.'): boolean {
+  const a = normalizeCommand(cited, citedDir, roots);
+  const b = normalizeCommand(run.command, run.dir ?? '.', roots);
+  return !leavesCopy(a.dir) && a.dir === b.dir && a.words.length > 0 && a.words.length === b.words.length && a.words.every((w, i) => w === b.words[i]);
 }
 
 function insideCopy(path: string): string | null {
@@ -179,7 +193,7 @@ export function evidenceHolds(record: CopyRecord, e: Evidence): boolean {
       return hits.length > 0 && hits.every(t => t.passed);
     }
     case 'command':
-      return record.commands.some(c => c.exit === 0 && sameCommand(ref, c));
+      return record.commands.some(c => c.exit === 0 && sameCommand(ref, c, record.roots));
     // Only the engine's own spec check is evidence of kind check; a verifier cannot claim it.
     default:
       return false;
@@ -193,8 +207,24 @@ export function failedCitations(evidence: Evidence[], holds: (e: Evidence) => bo
 
 export const CUT_NOTE = ' (a command output in the log was cut to its limit; run the cited test file by itself)';
 
-/** Entries demoted over a test citation say so when a record in the log was cut, since the result may be what was dropped. */
-export function noteCutOutput<E extends {demoted?: string; evidence?: Evidence[]}>(entries: E[], commands: CommandRun[]): E[] {
-  if (!commands.some(c => c.truncated)) return entries;
-  return entries.map(e => (e.demoted?.startsWith(EVIDENCE_DEMOTION) && (e.evidence ?? []).some(x => x.kind === 'test') ? {...e, demoted: e.demoted + CUT_NOTE} : e));
+/** Whether a logged run is one a citation points at: the cited command, or a run that reported the cited test. */
+function citationMatches(e: Evidence, run: CommandRun, roots: string[]): boolean {
+  const ref = (e.ref ?? '').trim();
+  if (e.kind === 'command') return sameCommand(ref, run, roots);
+  return e.kind === 'test' && testResults([run]).some(t => testNameMatches(t.name, ref));
+}
+
+/**
+ * Entries demoted over a test citation say so when a run they cite was cut, since
+ * the result may be what was dropped. An entry that cites no command, for a test
+ * no run reported, names no run: any cut one may be where the test ran.
+ */
+export function noteCutOutput<E extends {demoted?: string; evidence?: Evidence[]}>(entries: E[], commands: CommandRun[], roots: string[] = []): E[] {
+  return entries.map(e => {
+    const evidence = e.evidence ?? [];
+    if (!e.demoted?.startsWith(EVIDENCE_DEMOTION) || !evidence.some(x => x.kind === 'test')) return e;
+    const cited = commands.filter(c => evidence.some(x => citationMatches(x, c, roots)));
+    const own = cited.length > 0 || evidence.some(x => x.kind === 'command') ? cited : commands;
+    return own.some(c => c.truncated) ? {...e, demoted: e.demoted + CUT_NOTE} : e;
+  });
 }

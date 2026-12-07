@@ -4,7 +4,7 @@ import type {Measures} from './measure';
 import {jiraClosingTicket, jiraTicketLabel} from '../tracker';
 import {picksToPrs} from './rework';
 import {APPROVAL_POLICY, approvalFor, buildReport, formatReport, orient} from './supervisor';
-import {buildStatus, conflictHalt} from '../loop';
+import {buildStatus, conflictHalt, signalStop, terminalEvent} from '../loop';
 import {defaultState} from '../loop';
 
 function status(over: {alive?: boolean; pid?: number | null; halted?: boolean; remaining?: number; ticket?: string | null; done?: string[]} = {}) {
@@ -50,6 +50,19 @@ describe('orient', () => {
     const plan = orient({...base, status: status(), lease});
     expect(plan.action).toBe('start');
     expect(plan.anomalies.join('\n')).toContain('me:9:aa');
+  });
+  test('orient says an engine was stopped by a signal with no halt, and that it can be started again', () => {
+    const events = [terminalEvent('picked', 1, 'issue-1', null), terminalEvent('stopped', 1, null, 'SIGTERM')];
+    const plan = orient({...base, status: status(), stopped: signalStop(events)});
+    expect(plan.action).toBe('start');
+    expect(plan.reason).toContain('stopped by SIGTERM, with no halt');
+    expect(plan.reason).toContain('start it again with `run --continuous --detach`');
+  });
+  test('a signal stop is over once the engine picks or ends a run again', () => {
+    const stopped = terminalEvent('stopped', 1, null, 'SIGINT');
+    expect(signalStop([stopped, terminalEvent('worker_denied', 1, null, 'x')])).toEqual(stopped);
+    expect(signalStop([stopped, terminalEvent('picked', 2, 'issue-2', null)])).toBe(null);
+    expect(signalStop([stopped, terminalEvent('completed', 1, null, null)])).toBe(null);
   });
   test('an empty backlog is nothing to do', () => {
     expect(orient({...base, status: status({remaining: 0})}).action).toBe('nothing_to_do');

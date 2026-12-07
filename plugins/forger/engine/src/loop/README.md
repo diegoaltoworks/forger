@@ -10,9 +10,11 @@ Pure:
 - `outcome.ts` - the outcome of a run, decided from facts. It tells whether
   the run built the engine's pick, declined it, or took another ticket.
 - `aside/` - a worker's stop sets its ticket aside (ADR 0020). See its README.
+- `deps/` - the version each dependency should move to. See its README.
 - `delivery/` - runs the delivery pack's commands after a merge. See its README.
 - `open-pr/` - a picked ticket's open green pull request is verified and merged
   by the engine before any worker starts. See its README.
+- `phases/` - the seconds a run spent in each phase. See its README.
 - `decline.ts` - what a decline record must hold, and how a run of declines
   becomes a halt.
 - `absolute-rule.ts` - warns when a ticket with UI states states an absolute design rule and carries no measured number.
@@ -40,7 +42,7 @@ Pure:
 - `halt-label.ts` - decides HALT from the `halted` label and the local HALT
   file. It also builds the status body for the pinned loop issue (ADR 0015).
 - `iteration-log.ts` - the per-iteration log text.
-- `status-report.ts` - the machine-readable status a supervisor acts on.
+- `status-report.ts` - the machine-readable status a manager acts on.
 - `pr-checks.ts` - a PR's CI result, folded from its check rollup.
 - `verdict.ts` - the verifier's verdict (ADR 0010). It parses acceptance
   criteria from the issue. A validator holds a verdict to them, with evidence

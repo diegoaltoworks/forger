@@ -9,7 +9,7 @@ configured kind into a tracker. A read is a method and a write is data.
   One function quotes a label, a title or a text. Pure.
 - `github-tracker.ts` - `githubTracker`, the port over the two command
   functions a command gets. It also answers the account it acts as.
-  It answers the supervisor's reads too: tickets with their labels and text,
+  It answers the manager's reads too: tickets with their labels and text,
   existence and state. A call takes the plain one unless the caller asks
   for the whole result.
 - `quote.ts` - quotes a label, a title or a text for the shell. Pure.

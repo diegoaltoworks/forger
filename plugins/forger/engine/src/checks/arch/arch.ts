@@ -114,39 +114,84 @@ export interface ImportExtractor {
   extract(text: string): ImportRef[];
 }
 
-/** Blank comments out, keeping newlines, so a commented-out import is not an import and line numbers hold. */
-function stripComments(text: string): string {
-  let out = '';
+interface Stripped {
+  code: string;
+  /** Start and end offsets in `code` of the text of every string and template literal, delimiters excluded. */
+  literals: Array<[number, number]>;
+}
+
+/** A slash after one of these opens a regular expression; after anything else it divides. */
+const BEFORE_REGEX = /(?:^|[(,=:[!&|?{};+\-*%>~^}]|\b(?:return|typeof|case|yield|await|of|in))\s*$/;
+
+/** The offset after the closing delimiter of a string or regular expression opening at `at`, or null when its line ends first. */
+function closeOnLine(text: string, at: number): number | null {
+  const open = text[at];
+  let inClass = false;
+  for (let i = at + 1; i < text.length; i++) {
+    const c = text[i];
+    if (c === '\\') i++;
+    else if (c === '\n') return null;
+    else if (open === '/' && (c === '[' || c === ']')) inClass = c === '[';
+    else if (c === open && !inClass) return i + 1;
+  }
+  return null;
+}
+
+/**
+ * Blank comments out, keeping newlines, so a commented-out import is not an
+ * import and line numbers hold. Regular expressions are stepped over whole: a
+ * quote inside one would otherwise open a literal that hides real imports.
+ */
+function stripComments(text: string): Stripped {
+  let code = '';
+  const literals: Array<[number, number]> = [];
+  /** A frame is template text (`start`) or the code of an interpolation (`braces`), innermost last. */
+  const stack: Array<{start: number} | {braces: number}> = [];
   let i = 0;
-  let quote: string | null = null;
+  const copy = (end: number) => {
+    code += text.slice(i, end);
+    i = end;
+  };
   while (i < text.length) {
     const c = text[i];
     const n = text[i + 1];
-    if (quote) {
-      out += c;
-      if (c === '\\') {
-        out += n ?? '';
-        i += 2;
-        continue;
-      }
-      if (c === quote) quote = null;
-      i++;
+    const top = stack[stack.length - 1];
+    if (top && 'start' in top) {
+      if (c === '\\') copy(i + 2);
+      else if (c === '`' || (c === '$' && n === '{')) {
+        literals.push([top.start, code.length]);
+        stack.pop();
+        if (c === '$') stack.push({braces: 0});
+        copy(i + (c === '$' ? 2 : 1));
+      } else copy(i + 1);
     } else if (c === '/' && n === '/') {
       while (i < text.length && text[i] !== '\n') i++;
     } else if (c === '/' && n === '*') {
       i += 2;
       while (i < text.length && !(text[i] === '*' && text[i + 1] === '/')) {
-        if (text[i] === '\n') out += '\n';
+        if (text[i] === '\n') code += '\n';
         i++;
       }
       i += 2;
+    } else if (c === '"' || c === "'") {
+      const end = closeOnLine(text, i);
+      if (end !== null) literals.push([code.length + 1, code.length + end - i - 1]);
+      copy(end ?? i + 1);
+    } else if (c === '/' && n !== '>' && BEFORE_REGEX.test(code.slice(-16))) {
+      // `/>` closes a markup tag
+      copy(closeOnLine(text, i) ?? i + 1);
+    } else if (c === '`' || (c === '}' && top?.braces === 0)) {
+      // template text opens, or resumes after the `}` that closes an interpolation
+      if (c === '}') stack.pop();
+      copy(i + 1);
+      stack.push({start: code.length});
     } else {
-      if (c === '"' || c === "'" || c === '`') quote = c;
-      out += c;
-      i++;
+      if (top && c === '{') top.braces++;
+      if (top && c === '}') top.braces--;
+      copy(i + 1);
     }
   }
-  return out;
+  return {code, literals};
 }
 
 const STATIC = /(?:^|[;{}\s])import\s+(type\s+)?(?:[^'"`;()]*?\s+from\s+)?(['"])([^'"\n]+)\2/g;
@@ -164,12 +209,15 @@ export const tsExtractor: ImportExtractor = {
   extensions: ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'],
   resolveSuffixes: ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '/index.ts', '/index.tsx', '/index.js'],
   extract(text) {
-    const src = stripComments(text);
+    const {code, literals} = stripComments(text);
     const refs: ImportRef[] = [];
-    const scan = (re: RegExp, pick: (m: RegExpExecArray) => {specifier: string; kind: ImportKind; at: number}) => {
-      for (const m of src.matchAll(re)) {
+    const scan = (pattern: RegExp, pick: (m: RegExpExecArray) => {specifier: string; kind: ImportKind; at: number}) => {
+      const re = new RegExp(pattern);
+      for (let m = re.exec(code); m; m = re.exec(code)) {
         const {specifier, kind, at} = pick(m);
-        refs.push({specifier, kind, line: lineAt(src, at)});
+        // resume just past a keyword that is only text, so its match cannot swallow a real import
+        if (literals.some(([start, end]) => at >= start && at < end)) re.lastIndex = at + 1;
+        else refs.push({specifier, kind, line: lineAt(code, at)});
       }
     };
     scan(STATIC, m => ({specifier: m[3], kind: m[1] ? 'type' : 'static', at: m.index + m[0].indexOf('import')}));

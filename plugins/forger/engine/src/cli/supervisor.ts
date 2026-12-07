@@ -2,7 +2,7 @@ import {hostname} from 'os';
 import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from 'fs';
 import {join, relative, isAbsolute} from 'path';
 
-import {readBaseSync, decideHalt, pidAlive, viewLease, standingHalt, parseAllEvents, StatusIssueHalt, requiresVerifyStatus, handedOver, listRepoLabels, loopLabels, missingLabels, readAllVerdicts, verdictsHome, setAsideReasons} from '../loop';
+import {readBaseSync, decideHalt, pidAlive, viewLease, standingHalt, signalStop, parseAllEvents, StatusIssueHalt, requiresVerifyStatus, handedOver, listRepoLabels, loopLabels, missingLabels, readAllVerdicts, verdictsHome, setAsideReasons} from '../loop';
 import {describeBlocked} from '../backlog';
 import {detectLayout, forgerPath, jiraSettingsOf} from '../config';
 import {jiraTicketLabel} from '../tracker';
@@ -12,7 +12,7 @@ import {buildReport, formatReport, mergedInPeriod, orient as orientPlan, failedD
 import {hooksGateProblems, hooksGateRefusal} from '../checks';
 import type {Command, CommandContext} from './command';
 import {harnessOfRoot} from './harness-of';
-import {gatherMeasures} from './measure';
+import {gatherCycleTime, gatherMeasures} from './measure';
 import {reportRepos} from './multi';
 
 const LAST_REPORT = 'last-report.json';
@@ -100,7 +100,9 @@ function supervise(which: 'orient' | 'report') {
       }
     }
     const lease = viewLease(ctx.stateStore.readLease(), new Date(), {host: hostname(), isAlive: pidAlive});
+    const events = parseAllEvents(ctx.stateStore.readEvents());
     const plan = orientPlan({
+      stopped: signalStop(events),
       lease,
       baseSync: readBaseSync(ctx.run(), config.base_branch, gitignoreLines(detectLayout(projectRoot).dir)),
       backlogAnomalies: ctx.backlog.report().anomalies,
@@ -127,7 +129,6 @@ function supervise(which: 'orient' | 'report') {
         merged = undefined;
       }
     }
-    const events = parseAllEvents(ctx.stateStore.readEvents());
     const processChanges = which === 'report' ? readProcessChanges(ctx) : ({kind: 'unread'} as ProcessChangesRead);
     const out = which === 'orient' ? {...plan, engine_start: readEngineStart(ctx)} : buildReport({
           ownerWaiting: [...ownerWaiting(ctx), ...uncausedClearItems(events), ...failedDeliveryItems(events), ...processChangeItems(processChanges)],
@@ -137,6 +138,7 @@ function supervise(which: 'orient' | 'report') {
           ticketLabel: jiraSettingsOf(config) ? t => jiraTicketLabel(jiraSettingsOf(config)!, t) : undefined,
           status,
           measures: gatherMeasures(ctx),
+          cycleTime: gatherCycleTime(ctx, period),
           plan,
           haltKind: standingHalt(events)?.event ?? null,
           recovered: events.filter(e => e.event === 'recovered').map(e => `${e.ticket ?? 'no ticket'}: ${e.reason ?? 'recovered'} (${e.at})`),
@@ -159,7 +161,7 @@ export const orient: Command = {
   name: 'orient',
   needs: 'loop',
   flags: ['json', 'from'],
-  help: '  orient [--json] [--from local|branch]  What the supervisor should do on arrival: surface_halt, attach, start, nothing_to_do',
+  help: '  orient [--json] [--from local|branch]  What the manager should do on arrival: surface_halt, attach, start, nothing_to_do',
   run: supervise('orient'),
 };
 
@@ -167,7 +169,7 @@ export const report: Command = {
   name: 'report',
   needs: 'none',
   flags: ['json', 'since', 'from', 'repos'],
-  help: '  report [--json] [--since DATE] [--from local|branch] [--repos PATH,PATH]  One report across the loops at those paths, every item tagged by repository. Merged since the last report (or --since), in progress (real branch), next, waiting on the owner (needs-info, needs-human, needs-triage issues and Proposed ADRs); cost per merged ticket, rework rate, escaped defects, owner interventions; the process changes (packs, templates, commands) merged since the last recorded comparison of two replays',
+  help: '  report [--json] [--since DATE] [--from local|branch] [--repos PATH,PATH]  One report across the loops at those paths, every item tagged by repository. Merged since the last report (or --since), in progress (real branch), next, waiting on the owner (needs-info, needs-human, needs-triage issues and Proposed ADRs); cost per merged ticket, rework rate, escaped defects, owner interventions; the cycle time of the period\'s runs and the commands one run repeated; the process changes (packs, templates, commands) merged since the last recorded comparison of two replays',
   run(ctx) {
     if (ctx.values.repos !== undefined) return reportRepos(ctx);
     void ctx.runner;

@@ -36,7 +36,7 @@ import {
 import {checkContract, contractItems, formatContract, resolveSandboxImage, findHarness, playwrightAuditor, playwrightScreenshotter, shellAppServer} from '../adapters';
 import {jiraSettingsOf, loadConfig} from '../config';
 import {checkSequencing} from '../backlog';
-import {WORKER_ITERATION_VAR, WORKER_TICKET_VAR, checkTicketCriteria, criterionOptions, placementProblems} from '../loop';
+import {WORKER_ITERATION_VAR, WORKER_ROLE_VAR, WORKER_TICKET_VAR, checkTicketCriteria, criterionOptions, placementProblems} from '../loop';
 import {placementContext} from './placement-context';
 import type {CommandRunner, Harness, Tracker} from '../ports';
 import {UiInfrastructureError} from '../ports';
@@ -207,13 +207,13 @@ export const check: Command = {
           console.log(values.json ? JSON.stringify(out) : values.baseline ? `structure baseline: ${n} entries recorded` : `structure baseline: ${n} entries removed`);
           return;
         }
-        const {findings, warnings} = runStructureCheck(projectRoot, run, ctx.tracker());
+        const {findings, warnings} = runStructureCheck(projectRoot, run, ctx.tracker(), {inRun: process.env[WORKER_ROLE_VAR] === 'worker'});
         const open = applyWaivers(findings, loadWaivers(projectRoot)).violations;
         const shape = (f: {file: string; line: number; rule: string; detail: string}) => ({rule: f.rule, path: f.file, line: f.line, message: f.detail});
-        if (values.json) console.log(JSON.stringify({findings: open.map(shape), warnings: warnings.map(shape)}));
+        if (values.json) console.log(JSON.stringify({findings: open.map(shape), warnings: warnings.map(w => ({...shape(w), lines: w.lines, marked: w.marked}))}));
         else {
           console.log(formatViolations(open, 'structure'));
-          for (const w of warnings) console.error(`warning: ${w.file}:${w.line}: ${w.rule}: ${w.detail}`);
+          for (const w of warnings) console.error(`${w.marked ? 'marked' : 'warning'}: ${w.file}:${w.line}: ${w.rule}: ${w.detail}`);
         }
         if (open.length > 0) process.exitCode = 1;
       } catch (e) {

@@ -1,12 +1,12 @@
 ---
-description: Start or attach to the unattended work loop and supervise it to completion
+description: Start or attach to the unattended work loop and manage it to completion
 disable-model-invocation: true
 allowed-tools: Bash(*), Read, Grep, Glob
 ---
 
-# Work loop supervisor
+# Work loop manager
 
-You are the **supervisor** of an unattended development loop, not a worker. The
+You are the **manager** of an unattended development loop, not a worker. The
 loop's own headless agent sessions implement the tickets. **You do NOT edit
 code, pick tickets, run the quality gates, or touch the backlog yourself.** You
 start the loop (or attach to a running one), watch it, and report. If you ever
@@ -56,7 +56,9 @@ Act on the action, never on your own reading of a label:
 Run `work run --continuous --detach`, with the loop's scoped identity in its
 environment only. Under the docker sandbox the engine starts as a container
 with a restart policy, named for the repository; under the host sandbox it
-starts in a new session. Either way no session owns it. The engine refuses a
+starts in a new session. Either way no session owns it. Never start it as a
+background job of your session instead: that job is signalled when the session
+ends, and the loop stands idle with no halt. The engine refuses a
 second engine while the lock holder is alive, so a repeated start is harmless.
 Confirm with `work status --json` that `runner.alive` is true and record
 `runner.pid`; `engine_start` says how it was started.
@@ -64,7 +66,7 @@ Confirm with `work status --json` that `runner.alive` is true and record
 ## 3. Watch the event files
 
 Terminal events (completed, blocked_on_owner, halted, stalled, timed_out, too_many_failures,
-runner_gone, `unreachable`, `lease_held`) and mid-run ones (`worker_denied`, `recovered`, `waiting`) are JSON lines in
+runner_gone, `unreachable`, `lease_held`, `stopped`) and mid-run ones (`worker_denied`, `recovered`, `waiting`) are JSON lines in
 the file at `paths.events`. Do not tail the log, match a process name or build
 a pipeline of your own.
 
@@ -91,6 +93,12 @@ a pipeline of your own.
   token, then start `run` again; it closes out a run left in flight from the
   facts. `lease_held` is terminal too: another engine holds the loop lease
   (`reason` names the holder and the expiry), so this one did not run.
+- `stopped` is terminal: a termination signal ended the engine (`reason` is the
+  signal). There is no halt and nothing to clear: start it again as in step 2.
+  `orient` says the same while no engine has run since.
+- `work status` flags an open release pull request whose latest checks were
+  cancelled (`cancelled_releases` in its JSON), with the command that runs them
+  again.
 
 On each event, and on each tick, verify from facts: `work facts --json` gives
 the checkout's branch, whether it is clean, the base head on `origin`, and with
@@ -138,7 +146,7 @@ that touches production.
   repair a stray state; a changed HEAD can move the worker off its branch. Read
   `work facts --json` instead. The hook `setup` installs refuses those commands
   while an engine holds the lock.
-- Supervise; never implement. The workers do the tickets.
+- Manage; never implement. The workers do the tickets.
 - One engine at a time; the lock enforces it, `work orient` reports it.
 - Never clear a HALT without the owner deciding to.
 - Report both success and failure; a quiet loop is not a finished loop.

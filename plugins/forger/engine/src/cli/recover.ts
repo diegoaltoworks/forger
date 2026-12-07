@@ -1,5 +1,5 @@
 import {VIEWER_COMMAND} from '../backlog';
-import {ticketNaming} from '../config';
+import {loopAccounts, ticketNaming} from '../config';
 import {filedLabels} from '../tracker';
 import {ciConfigured, issueNumber, mergePr, parseAllEvents, recover as recoverHalt, standingHalt, ticketBranch, unresolvedTickets, verdictsHome, viewPr, type OpenPrPorts, type TicketNow} from '../loop';
 import type {Command, CommandContext} from './command';
@@ -32,7 +32,7 @@ export function openPrPorts(ctx: CommandContext): OpenPrPorts {
         return pr ? {number: pr.number, author: first.author?.login ?? '', checks: pr.checks, failing_checks: pr.failing_checks} : null;
       }, null);
     },
-    loopLogin: () => quiet(() => ctx.run()(VIEWER_COMMAND).trim(), ''),
+    loopAccounts: () => quiet(() => loopAccounts(ctx.run()(VIEWER_COMMAND).trim(), config.tracker.loop_logins), []),
     verify: pr => verifyFor(ctx, pr),
     async merge(pr) {
       const r = await mergePr(ctx.run(), {

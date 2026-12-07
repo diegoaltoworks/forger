@@ -1,4 +1,6 @@
 import {describe, expect, test} from 'bun:test';
+import {readFileSync} from 'fs';
+import {join} from 'path';
 
 import {DEFAULT_CONFIG, mergeConfig, resolveModel} from './config';
 
@@ -54,6 +56,15 @@ describe('mergeConfig', () => {
 
   test('defaults the tracker to GitHub with the ready-for-agent intake label and nothing ignored', () => {
     expect(DEFAULT_CONFIG.tracker).toEqual({kind: 'github', label: 'ready-for-agent', ignore: []});
+  });
+
+  test('tracker.loop_logins is validated as a list of account names', () => {
+    const names = ['an-account', 'user_corp', 'app/some-app', 'some-app[bot]'];
+    expect(mergeConfig({tracker: {loop_logins: names}}).tracker.loop_logins).toEqual(names);
+    expect(mergeConfig({tracker: {loop_logins: []}}).tracker.loop_logins).toEqual([]);
+    for (const bad of ['an-account', [1], [''], ['two words'], ['@name'], null]) {
+      expect(() => mergeConfig({tracker: {loop_logins: bad as string[]}})).toThrow('tracker.loop_logins must be a list of account names');
+    }
   });
 
   test('merges tracker partially, keeping the default label', () => {
@@ -144,4 +155,19 @@ describe('state', () => {
       expect(() => mergeConfig({state: {branch: bad as string}})).toThrow(/state.branch must be/);
     }
   });
+});
+
+test('measures.repeated_min_seconds is a number of 0 or more', () => {
+  expect(mergeConfig({measures: {repeated_min_seconds: 0}}).measures.repeated_min_seconds).toBe(0);
+  expect(() => mergeConfig({measures: {repeated_min_seconds: -1}})).toThrow('measures.repeated_min_seconds');
+});
+
+test('deps.cooldown_days and deps.max_tickets are validated and default to 7 and 5', () => {
+  expect(mergeConfig({}).deps).toEqual({cooldown_days: 7, max_tickets: 5});
+  expect(mergeConfig({deps: {cooldown_days: 0}}).deps).toEqual({cooldown_days: 0, max_tickets: 5});
+  expect(() => mergeConfig({deps: {cooldown_days: -1}})).toThrow('deps.cooldown_days');
+  expect(() => mergeConfig({deps: {cooldown_days: 1.5}})).toThrow('deps.cooldown_days');
+  expect(() => mergeConfig({deps: {max_tickets: 0}})).toThrow('deps.max_tickets');
+  const template = JSON.parse(readFileSync(join(import.meta.dir, '../../../templates/workloop.config.json'), 'utf-8'));
+  expect(template.deps).toEqual({cooldown_days: 7, max_tickets: 5});
 });

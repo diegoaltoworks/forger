@@ -11,7 +11,7 @@
 
 import {dependencyAnomalies, heldByClosedAnomalies, parseBlockedBy} from './blocked-by';
 import {type Backlog, type BacklogData, type Ticket, backlogFrom} from './backlog';
-import type {WorkloopConfig} from '../config';
+import {type WorkloopConfig, loopAccounts} from '../config';
 import {MERGED_LABEL, type CapturingRunner} from '../ports';
 import {
   OPEN_PRS_COMMAND,
@@ -202,10 +202,14 @@ export function backlogFromIssues(
       ...dependencyAnomalies({number: issue.number, declared: known, native}, n => features[ticketId(n)]?.status !== 'completed')
     );
   }
+  const holders = new Set<number>();
   for (const issue of sorted) {
     const ticket = features[ticketId(issue.number)] as Ticket;
     const holding = holdingPrs(outside, issue.number);
-    if (ticket.status === 'not_started' && holding.length > 0) ticket.held_by_prs = holding;
+    if (ticket.status !== 'not_started' || holding.length === 0) continue;
+    ticket.held_by_prs = holding.map(p => p.number);
+    ticket.held_by_accounts = [...new Set(holding.map(p => p.author))];
+    for (const pr of holding) holders.add(pr.number);
   }
   const open = sorted.filter(i => i.state !== 'CLOSED' && isWork(i, tracker));
   anomalies.push(
@@ -217,7 +221,7 @@ export function backlogFromIssues(
       }
     )
   );
-  anomalies.push(...outside.map(outsidePrAnomaly));
+  anomalies.push(...outside.map(pr => outsidePrAnomaly(pr, holders.has(pr.number))));
   return {features, anomalies};
 }
 
@@ -375,17 +379,16 @@ export function ghFailure(run: CapturingRunner, exitCode: number, stderr: string
  * The open PRs from other accounts. A PR list that cannot be read is not an
  * empty one: it is reported as an anomaly so the pick is not trusted silently.
  */
-export function readOutsidePrs(run: CapturingRunner): {prs: OpenPr[]; anomaly: string | null; login: string} {
+export function readOutsidePrs(run: CapturingRunner, listed?: string[]): {prs: OpenPr[]; anomaly: string | null; accounts: string[]} {
   const viewer = run(VIEWER_COMMAND);
   const list = run(OPEN_PRS_COMMAND);
-  if (viewer.exitCode !== 0 || viewer.stdout.trim() === '' || list.exitCode !== 0) {
-    return {prs: [], anomaly: 'the open pull requests could not be read, so an outside PR for a ticket would go unseen', login: viewer.exitCode === 0 ? viewer.stdout.trim() : ''};
-  }
-  const login = viewer.stdout.trim();
+  const accounts = loopAccounts(viewer.exitCode === 0 ? viewer.stdout.trim() : '', listed);
+  const unread = {prs: [], anomaly: 'the open pull requests could not be read, so an outside PR for a ticket would go unseen', accounts};
+  if (accounts.length === 0 || list.exitCode !== 0) return unread;
   try {
-    return {prs: outsidePrs(parseOpenPrs(list.stdout), login), anomaly: null, login};
+    return {prs: outsidePrs(parseOpenPrs(list.stdout), accounts), anomaly: null, accounts};
   } catch {
-    return {prs: [], anomaly: 'the open pull requests could not be read, so an outside PR for a ticket would go unseen', login};
+    return unread;
   }
 }
 
@@ -427,12 +430,12 @@ function reopenedSince(run: CapturingRunner, issue: number, mergedAt: string): b
 }
 
 /** Takes each open ticket whose PR already merged out of the queue, and names it. */
-function holdMerged(run: CapturingRunner, data: BacklogData, issues: TrackedIssue[], tracker: TrackerSettings, base: string, login: string): string[] {
+function holdMerged(run: CapturingRunner, data: BacklogData, issues: TrackedIssue[], tracker: TrackerSettings, base: string, accounts: string[]): string[] {
   const open = issues.filter(i => i.state !== 'CLOSED' && isWork(i, tracker));
   if (open.length === 0) return [];
   const unread = ['the merged pull requests could not be read, so a ticket already merged could be picked again'];
   const list = run(mergedPrsCommand(base));
-  if (login === '' || list.exitCode !== 0) return unread;
+  if (accounts.length === 0 || list.exitCode !== 0) return unread;
   let prs;
   try {
     prs = parseMergedPrs(list.stdout);
@@ -441,7 +444,7 @@ function holdMerged(run: CapturingRunner, data: BacklogData, issues: TrackedIssu
   }
   const anomalies: string[] = [];
   for (const issue of [...open].sort((a, b) => a.number - b.number)) {
-    const pr = mergedPrNaming(prs, login, issue.number);
+    const pr = mergedPrNaming(prs, accounts, issue.number);
     if (!pr || reopenedSince(run, issue.number, pr.mergedAt)) continue;
     const ticket = data.features[ticketId(issue.number)] as Ticket;
     if (ticket.status === 'not_started') ticket.status = 'merged_open';
@@ -463,9 +466,9 @@ export function readIssueBacklog(
   const first = parseIssuesResponse(result.stdout);
   const cut = new Set(cutShortBlockers(first).map(i => i.number));
   const issues = first.map(i => (cut.has(i.number) ? withWholeBlockers(run, i) : i));
-  const {prs, anomaly, login} = readOutsidePrs(run);
+  const {prs, anomaly, accounts} = readOutsidePrs(run, tracker.loop_logins);
   const data = backlogFromIssues(issues, tracker, prs, commitsOnBase(run, base, seen));
-  const merged = holdMerged(run, data, issues, tracker, base, login);
+  const merged = holdMerged(run, data, issues, tracker, base, accounts);
   data.anomalies = [...(data.anomalies ?? []), ...merged, ...(anomaly ? [anomaly] : [])];
   return data;
 }

@@ -1,6 +1,6 @@
 {
   "id": "creative",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Creative work is judged by how it looks and feels: a finished style frame replaces the grey wireframe, tickets name the brief fit and the feedback on every action, and a palette is tokens, not a test of pixel counts.",
   "detect": ["dep:phaser", "dep:pixi.js", "dep:three", "dep:p5", "dep:kaplay", "dep:kaboom", "dep:excalibur", "dep:@babylonjs/core", "dep:matter-js", "dep:konva", "dep:fabric", "dep:gsap", "dep:lottie-web", "dep:tone"],
   "files": [

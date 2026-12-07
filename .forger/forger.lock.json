@@ -2,7 +2,7 @@
   "packs": [
     {
       "id": "base",
-      "version": "1.11.0",
+      "version": "1.11.1",
       "files": [
         {
           "path": ".forger/templates/pr.md",
@@ -14,7 +14,7 @@
         },
         {
           "path": ".forger/templates/report.md",
-          "sha256": "b24186b4e8c718b18f1a3e94bd65905ce2844f694a3839ce414545e3ac41217f"
+          "sha256": "99564444a678f85c2eac7e86ed4b6905dae416e664e75a15de0b450695fc9bdb"
         },
         {
           "path": ".forger/templates/retro.md",
@@ -30,11 +30,11 @@
         },
         {
           "path": ".forger/templates/ticket.md",
-          "sha256": "99fd3b693c961caaace6188e1f4c20bdb6d0d17cfb041c3bb28832acf59c627c"
+          "sha256": "83b5d27d9f6dd79db3e1543cb36067d3ad6f4a965c64f291f62712dc29079db3"
         },
         {
           "path": ".forger/templates/work-order.md",
-          "sha256": "6b9e45cecf30392e57e94972d6766a9652fe48802f66d2fef74b0eaf5d902bd8"
+          "sha256": "414d31c77970a1151af74d6c5c840b3d1aa89e4c01ba102a483af739b980cbfe"
         }
       ]
     },
@@ -100,11 +100,11 @@
     },
     {
       "id": "structure",
-      "version": "1.0.0",
+      "version": "1.2.0",
       "files": [
         {
           "path": ".forger/opinions/structure.md",
-          "sha256": "b12d09b684dd78c079dfbd3b88a4a1cab272ba94c745fc92ac872614f1fd8601"
+          "sha256": "49c154be28ab8ee91cc764caffd47899de5b42a8722081676e1565a772687163"
         },
         {
           "path": ".forger/structure.json",
@@ -112,7 +112,7 @@
         },
         {
           "path": ".forger/templates/structure-review.md",
-          "sha256": "41d1fa1dd0c0e1b6b7ffc6d027478d03586b8e179938f07c8f450d968ede370d"
+          "sha256": "2d8e3ad492412bbe002b5977b5b9a2cbd539975289d727f07339f9c3d3d04fff"
         }
       ]
     },

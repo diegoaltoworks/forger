@@ -1,6 +1,6 @@
 # Owner instruction: what to work, and in what order
 
-<!-- Read by every worker first. Not in git. The supervisor edits it with a guarded insert so a line is never duplicated. -->
+<!-- Read by every worker first. Not in git. The manager edits it with a guarded insert so a line is never duplicated. -->
 
 ## Current order (supersedes every order below)
 

@@ -1011,6 +1011,41 @@ describe('measure and retro', () => {
     expect(out.tickets).toEqual([{ticket: 'alpha_ticket', runs: 1, seconds: 90, budget_cap_usd: 20, cost_usd: null, ci_rounds: 1}]);
   });
 
+  test("measure --json gives each run's phases", async () => {
+    const root = projectWith({});
+    mkdirSync(join(root, '.forger/output'));
+    writeFileSync(join(root, '.forger/output/iteration-1.log'), '=== forger iteration 1 ===\nticket: issue-1\nelapsed: 9s\noutcome: exited with code 0\n=== output ===\nphases: build=1\n');
+    writeFileSync(join(root, '.forger/output/iteration-2.log'), '=== forger iteration 2 ===\nticket: issue-2\nelapsed: 90s\nphases: build=60 checks=20\nat_deadline: true\noutcome: exited with code 0\n=== output ===\nok\n');
+    process.chdir(root);
+    const out = JSON.parse(await capture(['measure', '--json'], () => '[]'));
+    expect(out.run_phases).toEqual([
+      {iteration: 1, ticket: 'issue-1', elapsed_seconds: 9, phases: {}},
+      {iteration: 2, ticket: 'issue-2', elapsed_seconds: 90, phases: {build: 60, checks: 20}, at_deadline: true},
+    ]);
+  });
+
+  test("a worker's verify is noted for the phases of its run, even one that fails", async () => {
+    const root = projectWith({});
+    process.chdir(root);
+    const before = {role: process.env.FORGER_ROLE, iteration: process.env.FORGER_ITERATION, plugin: process.env.FORGER_PLUGIN_ROOT};
+    process.env.FORGER_ROLE = 'worker';
+    process.env.FORGER_ITERATION = '4';
+    delete process.env.FORGER_PLUGIN_ROOT;
+    const orig = console.error;
+    console.error = () => {};
+    try {
+      await capture(['verify', '--pr', '3'], () => '');
+      expect(readFileSync(join(root, '.forger/output/phases-4.jsonl'), 'utf-8')).toContain('"step":"verify"');
+    } finally {
+      console.error = orig;
+      process.exitCode = 0;
+      for (const [name, value] of [['FORGER_ROLE', before.role], ['FORGER_ITERATION', before.iteration], ['FORGER_PLUGIN_ROOT', before.plugin]] as const) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
+    }
+  });
+
   test('measure --opinions with no records file exits 0 and says nothing is recorded', async () => {
     const root = projectWith({});
     process.chdir(root);

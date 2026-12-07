@@ -4,7 +4,7 @@ import {randomUUID} from 'crypto';
 
 import {agentFor, execCapture, findHarness, sandboxFor, sandboxSite, slcrProvider} from '../adapters';
 import {publishesVerifyStatus, queueHome, resolveModel, ticketNaming} from '../config';
-import {issueOfTicket, awaitCleanEngine, engineChangedMessage, engineChanges, eventLine, flakyReason, loopRootOf, otherEngine, otherEngineMessage, otherEngineReason, otherEngineRun, terminalEvent, ticketFlaky, verdictsHome, verifierTier, verifyPr, workerIdentity, type VerifyResult} from '../loop';
+import {appendMark, runCommandsFile, shellQuote, issueOfTicket, awaitCleanEngine, engineChangedMessage, engineChanges, eventLine, flakyReason, loopRootOf, otherEngine, otherEngineMessage, otherEngineReason, otherEngineRun, terminalEvent, ticketFlaky, verdictsHome, verifierTier, verifyPr, workerIdentity, type Mark, type VerifyResult} from '../loop';
 import type {StatusEvent} from '../ports';
 import {titleReader} from '../tracker';
 import type {Command, CommandContext} from './command';
@@ -72,6 +72,24 @@ export async function refuseChangedEngine(ctx: CommandContext, command: 'verify'
   return true;
 }
 
+/** Notes when a worker's `verify` or `merge` ran, for the phases of its run; never a failure of the command. */
+export function markRun(ctx: CommandContext, mark: Mark): void {
+  const worker = workerIdentity(ctx.deps.env ?? process.env);
+  if (!worker) return;
+  try {
+    appendMark(join(loopRootOf(ctx.run(), ctx.projectRoot), ctx.config.paths.output), worker.iteration, mark);
+  } catch (e) {
+    console.error(`${mark.step}: the time was not recorded: ${(e as Error).message}`);
+  }
+}
+
+/** Inside a worker's run, the verifier's commands also go to the run's command log. */
+function runLogFlag(ctx: CommandContext): string {
+  const worker = workerIdentity(ctx.deps.env ?? process.env);
+  if (!worker) return '';
+  return ` --run-log ${shellQuote(runCommandsFile(join(loopRootOf(ctx.run(), ctx.projectRoot), ctx.config.paths.output), worker.iteration))}`;
+}
+
 /** Verifies one PR's head with the project's verifier; shared by `verify` and `recover`. */
 export function verifyOne(ctx: CommandContext, pr: number): Promise<VerifyResult> {
   const {config, projectRoot} = ctx;
@@ -100,7 +118,7 @@ export function verifyOne(ctx: CommandContext, pr: number): Promise<VerifyResult
     },
     checksTimeoutMs: parseInt(ctx.values.timeout as string, 10) * 1000,
     sessionId: randomUUID(),
-    runLogged: `bun ${join(ctx.pluginRoot, 'bin', 'work.ts')} run-logged`,
+    runLogged: `bun ${join(ctx.pluginRoot, 'bin', 'work.ts')} run-logged${runLogFlag(ctx)}`,
     warn: message => console.error(message),
     capture: ctx.capture(),
     specReport: dir => slcrProvider({projectRoot: dir, baseBranch: config.base_branch}).report('head'),
@@ -131,8 +149,12 @@ export const verify: Command = {
       return;
     }
     if (refuseOtherEngine(ctx, 'verify') || (await refuseChangedEngine(ctx, 'verify'))) return;
+    const from = Date.now();
+    markRun(ctx, {step: 'verify-start', at: from});
+    let pass = false;
     try {
       const record = await verifyOne(ctx, pr);
+      pass = record.decision === 'pass';
       if (record.decision !== 'pass') process.exitCode = 1;
       else moveWorkerTicket(ctx, 'review');
       if (record.status?.error) console.error(`verify: the verdict is recorded but the ${record.status.context} status was not set: ${record.status.error}`);
@@ -144,6 +166,8 @@ export const verify: Command = {
     } catch (e) {
       console.error(`verify: ${(e as Error).message}`);
       process.exitCode = 1;
+    } finally {
+      markRun(ctx, {step: 'verify', from, to: Date.now(), pass});
     }
   },
 };

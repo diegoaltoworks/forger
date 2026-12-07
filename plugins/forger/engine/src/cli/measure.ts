@@ -8,10 +8,10 @@ import {existsSync, readdirSync, readFileSync} from 'fs';
 import {homedir} from 'os';
 import {join} from 'path';
 
-import {parseAllEvents, parseEvents, loopRootOf, readAllVerdicts, readSchedule, verdictsHome} from '../loop';
+import {parseAllEvents, parseEvents, loopRootOf, readAllVerdicts, readSchedule, verdictsHome, parseCommandLog, runCommandsFile, type CommandRun} from '../loop';
 import {LOCK_PATH, listOpinions, loadPacks, parseLock} from '../packs';
 import {computeNoneSections, computeOpinionFailures, formatNoneSections, formatOpinionFailures, sectionNames, type FailureRecord} from '../supervisor';
-import {buildComparisonReport, MixedCommandsError, DEFAULT_PRICES, mergePrices, sessionCostUsd, type PriceTable, type Measures, computeMeasures, diffReports, parseDiffRanges, parseReplacedRanges, picksToPrs, DEFAULT_REWORK_WINDOW, type MergedPr, type TrackerIssue, type ReworkInputs, type ComparisonReport, formatMeasures, parseBudgets, parseIterationLog, type CiRun, type IterationRecord, type OpinionFailures} from '../supervisor';
+import {buildComparisonReport, MixedCommandsError, DEFAULT_PRICES, mergePrices, sessionCostUsd, type PriceTable, type Measures, computeMeasures, diffReports, parseDiffRanges, parseReplacedRanges, picksToPrs, DEFAULT_REWORK_WINDOW, type MergedPr, type TrackerIssue, type ReworkInputs, type ComparisonReport, formatMeasures, parseBudgets, parseIterationLog, type CiRun, type IterationRecord, type OpinionFailures, computeCycleTime, type CycleTime, type Period} from '../supervisor';
 import type {Rung} from '../packs';
 import type {Command, CommandContext} from './command';
 
@@ -83,15 +83,29 @@ function gatherChanges(run: (cmd: string) => string, config: WorkloopConfig, tra
   }
 }
 
+function readIterations(outDir: string): IterationRecord[] {
+  if (!existsSync(outDir)) return [];
+  return readdirSync(outDir)
+    .filter(f => /^iteration-\d+\.log$/.test(f))
+    .flatMap(f => parseIterationLog(readFileSync(join(outDir, f), 'utf-8')) ?? []);
+}
+
+export function gatherCycleTime(ctx: CommandContext, period: Period): CycleTime {
+  const outDir = join(ctx.projectRoot, ctx.config.paths.output);
+  const iterations = readIterations(outDir);
+  const commands: Record<number, CommandRun[]> = {};
+  for (const {iteration} of iterations) {
+    const file = runCommandsFile(outDir, iteration);
+    if (existsSync(file)) commands[iteration] = parseCommandLog(readFileSync(file, 'utf-8'));
+  }
+  return computeCycleTime({iterations, commands, period, repeatedMinSeconds: ctx.config.measures.repeated_min_seconds});
+}
+
 /** Reads the logs, the transcripts and the tracker into the measures; the arithmetic is in `computeMeasures`. */
 export function gatherMeasures(ctx: CommandContext): Measures {
   const {values, projectRoot, config} = ctx;
   const outDir = join(projectRoot, config.paths.output);
-  const iterations: IterationRecord[] = existsSync(outDir)
-    ? readdirSync(outDir)
-        .filter(f => /^iteration-\d+\.log$/.test(f))
-        .flatMap(f => parseIterationLog(readFileSync(join(outDir, f), 'utf-8')) ?? [])
-    : [];
+  const iterations = readIterations(outDir);
   const workLog = join(projectRoot, config.paths.log);
   let ciRuns: CiRun[] = [];
   try {
@@ -144,7 +158,7 @@ export const measure: Command = {
                    Serves the app and, for each element the selector matches, reports its text width against the width available, and whether it wraps or is clipped,
                    at each viewport (and each locale of ui.json) at a text scale of 100% and 200%. The worst case is first (exit 1 when any wraps or is clipped; exit 2 when the app cannot be served).
                    --text fills the element with the longest string of a translation file (JSON of any nesting, else one string per line) first
-                   Runs, failures by cause, time, budget cap, cost from the session transcripts (unknown without one; prices in .forger/prices.json override the defaults) and CI rounds per ticket; merges per hour by parallelism, conflicts, rework, redone tickets, owner interventions, and the calls the worker's hook refused, by rule and by ticket, and the runs by where the worker's commands came from.
+                   Runs, failures by cause, time, budget cap, cost from the session transcripts (unknown without one; prices in .forger/prices.json override the defaults) and CI rounds per ticket; merges per hour by parallelism, conflicts, rework, redone tickets, owner interventions, and the calls the worker's hook refused, by rule and by ticket, and the runs by where the worker's commands came from; with --json, the seconds each run spent in build, checks, verify and merge, and the runs that ended at their time limit with a pull request open.
                    Rework and escaped defects per merged PR: a later merge within --window N merges (default 5) that touches its lines or reverts it, bug issues naming it, and picks that differ from the issue the PR closed.
                    --from branch reads the state record and events from the state branch of a clone; iteration logs and transcripts stay on the engine's machine and are reported as not on this machine.
                    --report prints the five-measure comparison report as JSON, and refuses (exit 1, naming the tickets) when a run's worker took other commands than the engine's; --diff prints the per-measure delta between two saved reports (A is the baseline)`,

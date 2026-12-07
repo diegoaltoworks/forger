@@ -19,6 +19,9 @@ Write `docs/review-code-structure.md`, overwriting the last one (git keeps the h
 - i18n
 - what will hurt first
 
+Under `## Long files`, list the files over the indicator that `check structure` warns about, and the ones that grew most since the last review (`git diff --numstat` from the commit that last wrote the review).
+For each, say split or keep, and why. A long file is not a finding by itself.
+
 Record the structure decision as an ADR.
 
 Draft the follow-up tickets in the review, in this order, for the owner to file:
@@ -34,6 +37,7 @@ Draft the follow-up tickets in the review, in this order, for the owner to file:
 - [ ] `grep -c "## Findings" docs/review-code-structure.md` prints a number of at least 1
 - [ ] `grep -c "## Target structure" docs/review-code-structure.md` prints a number of at least 1
 - [ ] `grep -c "## Keep" docs/review-code-structure.md` prints a number of at least 1
+- [ ] `grep -c "## Long files" docs/review-code-structure.md` prints a number of at least 1
 - [ ] `grep -c "## Drafted tickets" docs/review-code-structure.md` prints a number of at least 1
 - [ ] `grep -rlc "structure" docs/adr` prints a number of at least 1
 - [ ] Gates green

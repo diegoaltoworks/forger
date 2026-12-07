@@ -17,13 +17,16 @@ import {decisionsOfBranch, withoutDecided} from '../guards';
 import type {Finding} from '../waivers';
 import {STRUCTURE_BASELINE_PATH, baselineGrew, classify, parseStructureBaseline, renderStructureBaseline, shrink, type StructureBaseline} from './baseline';
 import {extractorFor} from '../arch';
-import {observe, parseStructureConfig, sourceFiles, STRUCTURE_PATH, toFinding, type Observation, type StructureConfig} from './structure';
+import {parseStructureConfig, STRUCTURE_PATH, type StructureConfig} from './config';
+import {growthFrom, measureLengths, type LengthWarning} from './length';
+import {observe, sourceFiles, toFinding, type Observation} from './structure';
 
 export const STRUCTURE_IMPORTS_OPINION = 'structure.import-rules';
 
 export interface StructureOutput {
   findings: Finding[];
-  warnings: Finding[];
+  /** Recorded findings, then the long files; only the latter carry `lines` and `marked`. */
+  warnings: Array<Finding & Partial<Pick<LengthWarning, 'lines' | 'marked'>>>;
   gaps: Gap[];
 }
 
@@ -63,7 +66,41 @@ function baselineAtBase(projectRoot: string, run: CommandRunner): StructureBasel
   return text.trim() === '' ? null : parseStructureBaseline(text);
 }
 
-export function runStructureCheck(projectRoot: string, run: CommandRunner, tracker?: Tracker): StructureOutput {
+/**
+ * Where the branch left the base. A local base ref that lags the remote's would
+ * count other tickets' merged lines as this branch's, so of the two merge-bases
+ * the later one is taken.
+ */
+function branchPoint(run: CommandRunner, base: string): string {
+  const found = [base, `origin/${base}`].map(ref => run(`git merge-base ${ref} HEAD`)).filter(sha => sha !== '');
+  if (new Set(found).size < 2) return found[0] ?? mergeBase(run, base);
+  return run(`git merge-base --independent ${found.join(' ')}`).split('\n')[0] || found[0];
+}
+
+/**
+ * How many lines each file gained on the branch, working tree included. Null
+ * when the base cannot be read: a length is only ever a warning, so that must
+ * not fail the check.
+ */
+function branchGrowth(projectRoot: string, run: CommandRunner): ((path: string, lines: number) => number) | null {
+  try {
+    const mb = branchPoint(run, loadConfig(projectRoot).base_branch);
+    const growth = growthFrom(run(`git diff --numstat -M ${mb}`));
+    const untracked = new Set(run('git ls-files --others --exclude-standard').split('\n'));
+    return (path, lines) => (untracked.has(path) ? lines : (growth.get(path) ?? 0));
+  } catch {
+    return null;
+  }
+}
+
+function lengthWarnings(projectRoot: string, run: CommandRunner, inRun: boolean): LengthWarning[] {
+  const config = readConfig(projectRoot);
+  const paths = projectFiles(run).filter(p => existsSync(join(projectRoot, p)));
+  const read = (p: string) => readFileSync(join(projectRoot, p), 'utf-8');
+  return measureLengths(sourceFiles(paths, config), config, read, inRun ? branchGrowth(projectRoot, run) : undefined);
+}
+
+export function runStructureCheck(projectRoot: string, run: CommandRunner, tracker?: Tracker, options: {inRun?: boolean} = {}): StructureOutput {
   const baseline = readBaseline(projectRoot);
   const {fresh, recorded} = classify(observations(projectRoot, run), baseline);
   const findings = fresh.map(toFinding);
@@ -71,7 +108,8 @@ export function runStructureCheck(projectRoot: string, run: CommandRunner, track
     const before = baselineAtBase(projectRoot, run);
     if (before) findings.push(...withoutDecided(baselineGrew(before, baseline), decisionsOfBranch(run, tracker)));
   }
-  return {findings, warnings: recorded.map(toFinding), gaps: unreadGaps(structureUnread(projectRoot, run), STRUCTURE_IMPORTS_OPINION)};
+  const warnings = [...recorded.map(toFinding), ...lengthWarnings(projectRoot, run, options.inRun ?? false)];
+  return {findings, warnings, gaps: unreadGaps(structureUnread(projectRoot, run), STRUCTURE_IMPORTS_OPINION)};
 }
 
 /** Writes the baseline from the current findings; refuses when one exists. */

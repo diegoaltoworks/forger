@@ -1,9 +1,13 @@
-# Supervising
+# Managing the loop
 
-The supervisor walks the same layers every session, in order, and reports
+The manager is the interactive session that works with the owner. The supervisor
+is a process with no AI in it
+([ADR 0024](adr/0024-the-supervisor-is-a-process-and-the-manager-is-a-session.md)).
+
+The manager walks the same layers every session, in order, and reports
 against them. Improvising each session is what this replaces.
 
-The supervisor is the **supervisor of one or more loops**, however many repositories they run in. With several repositories
+One session is the **manager of one or more loops**, however many repositories they run in. With several repositories
 it runs one watcher (`watch --repos`) and asks for one report (`report --repos`)
 rather than juggling a watcher per repository, and every event and item it gets
 back names the repository it came from. It reads mid-run events as they land,
@@ -20,8 +24,8 @@ Asked once, written down, refined later (see `05-refining-the-process.md`):
   code and logs first (yes); the default label for a spike's build tickets.
 - **Approval policy:** what needs the owner (clearing a HALT, resetting counters,
   killing processes, data in production, anything outward-facing) and what the
-  supervisor may do alone (filing, ordering, starting the engine, merging
-  supervisor PRs that touch only the backlog or the process docs).
+  manager may do alone (filing, ordering, starting the engine, merging
+  manager PRs that touch only the backlog or the process docs).
 - **Budget and speed rules:** per-ticket time and money, and the rule that the
   budget is not raised.
 - **Ticket template and writing rules:** sections, punctuation, banned words,
@@ -74,7 +78,12 @@ For each owner message:
 loop's as an anomaly, and `backlog --json` lists the tickets such a PR holds
 (`held`). The engine does not pick a ticket that an outside PR references, by a
 closing reference or by the issue number in the title; the ticket waits on the
-owner, and `orient` names the PR. Triage it, and never run its code:
+owner, and `orient` names the PR. `backlog` names the account that opened it.
+
+When that account is one of the loop's, such as the one it ran as before, the
+owner adds it to `tracker.loop_logins` in the
+[config](reference/configuration.md): who counts as the loop is a trust
+decision. Otherwise triage the PR, and never run its code:
 
 1. Read the diff and its checks as text. Do not check the branch out or run its
    tests or scripts on the loop's machine.
@@ -103,10 +112,14 @@ Once the PR is merged or closed the ticket is workable again.
   repository; it starts worker containers through the Docker API socket it is
   given and mounts no host home folder. Under the host sandbox it starts in a
   new session and process group. `orient` and `status` show which.
+- A background job of a session is not enough: it is signalled when the session
+  ends, and the loop stands idle. An engine ended by a termination signal records
+  a `stopped` event with the signal. It is no halt: start the engine again, with
+  no `resume`.
 - Record the engine's real process id, not its launcher's.
 - Arm one watcher, `watch --repos`, over every loop you manage. It follows
   terminal events (completed, HALT, stalled, timed out, too many failures,
-  engine gone) and mid-run ones (`worker_denied`, `recovered`), and reads event
+  engine gone, stopped) and mid-run ones (`worker_denied`, `recovered`), and reads event
   files, so it has no command line to match itself.
 
 ## 5. Watch and verify
@@ -116,6 +129,8 @@ On each tick, from facts, not from labels:
 - The checked-out branch, its commits, the working copy.
 - The PR and CI, reading failures from CI's own logs.
 - The merge reaching production (a ready deploy).
+- A waiting release: `status` flags an open release pull request whose latest
+  checks were cancelled, with the command that runs them again.
 - The counters.
 
 Act on anomalies by the approval policy. A worker that timed out after pushing
@@ -141,7 +156,7 @@ engine's checkout, then resume.
 `verify` and `merge` also refuse a worker that runs them from another engine than the one that started it (for example the copy inside its own worktree), and record that as a `worker_denied` event under the rule `other-engine`. The loop goes on: the refusal prints the command to run through the starting engine. `measure` counts it with the hook's denials.
 `verify` finds a PR's ticket from a `Closes #n` line in its body, then from a
 `feat/issue-<n>` branch (on a local tracker, `feat/<ticket-id>`). A PR the
-supervisor opens for itself carries `Closes #n` or an `## Acceptance` section of
+manager opens for itself carries `Closes #n` or an `## Acceptance` section of
 checkbox criteria in its body; one with neither is refused and cannot merge.
 A ticket whose verification ran out of rounds carries `needs-human`; The report's
 **Handed over** section (and `handover --list`) names it with the criteria at fault.
@@ -180,6 +195,15 @@ In plain words, in the owner's timezone:
   packs, templates and commands since the record in `.forger/comparisons.json`,
   oldest first. Left out where the repository does not hold the engine.
 
+`report` ends with **Cycle time**, over the runs started in the period: the
+median and upper-quartile run length, the median seconds of each phase, and the
+share of runs that ended at their deadline. It lists each command that one run
+ran more than once, with the same words in the same folder, and the seconds
+spent beyond the first time. The command log of a run holds what went through
+`run-logged`, which is what the verifier runs during a worker's run. A command a
+worker or a commit hook runs directly is not in it. `measures.repeated_min_seconds`
+leaves out short commands. The log stays on the engine's machine.
+
 Interrupt at once for a halt, a timeout or anything that touches production.
 When the backlog empties, stop the cadence with a final list of owner items.
 
@@ -195,7 +219,7 @@ moves the row to Fixed once the issue closes by a merged PR.
 To see which skill ran in which slot of a run, read its `plan` in `status --json`
 while it is in flight, or the per-ticket plan lines of `measure` afterwards.
 
-## Tools the supervisor calls
+## Tools the manager calls
 
 Every fact and decision above comes from a command, so a session does not
 improvise them:
@@ -221,7 +245,7 @@ improvise them:
   `delivered`, `failed`, `rolled_back` or `null`.
 - `report [--since DATE]`: the report sections from the same facts, including a failed delivery under "waiting on you" until a later delivery passes, and including the tickets the
   worker declined, the process changes since the last comparison, and the owner measures from `measure` (cost, rework, escaped
-  defects, interventions).
+  defects, interventions), and the cycle time of the period's runs.
 - `approval <action>`: who may do an action, from the table below.
 - `critique --pr N [--threshold high|medium|low] [--force] [--json]`: after a
   merged change the audience sees (a ui path or a capture in the diff), run the
@@ -262,7 +286,7 @@ improvise them:
   in the run of declines only.
 - A pushed green pull request is finished by the engine. Before a worker
   starts on a picked ticket, the engine looks for the ticket's open pull
-  request. One the loop's account opened whose checks did not fail goes
+  request. One the loop's account, or one in `tracker.loop_logins`, opened whose checks did not fail goes
   through `verify` and then `merge`, the steps `recover` runs, and no worker
   starts. When `verify` or `merge` refuses, or a check failed, the worker
   starts told which pull request is open and what refused it. A ticket whose
@@ -288,13 +312,13 @@ ticket. `contract --slot critique` validates the answer; a broken one is retried
 once, then dropped.
 
 Findings at or above the threshold become tickets in the project's tracker; the
-rest are reported. Filing is the supervisor's alone-and-report action
+rest are reported. Filing is the manager's alone-and-report action
 (`file_critique_tickets`). The record is kept beside the verdicts. A critique
 never blocks a merge and sets no status: it feeds the backlog.
 
 ## Read-only on the loop's checkout
 
-While an engine is alive the supervisor never checks out, switches, resets,
+While an engine is alive the manager never checks out, switches, resets,
 stashes, pulls, merges or commits in the loop's working tree; the worker owns
 it, and a changed HEAD can move the worker off its branch. Verification reads
 `facts --json`. The harness hook enforces it: while an engine holds the lock, a
@@ -311,7 +335,7 @@ refused. Heredoc bodies are data, so a git command quoted in one is not judged.
 The table is encoded in the engine and tested; `approval <action>` answers from
 it, and an action it does not list needs the owner.
 
-| Action | Supervisor alone | Owner's word |
+| Action | Manager alone | Owner's word |
 |---|---|---|
 | File, label, order tickets | yes | |
 | Add tickets to the backlog by PR, merge it when checks pass | yes | |

@@ -25,6 +25,8 @@ Every field of `.forger/workloop.config.json`.
 | `effort_multiplier` | Budget multiplier by ticket `effort` (`small`/`medium`/`large`/...). |
 | `limits` | `timeoutMinutes`, `killGraceSeconds` (SIGTERM to SIGKILL on timeout), `maxConsecutiveFailures`, `pauseBetweenIterations`, `pauseAfterFailure`, `maxStallIterations`, `maxConsecutiveDeclines` (declined picks in a row that halt the loop), `maxSetAside` (tickets set aside for a shared cause, in a row with no merge into the base between them, that halt the loop), `engineChangedWaitSeconds` (how long `verify` and `merge` wait for the engine's uncommitted changes to go before they refuse), `networkGitTimeoutSeconds` (how long a git command that talks to a remote may run: `fetch`, `ls-remote`, `push`, `pull`, `clone`. Past it, the command and the processes it started are ended, it is tried once more, and then it counts as failed. Other git commands have no limit). |
 | `paths` | Where the backlog, state, log, output dir, HALT file, engine lock, terminal-event file, verdicts directory, checks file and `process.md` live. `paths.checks` (default `.forger/checks.jsonl`) takes one JSON line per opinion per `check` run inside a worker, so a reader can measure what a rule costs; it is written under the loop's root. The verdicts, the checks file and the worktrees folder stay local, not committed; the dirty-tree check skips them. Default under `.forger/`. |
+| `deps` | `{ cooldown_days, max_tickets }`. `cooldown_days` is how long a version must have been published before `deps --plan` takes it as a target: a whole number of `0` or more, default `7`. `max_tickets` is the most dependency tickets to have open at once: a positive integer, default `5`; `deps --plan` files none. |
+| `measures` | `{ repeated_min_seconds }`: in the cycle-time section of `report`, a command must run longer than this many seconds to count as a repeated check. A number of `0` or more, default `30`. |
 | `guards` | Path globs of the files that hold guarantees (thresholds, budgets, baselines, layout floors). `facts --guards` lists them. Unset, it holds the testing pack's coverage baseline the ui pack's approved-baselines manifest and the structure pack's baseline, for the packs that are installed. |
 | `local_only` | Paths that stay modified in a checkout without being the worker's doing (local settings, a work order). The dirty-tree check skips them and the engine's own files (`paths`); a directory covers what is under it. Default none. |
 | `model_names` | Model and vendor names `check docs` flags in prose, as whole words, case-insensitively. Default a list of common ones. |
@@ -32,9 +34,24 @@ Every field of `.forger/workloop.config.json`.
 | `skills` | Skill slot -> installed skill name, or `{ "file": "<path to SKILL.md>" }`. Wins over the flavour for the slots it names. Default none. |
 | `state` | `{ home, branch }`. `home` is `local` (default: state and events sit in files beside the engine) or `branch` (they live on `branch` of the remote, default `forger-state`, and the engine holds a lease while it runs; ADR 0015). Move existing state with `migrate --state`; roll back by setting `home` back to `local`, nothing is deleted. Other values are refused when the config loads. |
 | `verify.setup` | A string: `verify.setup` is the shell command run in the verifier's copy before the model starts, to install dependencies. Unset, the install step of `gates` runs; when the gates name none, the frozen install for the lockfile at the root of the copy runs (`bun.lock` or `bun.lockb`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `uv.lock`, `Cargo.lock`). An empty string means no setup at all. The verdict record names the command that ran and its source (`configured`, `gates` or `lockfile`). When none of the three gives a command no setup runs: the verifier's prompt says so, `verify` warns on stderr, and a command that fails for a missing dependency is `cannot_tell` with `missing: infra`. Default unset. |
-| `tracker` | `{ kind, label, ignore }`. `kind` is `github` (default: issues are the backlog), `local`, or `none` (both read `backlog.json`). `label` is the intake label, default `ready-for-agent`. `ignore` lists labels whose issues are not work, a trailing `*` matching a prefix (`["wayfinder:*"]`); default none. `kind` `jira` reads a Jira project: `tracker.jira` holds `site`, `project`, and optionally `jql`, `statuses` (`started`, `review`, `done`), `priority`, `effort`, `blocks_link` and `cloud_id`; see [the tracker](tracker.md). |
+| `tracker` | `{ kind, label, ignore, loop_logins }`. `kind` is `github` (default: issues are the backlog), `local`, or `none` (both read `backlog.json`). `label` is the intake label, default `ready-for-agent`. `ignore` lists labels whose issues are not work, a trailing `*` matching a prefix (`["wayfinder:*"]`); default none. `loop_logins` lists other accounts whose pull requests are the loop's own, beside the account the loop runs as, such as the one it used before; list only accounts you trust the loop to verify and merge for; default none. `kind` `jira` reads a Jira project: `tracker.jira` holds `site`, `project`, and optionally `jql`, `statuses` (`started`, `review`, `done`), `priority`, `effort`, `blocks_link` and `cloud_id`; see [the tracker](tracker.md). |
 | `release` | `{ files, changelog }`. `files` lists `{ path, key }`, JSON files with the key that holds the version; `changelog` is the changelog path, default `CHANGELOG.md`. Absent, releases are not configured; see [releases](release.md). |
 
+
+## Structure
+
+`.forger/structure.json` comes with the structure pack, and an unknown key or a wrong type is refused by name.
+What each rule is for is in the pack's `structure.md`; see also [structure](../09-structure.md).
+
+| Key | What it sets |
+|---|---|
+| `source_extensions`, `ignore` | Which files are measured. |
+| `test_patterns` | Which of them are tests. |
+| `folder_limit`, `prefix_cluster`, `frozen`, `entry_files` | The folder and naming rules. |
+| `server_guards`, `client_markers`, `boundaries`, `cycles` | The import rules. |
+| `review` | `{ every_merged, warnings_over }`: when the loop files a structure review; `0` turns a trigger off. |
+| `file_length_indicator` | `{ source, tests }`, in lines, each a whole number of at least `1`. Default `300` and `600`. A longer file is a warning, never a failure. |
+| `file_length_exempt` | A list of `{ glob, reason }` for files that are rightly long; an entry with no reason is refused. Default none. |
 
 ## Credentials
 

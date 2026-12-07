@@ -42,6 +42,50 @@ describe('tsExtractor', () => {
   test('an import-looking string is not an import', () => {
     expect(kinds("const s = \"import x from './no'\";")).toEqual([]);
   });
+
+  test('import-shaped text inside a single-quoted, a double-quoted and a template string is not an import', () => {
+    const src = [
+      `const a = 'x; import y from "./no"; export * from "./no"; import("./no"); require("./no")';`,
+      `const b = "x; import y from './no'; export {z} from './no'; import('./no'); require('./no')";`,
+      'const c = `',
+      "import y from './no';",
+      "export * from './no';",
+      "${d} import('./no') ${`nested import('./no')`}",
+      '`;',
+    ].join('\n');
+    expect(kinds(src)).toEqual([]);
+  });
+
+  test('a real dynamic import on the line after such a string is still reported', () => {
+    expect(kinds(`const s = "import('./no')";\nawait import('./yes');`)).toEqual([['./yes', 'dynamic', 2]]);
+  });
+
+  test('a static import and a re-export are found as before', () => {
+    const src = "const s = `\n\\` import x from './no'\n`;\nimport {a} from './a';\nexport * from './b';";
+    expect(kinds(src)).toEqual([
+      ['./a', 'static', 4],
+      ['./b', 'reexport', 5],
+    ]);
+  });
+
+  test.each([
+    ['code inside a template interpolation', "const m = `${await import('./yes')}`;"],
+    ['code after a brace inside an interpolation', "const m = `${f({a: '}'}, await import('./yes'))}`;"],
+    ['a regular expression holding a backtick', "const re = /[^'\"`]/g;\nawait import('./yes');\nconst t = `x`;"],
+    ['a returned regular expression holding a backtick', "const f = () => { return /`/; };\nawait import('./yes');\nconst t = `x`;"],
+    ['a lone apostrophe in markup text', "const p = <p>Don't</p>;\nawait import('./yes');"],
+    ['a division before a string', "const n = total / 2; const s = 'a/b';\nawait import('./yes');"],
+  ])('%s does not hide a real import', (_name, src) => {
+    expect(tsExtractor.extract(src).map(r => r.specifier)).toEqual(['./yes']);
+  });
+
+  test('a comment after a self-closing markup tag is still stripped', () => {
+    expect(kinds("const a = <A x={1} /> // import('./no')")).toEqual([]);
+  });
+
+  test('text in a string that opens like an import does not swallow the real one after it', () => {
+    expect(kinds("const s = 'x import '; import './yes';")).toEqual([['./yes', 'static', 1]]);
+  });
 });
 
 describe('resolveImport', () => {

@@ -1,6 +1,6 @@
 # supervisor
 
-What a supervisor reads and decides while the loop runs: read-only facts, the
+What the manager reads and decides while the loop runs: read-only facts, the
 report, who may act, and the measures the refinement loop runs on.
 
 ## Files
@@ -30,7 +30,8 @@ report, who may act, and the measures the refinement loop runs on.
   with no engine on the machine. It works on `status`, `orient`, `report` and
   `measure`. Inputs that stay on the engine's machine (iteration logs,
   transcripts) are listed as not on this machine. That is never an error.
-- `multi.ts`, `follow.ts` - several loops under one supervisor. Events and
+- `cycle/` - the report's cycle-time section. Pure.
+- `multi.ts`, `follow.ts` - several loops under one manager. Events and
   reports carry a repository tag. The follower prints each event as it lands.
   Pure over injected readers.
 - `*.json` - recorded `gh` output the tests replay.

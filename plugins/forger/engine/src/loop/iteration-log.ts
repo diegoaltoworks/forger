@@ -1,4 +1,5 @@
 import {planLine, type StoredPlan} from '../pipeline';
+import {phasesLine, type Phases} from './phases/split';
 
 /**
  * The per-iteration log file. Written for every run, including a timeout, so a
@@ -24,6 +25,10 @@ export interface IterationLogFacts {
   parallelism?: number;
   /** The resolved pipeline plan the run started with. */
   plan?: StoredPlan | null;
+  /** The seconds of each phase the run reached. */
+  phases?: Phases;
+  /** The run ended at its time limit with a pull request open. */
+  atDeadline?: boolean;
   /** Where a timed-out worker got to; only a timed-out run's log prints it. */
   progress?: TimeoutProgress;
 }
@@ -64,6 +69,8 @@ export function formatIterationLog(f: IterationLogFacts): string {
     ...(f.parallelism !== undefined ? [`parallelism: ${f.parallelism}`] : []),
     ...(f.plan ? [`plan: ${planLine(f.plan)}`] : []),
     `elapsed: ${f.elapsedSeconds}s`,
+    ...(f.phases ? [`phases: ${phasesLine(f.phases)}`] : []),
+    ...(f.atDeadline ? ['at_deadline: true'] : []),
     `outcome: ${outcome(f)}`,
     ...progressLines(f),
     ...(f.status !== undefined ? [`status: ${f.status}`] : []),

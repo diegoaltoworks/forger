@@ -1,7 +1,7 @@
 # hooks
 
 The harness hook that refuses what a worker is only asked not to do. The same
-hook guards the supervisor.
+hook guards the manager.
 
 It refuses a merge by hand, a push to the base branch and a forced push. It
 refuses a command that names the tracker's site when the kind is `jira`. It refuses a commit status, a check run and an edit of the engine's state. For a worker started in a worktree it refuses a
@@ -16,7 +16,7 @@ an engine is alive, it refuses state-changing git in the loop's checkout.
   rules, and the defaults a policy drops. Pure.
 - `line.ts` - the line a harness runs for the hook, which refuses a worker's call when the
   hook cannot run. Pure.
-- `decide.ts` - the worker's and the supervisor's decision over a tool call.
+- `decide.ts` - the worker's and the manager's decision over a tool call.
   Pure.
 
 ## Entry point

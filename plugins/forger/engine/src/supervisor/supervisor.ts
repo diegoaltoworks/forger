@@ -4,10 +4,11 @@
  * (`commands/work.md`) calls these through the CLI and keeps only judgement.
  */
 
-import {conflictAnswer, behindBaseAnomaly, dirtyCheckoutAnomaly, type BaseSync, missingVerifyStatusAnomaly, type LeaseView, openLabel, recommendationFor, type HandedOver, type StatusReport} from '../loop';
+import {type TerminalEvent, conflictAnswer, behindBaseAnomaly, dirtyCheckoutAnomaly, type BaseSync, missingVerifyStatusAnomaly, type LeaseView, openLabel, recommendationFor, type HandedOver, type StatusReport} from '../loop';
 import type {Measures} from './measure';
 import {processChangeLine, type Period, type ProcessChanges} from './waiting';
 import {buildReportMeasures, formatReportMeasures, type ReportMeasures} from './report-measures';
+import {formatCycleTime, type CycleTime} from './cycle';
 
 export type OrientAction = 'surface_halt' | 'attach' | 'start' | 'nothing_to_do';
 
@@ -32,6 +33,8 @@ export interface OrientInputs {
   hooksGate?: string | null;
   /** The base branch against its remote; undefined when not read. */
   baseSync?: BaseSync;
+  /** The signal stop no later run has followed; undefined when not read. */
+  stopped?: TerminalEvent | null;
 }
 
 export interface OrientPlan {
@@ -96,7 +99,8 @@ export function orient(i: OrientInputs): OrientPlan {
       lease: i.lease ?? null,
     };
   }
-  return {action: 'start', reason: `${s.remaining} ticket(s) remain and no runner is alive`, anomalies, blockers: [], lease: i.lease ?? null};
+  const stopped = i.stopped ? `the engine was stopped by ${i.stopped.reason ?? 'a signal'}, with no halt: start it again with \`run --continuous --detach\`; ` : '';
+  return {action: 'start', reason: `${stopped}${s.remaining} ticket(s) remain and no runner is alive`, anomalies, blockers: [], lease: i.lease ?? null};
 }
 
 export type Authority = 'alone' | 'alone_and_report' | 'owner' | 'never';
@@ -142,6 +146,8 @@ export interface OwnerItem {
 export interface ReportInputs {
   /** The measures the owner sees; absent leaves the section out. */
   measures?: Measures;
+  /** Absent leaves the cycle-time section out. */
+  cycleTime?: CycleTime;
   status: StatusReport;
   plan: OrientPlan;
   branch: string;
@@ -178,6 +184,7 @@ export interface Report {
   next: string[];
   waiting_on_owner: OwnerItem[];
   measures: ReportMeasures | null;
+  cycle_time: CycleTime | null;
   /** Null when the repository does not hold the engine, has no record, or the read failed. */
   process_changes: ProcessChanges | null;
 }
@@ -224,6 +231,7 @@ export function buildReport(i: ReportInputs): Report {
     next: s.next_pick ? [label(s.next_pick)] : [],
     waiting_on_owner: waiting,
     measures: i.measures === undefined ? null : buildReportMeasures(i.measures),
+    cycle_time: i.cycleTime ?? null,
     process_changes: i.processChanges ?? null,
   };
 }
@@ -256,5 +264,6 @@ export function formatReport(r: Report): string {
     ...list(r.waiting_on_owner.map(o => `${o.question} - I recommend ${o.recommendation}, because ${o.because}.`)),
     ...(r.process_changes === null ? [] : ['', '**Process changes since the last comparison**', ...list(r.process_changes.changes.map(processChangeLine))]),
     ...(r.measures === null ? [] : ['', '**Measures**', ...formatReportMeasures(r.measures)]),
+    ...(r.cycle_time === null ? [] : ['', '**Cycle time**', ...formatCycleTime(r.cycle_time)]),
   ].join('\n');
 }

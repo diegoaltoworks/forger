@@ -36,6 +36,7 @@ import {UNCAUSED, type HaltClearWhy} from './halt-clear';
 import {appendSchedule} from './schedule-log';
 import {buildStatus, type StatusReport} from './status-report';
 import type {OpenPrPorts} from './open-pr';
+import type {PhaseClock} from './phases';
 
 /** Who the engine is when it holds the cross-machine lease (ADR 0015). */
 export interface LeaseSettings {
@@ -84,6 +85,8 @@ export interface RunnerDeps {
   workerCommands?: (root: string) => 'engine' | 'other';
   /** Finds and finishes a picked ticket's open pull request before a worker starts. */
   openPr?: OpenPrPorts;
+  /** The clock a run's phases are timed on; absent, the system's. */
+  clock?: PhaseClock;
 }
 
 /** How often a parallel loop looks for a finished worker or a HALT when none has finished. */
@@ -203,6 +206,7 @@ export class AutomationRunner {
       pluginRoot: deps.pluginRoot,
       workerCommands: deps.workerCommands,
       openPr: deps.openPr,
+      clock: deps.clock,
     };
   }
 
@@ -482,7 +486,10 @@ export class AutomationRunner {
     for (const signal of ['SIGTERM', 'SIGINT'] as const) {
       this.onSignal(signal, () => {
         this.logger.log('WARN', `Stopped by ${signal}; releasing the lease and the lock`);
+        const running = !this.released;
         this.releaseHeld();
+        // After the release, so a watcher that starts an engine on this event is not refused.
+        if (running) this.emitSafely('stopped', signal);
         this.exit(signal === 'SIGTERM' ? 143 : 130);
       });
     }

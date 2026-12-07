@@ -130,6 +130,27 @@ describe('a cited command', () => {
     expect(parseCommandLog(logLine({command: 'x', exit: 0, output: '', dir: 'app'}))[0].dir).toBe('app');
   });
 
+  const inCopy = (command: string, dir: string): CopyRecord => ({...logged(command, dir), roots: ['/tmp/verify-1', '/private/tmp/verify-1']});
+
+  test('a cited cd into the verify copy by its absolute path is the same command as the logged run in that folder', () => {
+    expect(cites(inCopy('bun test', 'app'), 'cd /tmp/verify-1/app && bun test')).toBe(true);
+    expect(cites(inCopy('bun test', 'app'), 'cd /private/tmp/verify-1/app/ && bun test')).toBe(true);
+    expect(cites(inCopy('bun test', 'app'), `sh -c 'cd /tmp/verify-1 && cd app && bun test'`)).toBe(true);
+    expect(cites(inCopy('bun test', '.'), 'cd /tmp/verify-1 && bun test')).toBe(true);
+    expect(cites(inCopy('cd /tmp/verify-1/app && bun test', '.'), 'cd app && bun test')).toBe(true);
+    expect(cites(inCopy('bun test', 'app'), 'cd /tmp/verify-1/other && bun test')).toBe(false);
+    expect(cites(inCopy('bun test', 'app'), 'cd /tmp/verify-1/app && bun run lint')).toBe(false);
+  });
+
+  test('a cited cd into a folder outside the verify copy is not the same command', () => {
+    expect(cites(inCopy('bun test', 'app'), 'cd /app && bun test')).toBe(false);
+    expect(cites(inCopy('bun test', 'app'), 'cd /tmp/verify-10/app && bun test')).toBe(false);
+    expect(cites(inCopy('bun test', '.'), 'cd /tmp/verify-1/.. && bun test')).toBe(false);
+    expect(cites(inCopy('cd /elsewhere && bun test', '.'), 'cd /elsewhere && bun test')).toBe(false);
+    expect(cites(inCopy('cd ../elsewhere && bun test', '.'), 'cd ../elsewhere && bun test')).toBe(false);
+    expect(cites(logged('bun test', 'app'), 'cd /app && bun test')).toBe(false);
+  });
+
   test('shell words handle escapes and empty quotes', () => {
     expect(shellWords(`a "b \\" c" '' d\\ e`)).toEqual(['a', 'b " c', '', 'd e']);
   });
@@ -170,6 +191,22 @@ describe('output cut to the log limit', () => {
     expect(noted.verdict).toBe('cannot_tell');
     expect(noted.demoted).toContain('was cut');
     expect(noteCutOutput([entry], [{command: 'x', exit: 0, output: ''}])[0].demoted).toBe(entry.demoted);
+  });
+
+  test("the cut-output note is added only when the cited command's own record was cut", () => {
+    const demoted = `${EVIDENCE_DEMOTION}test missing test`;
+    const noted = (refs: {kind: 'test' | 'command'; ref: string}[], commands: CopyRecord['commands']) => noteCutOutput([{evidence: refs, demoted}], commands, ['/tmp/verify-1'])[0].demoted !== demoted;
+    const unreported = {kind: 'test' as const, ref: 'missing test'};
+    const cmd = (ref: string) => ({kind: 'command' as const, ref});
+    const log = [
+      {command: 'bun test', dir: 'app', exit: 0, output: '(pass) whole test'},
+      {command: 'bun run build', exit: 0, output: '', truncated: true},
+    ];
+    expect(noted([cmd('cd app && bun test'), unreported], log)).toBe(false);
+    expect(noted([cmd('never run'), unreported], log)).toBe(false);
+    expect(noted([{kind: 'test', ref: 'whole test'}], log)).toBe(false);
+    expect(noted([cmd('bun run build'), unreported], log)).toBe(true);
+    expect(noted([cmd('cd /tmp/verify-1/app && bun test'), unreported], [{...log[0], truncated: true}])).toBe(true);
   });
 
   test('a log record with no truncated field parses as before', () => {

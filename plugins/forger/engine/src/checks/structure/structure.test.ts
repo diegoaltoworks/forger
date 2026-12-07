@@ -2,7 +2,8 @@ import {describe, expect, test} from 'bun:test';
 
 import {applyWaivers} from '../waivers';
 import {classify, parseStructureBaseline, renderStructureBaseline, shrink, baselineGrew} from './baseline';
-import {firstWord, isShim, observe, parseStructureConfig, toFinding} from './structure';
+import {parseStructureConfig} from './config';
+import {firstWord, isShim, observe, toFinding} from './structure';
 
 const config = (extra: Record<string, unknown> = {}) => parseStructureConfig(JSON.stringify(extra));
 const files = (folder: string, n: number) => Array.from({length: n}, (_, i) => `${folder}/f${i}x.ts`);

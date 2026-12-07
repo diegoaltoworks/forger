@@ -7,6 +7,8 @@ over them, and the model roles.
 
 - `config.ts` - `mergeConfig` and the defaults are pure, and validate the
   `state` section. `loadConfig` reads the file and resolves its paths.
+- `workspaces.ts` - `readWorkspaces`: the folders of the workspace packages, from
+  `package.json` and `pnpm-workspace.yaml`, and the patterns it did not expand.
 - `layout.ts` - the only file that names forger's folder. It finds which layout
   a project has (`.forger/`, or the legacy one until `migrate`). It also maps
   logical paths to physical paths for every other folder.

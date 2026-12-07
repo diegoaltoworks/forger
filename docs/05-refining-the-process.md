@@ -27,8 +27,8 @@ Every captured signal becomes the cheapest durable form that will actually be
 followed. Forms, from weakest to strongest:
 
 1. **A memory note.** One fact per file, with the owner's words, why it matters
-   and how to apply it. Read by the supervisor at the start of every session.
-   Cheap, but only the supervisor reads it.
+   and how to apply it. Read by the manager at the start of every session.
+   Cheap, but only the manager reads it.
 2. **A rule in the process doc.** Read by every worker at the start of every
    ticket. The right home for anything a worker must do differently.
 3. **A section in the ticket or PR template.** Makes the rule impossible to
@@ -65,7 +65,7 @@ after being written down earns a template section or a check.
 - The owner later: "every ticket includes instructions to update docs, examples,
   help content, in every language."
   -> a new ticket section, written into the process doc and the tracker guide
-  in one supervisor PR, applied at once to the open tickets, and recorded in
+  in one manager PR, applied at once to the open tickets, and recorded in
   memory.
 
 ### Worked example: a run that timed out after merging
@@ -218,7 +218,7 @@ The report also carries `worker_commands`, the runs by where the worker's comman
 A comparison of two replays is recorded in `.forger/comparisons.json`, a list,
 oldest first, of `{engine, baseline, at}`: the full commit of the engine the later
 replay ran on, the full commit the earlier one ran on, and the date. The
-supervisor adds an entry by PR after it has run `measure --diff`. `report` then
+manager adds an entry by PR after it has run `measure --diff`. `report` then
 lists the changes to the engine's `packs`, `templates` and `commands` folders
 merged since the `engine` of the last entry, and asks the owner for a replay; it
 says so when no comparison is recorded.
@@ -264,7 +264,7 @@ the candidates from the `measure --opinions` numbers.
 `retro demote --opinion <id>` prints an issue draft with those numbers as
 evidence and one proposal: one rung down, or removal for an opinion already on
 the lowest rung. It files nothing and changes no pack, waiver or baseline. The
-supervisor files the draft for the owner, and the owner decides each one.
+manager files the draft for the owner, and the owner decides each one.
 `/forger:retro` runs the list and reports the candidates.
 
 ## Cadence
@@ -274,7 +274,7 @@ supervisor files the draft for the owner, and the owner decides each one.
   ticket, failure causes, the most-hit gotchas, rules to promote or prune.
 - **On demand:** when the owner asks "how do we stop this happening again".
 
-The supervisor proposes; the owner approves changes to the playbook itself.
+The manager proposes; the owner approves changes to the playbook itself.
 
 ## Writing to the catalogue, an ADR or a ticket
 

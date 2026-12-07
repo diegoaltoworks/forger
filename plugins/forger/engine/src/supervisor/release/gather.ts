@@ -1,6 +1,8 @@
-/** The tickets merged since a version, read through the command runner and the tracker port. */
+/** What a release reads: the tickets merged since a version, and the open release pull requests, through the command runner and the tracker port. */
 
+import {cancelledChecks} from '../../loop';
 import type {CommandRunner, Tracker} from '../../ports';
+import type {ReleaseSettings} from './command';
 import type {Change} from './plan';
 
 const PR_AT_END = /^(.*) \(#(\d+)\)$/;
@@ -36,4 +38,45 @@ export function gatherChanges(run: CommandRunner, tracker: Tracker, opts: {baseB
     const ticket = closing.get(m.pr) ?? null;
     return {pr: m.pr, ticket, title: m.title, labels: ticket === null ? [] : (labels.get(ticket) ?? [])};
   });
+}
+
+export interface CancelledRelease {
+  pr: number;
+  checks: string[];
+  /** One command per cancelled run; empty when no run could be told from the checks. */
+  rerun: string[];
+}
+
+interface OpenPr {
+  number: number;
+  files?: {path: string}[];
+  statusCheckRollup?: unknown;
+}
+
+/**
+ * The open pull requests that write a release (the changelog and every version
+ * file) and whose latest checks were cancelled; null when they could not be read.
+ */
+export function cancelledReleases(run: CommandRunner, settings: ReleaseSettings | undefined, baseBranch: string): CancelledRelease[] | null {
+  if (!settings || settings.files.length === 0) return [];
+  const wanted = [settings.changelog, ...settings.files.map(f => f.path)];
+  try {
+    const prs = JSON.parse(run(`gh pr list --state open --base ${quote(baseBranch)} --limit 100 --json number,files,statusCheckRollup`)) as OpenPr[];
+    return prs
+      .filter(p => wanted.every(path => p.files?.some(f => f.path === path)))
+      .map(p => ({number: p.number, cancelled: cancelledChecks(p.statusCheckRollup)}))
+      .filter(p => p.cancelled.length > 0)
+      .map(p => ({
+        pr: p.number,
+        checks: p.cancelled.map(c => c.name),
+        rerun: [...new Set(p.cancelled.flatMap(c => (c.run === null ? [] : [`gh run rerun ${c.run}`])))],
+      }));
+  } catch {
+    return null;
+  }
+}
+
+export function cancelledReleaseLine(r: CancelledRelease): string {
+  const how = r.rerun.length === 0 ? 'from your CI' : `with ${r.rerun.map(c => `\`${c}\``).join(' and ')}`;
+  return `release PR #${r.pr} has cancelled checks (${r.checks.join(', ')}); run them again ${how}`;
 }

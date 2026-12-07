@@ -2,7 +2,7 @@ import {ticketNaming} from '../config';
 import {issueOfTicket, mergePr, mergeMode, verdictsHome, workerIdentity} from '../loop';
 import type {CommandRunner, Tracker} from '../ports';
 import type {Command} from './command';
-import {moveWorkerTicket, refuseChangedEngine, refuseOtherEngine} from './verify';
+import {markRun, moveWorkerTicket, refuseChangedEngine, refuseOtherEngine} from './verify';
 
 /** The ticket body of the worker calling `merge`; null when the caller is no worker or the issue cannot be read. */
 function workerTicketBody(tracker: () => Pick<Tracker, 'text'>, env: Record<string, string | undefined>): string | null {
@@ -54,7 +54,10 @@ export const merge: Command = {
     });
     if (r.ticket_warning) console.error(r.ticket_warning);
     if (!r.merged) process.exitCode = 1;
-    else moveWorkerTicket(ctx, 'done', prAddress(ctx.run(), pr));
+    else {
+      markRun(ctx, {step: 'merge', at: Date.now()});
+      moveWorkerTicket(ctx, 'done', prAddress(ctx.run(), pr));
+    }
     console.log(values.json ? JSON.stringify(r) : r.merged ? `PR #${r.pr} merged, checks ${r.checks}` : `PR #${r.pr} not merged: ${r.reason}`);
   },
 };

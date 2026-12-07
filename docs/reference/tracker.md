@@ -33,7 +33,7 @@ and the intake label when the backlog is in the tracker. The loop's status issue
 several match; setting it is a comment and a label write, clearing it a label
 write, and a pin that fails does not fail the rest.
 
-The supervisor reads through the tracker too: the tickets of a query with their
+The manager reads through the tracker too: the tickets of a query with their
 number, title, labels and text (what waits on the owner, the rework measure and
 the merged tickets' texts), whether a ticket exists (what `resume` checks when
 the backlog is in the tracker), a ticket's state with the pull requests that
@@ -182,7 +182,8 @@ the ticket of the PR's `feat/issue-<n>` branch itself: it comments with the PR,
 adds the `merged` label and removes the intake and hand-back labels. A close that
 fails leaves the merge standing and is printed.
 
-A merged PR into the base branch, opened by the loop's account, names a ticket by
+A merged PR into the base branch, opened by one of the loop's accounts (the one it runs as, or one in
+`tracker.loop_logins`), names a ticket by
 that branch or by a closing line in its body. While such a ticket is open it is
 not picked and `backlog` says so. Close it, or, to have it built again, close and
 reopen it: a ticket reopened after the merge is work again.
