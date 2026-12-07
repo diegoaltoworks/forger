@@ -101,3 +101,4 @@
 {"event":"picked","at":"2026-12-07T20:06:38.580Z","iteration":320,"ticket":"issue-603","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-07T20:14:42.567Z","iteration":320,"ticket":"issue-603","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-603/plugins/forger"}
 {"event":"owner_review","at":"2026-12-07T20:21:49.055Z","iteration":320,"ticket":"issue-603","reason":"PR #657"}
+{"event":"picked","at":"2026-12-07T20:22:16.101Z","iteration":321,"ticket":"issue-614","reason":null,"commands":"engine"}
