@@ -5,11 +5,13 @@
  * behind the injected ports of `recover`.
  */
 
+import {haltedTickets, isSetAsideHalt} from './aside/track';
 import type {Decision} from './verdict';
 import type {EventKind, TerminalEvent} from './events';
 
 export type RecoveryAction =
   | {action: 'verify_merged_head'}
+  | {action: 'check_set_asides'}
   | {action: 'keep'; recommendation: string};
 
 const KEEP: Record<string, string> = {
@@ -23,16 +25,18 @@ const KEEP: Record<string, string> = {
 
 const FALLBACK = 'look at the halt reason and the branch, then resume with --cause <issue> or --not-a-defect "<why>"';
 
-/** The recovery for a halt of this kind. */
-export function recoveryFor(kind: string): RecoveryAction {
+/** The recovery for a halt of this kind; a set-aside halt is a `halted` told apart by its reason. */
+export function recoveryFor(kind: string, reason: string | null = null): RecoveryAction {
+  if (kind === 'halted' && isSetAsideHalt(reason ?? '')) return {action: 'check_set_asides'};
   if (kind === 'unverified') return {action: 'verify_merged_head'};
   return {action: 'keep', recommendation: Object.hasOwn(KEEP, kind) ? KEEP[kind] : FALLBACK};
 }
 
 /** The one action to recommend for a halt kind the engine cannot recover. */
-export function recommendationFor(kind: string | null): string {
+export function recommendationFor(kind: string | null, reason: string | null = null): string {
   if (kind === null) return FALLBACK;
-  const r = recoveryFor(kind);
+  const r = recoveryFor(kind, reason);
+  if (r.action === 'check_set_asides') return 'fix what the tickets share, edit, split or close each one, then run `recover`';
   return r.action === 'keep' ? r.recommendation : 'run `recover`: the engine verifies the merged head and resumes on a pass';
 }
 
@@ -62,6 +66,10 @@ export interface RecoveryPorts {
   fileTicket(title: string, body: string): string;
   /** End the halt and write the `recovered` event with this detail. */
   resume(detail: string): void;
+  /** The text of each halt source that is set now. */
+  haltTexts(): string[];
+  /** Which of these tickets are still as they were when set aside. */
+  unresolved(tickets: string[]): string[];
 }
 
 export interface RecoveryResult {
@@ -75,7 +83,8 @@ export interface RecoveryResult {
 export async function recover(halt: TerminalEvent | null, ports: RecoveryPorts): Promise<RecoveryResult> {
   if (halt === null) return {recovered: false, kind: 'none', detail: 'no halt is standing'};
   const kind = halt.event;
-  const plan = recoveryFor(kind);
+  const plan = recoveryFor(kind, halt.reason);
+  if (plan.action === 'check_set_asides') return recoverSetAsides(kind, halt.reason ?? '', ports);
   if (plan.action === 'keep') return {recovered: false, kind, detail: plan.recommendation};
   const pr = mergedPrOf(halt.reason);
   if (pr === null) return {recovered: false, kind, detail: 'the halt names no PR to verify; review what landed, then resume with --cause <issue>'};
@@ -90,4 +99,17 @@ export async function recover(halt: TerminalEvent | null, ports: RecoveryPorts):
     `PR #${pr} merged with no passing verdict. The verifier now says ${v.decision}.\n\nOpen criteria:\n${v.open.map(o => `- ${o}`).join('\n') || '- none named'}\n`
   );
   return {recovered: false, kind, detail: `PR #${pr} verified ${v.decision}; the HALT stays and ${ticket} asks for the revert`, ticket};
+}
+
+function recoverSetAsides(kind: string, reason: string, ports: RecoveryPorts): RecoveryResult {
+  const keep = (detail: string): RecoveryResult => ({recovered: false, kind, detail});
+  const texts = ports.haltTexts();
+  if (texts.length === 0 || !texts.every(isSetAsideHalt)) return keep('the standing halt was not written by the engine; it is the owner\'s to clear');
+  const tickets = haltedTickets(reason);
+  if (tickets.length === 0) return keep('the halt names no ticket; resume with --cause <issue>');
+  const open = ports.unresolved(tickets);
+  if (open.length > 0) return keep(`unchanged since set aside: ${open.join(', ')}; edit, split, relabel or close each, then run \`recover\` again`);
+  const detail = `every ticket in the set-aside run has changed or merged: ${tickets.join(', ')}`;
+  ports.resume(detail);
+  return {recovered: true, kind, detail};
 }
