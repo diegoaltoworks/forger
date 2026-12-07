@@ -8,6 +8,7 @@
 import {existsSync, readFileSync} from 'fs';
 import {join} from 'path';
 
+import {type CiProof, validateCiProves} from './ci-proves';
 import {type JiraSettings, jiraProblems, mergeJira} from './jira-settings';
 import {CONFIG_FILE, FORGER_DIR, detectLayout, toPhysical} from './layout';
 
@@ -62,8 +63,10 @@ export interface WorkloopConfig {
    * What the engine runs in the verifier's throwaway copy of the PR head before the model starts.
    * `setup` is a shell command; "" runs nothing; null uses the install step of `gates` (the leading
    * `cd` and install segments), else the frozen install for a lockfile at the root of the copy.
+   * `ci_proves` names criterion commands the verifier does not run when the named checks succeeded
+   * on the head.
    */
-  verify: {setup: string | null};
+  verify: {setup: string | null; ci_proves: CiProof[]};
   limits: {
     timeoutMinutes: number;
     /** Seconds between SIGTERM and SIGKILL to the worker's process group on timeout. */
@@ -271,7 +274,7 @@ export const DEFAULT_CONFIG: WorkloopConfig = {
   },
   model_prices: {},
   verifier: null,
-  verify: {setup: null},
+  verify: {setup: null, ci_proves: []},
   /** Budget multiplier by declared effort; a truncated large ticket is worst. */
   effort_multiplier: {
     small: 1,
@@ -408,6 +411,8 @@ export function mergeConfig(
   if (typeof measures.repeated_min_seconds !== 'number' || !(measures.repeated_min_seconds >= 0)) {
     throw new Error(`measures.repeated_min_seconds must be a number of 0 or more, got ${JSON.stringify(measures.repeated_min_seconds)}`);
   }
+  const verify = {...base.verify, ...(user.verify ?? {})};
+  validateCiProves(verify.ci_proves);
   return {
     ...base,
     ...user,
@@ -423,7 +428,7 @@ export function mergeConfig(
       ...base.effort_multiplier,
       ...(user.effort_multiplier ?? {}),
     },
-    verify: {...base.verify, ...(user.verify ?? {})},
+    verify,
     sandbox_limits: sandboxLimits,
     limits: {...base.limits, ...(user.limits ?? {})},
     paths: {...base.paths, ...(user.paths ?? {})},

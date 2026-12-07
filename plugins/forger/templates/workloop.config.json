@@ -8,6 +8,7 @@
     "default": { "model": "sonnet", "budget": 18.0 }
   },
   "effort_multiplier": { "small": 1, "medium": 1.5, "large": 2.5 },
+  "verify": { "ci_proves": [] },
   "limits": {
     "timeoutMinutes": 45,
     "killGraceSeconds": 30,

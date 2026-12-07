@@ -8,9 +8,10 @@
 import {existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync} from 'fs';
 import {join} from 'path';
 
-import type {Tier} from '../config';
+import type {CiProof, Tier} from '../config';
 import {capturing, type AgentRunner, type CapturingRunner, type CommandRunner, type SpecReport, type Tracker} from '../ports';
 import {BASELINE_MANIFEST, parseBaselines, withoutBaseline, type BaselineManifest} from '../ui';
+import {takenFromChecks} from './ci-proof';
 import {issueNumber} from './decline';
 import {ciConfigured, failingChecks, PR_FIELDS, parsePr} from './pr-checks';
 import {alreadyRerun, markRerun, rerunFailedJobs, rerunMarker, failedTests, type FlakyGate} from './flaky-gate';
@@ -43,6 +44,10 @@ export interface VerifyOptions {
   tier: Tier;
   /** `verify.setup` as configured: a shell command, "" for no setup, null to use the gates' install step, else the lockfile's. */
   setup: string | null;
+  /** `verify.ci_proves` as loaded; the base branch's config wins when it tracks one. */
+  ciProves?: CiProof[];
+  /** The config file's path in the repository. */
+  configPath?: string;
   model: string;
   /** The command the harness is asked to run; it carries the verifier's prompt. */
   verifierCommand: string;
@@ -328,18 +333,22 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
     const unseen = changed.length === 0 ? uiStates : [];
     const gateCriteria = criteria.filter(isGatesGreen);
     const gatesDecided = gateCriteria.length > 0 ? await decideGates(run, opts, gateCriteria, withoutVerifyStatus(view.statusCheckRollup), view.baseRefName, dir, head) : [];
-    const {mechanical: specDecided, remaining: toJudge} = partitionCriteria(criteria.filter(c => !gateCriteria.includes(c)), report);
-    const mechanical = [...gatesDecided, ...specDecided, ...unseenStates(unseen)];
+    const source = {pr: opts.pr, head, base: view.baseRefName, configPath: opts.configPath, loaded: opts.ciProves ?? []};
+    const proven = takenFromChecks(run, source, criteria.filter(c => !gateCriteria.includes(c)));
+    const taken = new Set([...gateCriteria, ...proven.map(p => p.criterion)]);
+    const {mechanical: specDecided, remaining: toJudge} = partitionCriteria(criteria.filter(c => !taken.has(c)), report);
+    const mechanical = [...gatesDecided, ...proven.map(p => p.entry), ...specDecided, ...unseenStates(unseen)];
+    const fromChecks = proven.length > 0 ? {fromChecks: proven.map(p => ({criterion: p.criterion.id, checks: p.checks}))} : {};
     const remaining = toJudge.filter(c => !unseen.includes(c));
     const subject = {pr: opts.pr, head, ticket, verifier: opts.model, at: (opts.now?.() ?? new Date()).toISOString()};
     if (remaining.length === 0) {
-      return writeRecord(opts, setup, log, {...subject, verifier: 'spec-check', ...mergeEntries(criteria, mechanical, []), problems: []});
+      return writeRecord(opts, setup, log, {...subject, ...fromChecks, verifier: 'spec-check', ...mergeEntries(criteria, mechanical, []), problems: []});
     }
     const diff = run(`gh pr diff ${opts.pr}`);
     const gate = {checks: pr.checks, failing_checks: pr.failing_checks};
     const ask = async (criteriaAsked: Criterion[], failed?: {criterion: string; citations: string[]}[]) => {
       const result = await agent.run({
-        prompt: buildVerifierInput({criteria: criteriaAsked, decided: gateCriteria, diff, gate, setupRan: Boolean(setup), screenshots, approved, runLogged, failedCitations: failed}),
+        prompt: buildVerifierInput({criteria: criteriaAsked, decided: gateCriteria, fromChecks: proven.map(p => ({text: p.criterion.text, checks: p.checks})), diff, gate, setupRan: Boolean(setup), screenshots, approved, runLogged, failedCitations: failed}),
         sessionId: opts.sessionId,
         tier: opts.tier,
         model: opts.model,
@@ -371,7 +380,7 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
         judged = {...judged, decision: reduceVerdict(judged.entries)};
       }
     }
-    return writeRecord(opts, setup, log, {...judged, ...mergeEntries(criteria, mechanical, judged.entries), problems: judged.problems}, first.reply);
+    return writeRecord(opts, setup, log, {...judged, ...fromChecks, ...mergeEntries(criteria, mechanical, judged.entries), problems: judged.problems}, first.reply);
   } catch (e) {
     return outOfSpace(e);
   } finally {
