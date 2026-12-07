@@ -6,7 +6,7 @@ import {join} from 'path';
 
 import type {CommandRunner} from '../ports';
 import {mergePr, mergeStep} from './merge';
-import type {PrFact} from './pr-checks';
+import {checksConclusion, failingChecks, namedChecks, type PrFact} from './pr-checks';
 import type {VerdictRecord} from './verify-input';
 
 const VIEW = 'gh pr view 9 --json number,state,mergedAt,statusCheckRollup,headRefOid';
@@ -197,5 +197,50 @@ describe('mergePr on a tracker that names tickets by a key in the title', () => 
     const withBody: CommandRunner = cmd => (cmd === 'gh pr view 9 --json body --jq .body' ? 'what it does\n' : run(cmd));
     const r = await mergePr(withBody, {...opts, ticketNaming: 'key-in-title', verdictsDir: verdictsDir(record('pass'))});
     expect(r).toMatchObject({merged: true, reason: null});
+  });
+});
+
+describe('several runs of one check', () => {
+  const run = (conclusion: string | null, startedAt?: string, workflowName = 'CI') => ({
+    __typename: 'CheckRun',
+    name: 'gates',
+    workflowName,
+    status: conclusion ? 'COMPLETED' : 'IN_PROGRESS',
+    conclusion,
+    startedAt,
+  });
+  const EARLIER = '2026-01-01T00:00:00Z';
+  const LATER = '2026-01-01T00:05:00Z';
+
+  test('a cancelled run superseded by a later passing run of the same check is not a failing check', () => {
+    const rollup = [run('SUCCESS', LATER), run('CANCELLED', EARLIER)];
+    expect(checksConclusion(rollup, true)).toBe('success');
+    expect(namedChecks(rollup)).toEqual([{name: 'gates', result: 'passed'}]);
+    expect(failingChecks(rollup)).toEqual([]);
+  });
+
+  test('the latest run of a check that failed is a failing check, whatever earlier runs did', () => {
+    const rollup = [run('SUCCESS', EARLIER), run('FAILURE', LATER), run('CANCELLED', EARLIER)];
+    expect(checksConclusion(rollup, true)).toBe('failure');
+    expect(namedChecks(rollup)).toEqual([{name: 'gates', result: 'failed'}]);
+    expect(failingChecks(rollup)).toEqual(['gates']);
+  });
+
+  test('a later run still going replaces an earlier cancelled one', () => {
+    expect(checksConclusion([run('CANCELLED', EARLIER), run(null, LATER)], true)).toBe('pending');
+  });
+
+  test('a run with no start time neither replaces a run nor is replaced', () => {
+    expect(failingChecks([run('FAILURE'), run('SUCCESS', LATER)])).toEqual(['gates']);
+    expect(failingChecks([run('FAILURE', EARLIER), run('SUCCESS')])).toEqual(['gates']);
+    expect(failingChecks([run('FAILURE', '0001-01-01T00:00:00Z'), run('SUCCESS', LATER)])).toEqual(['gates']);
+  });
+
+  test('a job of the same name in another workflow is another check', () => {
+    expect(failingChecks([run('FAILURE', EARLIER, 'Release'), run('SUCCESS', LATER, 'CI')])).toEqual(['gates']);
+  });
+
+  test('runs that started together all count', () => {
+    expect(failingChecks([run('FAILURE', LATER), run('SUCCESS', LATER)])).toEqual(['gates']);
   });
 });

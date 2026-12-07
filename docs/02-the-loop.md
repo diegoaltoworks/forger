@@ -253,6 +253,11 @@ changes the PR from the verifier, and the copy is removed afterwards. That tier
 defaults to one other than the default worker tier where `model_by_priority`
 has one, so the verifier does not share the worker's blind spots.
 
+Wherever the engine reads a PR's checks, a check that ran more than once on the
+head counts by the run that started last, so a superseded cancelled run fails
+nothing. A check is a job of one workflow, and a run with no start time always
+counts.
+
 The criterion "Gates green" is not put to the model. The engine decides it from
 the CI checks on the head, leaving out `forger/verify`, the verdict's own
 status: every check successful is `met` with `ci` evidence naming the checks, a
