@@ -1,4 +1,5 @@
 import {afterEach, describe, expect, spyOn, test} from 'bun:test';
+import {PLACEHOLDER_CHECK} from '../checks';
 import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -264,5 +265,33 @@ describe('check ticket and the open tickets the tracker gives', () => {
     expect(r.code).toBe(0);
     expect(asked).toHaveLength(1);
     expect(r.out).not.toContain('could not compare');
+  });
+});
+
+describe('check delivery', () => {
+  const projectWith = (checkCommand: string): string => {
+    const root = project();
+    mkdirSync(join(root, '.forger'), {recursive: true});
+    writeFileSync(join(root, '.forger', 'deliver.json'), JSON.stringify({check: checkCommand}));
+    return root;
+  };
+
+  test('check delivery prints the placeholder as not configured and exits 0', async () => {
+    const r = await capture(ctx(projectWith(PLACEHOLDER_CHECK), ['delivery'], ''));
+    expect(r.code).toBe(0);
+    expect(r.out).toContain('.forger/deliver.json');
+    expect(r.out).toContain('not configured');
+  });
+
+  test('check delivery --json keeps the findings array and says not configured beside it', async () => {
+    const r = await capture(ctx(projectWith(PLACEHOLDER_CHECK), ['delivery'], '', true));
+    expect(JSON.parse(r.out)).toEqual([]);
+    expect(r.err).toContain('not configured');
+  });
+
+  test("check delivery says nothing of configuration for a project's own check", async () => {
+    const r = await capture(ctx(projectWith('smoke'), ['delivery'], ''));
+    expect(r.code).toBe(0);
+    expect(r.out + r.err).not.toContain('not configured');
   });
 });

@@ -15,7 +15,7 @@ import {runGuardsCheck} from './guards';
 import {runCommandsCheck} from './commands';
 import {runHooksCheck} from './hooks';
 import {runModelsCheck} from './models';
-import {runDeliveryCheck} from './delivery';
+import {runDeliveryCheckOutput} from './delivery';
 import {runJourneysCheck} from './journeys';
 import type {CommandRunner, Harness, SpecProvider, Tracker} from '../ports';
 import {runSafetyCheckOutput} from './safety';
@@ -92,7 +92,7 @@ export const CHECKS: Record<string, (ctx: CheckContext) => Finding[] | CheckOutp
   decisions: ctx => runDecisionsCheck(ctx.projectRoot, ctx.run),
   guards: ctx => runGuardsCheck(ctx.projectRoot, ctx.run, ctx.tracker),
   safety: ctx => runSafetyCheckOutput(ctx.projectRoot, ctx.run),
-  delivery: ctx => runDeliveryCheck(ctx.projectRoot),
+  delivery: ctx => runDeliveryCheckOutput(ctx.projectRoot),
   journeys: ctx => runJourneysCheck(ctx.projectRoot, ctx.run),
   budgets: ctx => runBudgetsCheck(ctx.projectRoot, ctx.run),
   tests: ctx => runTestsCheck(ctx.projectRoot, ctx.run),

@@ -4,7 +4,7 @@ import {forgerPath, loadConfig, publishesVerifyStatus} from '../config';
 import {flavourRef, loadFlavour} from '../pipeline';
 import {findHarness} from '../adapters';
 import type {Harness} from '../ports';
-import {commandFileFacts, formatUntrackedCommands, modelsProblems, runChecks} from '../checks';
+import {commandFileFacts, deliveryNotConfigured, formatUntrackedCommands, modelsProblems, runChecks} from '../checks';
 import {harnessOfRoot} from './harness-of';
 import {specProvider} from './spec-provider';
 import {ownSessionNote, commandFilePaths, coverageAdvice, formatCoverageAdvice, formatSetup, failingChecksOf, formatUpgrade, formatUpgradeChecks, upgradeChangedFiles, type UpgradeChecks, readRepoFacts, type CoverageAdvice, loadPresets, offerPresets, parsePackList, runSetup, runUpgrade, trackedRuntimeFiles, formatTrackedRuntime, chooseStarter, hasSourceFile, loadStarters, withStarterPacks, type StarterManifest} from '../packs';
@@ -208,10 +208,12 @@ export const setup: Command = {
     const labels = createLabels(ctx);
     const jira = jiraSetup(ctx);
     const verifyCheck = requireVerify(ctx);
-    const coverage = coverageNextStep(ctx, starter ? withStarterPacks(parsePackList(values.packs), starter) : parsePackList(values.packs));
+    const chosen = starter ? withStarterPacks(parsePackList(values.packs), starter) : parsePackList(values.packs);
+    const coverage = coverageNextStep(ctx, chosen);
+    const delivery = chosen.includes('delivery') ? deliveryNotConfigured(setupRoot(ctx)) : null;
     const offered = offerPresets(loadPresets(pluginRoot), installedSkills());
     const presets = offered.map(p => p.name);
-    if (values.json) console.log(JSON.stringify({...result, ...(unread.length > 0 ? {unread} : {}), ...(tracked.length > 0 ? {tracked_runtime: tracked} : {}), ...(commandNotes.length > 0 ? {untracked_commands: commandNotes} : {}), ...(modelNotes.length > 0 ? {models_problems: modelNotes} : {}), presets, labels, ...(jira ? {jira} : {}), ...(box ? {sandbox: box} : {}), ...(credential ? {credential} : {}), ...(verifyCheck ? {verify_check: verifyCheck} : {}), ...(coverage ? {coverage, next_steps: coverage.next_steps} : {})}));
+    if (values.json) console.log(JSON.stringify({...result, ...(unread.length > 0 ? {unread} : {}), ...(tracked.length > 0 ? {tracked_runtime: tracked} : {}), ...(commandNotes.length > 0 ? {untracked_commands: commandNotes} : {}), ...(modelNotes.length > 0 ? {models_problems: modelNotes} : {}), presets, labels, ...(jira ? {jira} : {}), ...(box ? {sandbox: box} : {}), ...(credential ? {credential} : {}), ...(verifyCheck ? {verify_check: verifyCheck} : {}), ...(coverage ? {coverage, next_steps: coverage.next_steps} : {}), ...(delivery ? {delivery_not_configured: delivery} : {})}));
     else
       console.log(
         [
@@ -228,6 +230,7 @@ export const setup: Command = {
           ...(jira ? [...formatJiraSetupNote(jira), ...(jira.status_issue ? ['status  issue made'] : []), ...(jira.error ? [`! ${jira.error}`] : [])] : []),
           ...formatRequire(verifyCheck, loadConfig(setupRoot(ctx)).base_branch),
           ...(coverage ? [formatCoverageAdvice(coverage)] : []),
+          ...(delivery ? [`! ${delivery}`] : []),
         ].join('\n')
       );
   },

@@ -1,6 +1,6 @@
 import {existsSync, readFileSync} from 'fs';
 
-import {DELIVER_PATH, parseDeliverConfig, planDelivery, type PlannedStep, type StepName} from '../../checks';
+import {DELIVER_PATH, NOT_CONFIGURED, isConfigured, parseDeliverConfig, planDelivery, type PlannedStep, type StepName} from '../../checks';
 import {forgerPath} from '../../config';
 import type {CommandResult, CommandRunner, ProbeRunner, Tracker} from '../../ports';
 import {filedLabels} from '../../tracker';
@@ -68,6 +68,10 @@ export function runDelivery(d: DeliveryDeps): void {
   const {config, findings} = parseDeliverConfig(readFileSync(file, 'utf-8'));
   if (config === null) {
     d.warn(`Delivery skipped: ${DELIVER_PATH} is invalid (${findings.map(f => f.detail).join('; ')})`);
+    return;
+  }
+  if (!isConfigured(config)) {
+    d.warn(`Delivery skipped: ${DELIVER_PATH} is ${NOT_CONFIGURED}`);
     return;
   }
   const pr = mergedPr(d.run, d.ticket);

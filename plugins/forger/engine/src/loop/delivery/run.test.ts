@@ -1,8 +1,9 @@
 import {afterEach, describe, expect, test} from 'bun:test';
-import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'fs';
+import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
 
+import {PLACEHOLDER_CHECK} from '../../checks';
 import type {CommandResult} from '../../ports';
 import {githubTracker} from '../../tracker';
 import type {EventKind} from '../events';
@@ -162,6 +163,46 @@ describe('runDelivery', () => {
     runDelivery(s.deps);
     expect(s.probed).toContain('revert');
     expect(s.warns[0]).toContain('Could not file');
+  });
+});
+
+describe('an unedited delivery check', () => {
+  const packFile = JSON.parse(readFileSync(join(import.meta.dir, '../../../../packs/delivery/files/deliver.json'), 'utf-8')) as object;
+
+  test("a merge with the pack's placeholder check records no delivery_failed and files no ticket", () => {
+    const s = scene({config: packFile, exits: {[PLACEHOLDER_CHECK]: 1}});
+    runDelivery(s.deps);
+    expect(s.events).toEqual([]);
+    expect(s.probed).toEqual([]);
+    expect(s.tracker).toEqual([]);
+  });
+
+  test('a merge with the placeholder check logs one warning that names deliver.json', () => {
+    const s = scene({config: packFile});
+    runDelivery(s.deps);
+    expect(s.warns).toHaveLength(1);
+    expect(s.warns[0]).toContain('.forger/deliver.json');
+  });
+
+  test('a deploy beside the placeholder check does not run', () => {
+    const s = scene({config: {deploy: 'ship', check: PLACEHOLDER_CHECK, rollback: 'revert'}});
+    runDelivery(s.deps);
+    expect(s.probed).toEqual([]);
+  });
+
+  test('a check command that exits non-zero still records delivery_failed and files its ticket', () => {
+    const s = scene({config: {check: 'smoke'}, exits: {smoke: 1}});
+    runDelivery(s.deps);
+    expect(s.events.map(e => e.kind)).toEqual(['delivery_failed']);
+    expect(created(s.tracker)).toHaveLength(1);
+    expect(s.warns).toEqual([]);
+  });
+
+  test('a check command that exits 0 still records delivered', () => {
+    const s = scene({config: {check: 'smoke'}});
+    runDelivery(s.deps);
+    expect(s.events.map(e => e.kind)).toEqual(['delivered']);
+    expect(s.warns).toEqual([]);
   });
 });
 

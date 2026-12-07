@@ -1,10 +1,10 @@
-import {mkdtempSync, mkdirSync, writeFileSync} from 'fs';
+import {mkdtempSync, mkdirSync, readFileSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
 import {describe, expect, test} from 'bun:test';
 
-import {parseDeliverConfig, planDelivery} from './config';
-import {runDeliveryCheck} from './run';
+import {PLACEHOLDER_CHECK, parseDeliverConfig, planDelivery} from './config';
+import {deliveryNotConfigured, runDeliveryCheck, runDeliveryCheckOutput} from './run';
 
 const configOf = (obj: unknown) => {
   const {config, findings} = parseDeliverConfig(JSON.stringify(obj));
@@ -64,6 +64,38 @@ describe('runDeliveryCheck', () => {
 
   test('a missing file is an error', () => {
     expect(() => runDeliveryCheck(projectWith())).toThrow('not found');
+  });
+
+  const packText = readFileSync(join(import.meta.dir, '../../../../packs/delivery/files/deliver.json'), 'utf-8');
+
+  test("the pack's deliver file holds the placeholder the engine recognises", () => {
+    expect(JSON.parse(packText).check).toBe(PLACEHOLDER_CHECK);
+  });
+
+  test('check delivery reports the placeholder check as not configured', () => {
+    const {findings, gaps} = runDeliveryCheckOutput(projectWith(packText));
+    expect(findings).toEqual([]);
+    expect(gaps).toHaveLength(1);
+    expect(gaps[0]).toMatchObject({file: '.forger/deliver.json', opinion: 'delivery.checked-after-merge', modality: 'SHOULD'});
+    expect(gaps[0].detail).toContain('not configured');
+    expect(gaps[0].detail).toContain('exits 0 when the delivered build works');
+  });
+
+  test("a project's own check is no gap", () => {
+    const root = projectWith(JSON.stringify({check: 'smoke'}));
+    expect(runDeliveryCheckOutput(root)).toEqual({findings: [], gaps: []});
+    expect(deliveryNotConfigured(root)).toBeNull();
+  });
+
+  test('an invalid file keeps its findings and is no gap', () => {
+    const out = runDeliveryCheckOutput(projectWith('{}'));
+    expect(out.findings).toHaveLength(1);
+    expect(out.gaps).toEqual([]);
+  });
+
+  test('the not-configured note names the file, and is absent without one', () => {
+    expect(deliveryNotConfigured(projectWith(packText))).toContain('.forger/deliver.json');
+    expect(deliveryNotConfigured(projectWith())).toBeNull();
   });
 });
 

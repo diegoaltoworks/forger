@@ -494,6 +494,18 @@ describe('setup --sandbox', () => {
   });
 });
 
+describe('setup with the delivery pack', () => {
+  test('says the check still has to be written, until the project has written it', async () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'forger-cli-setup-')));
+    dirs.push(root);
+    process.chdir(root);
+    const args = ['setup', '--json', '--no-starter', '--tracker', 'local', '--packs', 'base,delivery'];
+    expect(JSON.parse(await capture(args)).delivery_not_configured).toContain('.forger/deliver.json');
+    writeFileSync(join(root, '.forger', 'deliver.json'), JSON.stringify({check: 'smoke'}));
+    expect(JSON.parse(await capture(args)).delivery_not_configured).toBeUndefined();
+  });
+});
+
 describe('setup with the testing pack', () => {
   test('carries the missing lcov report and the runner flag as next steps', async () => {
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'forger-cli-setup-')));
