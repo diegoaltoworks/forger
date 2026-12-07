@@ -133,7 +133,7 @@ export function observe(paths: string[], config: StructureConfig, read: (path: s
         message: `${group.length} files in ${where} start with "${prefix}"; make "${prefix}" a folder and move them into it`,
       });
     }
-    if (frozen.some(re => re.test(folder))) {
+    if (frozen.some(re => re.test(where))) {
       for (const f of files) out.push({rule: 'structure.frozen-folder', path: f, message: `${where} is frozen; put ${baseOf(f)} in a folder that is still growing`});
     }
   }
