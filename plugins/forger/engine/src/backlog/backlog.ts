@@ -27,6 +27,8 @@ export interface Ticket {
   serial?: boolean;
   /** Open pull requests from other accounts that reference this ticket's issue; the ticket waits on the owner. */
   held_by_prs?: number[];
+  /** The accounts that opened those pull requests. */
+  held_by_accounts?: string[];
   [key: string]: unknown;
 }
 
@@ -205,13 +207,13 @@ export interface BacklogReport {
   /** Dependencies the text and the tracker disagree on; reconcile them. */
   anomalies: string[];
   /** Tickets the loop will not pick because an outside PR for them is open; they wait on the owner. */
-  held: Array<{id: string; prs: number[]}>;
+  held: Array<{id: string; prs: number[]; accounts: string[]}>;
 }
 
-function heldTickets(data: BacklogData | null, config: WorkloopConfig): Array<{id: string; prs: number[]}> {
+function heldTickets(data: BacklogData | null, config: WorkloopConfig): BacklogReport['held'] {
   return Object.entries(tickets(data))
     .filter(([, t]) => isTicket(t) && t.status === 'not_started' && isThisRepo(t, config) && heldPrs(t).length > 0)
-    .map(([id, t]) => ({id, prs: heldPrs(t)}));
+    .map(([id, t]) => ({id, prs: heldPrs(t), accounts: (t as Ticket).held_by_accounts ?? []}));
 }
 
 export function backlogReport(data: BacklogData | null, config: WorkloopConfig, avoid: Footprint[] = []): BacklogReport {
@@ -221,7 +223,10 @@ export function backlogReport(data: BacklogData | null, config: WorkloopConfig, 
 
 export function formatBacklogReport(report: BacklogReport): string {
   const lines = report.workable.map(t => `${t.priority} ${t.id}`);
-  for (const h of report.held) lines.push(`~ ${h.id} waits on the owner: ${h.prs.map(n => `PR #${n}`).join(', ')} is open and not the loop's`);
+  for (const h of report.held) {
+    const from = h.accounts.length > 0 ? ` from ${h.accounts.join(', ')}` : '';
+    lines.push(`~ ${h.id} waits on the owner: ${h.prs.map(n => `PR #${n}`).join(', ')}${from} is open and not the loop's (tracker.loop_logins names the loop's other accounts)`);
+  }
   for (const a of report.anomalies) lines.push(`! ${a}`);
   lines.push(`Remaining: ${report.remaining}  Next: ${report.next ?? 'none'}`);
   return lines.join('\n');

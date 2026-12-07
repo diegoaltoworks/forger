@@ -182,7 +182,8 @@ the ticket of the PR's `feat/issue-<n>` branch itself: it comments with the PR,
 adds the `merged` label and removes the intake and hand-back labels. A close that
 fails leaves the merge standing and is printed.
 
-A merged PR into the base branch, opened by the loop's account, names a ticket by
+A merged PR into the base branch, opened by one of the loop's accounts (the one it runs as, or one in
+`tracker.loop_logins`), names a ticket by
 that branch or by a closing line in its body. While such a ticket is open it is
 not picked and `backlog` says so. Close it, or, to have it built again, close and
 reopen it: a ticket reopened after the merge is work again.

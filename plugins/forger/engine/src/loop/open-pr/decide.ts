@@ -5,6 +5,7 @@
  * engine through the steps `recover` runs. Pure.
  */
 
+import {isLoopAccount} from '../../config';
 import type {ChecksConclusion} from '../pr-checks';
 
 /** The picked ticket's open pull request, as the engine finds it. */
@@ -26,9 +27,9 @@ export type OpenPrMove =
  * pending checks are waited for by `merge` within its own limit. An owner's
  * ticket and a pull request from another account are left alone.
  */
-export function openPrMove(found: FoundPr | null, ownerReviews: boolean, loopLogin: string): OpenPrMove {
+export function openPrMove(found: FoundPr | null, ownerReviews: boolean, accounts: string[]): OpenPrMove {
   if (found === null || ownerReviews) return {move: 'none'};
-  if (loopLogin === '' || found.author.toLowerCase() !== loopLogin.toLowerCase()) return {move: 'none'};
+  if (!isLoopAccount(found.author, accounts)) return {move: 'none'};
   if (found.checks === 'failure') {
     const names = found.failing_checks.join(', ') || 'unnamed';
     return {move: 'worker', pr: found.number, why: `failing checks: ${names}`};

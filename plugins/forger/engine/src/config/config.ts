@@ -143,9 +143,10 @@ export interface WorkloopConfig {
    * are the tickets, and an issue closed by a merged PR is completed (ADR
    * 0001). `local` and `none` read backlog.json; `none` also keeps the worker
    * off any tracker. `ignore` lists labels whose issues are not work - a
-   * trailing `*` matches a prefix, as in `wayfinder:*`.
+   * trailing `*` matches a prefix, as in `wayfinder:*`. `loop_logins` lists the
+   * other accounts whose pull requests are the loop's own.
    */
-  tracker: {kind: 'github' | 'local' | 'none' | 'jira'; label: string; ignore: string[]; jira?: JiraSettings};
+  tracker: {kind: 'github' | 'local' | 'none' | 'jira'; label: string; ignore: string[]; loop_logins?: string[]; jira?: JiraSettings};
   /**
    * The version files and the changelog `release` writes: each file is JSON with the key that holds
    * the version. Absent, releases are not configured.
@@ -309,6 +310,29 @@ export const DEFAULT_CONFIG: WorkloopConfig = {
   model_names: ['claude', 'anthropic', 'opus', 'sonnet', 'haiku', 'gpt', 'openai', 'gemini', 'llama', 'mistral'],
 };
 
+const LOGIN = /^(app\/)?[A-Za-z0-9][A-Za-z0-9_-]*(\[bot\])?$/;
+
+function validateLoopLogins(logins: unknown): void {
+  if (logins === undefined) return;
+  if (!Array.isArray(logins) || !logins.every(l => typeof l === 'string' && LOGIN.test(l))) {
+    throw new Error(`tracker.loop_logins must be a list of account names, got ${JSON.stringify(logins)}`);
+  }
+}
+
+/**
+ * The accounts whose pull requests are the loop's own: the one it runs as and those
+ * `tracker.loop_logins` names. None while the current account is unknown, so nothing
+ * is trusted on a failed read. Pure.
+ */
+export function loopAccounts(current: string, listed: string[] = []): string[] {
+  return current === '' ? [] : [current, ...listed];
+}
+
+/** Account names compare without case. Pure. */
+export function isLoopAccount(author: string, accounts: string[]): boolean {
+  return accounts.some(a => a.toLowerCase() === author.toLowerCase());
+}
+
 /** A worker count the loop can honour: a whole number of at least one. Pure. */
 export function validParallelism(n: unknown): n is number {
   return typeof n === 'number' && Number.isInteger(n) && n >= 1;
@@ -402,6 +426,7 @@ export function mergeConfig(
 function mergeTracker(base: WorkloopConfig['tracker'], user: WorkloopConfigInput['tracker']): WorkloopConfig['tracker'] {
   const {jira, ...rest} = user ?? {};
   const merged = {...base, ...rest};
+  validateLoopLogins(merged.loop_logins);
   return merged.kind === 'jira' || jira ? {...merged, jira: mergeJira(jira)} : merged;
 }
 

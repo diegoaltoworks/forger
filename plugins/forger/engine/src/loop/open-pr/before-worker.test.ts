@@ -32,7 +32,7 @@ interface Calls {
 function ports(found: FoundPr | null, decision: Decision, calls: Calls, merged = true): OpenPrPorts {
   return {
     find: () => found,
-    loopLogin: () => LOOP,
+    loopAccounts: () => [LOOP],
     verify: async pr => (calls.verify.push(pr), {decision, open: decision === 'pass' ? [] : ['Test `x` passes unmet']}),
     merge: async pr => (calls.merge.push(pr), {merged, reason: merged ? null : 'checks failed'}),
   };
@@ -106,12 +106,12 @@ describe('an open pull request before a worker', () => {
 
 describe('openPrMove', () => {
   test('a pull request another account opened is left alone', () => {
-    expect(openPrMove({...green, author: 'someone-else'}, false, LOOP)).toEqual({move: 'none'});
-    expect(openPrMove(green, false, '')).toEqual({move: 'none'});
+    expect(openPrMove({...green, author: 'someone-else'}, false, [LOOP])).toEqual({move: 'none'});
+    expect(openPrMove(green, false, [])).toEqual({move: 'none'});
   });
 
   test('pending checks are finished, since merge waits for them', () => {
-    expect(openPrMove({...green, checks: 'pending'}, false, LOOP)).toEqual({move: 'finish', pr: 75});
+    expect(openPrMove({...green, checks: 'pending'}, false, [LOOP])).toEqual({move: 'finish', pr: 75});
   });
 
   test('no open pull request starts the worker as before', async () => {
