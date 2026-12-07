@@ -204,7 +204,7 @@ next run starts fresh, but the failure is kept: the `halt_cleared` event records
 it with your cause or reason, and `report` and `retro` read it. A halt cleared
 by removing the tracker's halt label is recorded as uncaused, and `report` lists
 it under waiting on you. Then run the work command for your harness, from the
-table in [step 5](#5-start-the-loop).
+table in [step 5](#-5-start-the-loop).
 
 ## 📚 Next
 
