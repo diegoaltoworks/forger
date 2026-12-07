@@ -98,3 +98,4 @@
 {"event":"set_aside","at":"2026-12-07T19:55:44.854Z","iteration":318,"ticket":"issue-594","reason":"deadline reached before PR #655 could be verified and merged; CI `gates` was still pending on `7457297c3`. The ticket itself needs no change, so I did not decline it."}
 {"event":"picked","at":"2026-12-07T19:56:14.398Z","iteration":319,"ticket":"issue-615","reason":null,"commands":"engine"}
 {"event":"owner_review","at":"2026-12-07T20:06:08.893Z","iteration":319,"ticket":"issue-615","reason":"PR #656"}
+{"event":"picked","at":"2026-12-07T20:06:38.580Z","iteration":320,"ticket":"issue-603","reason":null,"commands":"engine"}
