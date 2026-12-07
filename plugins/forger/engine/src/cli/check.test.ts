@@ -4,6 +4,7 @@ import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
+import {execCapture} from '../adapters';
 import {capturing} from '../ports';
 import {check} from './check';
 import {githubTracker, openTicketsCommand} from '../tracker';
@@ -48,6 +49,42 @@ async function capture(c: CommandContext): Promise<{out: string; err: string; co
 }
 
 describe('check ticket', () => {
+  const guarded = (reach: string, rest = ''): string => `## What to build\n\nChange \`src/a.ts\`.\n${rest}\n## Acceptance\n- [ ] \`bun run check\` exits 0\n\n## Guards\n\nReach: ${reach}\n\n## Placement\n\nnone\n`;
+
+  /** A real checkout: both files hold the pattern the reach searches for. */
+  function searched(body: string, commands: string[] = []): CommandContext {
+    const root = project();
+    mkdirSync(join(root, 'src'));
+    for (const file of ['a.ts', 'b.ts']) writeFileSync(join(root, 'src', file), 'fetch()\n');
+    const real = execCapture(root);
+    return {...ctx(root, ['ticket', '5'], body), capture: () => (cmd: string) => (commands.push(cmd), real(cmd))};
+  }
+
+  test('check ticket refuses a guard whose reach prints a file the ticket does not name', async () => {
+    const r = await capture(searched(guarded('`grep -rl fetch src`')));
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('prints files the ticket does not name: `src/b.ts`;');
+  });
+
+  test('check ticket accepts a guard whose reach prints only files the ticket names', async () => {
+    const r = await capture(searched(guarded('`grep -rl fetch src`', '\n## What exists\n\n`src/b.ts`\n')));
+    expect(r.code).toBe(0);
+  });
+
+  test('check ticket warns for a scanning test with no declared reach', async () => {
+    const r = await capture(ctx(project(), ['ticket', '5'], '## Acceptance\n- [ ] Test `every call to fetch has a timeout` passes\n\n## Guards\n\nnone\n\n## Placement\n\nnone\n'));
+    expect(r.code).toBe(0);
+    expect(r.out).toContain('Guards declares no reach');
+  });
+
+  test('a reach command that is not read-only is refused and not run', async () => {
+    const commands: string[] = [];
+    const r = await capture(searched(guarded('`grep -rl fetch src; rm -r src`'), commands));
+    expect(r.code).toBe(1);
+    expect(r.out).toContain('was not run');
+    expect(commands.filter(c => c.includes('fetch'))).toEqual([]);
+  });
+
   test('check ticket warns and passes when the Guards section is missing', async () => {
     const r = await capture(ctx(project(), ['ticket', '5'], '## Acceptance\n- [ ] `bun run check` exits 0\n'));
     expect(r.code).toBe(0);

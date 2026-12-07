@@ -78,3 +78,13 @@ describe('refuseUncheckable on a ticket that cannot be built as written', () => 
     expect(comment).not.toContain('cannot be checked');
   });
 });
+
+describe('refuseUncheckable on a guard that reaches further than its ticket', () => {
+  test('refuses it before a pick and names the file in the comment', () => {
+    const t = fakeTracker();
+    const body = '## Acceptance\n- [ ] Gates green\n\n## Guards\n\nReach: git grep -l fetch\n';
+    const out = refuseUncheckable(githubTracker(t.run), target, [{id: 'issue-5', body}], {search: () => ({stdout: 'src/b.ts', stderr: '', exitCode: 0})});
+    expect(out.refused.map(r => r.ticket)).toEqual(['issue-5']);
+    expect(t.commands.find(c => c.includes('gh issue comment 5'))).toContain('src/b.ts');
+  });
+});

@@ -36,7 +36,7 @@ import {
 import {checkContract, contractItems, formatContract, resolveSandboxImage, findHarness, playwrightAuditor, playwrightScreenshotter, shellAppServer} from '../adapters';
 import {jiraSettingsOf, loadConfig} from '../config';
 import {checkSequencing} from '../backlog';
-import {WORKER_ITERATION_VAR, WORKER_ROLE_VAR, WORKER_TICKET_VAR, checkTicketCriteria, criterionOptions, hasNotSplit, placementProblems, repoTree, sizeProblems} from '../loop';
+import {WORKER_ITERATION_VAR, WORKER_ROLE_VAR, WORKER_TICKET_VAR, checkTicketCriteria, criterionOptions, hasNotSplit, placementProblems, reachFindings, repoTree, sizeProblems} from '../loop';
 import {placementContext} from './placement-context';
 import type {CommandRunner, Harness, Tracker} from '../ports';
 import {UiInfrastructureError} from '../ports';
@@ -174,6 +174,9 @@ export const check: Command = {
       } catch (e) {
         result.warnings.push(`could not check the paths the criteria name: ${(e as Error).message}`);
       }
+      const reach = reachFindings(body, ctx.capture());
+      result.problems.push(...reach.problems);
+      result.warnings.push(...reach.warnings);
       result.ok = result.problems.length === 0;
       console.log(
         values.json

@@ -9,11 +9,11 @@ import {existsSync, readFileSync} from 'fs';
 
 import type {WorkloopConfig} from '../config';
 import {forgerPath} from '../config';
-import type {Tracker} from '../ports';
+import type {CapturingRunner, Tracker} from '../ports';
 import {defaultGuards, type GuardSources} from './guards';
 import {checkTicketCriteria, type CriterionOptions, type TicketCheck} from './criteria';
 import {leaveQueue, type DeclineTarget} from './decline-io';
-import {sizeProblems, type TreeFacts} from './ticket-size';
+import {reachFindings, sizeProblems, type TreeFacts} from './ticket-size';
 
 /** The named states of `ui.json`: strings, or objects with a `name`. */
 export function uiStatesOf(projectRoot: string): string[] {
@@ -55,7 +55,7 @@ export function refuseUncheckable(
   tracker: Tracker,
   target: DeclineTarget,
   tickets: Array<{id: string; body: string | null; effort?: string | null}>,
-  options: CriterionOptions & {tree?: TreeFacts},
+  options: CriterionOptions & {tree?: TreeFacts; search?: CapturingRunner},
   now: () => string = () => new Date().toISOString()
 ): {refused: Refusal[]; errors: string[]} {
   const refused: Refusal[] = [];
@@ -64,7 +64,7 @@ export function refuseUncheckable(
     if (t.body === null) continue;
     const check = checkTicketCriteria(t.body, options);
     try {
-      const size = sizeProblems(t.body, {effort: t.effort, tree: options.tree});
+      const size = [...sizeProblems(t.body, {effort: t.effort, tree: options.tree}), ...reachFindings(t.body, options.search).problems];
       if (check.ok && size.length === 0) continue;
       leaveQueue(tracker, target, {ticket: t.id, reason: 'unclear', detail: refusalDetail(check, size), at: now()});
       refused.push({ticket: t.id, problems: [...check.problems, ...size]});

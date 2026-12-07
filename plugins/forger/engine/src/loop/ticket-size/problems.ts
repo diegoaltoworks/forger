@@ -48,7 +48,7 @@ export function pathsIn(text: string, tree: TreeFacts): string[] {
 }
 
 /** The text under the first heading starting with `name`, its subsections included. */
-function section(body: string, name: string): string {
+export function section(body: string, name: string): string {
   const lines: string[] = [];
   let depth = 0;
   for (const line of body.replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/)) {
@@ -60,8 +60,11 @@ function section(body: string, name: string): string {
   return lines.join('\n');
 }
 
-function namedBy(body: string): (path: string) => boolean {
-  const tokens = `${section(body, 'what to build')}\n${section(body, 'placement')}`
+/** Whether the named sections name a path, in full or by its end. */
+export function namedIn(body: string, sections: string[]): (path: string) => boolean {
+  const tokens = sections
+    .map(name => section(body, name))
+    .join('\n')
     .split(/[\s`,;"']+/)
     .map(t => normalise(t.replace(/[.:)]+$/, '').replace(/^\(/, '')))
     .filter(t => t !== '');
@@ -89,7 +92,7 @@ export function hasNotSplit(body: string): boolean {
 
 export function sizeProblems(body: string, facts: SizeFacts): string[] {
   const problems: string[] = [];
-  const named = namedBy(body);
+  const named = namedIn(body, ['what to build', 'placement']);
   const missing = new Set<string>();
   for (const {text} of parseCriteria(body)) {
     const {tree} = facts;
