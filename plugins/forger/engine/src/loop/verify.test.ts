@@ -4,7 +4,7 @@ import {tmpdir} from 'os';
 import {join} from 'path';
 import {githubTracker} from '../tracker';
 
-import type {AgentRunner, CapturingRunner, CommandRunner} from '../ports';
+import type {AgentRunner, CapturingRunner, CommandResult, CommandRunner} from '../ports';
 import {chooseSetup, commandLogFile, installStep, LOCKFILE_INSTALLS, replyFile, verdictFile, verifyPr, VerifyInfraError, type VerifyOptions} from './verify';
 
 const dirs: string[] = [];
@@ -581,6 +581,44 @@ describe('screenshot evidence', () => {
     await verifyPr(run, f.agentSaying(out), {...f.opts, tracker: githubTracker(run)});
     expect(f.prompts[0]).toContain(`## Changed screenshots\n- ${shot}`);
     expect(f.prompts[0]).not.toContain('## Approved screenshots');
+  });
+
+  /** A base whose manifest read fails; `printed` collects what the plain runner and `warn` would put in the output. */
+  function unreadableManifest(listed: CommandResult) {
+    const f = withScreenshots(`${shot}\n`);
+    const printed: string[] = [];
+    const run: CommandRunner = cmd => {
+      if (cmd.startsWith('gh pr view')) return JSON.stringify({...JSON.parse(view), baseRefName: 'main'});
+      if (/^git (show|ls-tree) /.test(cmd)) printed.push(`fatal: from ${cmd}`);
+      return f.run(cmd);
+    };
+    const capture: CapturingRunner = cmd => {
+      if (cmd.startsWith('git show origin/main:')) return {stdout: '', stderr: "fatal: path does not exist in 'origin/main'", exitCode: 128};
+      if (cmd.startsWith('git ls-tree --full-tree origin/main ')) return listed;
+      return {stdout: '', stderr: '', exitCode: 0};
+    };
+    const opts = {...f.opts, tracker: githubTracker(run), capture, warn: (m: string) => printed.push(m), setup: ''};
+    const out = JSON.stringify({verdict: [{criterion: 'c1', verdict: 'met', evidence: [{kind: 'command', ref: 'bun test'}]}]});
+    return {...f, printed, verify: () => verifyPr(run, f.agentSaying(out), opts)};
+  }
+
+  test('verify with no baselines manifest on the base prints no error line and judges with an empty list', async () => {
+    const f = unreadableManifest({stdout: '', stderr: '', exitCode: 0});
+    await f.verify();
+    expect(f.printed).toEqual([]);
+    expect(f.prompts[0]).toContain(`## Changed screenshots\n- ${shot}`);
+    expect(f.prompts[0]).not.toContain('## Approved screenshots');
+  });
+
+  test('a base that cannot be read is named in one line and verify goes on', async () => {
+    const f = unreadableManifest({stdout: '', stderr: 'fatal: Not a valid object name origin/main', exitCode: 128});
+    const record = await f.verify();
+    expect(f.printed).toHaveLength(1);
+    expect(f.printed[0]).toContain('origin/main');
+    expect(f.printed[0]).not.toContain('\n');
+    expect(f.printed[0]).not.toContain('fatal:');
+    expect(record.entries.map(e => e.criterion)).toContain('c1');
+    expect(f.prompts[0]).toContain(`## Changed screenshots\n- ${shot}`);
   });
 });
 
