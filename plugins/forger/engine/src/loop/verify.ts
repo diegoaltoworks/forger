@@ -9,7 +9,7 @@ import {existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, s
 import {join} from 'path';
 
 import type {Tier} from '../config';
-import type {AgentRunner, CapturingRunner, CommandRunner, SpecReport, Tracker} from '../ports';
+import {capturing, type AgentRunner, type CapturingRunner, type CommandRunner, type SpecReport, type Tracker} from '../ports';
 import {BASELINE_MANIFEST, parseBaselines, withoutBaseline, type BaselineManifest} from '../ui';
 import {issueNumber} from './decline';
 import {ciConfigured, failingChecks, PR_FIELDS, parsePr} from './pr-checks';
@@ -53,7 +53,7 @@ export interface VerifyOptions {
   sessionId: string;
   /** The spec report of the head checkout; null or absent when there is no spec to bind criteria to. */
   specReport?: (checkoutDir: string) => SpecReport | null;
-  /** Sets the `forger/verify` status on the head; on a GitHub tracker the verdict is published only when given. */
+  /** Reads the base's baselines, and sets the `forger/verify` status on the head; on a GitHub tracker the verdict is published only when given. */
   capture?: CapturingRunner;
   /** The command prefix that records a command in the copy's log (`run-logged --file <log>` is appended); absent when no log is kept. */
   runLogged?: string;
@@ -61,7 +61,7 @@ export interface VerifyOptions {
   gates?: string;
   /** How long "Gates green" waits for unfinished checks before it is cannot_tell; 0 or absent does not wait. */
   checksTimeoutMs?: number;
-  /** Told when no setup ran in the copy, so the cause and the fix reach the operator. */
+  /** Told when no setup ran in the copy, or the base's baselines could not be read. */
   warn?: (message: string) => void;
   /** Told when a gate failed and then passed on a rerun with no change; records and tickets it. */
   onFlaky?: (flaky: FlakyGate) => void;
@@ -89,14 +89,21 @@ export function unseenStates(states: Criterion[]): CheckedEntry[] {
 /**
  * The baselines the owner approved, read from the PR's base and not its head: a
  * PR that approves its own screenshots would otherwise keep them from being judged.
+ * Read through a capturing runner: git's own error line, left in the output, reads
+ * as a failed `verify`.
  */
-export function baseBaselines(run: CommandRunner, base: string | undefined): BaselineManifest {
+export function baseBaselines(capture: CapturingRunner, base: string | undefined, warn?: (message: string) => void): BaselineManifest {
   if (!base) return {approved: []};
+  const shown = capture(`git show origin/${base}:${BASELINE_MANIFEST}`);
   try {
-    return parseBaselines(run(`git show origin/${base}:${BASELINE_MANIFEST}`));
+    if (shown.exitCode === 0) return parseBaselines(shown.stdout);
+    const listed = capture(`git ls-tree --full-tree origin/${base} -- ${BASELINE_MANIFEST}`);
+    if (listed.exitCode === 0 && !listed.stdout) return {approved: []};
   } catch {
-    return {approved: []};
+    // a manifest that does not parse is reported like one that cannot be read
   }
+  warn?.(`note: the UI baselines on origin/${base} could not be read, so no screenshot counts as approved; verify goes on`);
+  return {approved: []};
 }
 
 /** The install step of a gates command: its segments up to and including the first that installs. Pure. */
@@ -315,7 +322,7 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
       // an unreadable spec decides nothing; every criterion stays with the verifier
     }
     const changed = uiStates.length > 0 ? changedScreenshots(run(`gh pr diff ${opts.pr} --name-only`)) : [];
-    const manifest = baseBaselines(run, view.baseRefName);
+    const manifest = baseBaselines(opts.capture ?? capturing(run), view.baseRefName, opts.warn);
     const screenshots = withoutBaseline(changed, manifest);
     const approved = changed.filter(c => !screenshots.includes(c));
     const unseen = changed.length === 0 ? uiStates : [];
