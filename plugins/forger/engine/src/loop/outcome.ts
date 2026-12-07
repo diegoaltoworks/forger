@@ -12,6 +12,7 @@ import type {TerminalEventKind} from './events';
 import type {PrFact} from './pr-checks';
 import type {AutomationStatus} from './state';
 import {conflictHalt, type Conflict} from './conflict';
+import {waitingForVerify} from './open-pr';
 
 export interface RunFacts {
   /** The base branch on the remote moved during the run. */
@@ -259,6 +260,11 @@ export function decideOutcome(f: RunFacts): Outcome {
   if (f.claim === 'stop') {
     const reason = f.stopReason ?? 'the worker stopped and gave no reason';
     return {status: 'set-aside', result: 'neutral', merged: false, error: reason, warning: null, halt: null, setAside: reason};
+  }
+
+  const waiting = waitingForVerify(f.pushed, f.merged, f.pr);
+  if (waiting) {
+    return {status: 'waiting-verify', result: 'neutral', merged: false, error: null, warning: f.timedOut ? `${timeoutText(f)}; ${waiting}` : waiting, halt: null};
   }
 
   const pushedNote = f.pushed && f.branch ? `${f.branch} pushed, not merged` : null;
