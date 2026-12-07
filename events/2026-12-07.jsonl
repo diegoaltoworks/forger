@@ -7,3 +7,4 @@
 {"event":"picked","at":"2026-12-07T07:02:44.089Z","iteration":285,"ticket":"issue-564","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-07T07:06:06.789Z","iteration":285,"ticket":"issue-564","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-564/plugins/forger"}
 {"event":"merged","at":"2026-12-07T07:08:33.093Z","iteration":285,"ticket":"issue-564","reason":null}
+{"event":"picked","at":"2026-12-07T07:08:48.723Z","iteration":286,"ticket":"issue-580","reason":null,"commands":"engine"}
