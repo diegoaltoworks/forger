@@ -13,6 +13,8 @@ export interface SetAsideEntry {
   iteration: number;
   /** What the ticket declared it touches; null when it declared nothing. */
   footprint: Footprint | null;
+  /** The owner answered it since: the pick takes it again. */
+  answered?: boolean;
 }
 
 export interface SetAsideUpdate {
@@ -41,7 +43,7 @@ export function setAsideUpdate(history: SetAsideEntry[], consecutive: number, as
   };
 }
 
-/** The footprints the next pick must not share with: those of the tickets set aside. */
+/** The footprints the next pick must not share with: those of the tickets set aside and not answered. */
 export function avoidedFootprints(history: SetAsideEntry[]): Footprint[] {
-  return history.flatMap(e => (e.footprint ? [e.footprint] : []));
+  return history.flatMap(e => (e.footprint && !e.answered ? [e.footprint] : []));
 }

@@ -101,6 +101,14 @@ describe('decide', () => {
     expect(commands.some(c => c.startsWith('gh issue edit 7 --add-label') && c.includes('ready-for-agent'))).toBe(true);
   });
 
+  test('decide that returns a set-aside ticket to the queue records an event', async () => {
+    const root = project(null);
+    const e = {event: 'set_aside', at: '2030-01-01T00:00:00.000Z', iteration: 3, ticket: 'issue-7', reason: 'needs a key'};
+    writeFileSync(join(root, '.forger', 'events.jsonl'), `${JSON.stringify(e)}\n`);
+    await decide(['7', 'use the key'], '## What\n');
+    expect(events(root).at(-1)).toEqual(expect.objectContaining({event: 'answered', ticket: 'issue-7', iteration: 3, reason: 'use the key'}));
+  });
+
   test("decide takes who decided from the tracker's account", async () => {
     project(null);
     const commands: string[] = [];

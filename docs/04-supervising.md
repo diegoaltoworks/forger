@@ -238,7 +238,8 @@ improvise them:
   reason and the options, and the comment carries the `decide <n> "<choice>"` line to answer with.
   An incomplete block is sent back once, then recorded as an ordinary stop, which sets the ticket
   aside with the worker's reason. `decide` on a ticket the loop set aside also removes its
-  `needs-human` label and restores the intake label, so the next pick can take it.
+  `needs-human` label and restores the intake label, so the next pick can take it. It records an
+  `answered` event, which a running engine reads before each pick: no restart is needed.
 - `recover [--json]`: the standing halt's recovery, from a table in the engine
   keyed by the halt's event kind. An `unverified` halt runs `verify` on the
   merged head: a pass resumes the loop and writes a `recovered` event (seen in
