@@ -10,6 +10,7 @@ glossary terms). It reads every tracked text file.
 - `docs-roadmap.ts` - the roadmap rule: every item under a numbered section links its issue. Pure.
 - `docs-readme.ts` - the README rule: purpose first, short sentences, active voice, no transient facts. Pure.
 - `docs-check.ts` - reads the project files and the denylist. Touches the world.
+- `details-blocks.test.ts`, `install-commands.test.ts` - guard this repository's own pages: collapsible blocks render, and the install commands agree.
 
 ## Entry point
 
