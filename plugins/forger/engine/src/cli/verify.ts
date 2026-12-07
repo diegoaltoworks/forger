@@ -107,6 +107,7 @@ export function verifyOne(ctx: CommandContext, pr: number): Promise<VerifyResult
     tier,
     setup: config.verify.setup,
     ciProves: config.verify.ci_proves,
+    generated: config.verify.generated,
     configPath: `${detectLayout(projectRoot).dir}/${CONFIG_FILE}`,
     model: resolveModel(tier.model, config.models),
     verifierCommand: 'forger:verify',
@@ -137,7 +138,8 @@ export const verify: Command = {
                    (exit 1 unless every criterion is met); on GitHub it also sets the forger/verify
                    status on the head: success for a pass, failure otherwise. "Gates green" is decided
                    from the head's CI checks, waiting up to the timeout for unfinished ones. A criterion that only says a
-                   command listed in verify.ci_proves succeeds is met when its named checks succeeded on the head. A verdict that is not a pass
+                   command listed in verify.ci_proves succeeds is met when its named checks succeeded on the head. A binary file,
+                   or one matching verify.generated, is one line in the verifier's diff (summarised in the JSON). A verdict that is not a pass
                    keeps the copy's command log beside the verdict record (commandLog in the JSON).
                    Refuses (exit 1, no verdict, no status) when the engine's own source has uncommitted changes
                    that outlast limits.engineChangedWaitSeconds.
@@ -167,7 +169,7 @@ export const verify: Command = {
           : `PR #${record.pr} at ${record.head.slice(0, 7)}: ${record.decision}${record.status && !record.status.error ? ` (${record.status.context}: ${record.status.state})` : ''}\n${record.entries.map(e => {
               const taken = record.fromChecks?.find(f => f.criterion === e.criterion);
               return `  ${e.criterion}: ${e.verdict}${taken ? ` (taken from the checks ${taken.checks.join(', ')})` : ''}`;
-            }).join('\n')}`
+            }).join('\n')}${record.summarised ? `\n  summarised, not read: ${record.summarised.join(', ')}` : ''}`
       );
     } catch (e) {
       console.error(`verify: ${(e as Error).message}`);

@@ -5,6 +5,7 @@
 
 import {validateCiProves, type CiProof} from '../../config';
 import type {CommandRunner} from '../../ports';
+import {baseSetting} from '../verify-diff';
 import {withoutVerifyStatus} from '../verify-status';
 import {proofFor, provenBy, type Proven} from './decide';
 import type {Criterion} from '../verdict';
@@ -20,15 +21,11 @@ export interface ProofSource {
   loaded: CiProof[];
 }
 
-/**
- * A pull request that changes the config would otherwise say for itself what
- * proves its own criteria, so a tracked config is read from the base.
- */
 function proofsOfBase(run: CommandRunner, {base, configPath, loaded}: ProofSource): CiProof[] {
-  if (!base || !configPath) return loaded;
   try {
-    if (run(`git ls-tree --name-only origin/${base} -- ${configPath}`).trim() === '') return loaded;
-    const proofs: unknown = (JSON.parse(run(`git show origin/${base}:${configPath}`)) as {verify?: {ci_proves?: unknown}}).verify?.ci_proves ?? [];
+    const setting = baseSetting(run, base, configPath, 'ci_proves');
+    if (!setting.tracked) return loaded;
+    const proofs = setting.value ?? [];
     validateCiProves(proofs);
     return proofs;
   } catch {

@@ -9,6 +9,7 @@ import {existsSync, readFileSync} from 'fs';
 import {join} from 'path';
 
 import {type CiProof, validateCiProves} from './ci-proves';
+import {DEFAULT_GENERATED, validateGenerated} from './verify-generated';
 import {type JiraSettings, jiraProblems, mergeJira} from './jira-settings';
 import {CONFIG_FILE, FORGER_DIR, detectLayout, toPhysical} from './layout';
 
@@ -64,9 +65,9 @@ export interface WorkloopConfig {
    * `setup` is a shell command; "" runs nothing; null uses the install step of `gates` (the leading
    * `cd` and install segments), else the frozen install for a lockfile at the root of the copy.
    * `ci_proves` names criterion commands the verifier does not run when the named checks succeeded
-   * on the head.
+   * on the head. `generated` globs name the files the verifier gets one line for instead of their diff.
    */
-  verify: {setup: string | null; ci_proves: CiProof[]};
+  verify: {setup: string | null; ci_proves: CiProof[]; generated: string[]};
   limits: {
     timeoutMinutes: number;
     /** Seconds between SIGTERM and SIGKILL to the worker's process group on timeout. */
@@ -274,7 +275,7 @@ export const DEFAULT_CONFIG: WorkloopConfig = {
   },
   model_prices: {},
   verifier: null,
-  verify: {setup: null, ci_proves: []},
+  verify: {setup: null, ci_proves: [], generated: DEFAULT_GENERATED},
   /** Budget multiplier by declared effort; a truncated large ticket is worst. */
   effort_multiplier: {
     small: 1,
@@ -413,6 +414,7 @@ export function mergeConfig(
   }
   const verify = {...base.verify, ...(user.verify ?? {})};
   validateCiProves(verify.ci_proves);
+  validateGenerated(verify.generated);
   return {
     ...base,
     ...user,

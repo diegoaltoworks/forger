@@ -8,7 +8,7 @@
 import {existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync} from 'fs';
 import {join} from 'path';
 
-import type {CiProof, Tier} from '../config';
+import {DEFAULT_GENERATED, type CiProof, type Tier} from '../config';
 import {capturing, type AgentRunner, type CapturingRunner, type CommandRunner, type SpecReport, type Tracker} from '../ports';
 import {BASELINE_MANIFEST, parseBaselines, withoutBaseline, type BaselineManifest} from '../ui';
 import {takenFromChecks} from './ci-proof';
@@ -24,6 +24,7 @@ import {buildVerifierInput, recordVerdict, type VerdictRecord} from './verify-in
 import {WORKER_WORKTREE_VAR} from './worker-env';
 import {freeBytes, isOutOfSpace, makeScratch, outOfSpaceMessage, removeScratch} from './scratch';
 import {resolveSubject} from './verify-subject';
+import {verifierDiff} from './verify-diff';
 import {setVerifyStatus, withoutVerifyStatus, type VerifyStatusOutcome} from './verify-status';
 
 export interface VerifyOptions {
@@ -46,6 +47,8 @@ export interface VerifyOptions {
   setup: string | null;
   /** `verify.ci_proves` as loaded; the base branch's config wins when it tracks one. */
   ciProves?: CiProof[];
+  /** `verify.generated` as loaded; the base branch's config wins when it tracks one. */
+  generated?: string[];
   /** The config file's path in the repository. */
   configPath?: string;
   model: string;
@@ -344,11 +347,13 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
     if (remaining.length === 0) {
       return writeRecord(opts, setup, log, {...subject, ...fromChecks, verifier: 'spec-check', ...mergeEntries(criteria, mechanical, []), problems: []});
     }
-    const diff = run(`gh pr diff ${opts.pr}`);
+    const {diff, summarised} = verifierDiff(run, opts.capture ?? capturing(run), {pr: opts.pr, head, base: view.baseRefName, configPath: opts.configPath, loaded: opts.generated ?? DEFAULT_GENERATED});
+    // A changed screenshot is opened by the verifier, so it is not among the unread.
+    const unread = summarised.filter(f => !screenshots.includes(f));
     const gate = {checks: pr.checks, failing_checks: pr.failing_checks};
     const ask = async (criteriaAsked: Criterion[], failed?: {criterion: string; citations: string[]}[]) => {
       const result = await agent.run({
-        prompt: buildVerifierInput({criteria: criteriaAsked, decided: gateCriteria, fromChecks: proven.map(p => ({text: p.criterion.text, checks: p.checks})), diff, gate, setupRan: Boolean(setup), screenshots, approved, runLogged, failedCitations: failed}),
+        prompt: buildVerifierInput({criteria: criteriaAsked, decided: gateCriteria, fromChecks: proven.map(p => ({text: p.criterion.text, checks: p.checks})), diff, summarised: unread.length > 0, gate, setupRan: Boolean(setup), screenshots, approved, runLogged, failedCitations: failed}),
         sessionId: opts.sessionId,
         tier: opts.tier,
         model: opts.model,
@@ -380,7 +385,7 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
         judged = {...judged, decision: reduceVerdict(judged.entries)};
       }
     }
-    return writeRecord(opts, setup, log, {...judged, ...fromChecks, ...mergeEntries(criteria, mechanical, judged.entries), problems: judged.problems}, first.reply);
+    return writeRecord(opts, setup, log, {...judged, ...fromChecks, ...(unread.length > 0 ? {summarised: unread} : {}), ...mergeEntries(criteria, mechanical, judged.entries), problems: judged.problems}, first.reply);
   } catch (e) {
     return outOfSpace(e);
   } finally {

@@ -18,6 +18,8 @@ export interface GateResult {
 export interface VerifierInput {
   criteria: Criterion[];
   diff: string;
+  /** Whether the diff holds a one-line summary in place of a file. */
+  summarised?: boolean;
   /** Criteria the engine decided itself; listed so the verifier does not judge them. */
   decided?: Criterion[];
   gate: GateResult;
@@ -78,6 +80,7 @@ export function buildVerifierInput(input: VerifierInput): string {
     '',
     `## Gate result for the head commit: ${gate}`,
     '',
+    ...(input.summarised ? ['A file given as one line saying its content is not shown is generated or binary. Open it only when a criterion is about it.', ''] : []),
     '## Diff against the base',
     input.diff,
   ].join('\n');
@@ -123,6 +126,8 @@ export interface VerdictRecord {
   entries: CheckedEntry[];
   /** The criteria met from the head's checks without being run, with those checks; set only by the engine. */
   fromChecks?: {criterion: string; checks: string[]}[];
+  /** The generated and binary files the verifier got one line for in place of their diff. */
+  summarised?: string[];
   /** Why the output was rejected; empty when it was valid. */
   problems: string[];
   at: string;
