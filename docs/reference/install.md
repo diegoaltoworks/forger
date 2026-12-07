@@ -61,6 +61,16 @@ every command prints one warning naming `migrate`, which moves them to `.forger/
 `local` or `none` in repos that should stay off GitHub Issues, and run
 `gh label create ready-for-agent` in repos that opt in.
 
+## Start an unattended engine
+
+`/forger:work` starts it for you. By hand, from the onboarded repository:
+
+```sh
+bun "$FORGER_ROOT/bin/work.ts" run --continuous --detach
+```
+
+A background job of a shell or agent session is not enough: it is signalled when the session ends, and the loop stands idle. `--detach` starts an engine that no session owns.
+
 ## Prerequisites
 
 - [Bun](https://bun.sh) on `PATH` (the engine is a Bun program). The engine loads only its own files and the runtime's built-in modules, so nothing is fetched or installed, and it starts offline.

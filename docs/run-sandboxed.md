@@ -62,10 +62,12 @@ It prints one line for each item of the contract and exits 0 only when all pass.
 bun plugins/forger/bin/work.ts run
 ```
 
+That runs one iteration in this terminal. For an unattended engine add `--continuous --detach`: a background job of a shell or agent session is not enough, because it is signalled when the session ends.
+
 To start the engine itself in a container, set `sandbox_engine_image` to an image built from `examples/sandbox/engine/Dockerfile`, then run:
 
 ```sh
-bun plugins/forger/bin/work.ts run --detach
+bun plugins/forger/bin/work.ts run --continuous --detach
 ```
 
 Without `sandbox_engine_image`, the start is refused and the message names the field.

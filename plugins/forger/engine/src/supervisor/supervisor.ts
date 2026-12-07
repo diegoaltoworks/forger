@@ -4,7 +4,7 @@
  * (`commands/work.md`) calls these through the CLI and keeps only judgement.
  */
 
-import {conflictAnswer, behindBaseAnomaly, dirtyCheckoutAnomaly, type BaseSync, missingVerifyStatusAnomaly, type LeaseView, openLabel, recommendationFor, type HandedOver, type StatusReport} from '../loop';
+import {type TerminalEvent, conflictAnswer, behindBaseAnomaly, dirtyCheckoutAnomaly, type BaseSync, missingVerifyStatusAnomaly, type LeaseView, openLabel, recommendationFor, type HandedOver, type StatusReport} from '../loop';
 import type {Measures} from './measure';
 import {processChangeLine, type Period, type ProcessChanges} from './waiting';
 import {buildReportMeasures, formatReportMeasures, type ReportMeasures} from './report-measures';
@@ -32,6 +32,8 @@ export interface OrientInputs {
   hooksGate?: string | null;
   /** The base branch against its remote; undefined when not read. */
   baseSync?: BaseSync;
+  /** The signal stop no later run has followed; undefined when not read. */
+  stopped?: TerminalEvent | null;
 }
 
 export interface OrientPlan {
@@ -96,7 +98,8 @@ export function orient(i: OrientInputs): OrientPlan {
       lease: i.lease ?? null,
     };
   }
-  return {action: 'start', reason: `${s.remaining} ticket(s) remain and no runner is alive`, anomalies, blockers: [], lease: i.lease ?? null};
+  const stopped = i.stopped ? `the engine was stopped by ${i.stopped.reason ?? 'a signal'}, with no halt: start it again with \`run --continuous --detach\`; ` : '';
+  return {action: 'start', reason: `${stopped}${s.remaining} ticket(s) remain and no runner is alive`, anomalies, blockers: [], lease: i.lease ?? null};
 }
 
 export type Authority = 'alone' | 'alone_and_report' | 'owner' | 'never';

@@ -39,6 +39,7 @@ interface RollupEntry {
   state?: string | null;
   workflowName?: string | null;
   startedAt?: string | null;
+  detailsUrl?: string | null;
 }
 
 const PASSING = new Set(['SUCCESS', 'NEUTRAL', 'SKIPPED']);
@@ -107,6 +108,13 @@ export function failingChecks(rollup: unknown): string[] {
   return latestRuns(rollup)
     .filter(e => entryResult(e) === 'failed')
     .map(e => e.name ?? e.context ?? 'unnamed check');
+}
+
+/** The checks whose latest run was cancelled, with the Actions run that held each; null for another CI. */
+export function cancelledChecks(rollup: unknown): {name: string; run: string | null}[] {
+  return latestRuns(rollup)
+    .filter(e => (e.conclusion ?? '').toUpperCase() === 'CANCELLED')
+    .map(e => ({name: e.name ?? e.context ?? 'unnamed check', run: /\/actions\/runs\/(\d+)/.exec(e.detailsUrl ?? '')?.[1] ?? null}));
 }
 
 /** The rollup lists the statuses of the PR head only, so a pass for an earlier head never shows here. */
