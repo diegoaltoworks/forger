@@ -41,7 +41,9 @@ export function openPrPorts(ctx: CommandContext): OpenPrPorts {
         verdictsDir: verdictsHome(ctx.run(), ctx.projectRoot, config.paths.verdicts),
         timeoutMs: parseInt(ctx.values.timeout as string, 10) * 1000,
         ticketNaming: ticketNaming(config),
+        delivered: {tracker: () => ctx.tracker(), intakeLabel: config.tracker.label},
       });
+      if (r.ticket_warning) console.error(r.ticket_warning);
       return {merged: r.merged, reason: r.reason ?? null};
     },
   };

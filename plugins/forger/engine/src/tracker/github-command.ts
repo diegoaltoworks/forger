@@ -38,6 +38,8 @@ export function githubCommand(write: TrackerWrite): string {
     }
     case 'body':
       return `gh issue edit ${write.ticket} --body ${quote(write.body)}`;
+    case 'close':
+      return `gh issue close ${write.ticket} --reason completed --comment ${quote(write.comment)}`;
     case 'pin':
       return `gh issue pin ${write.ticket}`;
     case 'createLabel':

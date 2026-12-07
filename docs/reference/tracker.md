@@ -161,6 +161,8 @@ one `gh api graphql` query and maps them to tickets:
 |---|---|
 | open, with the intake label | `not_started`, id `issue-<n>` |
 | closed by a merged PR, or by a commit on the base branch | `completed`, whatever labels it still carries |
+| closed, with the `merged` label | `completed`: the engine closed it after its PR merged |
+| open, though a merged PR of the loop's names it | `merged_open` - not picked, and not done |
 | closed any other way | `closed` - not done, and not work to start |
 | `needs-human` / `deferred` label | `needs_human` / `deferred` |
 | `P0`-`P3` label | `priority` (none reads as P3; ties go to the older issue) |
@@ -174,11 +176,23 @@ branch; a closing reference in a commit elsewhere is not a merge. `backlog`
 prints a line for each closed issue that is not `completed` and holds open
 tickets, with how many it holds.
 
+The code host closes an issue from `Closes #n` only when the PR merges into the
+repository's default branch. When `base_branch` is another branch, `merge` closes
+the ticket of the PR's `feat/issue-<n>` branch itself: it comments with the PR,
+adds the `merged` label and removes the intake and hand-back labels. A close that
+fails leaves the merge standing and is printed.
+
+A merged PR into the base branch, opened by the loop's account, names a ticket by
+that branch or by a closing line in its body. While such a ticket is open it is
+not picked and `backlog` says so. Close it, or, to have it built again, close and
+reopen it: a ticket reopened after the merge is work again.
+
 A blocker that is not itself a ticket (no intake label, or ignored, such as a
 decision) is satisfied once it is closed. A `gh` failure stops the engine
 rather than reading as an empty backlog, and its error quotes what `gh` printed.
 
-The query reads the open intake issues and only the most recently closed ones;
+The query reads the open intake issues and only the most recently closed ones,
+those with the intake label and those with `merged`;
 a dependency's status comes with the blocker itself, so the closed history is
 never scanned. Its page sizes are kept small, and a test holds the query's
 worst-case rate-limit cost, computed from the query text, to a stated budget. A
@@ -189,8 +203,9 @@ it; one `status` or `backlog` call is one read.
 - **Planners** create one issue per ticket (intake label, blocking edges as
   GitHub's native blocked-by dependencies).
 - **The worker** branches as `feat/issue-<n>`, claims the issue by assigning
-  itself, and puts `Closes #n` in the PR body so the squash merge closes it.
-  The merge is the status update.
+  itself, and puts `Closes #n` in the PR body so the squash merge closes it
+  (`merge` closes it where the code host will not). The merge is the status
+  update.
 
 With `local` or `none`, `backlog.json` is the backlog and the worker sets a
 ticket's `status` there in its PR.

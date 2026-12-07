@@ -11,7 +11,7 @@ reads; a tracker is an adapter behind it.
   and where they disagree with the native blocked-by. Pure. It also names the
   closed issues that hold tickets.
 - `outside-prs.ts` - open pull requests the loop did not open, and which tickets
-  they hold back. Pure.
+  they hold back. Also the loop's merged ones whose ticket is open. Pure.
 - `link-blockers.ts` - links those numbers as native blocked-by, through the
   `Tracker` handed in; the queries live in `tracker/`.
 - `schedule.ts` - which tickets may run together. It reads the Knock-on

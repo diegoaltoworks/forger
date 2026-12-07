@@ -70,7 +70,8 @@ Pure:
   worker's environment. The harness hook reads them back.
 - `merged.ts`, `run-facts.ts` - git facts, through an injected `CommandRunner`.
 - `merge.ts` - merges a PR only once every check passed. The decision is pure.
-  The wait reads the PR through an injected `CommandRunner`.
+  The wait reads the PR through an injected `CommandRunner`. After a merge the code host
+  will not close the ticket for, it closes it through the `Tracker`.
 
 Touch the world (their own files, the terminal, the clock):
 

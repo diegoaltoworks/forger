@@ -5,9 +5,16 @@
  * it, and the issue silently drops out of the queue.
  */
 
-import type {Tracker} from '../ports';
+import {MERGED_LABEL, type Tracker} from '../ports';
 
 export const NEEDS_INFO_LABEL = 'needs-info';
+
+export const MERGED_LABEL_SPEC: LabelSpec = {name: MERGED_LABEL, color: '6f42c1', description: 'Closed by the loop after its pull request merged'};
+
+/** The labels that put a ticket in the loop's hands or hand it back; a delivered ticket keeps none. */
+export function deliveredLabels(intakeLabel: string): string[] {
+  return [intakeLabel, NEEDS_INFO_LABEL, 'needs-human', 'owner-review'];
+}
 
 export interface LabelSpec {
   name: string;

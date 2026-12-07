@@ -24,11 +24,12 @@ import {
   readIssueBacklog,
   ticketFromIssue,
   truncatedLists,
+  reopenedCommand,
 } from './github-backlog';
 import type {CommandResult} from '../ports';
 import {graphqlCost} from './graphql-cost';
 import {RateLimitError} from '../loop';
-import {OPEN_PRS_COMMAND, VIEWER_COMMAND} from './outside-prs';
+import {OPEN_PRS_COMMAND, VIEWER_COMMAND, mergedPrsCommand} from './outside-prs';
 
 /** A real `gh api graphql --paginate --slurp` response, recorded. */
 const recorded = readFileSync(join(import.meta.dir, 'github-issues.json'), 'utf-8');
@@ -244,7 +245,7 @@ describe('githubBacklog', () => {
     const calls: string[] = [];
     const backlog = githubBacklog(cmd => {
       if (cmd === VIEWER_COMMAND) return ok('loop\n');
-      if (cmd === OPEN_PRS_COMMAND) return ok('[]');
+      if (cmd === OPEN_PRS_COMMAND || cmd === mergedPrsCommand('main')) return ok('[]');
       calls.push(cmd);
       return ok(JSON.stringify([page([issue(3, {labels: ['ready-for-agent', 'P0']})])]));
     }, config);
@@ -369,6 +370,7 @@ describe('an open outside PR', () => {
   const tracked = (prList: unknown, viewer = 'loop') =>
     githubBacklog(cmd => {
       if (cmd === VIEWER_COMMAND) return ok(`${viewer}\n`);
+      if (cmd === mergedPrsCommand('main')) return ok('[]');
       if (cmd === OPEN_PRS_COMMAND) return typeof prList === 'string' && prList === 'fail' ? {stdout: '', stderr: 'boom', exitCode: 1} : ok(prs(prList as unknown[]));
       return ok(JSON.stringify([page([issue(3, {labels: ready}), issue(4, {labels: ['ready-for-agent', 'P2']})])]));
     }, config);
@@ -566,5 +568,61 @@ describe('closed issues that hold tickets', () => {
   test('a closed issue that holds nothing, or only finished tickets, is not named', () => {
     const finished = issue(2, {state: 'CLOSED', closer: mergedPr, blockedBy: [byHand(1)]});
     expect(backlogFromIssues([finished, byHand(3) as TrackedIssue], tracker).anomalies).toEqual([]);
+  });
+});
+
+describe('a ticket whose pull request merged', () => {
+  const ok = (stdout: string): CommandResult => ({stdout, stderr: '', exitCode: 0});
+  const merged = (over: Record<string, unknown> = {}) => ({number: 40, author: {login: 'Loop'}, headRefName: 'feat/issue-3', body: '', mergedAt: '2026-01-02T00:00:00Z', ...over});
+
+  function read(prs: unknown[] | 'fail', opts: {issues?: TrackedIssue[]; delivered?: TrackedIssue[]; reopened?: string} = {}) {
+    const issues = opts.issues ?? [issue(3), issue(4)];
+    return githubBacklog(cmd => {
+      if (cmd === VIEWER_COMMAND) return ok('loop\n');
+      if (cmd === OPEN_PRS_COMMAND) return ok('[]');
+      if (cmd === mergedPrsCommand('main')) return prs === 'fail' ? {stdout: '', stderr: 'boom', exitCode: 1} : ok(JSON.stringify(prs));
+      if (cmd === reopenedCommand(3)) return ok(opts.reopened ?? '');
+      return ok(JSON.stringify([{data: {repository: {issues: {nodes: issues}, delivered: {nodes: opts.delivered ?? []}}}}]));
+    }, config);
+  }
+
+  test('a ticket the engine closed after its pull request merged is completed', () => {
+    const closed = issue(1, {state: 'CLOSED', labels: ['merged'], closer: null});
+    const backlog = read([], {issues: [issue(2, {blockedBy: [closed]})], delivered: [closed]});
+    expect(backlog.isCompleted('issue-1')).toBe(true);
+    expect(backlog.next()).toBe('issue-2');
+    expect(issueStatus(issue(1, {state: 'CLOSED', labels: ['ready-for-agent', 'merged']}), tracker)).toBe('completed');
+    expect(ISSUES_QUERY).toContain('labels: ["merged"], states: [CLOSED]');
+  });
+
+  test('an open ticket named by a merged pull request of the loop is not picked, and backlog names it', () => {
+    for (const pr of [merged(), merged({headRefName: 'fix/x', body: 'Text.\n\nCloses #3\n'})]) {
+      const backlog = read([pr]);
+      expect(backlog.next()).toBe('issue-4');
+      expect(backlog.remaining()).toBe(1);
+      expect(backlog.report().anomalies).toEqual([expect.stringContaining('#3 is open but PR #40')]);
+    }
+  });
+
+  test('a handed back ticket whose pull request merged is named too', () => {
+    const backlog = read([merged()], {issues: [issue(3, {labels: ['ready-for-agent', 'needs-human']})]});
+    expect(backlog.report().anomalies).toEqual([expect.stringContaining('#3 is open')]);
+  });
+
+  test('a pull request of another account, or one that only mentions the ticket, holds nothing', () => {
+    for (const pr of [merged({author: {login: 'someone'}}), merged({headRefName: 'feat/issue-31', body: 'Part of #3. Closes #33'})]) {
+      const backlog = read([pr]);
+      expect(backlog.next()).toBe('issue-3');
+      expect(backlog.report().anomalies).toEqual([]);
+    }
+  });
+
+  test('a ticket reopened after the merge is picked again; one reopened before it is not', () => {
+    expect(read([merged()], {reopened: '2026-01-03T00:00:00Z\n'}).next()).toBe('issue-3');
+    expect(read([merged()], {reopened: '2026-01-01T00:00:00Z\n'}).next()).toBe('issue-4');
+  });
+
+  test('an unreadable list of merged pull requests is reported', () => {
+    expect(read('fail').report().anomalies).toEqual([expect.stringContaining('merged pull requests could not be read')]);
   });
 });
