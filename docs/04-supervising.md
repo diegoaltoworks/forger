@@ -117,6 +117,10 @@ decision. Otherwise triage the PR, and never run its code:
 
 Once the PR is merged or closed the ticket is workable again.
 
+A ticket declined as too large lists the worker's suggested parts on the
+issue. `split <n>` files them as drafts without the intake label: fill in each
+one's sections, then label it.
+
 ## 3. Order
 
 - Add new tickets to the backlog by PR, with `depends_on` wherever order

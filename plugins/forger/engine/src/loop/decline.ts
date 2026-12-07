@@ -11,6 +11,8 @@ export interface DeclineRecord {
   ticket: string;
   reason: DeclineReason;
   detail: string;
+  /** Titles of the tickets the worker would split this one into; absent when it named none. */
+  parts?: string[];
   at: string;
 }
 
@@ -21,13 +23,18 @@ export interface DeclineEntry {
   iteration: number;
 }
 
-export type DeclineCheck = {ok: true; ticket: string; reason: DeclineReason; detail: string} | {ok: false; error: string};
+export type DeclineCheck = {ok: true; ticket: string; reason: DeclineReason; detail: string; parts?: string[]} | {ok: false; error: string};
 
 export function isDeclineReason(s: unknown): s is DeclineReason {
   return typeof s === 'string' && (DECLINE_REASONS as readonly string[]).includes(s);
 }
 
-export function validateDecline(input: {ticket?: string; reason?: string; detail?: string}): DeclineCheck {
+/** Each title on one line, once, so it can be an issue's title and a checklist item. */
+function partTitles(raw: unknown[]): string[] {
+  return [...new Set(raw.map(p => String(p).replace(/\s+/g, ' ').trim()))];
+}
+
+export function validateDecline(input: {ticket?: string; reason?: string; detail?: string; parts?: string[]}): DeclineCheck {
   const ticket = (input.ticket ?? '').trim();
   const detail = (input.detail ?? '').trim();
   if (ticket === '') return {ok: false, error: '--ticket is required'};
@@ -35,7 +42,9 @@ export function validateDecline(input: {ticket?: string; reason?: string; detail
     return {ok: false, error: `--reason must be one of ${DECLINE_REASONS.join(', ')}; got "${input.reason ?? ''}"`};
   }
   if (detail === '') return {ok: false, error: '--detail is required: say what the owner must change'};
-  return {ok: true, ticket, reason: input.reason, detail};
+  const parts = partTitles(input.parts ?? []);
+  if (parts.includes('')) return {ok: false, error: '--part needs a title'};
+  return {ok: true, ticket, reason: input.reason, detail, ...(parts.length > 0 ? {parts} : {})};
 }
 
 /** The issue number of an `issue-<n>` ticket; null for any other id. */
@@ -49,7 +58,8 @@ export function parseDeclineRecord(text: string): DeclineRecord | null {
   try {
     const r = JSON.parse(text) as Partial<DeclineRecord>;
     if (typeof r.ticket !== 'string' || r.ticket === '' || !isDeclineReason(r.reason)) return null;
-    return {ticket: r.ticket, reason: r.reason, detail: String(r.detail ?? ''), at: String(r.at ?? '')};
+    const parts = partTitles(Array.isArray(r.parts) ? r.parts : []).filter(Boolean);
+    return {ticket: r.ticket, reason: r.reason, detail: String(r.detail ?? ''), ...(parts.length > 0 ? {parts} : {}), at: String(r.at ?? '')};
   } catch {
     return null;
   }
