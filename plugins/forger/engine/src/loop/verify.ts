@@ -5,7 +5,7 @@
  * sits here behind the injected runner and agent.
  */
 
-import {existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync} from 'fs';
+import {existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync} from 'fs';
 import {join} from 'path';
 
 import type {Tier} from '../config';
@@ -197,6 +197,7 @@ function inBacklog(file: string, ticket: string): boolean {
 export function copyRecord(root: string, commands: CommandRun[]): CopyRecord {
   return {
     commands,
+    roots: existsSync(root) ? [root, realpathSync(root)] : [root],
     fileLines(path) {
       const file = join(root, path);
       if (!existsSync(file) || !statSync(file).isFile()) return null;
@@ -349,7 +350,7 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
       const holds = (e: Parameters<typeof evidenceHolds>[1]) => evidenceHolds(record, e);
       const reply = result.reply ?? result.output;
       const judged = recordVerdict(subject, criteriaAsked, reply, holds);
-      return {holds, reply, judged: {...judged, entries: noteCutOutput(judged.entries, commands)}};
+      return {holds, reply, judged: {...judged, entries: noteCutOutput(judged.entries, commands, record.roots)}};
     };
     const first = await ask(remaining);
     let judged = first.judged;
