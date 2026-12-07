@@ -15,3 +15,4 @@ export * from './opinions/failures';
 export * from './opinions/none-sections';
 export * from './release';
 export * from './cycle';
+export * from './process';

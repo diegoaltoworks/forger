@@ -60,8 +60,8 @@ function limitNetworkGit(projectRoot: string, config: WorkloopConfig): void {
   });
 }
 
-export function contextFor(base: Pick<CommandContext, 'values' | 'positionals' | 'deps' | 'pluginRoot' | 'installedSkills' | 'collectionRoots'>): CommandContext {
-  let root: string | undefined;
+export function contextFor(base: Pick<CommandContext, 'values' | 'positionals' | 'deps' | 'pluginRoot' | 'installedSkills' | 'collectionRoots'>, atRoot?: string): CommandContext {
+  let root: string | undefined = atRoot;
   let config: WorkloopConfig | undefined;
   let backlog: Backlog | undefined;
   let runner: AutomationRunner | undefined;
@@ -70,6 +70,7 @@ export function contextFor(base: Pick<CommandContext, 'values' | 'positionals' |
     ...base,
     run: () => base.deps.run ?? execRunner(ctx.projectRoot),
     capture: () => (base.deps.run ? capturing(base.deps.run) : execCapture(ctx.projectRoot)),
+    at: path => contextFor(base, path),
     tracker: () => openTracker(ctx.config, ctx.run(), ctx.capture()),
     get projectRoot() {
       return (root ??= findProjectRoot());

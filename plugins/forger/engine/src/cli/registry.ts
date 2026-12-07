@@ -33,6 +33,7 @@ import {screenshot} from './screenshot';
 import {setup} from './setup';
 import {skills} from './skills';
 import {slice} from './slice';
+import {supervise} from './supervise';
 import {orient, report} from './supervisor';
 import {linkBlockersCommand} from './link-blockers';
 import {recover} from './recover';
@@ -63,6 +64,7 @@ export const COMMANDS: Command[] = [
   linkBlockersCommand,
   orient,
   report,
+  supervise,
   release,
   deps,
   facts,

@@ -31,6 +31,8 @@ report, who may act, and the measures the refinement loop runs on.
   `measure`. Inputs that stay on the engine's machine (iteration logs,
   transcripts) are listed as not on this machine. That is never an error.
 - `cycle/` - the report's cycle-time section. Pure.
+- `process/` - the supervisor's tick: what `supervise` does and what it queues
+  for the owner. Pure.
 - `multi.ts`, `follow.ts` - several loops under one manager. Events and
   reports carry a repository tag. The follower prints each event as it lands.
   Pure over injected readers.
