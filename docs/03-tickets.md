@@ -7,6 +7,11 @@ ticket is written to be implemented without guessing and without asking.
 
 - **A vertical slice.** A narrow, complete path through every layer it touches,
   verifiable on its own, sized to one fresh context window.
+- **One capability.** A ticket holds one capability. Several capabilities that
+  share groundwork are one foundation ticket and one ticket for each capability,
+  each blocked by the foundation ticket. `check ticket` warns, and does not
+  refuse, when a ticket has more acceptance criteria than `criteria.max_count`:
+  a ticket that long is usually more than one slice.
 - **The owner's words.** The request quoted, not paraphrased, so the worker can
   judge intent when the spec runs out.
 - **Investigated first.** The manager reads the code and the logs before

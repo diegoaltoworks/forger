@@ -198,6 +198,9 @@ Turn the agreed plan into tickets in the `process.md` shape, for
 - is a **vertical slice**: one iteration of work, a complete path through every
   layer it touches, demoable or verifiable on its own (split anything larger; a
   wide mechanical refactor is sequenced expand, migrate in batches, contract);
+- holds **one capability**: several capabilities that share groundwork are one
+  foundation ticket and one ticket for each capability, each blocked by the
+  foundation ticket (`check ticket` warns past `criteria.max_count` criteria);
 - names the files it touches and the patterns to reuse, as hints for a worker
   starting cold, not as a contract;
 - has testable acceptance criteria written in the glossary's vocabulary, none of them readable only after the merge, and each file it creates and a criterion names listed under "What to build" or "Placement" (`check ticket` refuses both, and `effort:large` with no `Not split:` entry under Decisions);

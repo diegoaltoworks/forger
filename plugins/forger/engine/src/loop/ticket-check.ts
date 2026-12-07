@@ -29,7 +29,7 @@ export function uiStatesOf(projectRoot: string): string[] {
 }
 
 export function criterionOptions(projectRoot: string, config: WorkloopConfig): CriterionOptions {
-  return {subjectiveWords: config.criteria.subjective_words, uiStates: uiStatesOf(projectRoot)};
+  return {subjectiveWords: config.criteria.subjective_words, uiStates: uiStatesOf(projectRoot), maxCount: config.criteria.max_count};
 }
 
 /** The comment detail for a refused ticket; pure. */

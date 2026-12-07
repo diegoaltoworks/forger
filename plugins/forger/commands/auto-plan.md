@@ -65,6 +65,9 @@ shape. Good tickets:
 - are **vertical slices** - one iteration, a complete path through every layer
   they touch, verifiable on their own; split anything larger; sequence a wide
   mechanical refactor as expand, migrate in batches, contract;
+- hold **one capability** each: several capabilities that share groundwork are
+  one foundation ticket and one ticket for each capability, each blocked by the
+  foundation ticket (`check ticket` warns past `criteria.max_count` criteria);
 - name the **files** they touch and the **patterns** to reuse, as hints for a
   cold worker (read the code to fill these in; do not copy stale paths from
   the source);

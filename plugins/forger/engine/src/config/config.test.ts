@@ -171,3 +171,12 @@ test('deps.cooldown_days and deps.max_tickets are validated and default to 7 and
   const template = JSON.parse(readFileSync(join(import.meta.dir, '../../../templates/workloop.config.json'), 'utf-8'));
   expect(template.deps).toEqual({cooldown_days: 7, max_tickets: 5});
 });
+
+test('criteria.max_count is validated and has a default', () => {
+  expect(mergeConfig({}).criteria.max_count).toBe(12);
+  expect(mergeConfig({criteria: {subjective_words: ['neat']}}).criteria.max_count).toBe(12);
+  expect(mergeConfig({criteria: {max_count: 20}}).criteria).toEqual({subjective_words: [], max_count: 20});
+  for (const bad of [0, -1, 1.5, '12', null]) {
+    expect(() => mergeConfig({criteria: {max_count: bad as number}})).toThrow('criteria.max_count');
+  }
+});
