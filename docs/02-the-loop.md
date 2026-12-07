@@ -217,6 +217,8 @@ policy and the call, and it reads through chains (`&&`, `;`, pipes), wrappers
 - `tracker-site`: with the tracker kind `jira`, a command that names the
   configured site's host or the vendor's gateway host. It is always on for a
   worker and no policy file drops it.
+- `verify-note`: a call of `verify-note` from a session that is not the
+  verifier of a running `verify`. It is always on, and no policy file drops it.
 
 A refusal tells the worker what to do instead, and is appended to the event
 file as `worker_denied`, with the ticket, the rule and the refused command. A
@@ -348,6 +350,20 @@ judged, an unconfirmed `met` demoted to `cannot_tell`; output that cannot be
 read, or breaks the validator's rules, is recorded `cannot_tell` for every
 criterion. The record sits in `verdicts/` keyed by the PR and its head commit,
 so a later push leaves it stale. The command exits 1 unless every criterion is met.
+
+An attempt can end without a verdict, at its time limit for example. The
+verifier therefore reports each judgement as it reaches it, with
+`verify-note --criterion <id> --result met|not_met|cannot_tell --evidence <kind>:<ref>`.
+The judgement is held to the rules above at that moment, so a cited command
+that was not run is not kept. Kept judgements sit in `verdicts/` for the head
+being verified. The next attempt on that head lists them with their results and
+evidence, asks the verifier only for the rest, and builds the verdict from both.
+A `cannot_tell` for `infra` and a criterion whose text changed are judged again.
+A new head starts with none, and an attempt that gives a usable verdict drops
+them. Only the verifier's session can add one: `verify` names the run in its
+environment, `verify-note` refuses without it, the worker's hook refuses the
+call from any other session, and `run-logged` keeps the name away from the code
+under test.
 
 On a GitHub tracker `verify` also publishes the verdict as the commit status
 `forger/verify` on the PR head: `success` for a pass, `failure` for a block or

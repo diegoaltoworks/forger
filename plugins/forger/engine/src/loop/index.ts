@@ -63,3 +63,6 @@ export * from './open-pr';
 export * from './phases';
 export * from './deps';
 export * from './split';
+export * from './verify-progress';
+export {copyRecord} from './verify';
+export {evidenceHolds} from './evidence-check';

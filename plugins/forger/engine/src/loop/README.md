@@ -11,6 +11,8 @@ Pure:
   the run built the engine's pick, declined it, or took another ticket.
 - `ci-proof/` - the criteria `verify` takes from the head's checks, by
   `verify.ci_proves`. See its README.
+- `verify-progress/` - the judgements an attempt reported before it gave a
+  verdict. See its README.
 - `verify-diff/` - the diff the verifier reads, with generated and binary files
   summarised. See its README.
 - `aside/` - a worker's stop sets its ticket aside (ADR 0020). See its README.
