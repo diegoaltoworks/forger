@@ -242,6 +242,8 @@ export async function runIteration(
   const backlogCompleted = ticket !== null && ctx.backlog.isCompleted(ticket);
   const record = readDeclineRecord(declinedFile);
   clearDeclineRecord(declinedFile);
+  // Whatever the run's outcome: the ticket already left the queue, and the record file is gone.
+  if (record) ctx.emit('declined', iteration, record.ticket, `${record.reason}: ${record.detail}`, record.parts ? {parts: record.parts} : undefined);
   const conflict = placement && !gitFacts.merged && gitFacts.pushed ? placement.conflicts() : null;
   const exit = classifyExit(result.exitCode, result.output, result.timedOut, result.inputError ?? null);
   const engineChanged = engineChangedHalt(ctx.events?.() ?? [], iteration, attemptedTask);
