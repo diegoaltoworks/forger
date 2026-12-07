@@ -29,10 +29,11 @@ copilot --version    # Copilot
 
 ## 📦 2. Install forger
 
-Pick the harness you use. Forger decides the same things in each; only the way
-you install it and the way you start a step differ.
+Open the block for the harness you use. Forger decides the same things in each;
+only the way you install it and the way you start a step differ.
 
-### 🤖 Claude Code
+<details>
+<summary><b>Claude Code</b></summary>
 
 Add the forger repository as a marketplace once, then install the plugin. To
 install from a local checkout instead, see the
@@ -47,44 +48,110 @@ The second command confirms the install. Restart the harness, then type
 `/forger` in a session: the forger commands appear in the list. To update
 later, see [Install reference](reference/install.md#install-and-update).
 
-### 🧰 OpenCode, Codex and Copilot
+</details>
 
-These harnesses are not yet proven by a real run, and have no forger plugin. Clone the repository once, anywhere on
-the machine. The engine needs no install step.
+<details>
+<summary><b>OpenCode</b></summary>
+
+Not yet proven by a real run, and there is no forger plugin. Clone the
+repository once, anywhere on the machine. The engine needs no install step.
 
 ```
 git clone https://github.com/diegoaltoworks/forger ~/forger
 ```
 
-Then, in the repository you want the loop to work on, run setup with your
-harness. It writes the forger commands where the harness reads them:
-`.opencode/commands/` for OpenCode, `.agents/skills/` for Codex and
-`.github/skills/` for Copilot. It also installs the guard that refuses a worker's
-hand merge and push to the base branch, in the way each harness documents:
-a plugin for OpenCode, a hook file for Codex and Copilot. In Codex, trust the
+Then, in the repository you want the loop to work on, run setup:
+
+```
+bun ~/forger/plugins/forger/bin/work.ts setup --harness opencode
+```
+
+It writes the forger commands to `.opencode/commands/`, where OpenCode reads them. It
+also installs the guard that refuses a worker's hand merge and push to the base
+branch, as a plugin.
+
+It prints every file as `written` or `kept` and records the harness in
+`.forger/workloop.config.json`, so the engine starts its workers with it. To
+update later, pull the clone and run the same setup line again: it rewrites the
+commands that changed.
+
+</details>
+
+<details>
+<summary><b>Codex</b></summary>
+
+Not yet proven by a real run, and there is no forger plugin. Clone the
+repository once, anywhere on the machine. The engine needs no install step.
+
+```
+git clone https://github.com/diegoaltoworks/forger ~/forger
+```
+
+Then, in the repository you want the loop to work on, run setup:
+
+```
+bun ~/forger/plugins/forger/bin/work.ts setup --harness codex
+```
+
+It writes the forger commands to `.agents/skills/`, where Codex reads them. It
+also installs the guard that refuses a worker's hand merge and push to the base
+branch, as a hook file. Trust the
 project and review the hook with `/hooks`.
+
+It prints every file as `written` or `kept` and records the harness in
+`.forger/workloop.config.json`, so the engine starts its workers with it. To
+update later, pull the clone and run the same setup line again: it rewrites the
+commands that changed.
+
+</details>
+
+<details>
+<summary><b>Copilot</b></summary>
+
+Not yet proven by a real run, and there is no forger plugin. Clone the
+repository once, anywhere on the machine. The engine needs no install step.
+
+```
+git clone https://github.com/diegoaltoworks/forger ~/forger
+```
+
+Then, in the repository you want the loop to work on, run setup:
+
+```
+bun ~/forger/plugins/forger/bin/work.ts setup --harness copilot
+```
+
+It writes the forger commands to `.github/skills/`, where Copilot reads them. It
+also installs the guard that refuses a worker's hand merge and push to the base
+branch, as a hook file.
+
+It prints every file as `written` or `kept` and records the harness in
+`.forger/workloop.config.json`, so the engine starts its workers with it. To
+update later, pull the clone and run the same setup line again: it rewrites the
+commands that changed.
+
+</details>
+
+<details>
+<summary><b>If setup says git tracks a runtime file</b></summary>
 
 If git already tracks one of the engine's runtime files, setup (and `setup --upgrade`)
 names it with the `git rm --cached` command that stops tracking it and keeps the
 file. Setup never runs that command.
 
-```
-bun ~/forger/plugins/forger/bin/work.ts setup --harness opencode    # OpenCode
-bun ~/forger/plugins/forger/bin/work.ts setup --harness codex    # Codex
-bun ~/forger/plugins/forger/bin/work.ts setup --harness copilot    # Copilot
-```
+</details>
 
-Run only the line for your harness. It prints every file as `written` or
-`kept` and records the harness in `.forger/workloop.config.json`, so the
-engine starts its workers with it. To update later, pull the clone and run the
-same line again: it rewrites the commands that changed.
+<details>
+<summary><b>Can each worker run in a container?</b></summary>
 
 Workers run on this machine unless you say otherwise. To run each worker in
-its own container instead, add `--sandbox docker`. The image is yours: forger
-ships none, so name one in `.devcontainer/` or as `sandbox_image` in the config,
-and test it with `check sandbox`. Setup records the choice and checks that the
-Docker API is reachable, saying how to fix it when it is not, rootless mode
-included. The [Run sandboxed](run-sandboxed.md) guide walks through it.
+its own container instead, add `--sandbox docker` to the setup line. The image
+is yours: forger ships none, so name one in `.devcontainer/` or as
+`sandbox_image` in the config, and test it with `check sandbox`. Setup records
+the choice and checks that the Docker API is reachable, saying how to fix it
+when it is not, rootless mode included. The [Run sandboxed](run-sandboxed.md)
+guide walks through it.
+
 Choose how the worker pays for the model with `--credential api_key` or
 `--credential subscription`; for a subscription, setup says how to make a token
 for headless use. Put the token in the environment that starts the run. A run
@@ -92,6 +159,8 @@ pushes with one GitHub token scoped to the repository, read from a variable or
 minted per run from a GitHub App. The
 [adapters reference](reference/adapters.md#credentials-in-a-sandbox) lists the
 variables per harness.
+
+</details>
 
 ## 🛠️ 3. Set up the repository
 
@@ -105,15 +174,31 @@ run the setup command for your harness.
 | Codex | `$forger-setup` |
 | Copilot | `/forger-setup` |
 
+Then fill in `.forger/process.md`: what the repository is and its gotchas. The
+worker treats the gotchas as rules.
+
+<details>
+<summary><b>What this prints</b></summary>
+
 It asks for the gates command, the base branch and the tracker, and offers
 skill flavours and opinion packs. It then prints every file under `.forger/`
 as `written` or `kept`, and the tracker it chose and why. It never overwrites
 a file, so a second run prints only `kept`.
 
+</details>
+
+<details>
+<summary><b>Which packs it installs</b></summary>
+
 By default it installs the `base` and `structure` packs. The structure pack keeps
 the source tree's shape under a check; setup records the structure that already
 exists as a baseline so the repository starts green and only improves, and it
 prints any boundary groups it derived from your workspaces so you can widen them.
+
+</details>
+
+<details>
+<summary><b>What an empty repository also gets</b></summary>
 
 In a repository with no source file, setup also copies the default starter: a
 Bun and TypeScript skeleton with a pure `src/core/`, a `src/shell/`, tests, a CI
@@ -123,14 +208,18 @@ the `architecture`, `testing` and `journeys` packs configured for those folders.
 ones) and `--no-starter` copies none. A repository that already has source
 files gets no starter, and setup never overwrites a file the starter also ships.
 
-With a GitHub tracker it also creates the intake label. To create it by hand:
+</details>
+
+<details>
+<summary><b>If the intake label is missing</b></summary>
+
+With a GitHub tracker setup also creates the intake label. To create it by hand:
 
 ```
 gh label create ready-for-agent
 ```
 
-Then fill in `.forger/process.md`: what the repository is and its gotchas. The
-worker treats the gotchas as rules.
+</details>
 
 ## 📝 4. Plan the first tickets
 
@@ -144,9 +233,18 @@ Use the row for your harness.
 | Copilot | `/forger-plan` |
 
 The planner reads the repository, asks you numbered questions, each with a
-recommendation, and then writes a plan doc and the tickets. On GitHub each
-ticket is an issue with the `ready-for-agent` label. It ends with the goal and
-the tickets it created, in build order.
+recommendation, and then writes a plan doc and the tickets.
+
+<details>
+<summary><b>What this prints</b></summary>
+
+On GitHub each ticket is an issue with the `ready-for-agent` label. The planner
+ends with the goal and the tickets it created, in build order.
+
+</details>
+
+<details>
+<summary><b>The product brief it writes the first time</b></summary>
 
 The first time, it also writes a product brief to `docs/product.md`: who the app
 is for, the few things they must be able to do, how success shows and what is
@@ -154,6 +252,8 @@ out. Setup installs the template as `.forger/templates/product.md` and never
 writes the brief itself. Every ticket then says which of those journeys it
 serves, or that it is upkeep. `work.ts facts --product` prints the brief and
 what is missing from it.
+
+</details>
 
 ## 🚀 5. Start the loop
 
@@ -166,10 +266,22 @@ Use the row for your harness.
 | Codex | `$forger-work` |
 | Copilot | `/forger-work` |
 
-The manager starts one engine, or attaches to the one already running. It
-prints the engine's pid and the first ticket, then reports each event as it
-lands: a merged ticket, a halt or a stall. Run it again at any time: it never
-starts a second engine.
+The manager starts one engine, or attaches to the one already running.
+
+<details>
+<summary><b>What this prints</b></summary>
+
+It prints the engine's pid and the first ticket, then reports each event as it
+lands: a merged ticket, a halt or a stall.
+
+</details>
+
+<details>
+<summary><b>If you run it twice</b></summary>
+
+Run the command again at any time: it never starts a second engine.
+
+</details>
 
 ## 👀 6. Watch it
 
@@ -182,8 +294,13 @@ bun <forger>/bin/work.ts status
 bun <forger>/bin/work.ts backlog --json
 ```
 
+<details>
+<summary><b>What this prints</b></summary>
+
 `status` prints whether the engine is alive, the counters, the current ticket
 and the next pick. `backlog` lists the workable tickets.
+
+</details>
 
 ## 🩹 7. Recover from a halt
 
@@ -199,12 +316,26 @@ bun <forger>/bin/work.ts resume --cause <issue>
 bun <forger>/bin/work.ts resume --not-a-defect "<why>"
 ```
 
-`resume` without either refuses and clears nothing. The counters reset so the
-next run starts fresh, but the failure is kept: the `halt_cleared` event records
-it with your cause or reason, and `report` and `retro` read it. A halt cleared
-by removing the tracker's halt label is recorded as uncaused, and `report` lists
-it under waiting on you. Then run the work command for your harness, from the
-table in [step 5](#-5-start-the-loop).
+Then run the work command for your harness, from the table in
+[step 5](#-5-start-the-loop).
+
+<details>
+<summary><b>What this records</b></summary>
+
+The counters reset so the next run starts fresh, but the failure is kept: the
+`halt_cleared` event records it with your cause or reason, and `report` and
+`retro` read it.
+
+</details>
+
+<details>
+<summary><b>If it goes wrong</b></summary>
+
+`resume` without either option refuses and clears nothing. A halt cleared by
+removing the tracker's halt label is recorded as uncaused, and `report` lists it
+under waiting on you.
+
+</details>
 
 ## 📚 Next
 
