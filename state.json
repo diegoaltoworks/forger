@@ -331,15 +331,7 @@
     "issue-640",
     "issue-616"
   ],
-  "set_aside_tasks": [
-    {
-      "ticket": "issue-594",
-      "reason": "deadline reached before PR #655 could be verified and merged; CI `gates` was still pending on `7457297c3`. The ticket itself needs no change, so I did not decline it.",
-      "iteration": 318,
-      "footprint": null,
-      "answered": true
-    }
-  ],
+  "set_aside_tasks": [],
   "consecutive_set_asides": 0,
   "last_remaining_count": 12
 }
