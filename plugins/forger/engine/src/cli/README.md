@@ -20,6 +20,7 @@ the real `CommandRunner` and agent spawn from `adapters/` to the core.
   and the gates command. It hands them to the validators in `pipeline/` and
   records the attempt.
 - `supervise/` - `supervise`: reads each loop's facts as `orient` does. It runs what `supervisor/process` decides as engine commands. `--once` is one tick; `--repos` runs until signalled.
+- `split/` - `split <n>`: files a declined ticket's parts as drafts through `loop/split`.
 - `intent.ts` - `intent --request`: reads the repo's manifest dependencies and prints the `intent/` classification.
 - `eval.ts` - `eval --slot`: loads a slot's cases and runs the skill on each
   through the harness agent. It scores the results in `pipeline/` and writes the report.

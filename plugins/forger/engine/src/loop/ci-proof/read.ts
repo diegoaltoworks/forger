@@ -33,15 +33,24 @@ function proofsOfBase(run: CommandRunner, {base, configPath, loaded}: ProofSourc
   }
 }
 
+export interface FromChecks {
+  proven: Proven[];
+  proofs: CiProof[];
+  /** The checks read at the verified head; absent when none were read. */
+  rollup?: unknown;
+}
+
 /** The criteria taken from the checks; whatever cannot be read leaves them to be run. */
-export function takenFromChecks(run: CommandRunner, source: ProofSource, criteria: Criterion[]): Proven[] {
+export function takenFromChecks(run: CommandRunner, source: ProofSource, criteria: Criterion[]): FromChecks {
   const proofs = proofsOfBase(run, source);
-  if (!criteria.some(c => proofFor(c, proofs))) return [];
+  const none = {proven: [], proofs};
+  if (!criteria.some(c => proofFor(c, proofs))) return none;
   try {
     const view = JSON.parse(run(`gh pr view ${source.pr} --json headRefOid,statusCheckRollup`)) as {headRefOid?: string; statusCheckRollup?: unknown};
-    if (view.headRefOid !== source.head) return [];
-    return provenBy(criteria, proofs, withoutVerifyStatus(view.statusCheckRollup));
+    if (view.headRefOid !== source.head) return none;
+    const rollup = withoutVerifyStatus(view.statusCheckRollup);
+    return {proven: provenBy(criteria, proofs, rollup), proofs, rollup};
   } catch {
-    return [];
+    return none;
   }
 }

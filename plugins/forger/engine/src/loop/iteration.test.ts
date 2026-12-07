@@ -47,7 +47,7 @@ async function runBesideAnotherMerge(says: 'decline' | 'stop') {
     agent: {
       run: async () => {
         spawned = true;
-        if (says === 'decline') writeFileSync(join(root, '.forger', 'declined.json'), JSON.stringify({ticket: 'the_ticket', reason: 'too-large', detail: 'split it', at: 't'}));
+        if (says === 'decline') writeFileSync(join(root, '.forger', 'declined.json'), JSON.stringify({ticket: 'the_ticket', reason: 'too-large', detail: 'split it', parts: ['First half'], at: 't'}));
         return {exitCode: 0, signal: null, output: '<process>stop</process> too large', timedOut: false};
       },
     },
@@ -64,6 +64,12 @@ describe('a run whose ticket did not merge', () => {
     expect(r.state.status).toBe('declined');
     expect(r.state.completed_iterations).toBe(0);
     expect(r.state.declined_tasks).toEqual([{ticket: 'the_ticket', reason: 'too-large', iteration: 1}]);
+  });
+
+  test('the event the engine records for a decline keeps its parts', async () => {
+    const r = await runBesideAnotherMerge('decline');
+    const events = r.events.trim().split('\n').map(l => JSON.parse(l));
+    expect(events.find(e => e.event === 'declined')).toMatchObject({ticket: 'the_ticket', reason: 'too-large: split it', parts: ['First half']});
   });
 
   test('a run that claimed a stop with its branch pushed and unmerged is set aside, not merged', async () => {

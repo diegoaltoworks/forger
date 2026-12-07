@@ -33,6 +33,7 @@ import {screenshot} from './screenshot';
 import {setup} from './setup';
 import {skills} from './skills';
 import {slice} from './slice';
+import {split} from './split';
 import {supervise} from './supervise';
 import {orient, report} from './supervisor';
 import {linkBlockersCommand} from './link-blockers';
@@ -74,6 +75,7 @@ export const COMMANDS: Command[] = [
   replay,
   runLogged,
   decline,
+  split,
   ticket,
   decide,
   prBody,

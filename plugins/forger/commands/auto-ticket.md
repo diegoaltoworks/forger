@@ -72,7 +72,9 @@ prompt says there is no workable ticket, signal `stop`.
 Build it or decline it. If the ticket is blocked on something only a human can
 supply, is too large for one iteration, or is unclear, run
 `bun "${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts" decline --ticket <id> --reason blocked|too-large|unclear --detail "<what the owner must change>" --json`,
-then signal `stop` and say which and why. The command records the decline and
+A ticket declined as `too-large` also gets one `--part "<title>"` for each
+ticket you would split it into; `split` files them as drafts.
+Then signal `stop` and say which and why. The command records the decline and
 takes the ticket out of the backlog; do not relabel the issue by hand.
 
 ### 3. Start it
@@ -204,6 +206,9 @@ bun "${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts" verify --pr <pr> 
 bun "${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts" merge --pr <pr> --json
 git checkout <base-branch> && git pull
 ```
+Run `verify` as soon as the PR is open, without waiting for CI yourself: it
+judges while the checks run and waits for them only at its end.
+
 **Read the ticket's `## Merge` section first.** Missing, or `when green`, means
 you merge as below. `owner reviews` means the owner merges: build, run the gates,
 open the PR and run `verify` on the criteria a machine can check, then do not run

@@ -86,6 +86,7 @@ describe('recorded events', () => {
     [['flaky_gate', 11, null, 'PR #12: test (a > b)', at], '{"event":"flaky_gate","at":"2000-01-02T03:04:05.000Z","iteration":11,"ticket":null,"reason":"PR #12: test (a > b)"}\n'],
     [['rollback_failed', 10, 'issue-9', 'PR #12: no way back', at], '{"event":"rollback_failed","at":"2000-01-02T03:04:05.000Z","iteration":10,"ticket":"issue-9","reason":"PR #12: no way back"}\n'],
     [['engine_started', 0, null, 'the supervisor ran start', at], '{"event":"engine_started","at":"2000-01-02T03:04:05.000Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}\n'],
+    [['declined', 12, 'issue-9', 'too-large: two things', at, {parts: ['a']}], '{"event":"declined","at":"2000-01-02T03:04:05.000Z","iteration":12,"ticket":"issue-9","reason":"too-large: two things","parts":["a"]}\n'],
   ];
   test.each(cases)('%j is written as one fixed line', (args, line) => {
     expect(eventLine(terminalEvent(...args))).toBe(line);

@@ -17,6 +17,7 @@ Pure:
 - `deps/` - the version each dependency should move to. See its README.
 - `ticket-size/` - what a ticket's text and the tree show before a worker is
   spent on it. See its README.
+- `split/` - the draft tickets of the parts a decline named. See its README.
 - `delivery/` - runs the delivery pack's commands after a merge. See its README.
 - `open-pr/` - a picked ticket's open green pull request is verified and merged
   by the engine before any worker starts. See its README.
@@ -85,7 +86,8 @@ Touch the world (their own files, the terminal, the clock):
 
 - `verify.ts` - `verify --pr`. It makes a writable throwaway copy of the PR
   head with dependencies installed. It runs the verifier through the
-  `AgentRunner`. It writes the record per PR and head commit.
+  `AgentRunner` while the head's checks run, then waits for the criteria that
+  need them. It writes the record per PR and head commit.
 - `runner.ts` - the outer loop: lock, halt, stall and failure limits, status
   and watch displays.
 - `halt-tracker.ts` - the `halted` label and status body on the pinned loop
