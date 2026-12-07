@@ -12,6 +12,10 @@ also have a `deploy` and a `rollback`. `timeout_seconds` is an object keyed by
 step (`deploy`, `check`, `rollback`) of positive numbers. `check delivery`
 validates the file and runs none of the commands.
 
+The pack installs a placeholder `check`. While it is there the delivery is not
+configured: the engine runs no delivery after a merge and logs a warning, and
+`check delivery` reports a gap. Replace it with the project's own command.
+
 ## The commands are the project's own (rule: delivery.project-commands)
 
 Credentials and deploy logic stay in the project's scripts and its secret

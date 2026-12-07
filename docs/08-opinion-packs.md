@@ -141,6 +141,8 @@ The `delivery` pack is opt-in (nothing detects it). A merge says the code is gre
 
 `delivery.project-commands` is a rule kept by judgement: the commands are the project's own, and forger holds no deploy logic or credentials.
 
+The pack installs a placeholder `check`, and a file that still holds it is not configured rather than failed: `setup` says the check has to be written, `check delivery` reports a gap under `delivery.checked-after-merge`, and after a merge the engine runs no command, records no delivery event, files no ticket and logs a warning that names the file.
+
 A delivery plans as deploy then check; for a failed step the plan names the rollback when one is configured, else nothing follows.
 
 The pack's `delivery.md` carries a worked example of a smoke check: wait until the delivered address reports the merged commit, then request each public address and fail on a status outside 2xx.
