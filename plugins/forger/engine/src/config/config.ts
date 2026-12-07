@@ -151,6 +151,8 @@ export interface WorkloopConfig {
    * the version. Absent, releases are not configured.
    */
   release?: {files: {path: string; key: string}[]; changelog: string};
+  /** `repeated_min_seconds`: a command must run longer than this to count as a repeated check in `report`. */
+  measures: {repeated_min_seconds: number};
   /** What `check ticket` holds acceptance criteria to; `subjective_words` extends the built-in list. */
   criteria: {subjective_words: string[]};
   /**
@@ -217,6 +219,7 @@ export interface WorkloopConfigInput {
   paths?: Partial<WorkloopConfig['paths']>;
   tracker?: Partial<Omit<WorkloopConfig['tracker'], 'jira'>> & {jira?: Partial<WorkloopConfig['tracker']['jira']>};
   release?: {files?: {path: string; key: string}[]; changelog?: string};
+  measures?: Partial<WorkloopConfig['measures']>;
   criteria?: Partial<WorkloopConfig['criteria']>;
   guards?: string[] | null;
   state?: Partial<WorkloopConfig['state']>;
@@ -296,6 +299,7 @@ export const DEFAULT_CONFIG: WorkloopConfig = {
     tmp: `${FORGER_DIR}/tmp`,
   },
   tracker: {kind: 'github', label: 'ready-for-agent', ignore: []},
+  measures: {repeated_min_seconds: 30},
   criteria: {subjective_words: []},
   guards: null,
   state: {home: 'local', branch: 'forger-state'},
@@ -362,6 +366,10 @@ export function mergeConfig(
   validateCredentials(credentials);
   const sandboxLimits = {...base.sandbox_limits, ...(user.sandbox_limits ?? {})};
   validateSandboxLimits(sandboxLimits);
+  const measures = {...base.measures, ...(user.measures ?? {})};
+  if (typeof measures.repeated_min_seconds !== 'number' || !(measures.repeated_min_seconds >= 0)) {
+    throw new Error(`measures.repeated_min_seconds must be a number of 0 or more, got ${JSON.stringify(measures.repeated_min_seconds)}`);
+  }
   return {
     ...base,
     ...user,
@@ -382,6 +390,7 @@ export function mergeConfig(
     limits: {...base.limits, ...(user.limits ?? {})},
     paths: {...base.paths, ...(user.paths ?? {})},
     tracker: mergeTracker(base.tracker, user.tracker),
+    measures,
     criteria: {...base.criteria, ...(user.criteria ?? {})},
     release: user.release ? {files: user.release.files ?? [], changelog: user.release.changelog ?? 'CHANGELOG.md'} : base.release,
     guards: user.guards ?? base.guards,

@@ -79,6 +79,7 @@ export const FLAGS = {
   bump: {type: 'string'},
   version: {type: 'string'},
   root: {type: 'string'},
+  'run-log': {type: 'string'},
   'dry-run': {type: 'boolean', default: false},
   section: {type: 'string', multiple: true},
   fix: {type: 'boolean', default: false},

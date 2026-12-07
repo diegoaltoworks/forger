@@ -145,3 +145,8 @@ describe('state', () => {
     }
   });
 });
+
+test('measures.repeated_min_seconds is a number of 0 or more', () => {
+  expect(mergeConfig({measures: {repeated_min_seconds: 0}}).measures.repeated_min_seconds).toBe(0);
+  expect(() => mergeConfig({measures: {repeated_min_seconds: -1}})).toThrow('measures.repeated_min_seconds');
+});

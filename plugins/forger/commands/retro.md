@@ -30,6 +30,10 @@ words, or the failure, with its date and where it was seen. Do not paraphrase.
   is a ticket),
   and time, budget cap and CI rounds per ticket. Compare the ticket in question
   with the rest before blaming it.
+- `work report --json --since <date>`: its `cycle_time` section holds the run length,
+  the seconds by phase, the share of runs that ended at their deadline and the
+  commands one run repeated. Pass `--since`, so the read leaves the owner's report
+  period where it was.
 - For a failure, build the timeline in `.forger/templates/retro.md` from the
   worker's session transcript and CI's logs. Name each layer (worker, skill,
   engine, platform) and do not stop at the first plausible cause.

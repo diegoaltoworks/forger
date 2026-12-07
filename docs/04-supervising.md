@@ -190,6 +190,15 @@ In plain words, in the owner's timezone:
   packs, templates and commands since the record in `.forger/comparisons.json`,
   oldest first. Left out where the repository does not hold the engine.
 
+`report` ends with **Cycle time**, over the runs started in the period: the
+median and upper-quartile run length, the median seconds of each phase, and the
+share of runs that ended at their deadline. It lists each command that one run
+ran more than once, with the same words in the same folder, and the seconds
+spent beyond the first time. The command log of a run holds what went through
+`run-logged`, which is what the verifier runs during a worker's run. A command a
+worker or a commit hook runs directly is not in it. `measures.repeated_min_seconds`
+leaves out short commands. The log stays on the engine's machine.
+
 Interrupt at once for a halt, a timeout or anything that touches production.
 When the backlog empties, stop the cadence with a final list of owner items.
 
@@ -231,7 +240,7 @@ improvise them:
   `delivered`, `failed`, `rolled_back` or `null`.
 - `report [--since DATE]`: the report sections from the same facts, including a failed delivery under "waiting on you" until a later delivery passes, and including the tickets the
   worker declined, the process changes since the last comparison, and the owner measures from `measure` (cost, rework, escaped
-  defects, interventions).
+  defects, interventions), and the cycle time of the period's runs.
 - `approval <action>`: who may do an action, from the table below.
 - `critique --pr N [--threshold high|medium|low] [--force] [--json]`: after a
   merged change the audience sees (a ui path or a capture in the diff), run the

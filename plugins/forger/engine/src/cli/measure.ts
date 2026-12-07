@@ -8,10 +8,10 @@ import {existsSync, readdirSync, readFileSync} from 'fs';
 import {homedir} from 'os';
 import {join} from 'path';
 
-import {parseAllEvents, parseEvents, loopRootOf, readAllVerdicts, readSchedule, verdictsHome} from '../loop';
+import {parseAllEvents, parseEvents, loopRootOf, readAllVerdicts, readSchedule, verdictsHome, parseCommandLog, runCommandsFile, type CommandRun} from '../loop';
 import {LOCK_PATH, listOpinions, loadPacks, parseLock} from '../packs';
 import {computeNoneSections, computeOpinionFailures, formatNoneSections, formatOpinionFailures, sectionNames, type FailureRecord} from '../supervisor';
-import {buildComparisonReport, MixedCommandsError, DEFAULT_PRICES, mergePrices, sessionCostUsd, type PriceTable, type Measures, computeMeasures, diffReports, parseDiffRanges, parseReplacedRanges, picksToPrs, DEFAULT_REWORK_WINDOW, type MergedPr, type TrackerIssue, type ReworkInputs, type ComparisonReport, formatMeasures, parseBudgets, parseIterationLog, type CiRun, type IterationRecord, type OpinionFailures} from '../supervisor';
+import {buildComparisonReport, MixedCommandsError, DEFAULT_PRICES, mergePrices, sessionCostUsd, type PriceTable, type Measures, computeMeasures, diffReports, parseDiffRanges, parseReplacedRanges, picksToPrs, DEFAULT_REWORK_WINDOW, type MergedPr, type TrackerIssue, type ReworkInputs, type ComparisonReport, formatMeasures, parseBudgets, parseIterationLog, type CiRun, type IterationRecord, type OpinionFailures, computeCycleTime, type CycleTime, type Period} from '../supervisor';
 import type {Rung} from '../packs';
 import type {Command, CommandContext} from './command';
 
@@ -83,15 +83,29 @@ function gatherChanges(run: (cmd: string) => string, config: WorkloopConfig, tra
   }
 }
 
+function readIterations(outDir: string): IterationRecord[] {
+  if (!existsSync(outDir)) return [];
+  return readdirSync(outDir)
+    .filter(f => /^iteration-\d+\.log$/.test(f))
+    .flatMap(f => parseIterationLog(readFileSync(join(outDir, f), 'utf-8')) ?? []);
+}
+
+export function gatherCycleTime(ctx: CommandContext, period: Period): CycleTime {
+  const outDir = join(ctx.projectRoot, ctx.config.paths.output);
+  const iterations = readIterations(outDir);
+  const commands: Record<number, CommandRun[]> = {};
+  for (const {iteration} of iterations) {
+    const file = runCommandsFile(outDir, iteration);
+    if (existsSync(file)) commands[iteration] = parseCommandLog(readFileSync(file, 'utf-8'));
+  }
+  return computeCycleTime({iterations, commands, period, repeatedMinSeconds: ctx.config.measures.repeated_min_seconds});
+}
+
 /** Reads the logs, the transcripts and the tracker into the measures; the arithmetic is in `computeMeasures`. */
 export function gatherMeasures(ctx: CommandContext): Measures {
   const {values, projectRoot, config} = ctx;
   const outDir = join(projectRoot, config.paths.output);
-  const iterations: IterationRecord[] = existsSync(outDir)
-    ? readdirSync(outDir)
-        .filter(f => /^iteration-\d+\.log$/.test(f))
-        .flatMap(f => parseIterationLog(readFileSync(join(outDir, f), 'utf-8')) ?? [])
-    : [];
+  const iterations = readIterations(outDir);
   const workLog = join(projectRoot, config.paths.log);
   let ciRuns: CiRun[] = [];
   try {

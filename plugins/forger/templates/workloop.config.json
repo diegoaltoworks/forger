@@ -28,6 +28,7 @@
     "declined": ".forger/declined.json",
     "verdicts": ".forger/verdicts"
   },
+  "measures": { "repeated_min_seconds": 30 },
   "skills": {},
   "tracker": { "kind": "github", "label": "ready-for-agent", "ignore": ["wayfinder:*"] }
 }

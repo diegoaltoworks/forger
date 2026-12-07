@@ -173,7 +173,7 @@ export function commandLogFile(dir: string, pr: number, head: string): string {
   return verdictFile(dir, pr, head).replace(/\.json$/, '.commands.jsonl');
 }
 
-function shellQuote(s: string): string {
+export function shellQuote(s: string): string {
   return `'${s.replace(/'/g, `'\\''`)}'`;
 }
 

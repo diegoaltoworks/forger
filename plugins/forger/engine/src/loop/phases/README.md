@@ -8,7 +8,7 @@ engine's own clock.
 - `split.ts` - the seconds of each phase from the moments of a run. It also
   holds the line the iteration log keeps them in. Pure.
 - `marks.ts` - the file `verify` and `merge` write when they ran, one per
-  iteration in the output folder.
+  iteration in the output folder. It also names the run's command log there.
 - `watch.ts` - sees the ticket branch's first push and its head's checks
   concluding while the worker runs. Its caller passes the clock in.
 
