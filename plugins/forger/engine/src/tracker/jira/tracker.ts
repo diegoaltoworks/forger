@@ -81,6 +81,7 @@ export function jiraTracker(capture: CapturingRunner, config: Config, log: (line
         return {method: 'PUT', path: issuePath(w.ticket), body: {update: {labels: [...w.add.map(add => ({add})), ...w.remove.map(remove => ({remove}))]}}};
       case 'block':
         return {method: 'POST', path: '/rest/api/3/issueLink', body: {type: {name: settings.blocks_link}, inwardIssue: {key: w.blocked}, outwardIssue: {key: w.blocker}}};
+      case 'close':
       case 'pin':
       case 'createLabel':
         throw new Error(`a ${w.kind} write makes no call`);

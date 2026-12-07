@@ -9,12 +9,17 @@ import type {CommandResult} from './command';
 /** Where the queue of tickets is: in the tracker itself, or in a file. */
 export type QueueHome = 'tracker' | 'file';
 
+/** Marks an issue the engine closed after its pull request merged; the backlog reads it as completed. */
+export const MERGED_LABEL = 'merged';
+
 export type TrackerWrite =
   | {kind: 'file'; title: string; body: string; labels: string[]}
   | {kind: 'comment'; ticket: number; body: string}
   | {kind: 'labels'; ticket: number; add: string[]; remove: string[]}
   | {kind: 'body'; ticket: number; body: string}
   | {kind: 'pin'; ticket: number}
+  /** Closes the ticket as completed, with the comment that says why. */
+  | {kind: 'close'; ticket: number; comment: string}
   | {kind: 'createLabel'; name: string; color: string; description: string}
   /** Makes `blocked` wait on `blocker`; both are the tracker's own references, as `links` hands them back. */
   | {kind: 'block'; blocked: string; blocker: string};

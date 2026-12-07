@@ -3,12 +3,17 @@
  * until every check has finished, merge by squash only when all passed, and
  * confirm the merge from the PR's state rather than from gh's exit. The
  * decision is pure; the driver reads the PR through the injected runner.
+ *
+ * The code host acts on a closing reference only for a merge into the default
+ * branch, so for any other base the ticket is closed here.
  */
 
-import type {CommandRunner} from '../ports';
+import {MERGED_LABEL, type CommandRunner, type Tracker} from '../ports';
+import {MERGED_LABEL_SPEC, deliveredLabels} from './labels';
 import {verdictRefusal, readVerdicts} from './verdict-store';
 import type {VerdictRecord} from './verify-input';
-import {ownerReviewRefusal, type MergeMode} from './owner-review';
+import {issueOfTicket, ownerReviewRefusal, type MergeMode} from './owner-review';
+import {ticketFromBranch} from './run-facts';
 import {closingReferenceRefusal} from './verify-subject';
 import {ciConfigured, viewPr, type ChecksConclusion, type PrFact} from './pr-checks';
 
@@ -21,6 +26,8 @@ export interface MergeResult {
   failing_checks: string[];
   /** Why the PR was not merged; null when it was. */
   reason: string | null;
+  /** Set when the PR merged but its ticket could not be closed. */
+  ticket_warning?: string;
 }
 
 /** What to do with a PR after waiting `waitedMs` of an allowed `timeoutMs`. */
@@ -52,6 +59,8 @@ export interface MergeOptions {
   mode?: MergeMode;
   /** How a pull request names its ticket; `key-in-title` refuses a body with a closing reference. */
   ticketNaming?: 'closing-reference' | 'backlog-id' | 'key-in-title';
+  /** Where the ticket is closed after a merge the code host will not close it for. */
+  delivered?: {tracker: () => Pick<Tracker, 'state' | 'labels' | 'apply'>; intakeLabel: string};
   pollMs?: number;
   sleep?: (ms: number) => Promise<void>;
 }
@@ -71,6 +80,43 @@ function bodyOf(run: CommandRunner, pr: number): string {
     return run(`gh pr view ${pr} --json body --jq .body`);
   } catch {
     return '';
+  }
+}
+
+/**
+ * Closes the ticket of a merged PR. The marker label goes on before the close
+ * and the intake label comes off after it, so a failure part way leaves an
+ * issue the backlog still sees.
+ */
+function closeDelivered(run: CommandRunner, opts: MergeOptions): void {
+  if (!opts.delivered || opts.ticketNaming !== 'closing-reference') return;
+  const defaultBranch = run('gh repo view --json defaultBranchRef --jq .defaultBranchRef.name').trim();
+  if (defaultBranch === '' || defaultBranch === opts.baseBranch) return;
+  const pr = JSON.parse(run(`gh pr view ${opts.pr} --json baseRefName,headRefName,url`)) as {baseRefName?: string; headRefName?: string; url?: string};
+  const issue = issueOfTicket(ticketFromBranch(pr.headRefName ?? null));
+  if (issue === null || pr.baseRefName !== opts.baseBranch) return;
+  const tracker = opts.delivered.tracker();
+  if (tracker.state(issue).state !== 'OPEN') return;
+  try {
+    tracker.apply({kind: 'createLabel', ...MERGED_LABEL_SPEC});
+  } catch {
+    // It is there already; a label that is really missing fails the next write.
+  }
+  tracker.apply({kind: 'labels', ticket: issue, add: [MERGED_LABEL], remove: []});
+  tracker.apply({kind: 'close', ticket: issue, comment: `Merged into \`${opts.baseBranch}\` by ${pr.url || `PR #${opts.pr}`}.`});
+  const loop = deliveredLabels(opts.delivered.intakeLabel);
+  const remove = tracker.labels(issue).filter(l => loop.includes(l));
+  if (remove.length > 0) tracker.apply({kind: 'labels', ticket: issue, add: [], remove});
+}
+
+/** A merge is a fact whatever happens to the ticket, so a failure to close is told, not thrown. */
+function merged(run: CommandRunner, opts: MergeOptions, pr: PrFact | null): MergeResult {
+  const done = result(opts.pr, pr, null);
+  try {
+    closeDelivered(run, opts);
+    return done;
+  } catch (e) {
+    return {...done, ticket_warning: `PR #${opts.pr} merged but its ticket was not closed: ${(e as Error).message}`};
   }
 }
 
@@ -94,10 +140,11 @@ export async function mergePr(run: CommandRunner, opts: MergeOptions): Promise<M
       continue;
     }
     if (step.action === 'refuse') return result(opts.pr, pr, step.reason);
-    if (step.action === 'done') return result(opts.pr, pr, null);
+    if (step.action === 'done') return merged(run, opts, pr);
 
     run(`gh pr merge ${opts.pr} --squash --delete-branch`);
     const after = read();
-    return result(opts.pr, after ?? pr, after?.merged ? null : `gh pr merge did not merge PR #${opts.pr}`);
+    if (after?.merged) return merged(run, opts, after);
+    return result(opts.pr, after ?? pr,`gh pr merge did not merge PR #${opts.pr}`);
   }
 }

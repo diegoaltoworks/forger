@@ -29,7 +29,8 @@ export const merge: Command = {
   needs: 'config',
   flags: ['json', 'pr', 'timeout'],
   help: `  merge --pr N [--json] [--timeout S]
-                   Wait for every check on the PR to finish, squash-merge only if all passed
+                   Wait for every check on the PR to finish, squash-merge only if all passed; on a GitHub tracker
+                   a merge into a base that is not the default branch also closes the ticket
                    (exit 1 when it refuses: the ticket says owner reviews, a failed check, still pending at the timeout,
                    or no passing verify verdict for the PR head, or uncommitted changes in the engine's own source that outlast limits.engineChangedWaitSeconds,
                    or a worker running it from another engine than the one that started it: worker_denied is recorded and the command to run is printed)`,
@@ -49,7 +50,9 @@ export const merge: Command = {
       timeoutMs: parseInt(values.timeout as string, 10) * 1000,
       ticketNaming: ticketNaming(ctx.config),
       mode: mergeMode(workerTicketBody(() => ctx.tracker(), ctx.deps.env ?? process.env)),
+      delivered: {tracker: () => ctx.tracker(), intakeLabel: config.tracker.label},
     });
+    if (r.ticket_warning) console.error(r.ticket_warning);
     if (!r.merged) process.exitCode = 1;
     else moveWorkerTicket(ctx, 'done', prAddress(ctx.run(), pr));
     console.log(values.json ? JSON.stringify(r) : r.merged ? `PR #${r.pr} merged, checks ${r.checks}` : `PR #${r.pr} not merged: ${r.reason}`);

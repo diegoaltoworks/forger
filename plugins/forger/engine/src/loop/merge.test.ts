@@ -4,7 +4,7 @@ import {mkdtempSync, rmSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
 
-import type {CommandRunner} from '../ports';
+import type {CommandRunner, Tracker, TrackerWrite} from '../ports';
 import {mergePr, mergeStep} from './merge';
 import {checksConclusion, failingChecks, namedChecks, type PrFact} from './pr-checks';
 import type {VerdictRecord} from './verify-input';
@@ -242,5 +242,68 @@ describe('several runs of one check', () => {
 
   test('runs that started together all count', () => {
     expect(failingChecks([run('FAILURE', LATER), run('SUCCESS', LATER)])).toEqual(['gates']);
+  });
+});
+
+describe('the ticket of a merged PR', () => {
+  /** The gh stub of a green PR from the ticket's branch, with a tracker that records its writes. */
+  function delivery(defaultBranch: string, over: {rollup?: Check[]; failing?: boolean; state?: string} = {}) {
+    const gh = fakeGh([over.rollup ?? ['SUCCESS']]);
+    const writes: TrackerWrite[] = [];
+    const run: CommandRunner = cmd => {
+      if (cmd.startsWith('gh repo view')) return `${defaultBranch}\n`;
+      if (cmd === 'gh pr view 9 --json baseRefName,headRefName,url') return JSON.stringify({baseRefName: 'develop', headRefName: 'feat/issue-4', url: 'https://example.test/pull/9'});
+      return gh.run(cmd);
+    };
+    const tracker = {
+      state: () => ({state: over.state ?? 'OPEN', closedBy: []}),
+      labels: () => ['ready-for-agent', 'needs-human', 'P1', 'merged'],
+      apply: ((w: TrackerWrite) => {
+        if (over.failing && w.kind === 'close') throw new Error('no permission');
+        writes.push(w);
+        return '';
+      }) as Tracker['apply'],
+    };
+    const options = {...opts, baseBranch: 'develop', ticketNaming: 'closing-reference' as const, delivered: {tracker: () => tracker, intakeLabel: 'ready-for-agent'}};
+    return {run, writes, options};
+  }
+
+  test('merge into a base that is not the default branch closes the ticket and removes its loop labels', async () => {
+    const {run, writes, options} = delivery('main');
+    const r = await mergePr(run, options);
+    expect(r.merged).toBe(true);
+    expect(r.ticket_warning).toBeUndefined();
+    expect(writes.map(w => w.kind)).toEqual(['createLabel', 'labels', 'close', 'labels']);
+    expect(writes[1]).toEqual({kind: 'labels', ticket: 4, add: ['merged'], remove: []});
+    expect(writes[2]).toEqual({kind: 'close', ticket: 4, comment: 'Merged into `develop` by https://example.test/pull/9.'});
+    expect(writes[3]).toEqual({kind: 'labels', ticket: 4, add: [], remove: ['ready-for-agent', 'needs-human']});
+  });
+
+  test('merge into the default branch leaves the closing to the code host and writes nothing more', async () => {
+    const {run, writes, options} = delivery('develop');
+    expect((await mergePr(run, options)).merged).toBe(true);
+    expect(writes).toEqual([]);
+  });
+
+  test('a PR that did not merge closes nothing', async () => {
+    const {run, writes, options} = delivery('main', {rollup: ['FAILURE']});
+    expect((await mergePr(run, options)).merged).toBe(false);
+    expect(writes).toEqual([]);
+  });
+
+  test('a ticket already closed, or a tracker that is not the code host, gets no writes', async () => {
+    const closed = delivery('main', {state: 'CLOSED'});
+    await mergePr(closed.run, closed.options);
+    expect(closed.writes).toEqual([]);
+    const jira = delivery('main');
+    await mergePr(jira.run, {...jira.options, ticketNaming: 'key-in-title'});
+    expect(jira.writes).toEqual([]);
+  });
+
+  test('a close that fails is reported and the merge still stands', async () => {
+    const {run, options} = delivery('main', {failing: true});
+    const r = await mergePr(run, options);
+    expect(r.merged).toBe(true);
+    expect(r.ticket_warning).toContain('no permission');
   });
 });
