@@ -82,7 +82,11 @@ a pipeline of your own.
 - A `waiting` event is mid-run too: the engine could not reach the tracker or
   the state branch and is waiting it out, retrying with growing waits. It is
   written once per stretch of waiting and charges no ticket. Keep watching.
-- `unreachable` is terminal: the waiting ended with no answer, and the engine
+  A `--continuous` run waits this way on any failed backlog read and never
+  gives up on one: `reason` carries the error, and a halt ends the wait. An
+  error that no wait repairs needs the owner.
+- `unreachable` is terminal: the waiting ended with no answer (the state
+  branch, or the tracker in a run that is not `--continuous`), and the engine
   exited with a status other than 0 and no halt. Check the network or the
   token, then start `run` again; it closes out a run left in flight from the
   facts. `lease_held` is terminal too: another engine holds the loop lease

@@ -60,6 +60,10 @@ describe('an unreachable tracker', () => {
     ]) {
       expect(isUnreachable(said)).toBe(true);
     }
+    for (const said of ['Post "https://api.github.com/graphql": EOF', 'Get "https://api.github.com/rate_limit": unexpected EOF']) {
+      expect(isUnreachable(said)).toBe(true);
+    }
+    expect(isUnreachable('sh: line 1: unexpected EOF while looking for matching quote')).toBe(false);
     for (const said of ['', 'HTTP 404: Not Found', 'HTTP 401: Bad credentials', 'API rate limit exceeded', 'could not parse the query']) {
       expect(isUnreachable(said)).toBe(false);
     }

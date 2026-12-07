@@ -3,13 +3,13 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync}
 import {tmpdir} from 'os';
 import {join} from 'path';
 
-import {type BacklogData, backlogFrom} from '../backlog';
+import {type BacklogData, backlogFrom, githubBacklog} from '../backlog';
 import type {AgentResult, AgentRunOptions, ProbeRunner} from '../ports';
 import {localStateFor, memoryStateStore} from '../adapters';
 import {mergeConfig} from '../config';
 import type {StoredPlan} from '../pipeline';
 import {parseIterationLog} from '../supervisor';
-import {RATE_LIMIT_MARGIN_MS, RateLimitError, TrackerUnreachableError} from './infra';
+import {RATE_LIMIT_MARGIN_MS, RateLimitError, TrackerUnreachableError, UNREACHABLE_CAP_MS} from './infra';
 import {AutomationRunner, WATCH_BACKLOG_EVERY} from './runner';
 import {defaultState} from './state';
 
@@ -1006,6 +1006,79 @@ describe('AutomationRunner and a rate-limited backlog', () => {
     const events = store.readEvents().split('\n').filter(Boolean).map(l => JSON.parse(l));
     expect(events.map(e => e.event)).toEqual(['runner_gone']);
     expect(events[0].reason).toContain('GitHub backlog');
+  });
+
+  test('a backlog refresh that fails with unexpected EOF is treated as the tracker being unreachable', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'forger-runner-'));
+    dirs.push(root);
+    const slept: number[] = [];
+    let reads = 0;
+    const gh = () =>
+      reads++ === 0
+        ? {exitCode: 1, stdout: '', stderr: 'Post "https://api.github.com/graphql": unexpected EOF'}
+        : {exitCode: 0, stdout: '[{"data":{"repository":{"issues":{"nodes":[]}}}}]', stderr: ''};
+    const config = mergeConfig({tracker: {kind: 'github'}});
+    const runner = new AutomationRunner(root, config, githubBacklog(gh, config), {
+      stateStore: memoryStateStore(),
+      agent: {run: async () => fail},
+      gitRunner: () => '',
+      sleep: async ms => void slept.push(ms),
+    });
+    await runner.refreshBacklog();
+    expect(slept).toEqual([15_000]);
+  });
+
+  /** A continuous run whose backlog reads throw `failing` times, then find nothing left to do. */
+  function brokenContinuousRun(failing: number, error: () => Error, onSleep: (root: string) => void = () => {}) {
+    const root = mkdtempSync(join(tmpdir(), 'forger-runner-'));
+    dirs.push(root);
+    mkdirSync(join(root, '.forger'));
+    const store = memoryStateStore();
+    const slept: number[] = [];
+    const clock = {reads: 0};
+    const backlogRead = backlogFrom(() => {
+      if (clock.reads++ < failing) throw error();
+      return done;
+    }, fast);
+    const runner = new AutomationRunner(root, fast, backlogRead, {
+      stateStore: store,
+      agent: {run: async () => fail},
+      gitRunner: () => '',
+      sleep: async ms => {
+        slept.push(ms);
+        onSleep(root);
+        if (slept.length > 100) throw new Error('never stopped waiting');
+      },
+    });
+    const kinds = () => store.readEvents().split('\n').filter(Boolean).map(l => JSON.parse(l).event as string);
+    return {runner, slept, kinds, clock};
+  }
+
+  test('a continuous run survives a backlog refresh that throws and retries after a backoff', async () => {
+    const {runner, slept, kinds} = brokenContinuousRun(3, () => new Error('GitHub backlog: gh returned invalid JSON'));
+    expect(await runner.run(1, true)).toBe(true);
+    expect(slept).toEqual([15_000, 30_000, 60_000]);
+    expect(kinds()).toEqual(['waiting', 'completed']);
+  });
+
+  test('a continuous run keeps waiting for a tracker past the bound that ends a counted run', async () => {
+    const {runner, slept, kinds} = brokenContinuousRun(40, () => new TrackerUnreachableError('error connecting to api.github.com'));
+    expect(await runner.run(1, true)).toBe(true);
+    expect(slept.length).toBe(40);
+    expect(Math.max(...slept)).toBe(UNREACHABLE_CAP_MS);
+    expect(kinds()).toEqual(['waiting', 'completed']);
+  });
+
+  test('a halt ends the wait of a continuous run whose backlog cannot be read', async () => {
+    const {runner, slept, kinds, clock} = brokenContinuousRun(
+      Infinity,
+      () => new Error('GitHub backlog: gh printed nothing'),
+      root => writeFileSync(join(root, '.forger', 'HALT'), 'stop')
+    );
+    expect(await runner.run(1, true)).toBe(true);
+    expect(slept).toEqual([15_000]);
+    expect(clock.reads).toBe(2);
+    expect(kinds()).toEqual(['waiting']);
   });
 
   test('status says no runner is alive when the state still says running', () => {

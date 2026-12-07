@@ -22,7 +22,7 @@ import {ACCESS_REVIEW} from './reviews/access-review';
 import {readReviewTemplate} from './reviews/schedule';
 import {STRUCTURE_REVIEW} from './reviews/structure-review';
 import {fileStructureReview} from './reviews/structure-review-io';
-import {RateLimitError, TrackerUnreachableError, rateLimitWaitMs, unreachableWaitMs} from './infra';
+import {RateLimitError, TrackerUnreachableError, backoffMs, rateLimitWaitMs, unreachableWaitMs} from './infra';
 import type {StoredPlan} from '../pipeline';
 import {type IterationContext, type Placement, closeOrphan, runIteration} from './iteration';
 import {conflictAfterAttempt, folderMapFrom} from './parallel';
@@ -114,7 +114,11 @@ class UnreachableGiveUp extends Error {
   }
 }
 
+/** A halt or a lost lease ended the wait for a backlog that still could not be read. */
+class StoppedWaiting extends Error {}
+
 export class AutomationRunner {
+  private continuous = false;
   private logger: Logger;
   private store: LoopStore;
   private stateStore: StateStore;
@@ -210,26 +214,38 @@ export class AutomationRunner {
   }
 
   /**
-   * Re-read the backlog, waiting out a tracker rate limit instead of failing:
-   * the limit is the platform's, so it is never charged to a ticket.
+   * Re-read the backlog, waiting out a tracker rate limit or outage instead of
+   * failing: it is the platform's, so it is never charged to a ticket. A
+   * continuous run retries every other failed read too, with no bound.
    */
   async refreshBacklog(): Promise<void> {
     const waits = this.unreachableWaits();
+    let failures = 0;
     while (true) {
       try {
         this.backlog.refresh();
         return;
       } catch (e) {
-        if (e instanceof TrackerUnreachableError) {
-          await waits.next('the tracker', e.message);
+        if (!(e instanceof RateLimitError)) {
+          if (this.continuous) await this.retryRefresh(failures++, e as Error);
+          else if (e instanceof TrackerUnreachableError) await waits.next('the tracker', e.message);
+          else throw e;
           continue;
         }
-        if (!(e instanceof RateLimitError)) throw e;
         const wait = rateLimitWaitMs(e.window, this.now());
         this.logger.log('WARN', `${e.message}; waiting ${Math.ceil(wait / 1000)}s`);
         await this.sleep(wait);
       }
     }
+  }
+
+  /** The wait after failed read `attempt` of a continuous run, which only a halt or a lost lease ends. */
+  private async retryRefresh(attempt: number, error: Error): Promise<void> {
+    if (this.leaseLost || this.store.isHalted()) throw new StoppedWaiting(error.message);
+    if (attempt === 0) this.emitSafely('waiting', `the backlog could not be read: ${error.message}`);
+    const wait = backoffMs(attempt);
+    this.logger.log('WARN', `Backlog read ${attempt + 1} failed: ${error.message}; waiting ${Math.ceil(wait / 1000)}s`);
+    await this.sleep(wait);
   }
 
   /**
@@ -465,6 +481,7 @@ export class AutomationRunner {
         this.exit(signal === 'SIGTERM' ? 143 : 130);
       });
     }
+    this.continuous = continuous;
     try {
       await this.refreshBacklog();
       this.closeOrphan();
@@ -475,6 +492,10 @@ export class AutomationRunner {
       if (e instanceof UnreachableGiveUp) {
         this.endRun('unreachable', e.message);
         return false;
+      }
+      if (e instanceof StoppedWaiting) {
+        this.logger.log('WARN', `Halted or lost the lease while the backlog could not be read: ${e.message}. Stopping.`);
+        return this.endedBy === null;
       }
       this.emitSafely('runner_gone', (e as Error).message);
       throw e;
@@ -692,6 +713,10 @@ export class AutomationRunner {
         .then(async () => {
           running.delete(c.id);
           await this.refreshBacklog();
+        })
+        // The loop sees the same halt on its next turn, and the other workers are still its to end.
+        .catch(e => {
+          if (!(e instanceof StoppedWaiting)) throw e;
         });
       running.set(c.id, {done, scheduled: c});
     };

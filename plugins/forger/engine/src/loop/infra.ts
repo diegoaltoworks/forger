@@ -133,10 +133,12 @@ export function rateLimitWaitMs(window: RateLimitWindow | null, now: number): nu
 /**
  * What gh prints when it never reached GitHub: the host did not resolve or
  * answer, the connection dropped or timed out, or a gateway answered 502, 503
- * or 504. A wait heals it; nothing in the repository is at fault.
+ * or 504. A wait heals it; nothing in the repository is at fault. An EOF counts
+ * only behind a request's quoted URL: a shell or a parser says `unexpected EOF`
+ * of text that no wait repairs.
  */
 const UNREACHABLE =
-  /error connecting to|could not resolve host|no such host|dial tcp|connection (?:reset|refused|timed out)|i\/o timeout|network is unreachable|temporary failure in name resolution|TLS handshake timeout|\bHTTP (?:502|503|504)\b|\b(?:502|503|504) (?:bad gateway|service unavailable|gateway time-?out)/i;
+  /error connecting to|could not resolve host|no such host|dial tcp|connection (?:reset|refused|timed out)|i\/o timeout|network is unreachable|temporary failure in name resolution|TLS handshake timeout|": (?:unexpected )?EOF\b|\bHTTP (?:502|503|504)\b|\b(?:502|503|504) (?:bad gateway|service unavailable|gateway time-?out)/i;
 
 export function isUnreachable(stderr: string): boolean {
   return UNREACHABLE.test(stderr);
@@ -155,14 +157,18 @@ export const UNREACHABLE_FIRST_WAIT_MS = 15_000;
 export const UNREACHABLE_CAP_MS = 5 * 60_000;
 export const UNREACHABLE_BOUND_MS = 60 * 60_000;
 
+/** The wait before retry `attempt` (0 for the first): it doubles from the first wait to the cap and stays there. */
+export function backoffMs(attempt: number): number {
+  return Math.min(UNREACHABLE_CAP_MS, UNREACHABLE_FIRST_WAIT_MS * 2 ** attempt);
+}
+
 /**
- * The wait before retry `attempt` (0 for the first): it doubles from the first
- * wait to the cap and stays there. Null once the waits so far have reached the
+ * The backoff of a wait that has an end: null once the waits so far have reached the
  * bound: the waiting is over and the run ends.
  */
 export function unreachableWaitMs(attempt: number): number | null {
   let waited = 0;
-  for (let i = 0; i < attempt; i++) waited += Math.min(UNREACHABLE_CAP_MS, UNREACHABLE_FIRST_WAIT_MS * 2 ** i);
+  for (let i = 0; i < attempt; i++) waited += backoffMs(i);
   if (waited >= UNREACHABLE_BOUND_MS) return null;
-  return Math.min(UNREACHABLE_CAP_MS, UNREACHABLE_FIRST_WAIT_MS * 2 ** attempt);
+  return backoffMs(attempt);
 }
