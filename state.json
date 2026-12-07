@@ -295,7 +295,10 @@
       "ticket": "issue-615",
       "pid": null,
       "session_id": "24dd7855-3d3a-4b1a-abf8-82ee9c3983ad",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-07T19:56:09.438Z",
       "plan": {
         "stages": [
