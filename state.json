@@ -285,7 +285,10 @@
       "ticket": "issue-643",
       "pid": null,
       "session_id": "8bad23f0-3949-45db-baeb-b87d5fc81528",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-07T17:59:48.111Z",
       "plan": {
         "stages": [
