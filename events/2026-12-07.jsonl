@@ -35,3 +35,4 @@
 {"event":"merged","at":"2026-12-07T08:31:50.218Z","iteration":295,"ticket":"issue-610","reason":null}
 {"event":"owner_review","at":"2026-12-07T08:32:26.706Z","iteration":294,"ticket":"issue-565","reason":"PR #627"}
 {"event":"picked","at":"2026-12-07T08:32:51.300Z","iteration":296,"ticket":"issue-599","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-07T08:39:56.976Z","iteration":296,"ticket":"issue-599","reason":"leave-worktree: cd /home/diego/work/forger/.forger/tmp && jq -c '{command,dir,exit}' verify-628-xPRwe6.commands.jsonl"}
