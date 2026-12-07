@@ -114,6 +114,9 @@ By default it installs the `base` and `structure` packs. The structure pack keep
 the source tree's shape under a check; setup records the structure that already
 exists as a baseline so the repository starts green and only improves, and it
 prints any boundary groups it derived from your workspaces so you can widen them.
+It also prints each folder it froze because it is over the folder limit (a new file
+belongs in a subfolder) and each folder it guarded because every source file there
+imports `server-only`.
 
 In a repository with no source file, setup also copies the default starter: a
 Bun and TypeScript skeleton with a pure `src/core/`, a `src/shell/`, tests, a CI

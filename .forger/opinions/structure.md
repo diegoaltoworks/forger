@@ -25,6 +25,11 @@ The folder already says it: use `stops/form.ts`.
 
 List a folder glob under `frozen` when it is a dumping ground you are moving out of.
 A new top-level file there fails.
+`.` names the root.
+
+When setup writes the config, it freezes each folder already over `folder_limit`, so that folder can only shrink.
+Put a new file in a subfolder.
+A folder that passes the limit later is not frozen by itself.
 
 ## No shims (structure.shim)
 
@@ -36,6 +41,9 @@ Entry files, `index.*` by default, are exempt.
 
 `server_guards` is a list of `{files, must_import}` pairs, such as `{"files": "**/*.server.*", "must_import": "server-only"}`.
 A matching file that does not import `must_import` is a finding at line 1: the suffix promises what the file does not deliver.
+
+When setup writes the config, it adds a guard for each folder whose every source file already imports `server-only`, so a new file there must import it too.
+A `next` dependency also adds the `**/*.server.*` guard.
 
 ## Browser files do not import server files (structure.client-imports-server)
 

@@ -1,16 +1,18 @@
 /**
  * Fills the structure pack's config from what the repository shows: a `next`
  * dependency adds the server-only guard, workspaces add one boundary group per
- * package that may import what its package.json depends on. The decisions are pure; the reader and
- * writer are the thin shell. Nothing is frozen by default.
+ * package that may import what its package.json depends on, and the tree adds the frozen folders
+ * and server-only folders of `structure-setup/`. The decisions are pure; the reader and writer are
+ * the thin shell.
  */
 
 import {existsSync, readFileSync, writeFileSync} from 'fs';
 import {join} from 'path';
 
-import {cyclesOf, STRUCTURE_BASELINE_PATH, STRUCTURE_PATH, writeStructureBaseline, type Boundary, type ServerGuard} from '../checks';
+import {cyclesOf, STRUCTURE_BASELINE_PATH, STRUCTURE_PATH, writeStructureBaseline, parseStructureConfig, extractorFor, projectFiles, sourceFiles, type Boundary, type ServerGuard, type StructureConfig} from '../checks';
 import {forgerPath, readWorkspaces} from '../config';
 import type {CommandRunner} from '../ports';
+import {treeRules, SERVER_ONLY, type TreeRules} from './structure-setup';
 
 export interface WorkspacePackage {
   /** Relative to the root, `/`-separated. */
@@ -33,7 +35,7 @@ export interface StructureDefaults {
 
 const DEPENDENCY_KINDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
 
-export const SERVER_GUARD: ServerGuard = {files: '**/*.server.*', must_import: 'server-only'};
+export const SERVER_GUARD: ServerGuard = {files: '**/*.server.*', must_import: SERVER_ONLY};
 
 /** The settings the facts imply; pure. */
 export function structureDefaults(facts: StructureFacts): StructureDefaults {
@@ -75,31 +77,51 @@ export function readStructureFacts(root: string): StructureFacts {
   return {deps: dependencyNames(pkg, ['dependencies', 'devDependencies']), workspaces};
 }
 
+/** A listing that fails adds nothing from the tree; the baseline write after it reports why. */
+function readTreeRules(root: string, config: StructureConfig, run: CommandRunner): TreeRules {
+  try {
+    const paths = projectFiles(run).filter(p => existsSync(join(root, p)));
+    const importsOf = (p: string): string[] => extractorFor(p)?.extract(readFileSync(join(root, p), 'utf-8')).map(r => r.specifier) ?? [];
+    return treeRules(sourceFiles(paths, config).sources, config.folder_limit, importsOf);
+  } catch {
+    return {frozen: [], server_guards: []};
+  }
+}
+
+/** What setup added to the config, so it can print it for the owner. */
+export interface AppliedDefaults extends StructureDefaults, TreeRules {}
+
+const NOTHING_ADDED = (): AppliedDefaults => ({server_guards: [], boundaries: [], frozen: []});
+
 /**
  * Writes the defaults into `.forger/structure.json` for the lists still empty and
- * returns the boundary groups it added, so setup can print them for the owner.
+ * returns what it added. Without a runner the tree is not read: the rules it
+ * implies need the baseline that records what they find on day one.
  */
-export function applyStructureDefaults(root: string): {server_guards: number; boundaries: Boundary[]} {
+export function applyStructureDefaults(root: string, run?: CommandRunner): AppliedDefaults {
   const path = forgerPath(root, STRUCTURE_PATH);
-  const none = {server_guards: 0, boundaries: [] as Boundary[]};
-  if (!existsSync(path)) return none;
+  if (!existsSync(path)) return NOTHING_ADDED();
   let config: Record<string, unknown>;
+  let tree: TreeRules = {frozen: [], server_guards: []};
   try {
-    config = JSON.parse(readFileSync(path, 'utf-8')) as Record<string, unknown>;
+    const text = readFileSync(path, 'utf-8');
+    config = JSON.parse(text) as Record<string, unknown>;
+    if (run) tree = readTreeRules(root, parseStructureConfig(text), run);
   } catch {
-    return none;
+    return NOTHING_ADDED();
   }
   const defaults = structureDefaults(readStructureFacts(root));
   const empty = (k: string): boolean => !Array.isArray(config[k]) || (config[k] as unknown[]).length === 0;
-  const added = {
-    server_guards: empty('server_guards') ? defaults.server_guards : [],
+  const added: AppliedDefaults = {
+    server_guards: empty('server_guards') ? [...defaults.server_guards, ...tree.server_guards] : [],
     boundaries: empty('boundaries') ? defaults.boundaries : [],
+    frozen: empty('frozen') ? tree.frozen : [],
   };
-  if (added.server_guards.length === 0 && added.boundaries.length === 0) return none;
-  if (added.server_guards.length > 0) config.server_guards = added.server_guards;
-  if (added.boundaries.length > 0) config.boundaries = added.boundaries;
+  const keys = (['server_guards', 'boundaries', 'frozen'] as const).filter(k => added[k].length > 0);
+  if (keys.length === 0) return added;
+  for (const k of keys) config[k] = added[k];
   writeFileSync(path, JSON.stringify(config, null, 2) + '\n');
-  return {server_guards: added.server_guards.length, boundaries: added.boundaries};
+  return added;
 }
 
 const OPTIONAL_RULES = ['boundaries', 'server_guards', 'frozen'] as const;
@@ -114,10 +136,7 @@ function rulesOff(root: string): OffRule[] {
   }
 }
 
-export interface StructureSetup {
-  server_guards: number;
-  /** The boundary groups added, for the owner to check. */
-  boundaries: Boundary[];
+export interface StructureSetup extends AppliedDefaults {
   /** Added boundary groups that depend on each other. */
   cycles: string[][];
   /** Keys of the rules still empty in a config this install wrote. */
@@ -134,10 +153,11 @@ export interface StructureSetup {
  * repository starts green. Without a runner (no git listing) no baseline is written.
  */
 export function finishStructure(root: string, configWritten: boolean, run?: CommandRunner): StructureSetup {
-  const added = configWritten ? applyStructureDefaults(root) : {server_guards: 0, boundaries: [] as Boundary[]};
+  const unrecorded = run !== undefined && !existsSync(forgerPath(root, STRUCTURE_BASELINE_PATH));
+  const added = configWritten ? applyStructureDefaults(root, unrecorded ? run : undefined) : NOTHING_ADDED();
   let baseline: number | null = null;
   let baselineError: string | undefined;
-  if (run && !existsSync(forgerPath(root, STRUCTURE_BASELINE_PATH))) {
+  if (run && unrecorded) {
     try {
       baseline = writeStructureBaseline(root, run);
     } catch (e) {
@@ -150,7 +170,12 @@ export function finishStructure(root: string, configWritten: boolean, run?: Comm
 
 export function formatStructureSetup(s: StructureSetup): string[] {
   return [
-    ...(s.server_guards > 0 ? ['structure  server-only guard added for **/*.server.* (next dependency)'] : []),
+    ...s.server_guards.map(g =>
+      g.files === SERVER_GUARD.files
+        ? `structure  server-only guard added for ${g.files} (next dependency)`
+        : `structure  server-only guard added for ${g.files} (every source file there imports it); a new file there must import it too`
+    ),
+    ...s.frozen.map(f => `structure  frozen: ${f} is over the folder limit and can only shrink; a new file belongs in a subfolder`),
     ...(s.boundaries.length > 0
       ? [
           'structure  boundary groups, may_import taken from each package.json; edit it in .forger/structure.json:',

@@ -100,11 +100,11 @@
     },
     {
       "id": "structure",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "files": [
         {
           "path": ".forger/opinions/structure.md",
-          "sha256": "49c154be28ab8ee91cc764caffd47899de5b42a8722081676e1565a772687163"
+          "sha256": "413ab1338dbf4309abe5b9c874cc156962af1e4960d6841d04c3e7ce815626da"
         },
         {
           "path": ".forger/structure.json",

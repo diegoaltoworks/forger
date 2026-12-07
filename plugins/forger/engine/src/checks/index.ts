@@ -16,5 +16,6 @@ export * from './spec';
 export * from './commands';
 export * from './models';
 export * from './hooks';
+export * from './files';
 export * from './structure';
 export * from './record';

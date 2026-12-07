@@ -16,6 +16,10 @@ the skill slots a project can plug its own skills into.
   the gates. It tells if the lcov report is missing and which flag writes it. Pure.
 - `starter/` - the skeleton for a repository with no source file.
   `choose.ts` picks it (pure). `install.ts` copies it and never overwrites.
+- `structure-defaults.ts` - fills the structure config setup has just written
+  from the repository and records the baseline. Writes files.
+- `structure-setup/` - what the tree says at setup: folders over the limit and
+  folders that import `server-only`. Pure.
 - `skills.ts` - resolves each slot to a configured skill or its built-in
   fallback. It reads the shipped flavours that map a collection (as presets)
   and the installed skills.
