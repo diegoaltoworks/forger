@@ -10,34 +10,94 @@
 Forger runs an unattended development loop that builds your backlog one ticket at a time. It is for developers who want a model to ship tested, reviewed pull requests while tested commands hold every decision.
 
 [![CI](https://github.com/diegoaltoworks/forger/actions/workflows/ci.yml/badge.svg)](https://github.com/diegoaltoworks/forger/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/diegoaltoworks/forger)](https://github.com/diegoaltoworks/forger/releases/latest)
+[![Licence](https://img.shields.io/github/license/diegoaltoworks/forger)](LICENSE)
+
+[Install](#-install) | [What you say](#-what-you-say) | [Why](#-why) | [When not to use forger](#-when-not-to-use-forger) | [Learn more](#-learn-more) | [Licence](#-licence)
 
 ## 📦 Install
 
-You need [Bun](https://bun.sh), `gh` and one supported harness. Forger runs in Claude Code. Adapters for OpenCode, Codex and Copilot exist and are not yet proven by a real run; see [adapters](docs/reference/adapters.md). Pick your row.
+You need [Bun](https://bun.sh), `gh` and one supported harness. In Claude Code, run:
 
-| Harness | Install |
-|---|---|
-| Claude Code | `claude plugin marketplace add diegoaltoworks/forger`, then `claude plugin install forger@forger` |
-| OpenCode | This adapter is not yet proven by a real run. `git clone https://github.com/diegoaltoworks/forger ~/forger`, then in your repository `bun ~/forger/plugins/forger/bin/work.ts setup --harness opencode` |
-| Codex | This adapter is not yet proven by a real run. `git clone https://github.com/diegoaltoworks/forger ~/forger`, then in your repository `bun ~/forger/plugins/forger/bin/work.ts setup --harness codex` |
-| Copilot | This adapter is not yet proven by a real run. `git clone https://github.com/diegoaltoworks/forger ~/forger`, then in your repository `bun ~/forger/plugins/forger/bin/work.ts setup --harness copilot` |
+```
+claude plugin marketplace add diegoaltoworks/forger
+claude plugin install forger@forger
+```
+
+To update, with no engine alive, run `claude plugin marketplace update forger` and `claude plugin update forger@forger`, then restart Claude Code.
+
+For another harness, open its block.
+
+<details>
+<summary><b>OpenCode</b></summary>
+
+Status: not yet proven by a real run.
+
+```
+git clone https://github.com/diegoaltoworks/forger ~/forger
+# then, in your repository
+bun ~/forger/plugins/forger/bin/work.ts setup --harness opencode
+```
+
+Commands: `/forger-setup`, `/forger-plan` and `/forger-work`.
+
+To update, with no engine alive, pull the clone and run the same setup line again.
+
+</details>
+
+<details>
+<summary><b>Codex</b></summary>
+
+Status: not yet proven by a real run.
+
+```
+git clone https://github.com/diegoaltoworks/forger ~/forger
+# then, in your repository
+bun ~/forger/plugins/forger/bin/work.ts setup --harness codex
+```
+
+Commands: `$forger-setup`, `$forger-plan` and `$forger-work`.
+
+To update, with no engine alive, pull the clone and run the same setup line again.
+
+</details>
+
+<details>
+<summary><b>Copilot</b></summary>
+
+Status: not yet proven by a real run.
+
+```
+git clone https://github.com/diegoaltoworks/forger ~/forger
+# then, in your repository
+bun ~/forger/plugins/forger/bin/work.ts setup --harness copilot
+```
+
+Commands: `/forger-setup`, `/forger-plan` and `/forger-work`.
+
+To update, with no engine alive, pull the clone and run the same setup line again.
+
+</details>
 
 Setup installs the same guards in every harness. Full steps for each harness: [Getting started](docs/getting-started.md). What each harness adapter does: [Adapters](docs/reference/adapters.md).
 
-## 🚀 Start
+## 💬 What you say
 
-Open a session at the root of your repository and run the three steps in order.
+Open a session at the root of your repository and type the three steps in order. These are the Claude Code names.
 
-| Harness | Setup | Plan | Work |
-|---|---|---|---|
-| Claude Code | `/forger:setup` | `/forger:plan` | `/forger:work` |
-| OpenCode | `/forger-setup` | `/forger-plan` | `/forger-work` |
-| Codex | `$forger-setup` | `$forger-plan` | `$forger-work` |
-| Copilot | `/forger-setup` | `/forger-plan` | `/forger-work` |
+```
+You:    /forger:setup
+Forger: asks for the gates command, the base branch and the tracker,
+        then adds the loop's files under .forger/
 
-- Setup adds the loop's files under `.forger/`.
-- Plan interviews you and writes the first tickets.
-- Work starts the loop and reports each merge or halt.
+You:    /forger:plan
+Forger: asks you numbered questions, each with a recommendation,
+        then writes a plan doc and the first tickets
+
+You:    /forger:work
+Forger: starts the engine, or attaches to the one running,
+        then reports each merge, halt or stall
+```
 
 What each step prints, and what to do on a halt: [Getting started](docs/getting-started.md).
 
@@ -46,6 +106,13 @@ What each step prints, and what to do on a halt: [Getting started](docs/getting-
 - **Determinism first.** Tested commands make every decision that must come out the same. The model only does the judgement work.
 - **Quality from commands.** The worker runs the same gates as CI and merges only through a tool that refuses red.
 - **Bring your own skills.** Forger has its own step for each point of judgement. You can map any installed skill onto it.
+
+## 🚧 When not to use forger
+
+- **You need a proven harness other than Claude Code.** Claude Code has run a real loop. The OpenCode, Codex and Copilot adapters are not yet proven by a real run.
+- **You want it to deploy.** Forger merges pull requests and does not deploy.
+- **You have no tracker.** It needs a backlog to build from, such as GitHub Issues.
+- **You do not trust your gates.** It needs a gates command the project already trusts, because that command decides what merges.
 
 ## 📚 Learn more
 
