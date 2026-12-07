@@ -14,4 +14,5 @@ lists its command. The verifier does not run it.
 
 ## May import
 
-`config`, `ports` and the pure files of `loop`.
+`config`, `ports`, `loop/verify-diff` (the base branch's settings) and the
+pure files of `loop`.

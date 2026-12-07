@@ -11,6 +11,8 @@ over them, and the model roles.
   `package.json` and `pnpm-workspace.yaml`, and the patterns it did not expand.
 - `ci-proves.ts` - the shape of a `verify.ci_proves` entry and its validation.
   Pure.
+- `verify-generated.ts` - the default of `verify.generated` and its validation.
+  Pure.
 - `layout.ts` - the only file that names forger's folder. It finds which layout
   a project has (`.forger/`, or the legacy one until `migrate`). It also maps
   logical paths to physical paths for every other folder.

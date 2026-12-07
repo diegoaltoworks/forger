@@ -8,7 +8,7 @@
     "default": { "model": "sonnet", "budget": 18.0 }
   },
   "effort_multiplier": { "small": 1, "medium": 1.5, "large": 2.5 },
-  "verify": { "ci_proves": [] },
+  "verify": { "ci_proves": [], "generated": ["**/bun.lock", "**/bun.lockb", "**/package-lock.json", "**/npm-shrinkwrap.json", "**/pnpm-lock.yaml", "**/yarn.lock", "**/uv.lock", "**/poetry.lock", "**/Pipfile.lock", "**/Cargo.lock", "**/Gemfile.lock", "**/composer.lock", "**/go.sum", "**/*.png", "**/*.jpg", "**/*.jpeg", "**/*.gif", "**/*.webp", "**/*.avif", "**/*.bmp", "**/*.ico", "**/*.tiff"] },
   "limits": {
     "timeoutMinutes": 45,
     "killGraceSeconds": 30,
