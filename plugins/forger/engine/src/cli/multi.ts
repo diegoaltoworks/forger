@@ -19,7 +19,7 @@ export function reposOf(ctx: CommandContext): string[] {
   return paths;
 }
 
-function followedRepo(name: string, path: string): FollowedRepo {
+export function followedRepo(name: string, path: string): FollowedRepo {
   const config = loadConfig(path);
   const branch = config.state.home === 'branch';
   const store = branch ? gitStateStore({repo: path, branch: config.state.branch, tmpDir: join(path, config.paths.tmp)}) : localStateFor(path, config);

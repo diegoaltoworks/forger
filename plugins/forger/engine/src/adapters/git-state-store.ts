@@ -21,6 +21,8 @@ export interface GitStateOptions {
   tmpDir: string;
   remote?: string;
   branch?: string;
+  /** The file on the branch that holds the lease; the engine's own is the default. */
+  leaseFile?: string;
   /** Attempts per write before giving up; at least one. */
   attempts?: number;
   /** Who pushes, named in the message when a write is refused; defaults to the `gh` login. */
@@ -35,6 +37,7 @@ const q = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 
 export function gitStateStore(opts: GitStateOptions): StateStore & StateBranch {
   const remote = opts.remote ?? 'origin';
+  const leaseFile = opts.leaseFile ?? LEASE;
   const branch = opts.branch ?? 'forger-state';
   if (!/^[A-Za-z0-9._\/-]+$/.test(branch)) throw new Error(`forger: unusable state branch name "${branch}"`);
   const run = execCapture(opts.repo);
@@ -122,7 +125,7 @@ export function gitStateStore(opts: GitStateOptions): StateStore & StateBranch {
 
   return {
     exists: () => fetchTip() !== null,
-    readLease: () => parse(blob(fetchTip(), LEASE)),
+    readLease: () => parse(blob(fetchTip(), leaseFile)),
     seed: (files, message) => (fetchTip() === null ? push(null, files, message) : false),
     readState: () => blob(fetchTip(), STATE),
     writeState(text) {
@@ -147,7 +150,7 @@ export function gitStateStore(opts: GitStateOptions): StateStore & StateBranch {
     claimLease(req: LeaseRequest): LeaseClaim {
       let result: LeaseClaim = {ok: false, reason: 'lost'};
       const ok = update('lease', read => {
-        const existing = parse(read(LEASE));
+        const existing = parse(read(leaseFile));
         const decision = decideLease(existing, req.self, req.now, req.isAlive && {host: req.host, isAlive: req.isAlive});
         if (decision.action === 'refuse') {
           result = {ok: false, reason: 'held', holder: decision.holder, expiresAt: decision.expiresAt};
@@ -155,14 +158,14 @@ export function gitStateStore(opts: GitStateOptions): StateStore & StateBranch {
         }
         const lease = leaseFor(decision, existing, req);
         result = decision.action === 'takeover' ? {ok: true, ...decision, lease} : {ok: true, action: decision.action, lease};
-        return {[LEASE]: JSON.stringify(lease, null, 2)};
+        return {[leaseFile]: JSON.stringify(lease, null, 2)};
       });
       return ok ? result : {ok: false, reason: 'lost'};
     },
     releaseLease(self) {
       update('lease released', read => {
-        const held = parse(read(LEASE)) as {holder?: string} | null;
-        return held?.holder === self ? {[LEASE]: ''} : null;
+        const held = parse(read(leaseFile)) as {holder?: string} | null;
+        return held?.holder === self ? {[leaseFile]: ''} : null;
       });
     },
   };

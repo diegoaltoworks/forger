@@ -1,6 +1,6 @@
 # process
 
-The supervisor: what one tick of `supervise` decides for a loop. It takes only
+The supervisor: when `supervise` runs a loop's tick, and what the tick decides. It takes only
 the steps the approval table allows the supervisor, and queues the rest for the
 owner.
 
@@ -8,6 +8,9 @@ owner.
 
 - `tick.ts` - turns a loop's facts into engine steps and queued items. It also
   says what a failed step leaves behind, and prints the result. Pure.
+- `guard.ts` - the restart guard, counted from the loop's events. Pure.
+- `run.ts` - the long-running supervisor: the leases, the wake on an event and
+  the interval. Pure over injected loops, clock and sleep.
 
 ## Entry point
 
@@ -15,4 +18,4 @@ owner.
 
 ## May import
 
-`loop`, and `supervisor` of the folder above.
+`loop`, `ports` (types), and `supervisor` of the folder above.
