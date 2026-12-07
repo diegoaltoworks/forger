@@ -25,7 +25,8 @@ export function clearDeclineRecord(file: string): void {
 
 /** The writes that relabel a declined issue and say why; pure. */
 export function githubDeclineCommands(issue: number, intakeLabel: string, record: DeclineRecord): TrackerWrite[] {
-  const comment = `The loop declined this ticket (${record.reason}).\n\n${record.detail}\n\nEdit the issue to answer this, then relabel it ${intakeLabel}.`;
+  const split = record.parts ? `\n\n## Suggested split\n\n${record.parts.map(p => `- [ ] ${p}`).join('\n')}` : '';
+  const comment = `The loop declined this ticket (${record.reason}).\n\n${record.detail}${split}\n\nEdit the issue to answer this, then relabel it ${intakeLabel}.`;
   return [
     {kind: 'labels', ticket: issue, add: [NEEDS_INFO_LABEL], remove: [intakeLabel]},
     {kind: 'comment', ticket: issue, body: comment},

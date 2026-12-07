@@ -17,6 +17,7 @@ Pure:
 - `deps/` - the version each dependency should move to. See its README.
 - `ticket-size/` - what a ticket's text and the tree show before a worker is
   spent on it. See its README.
+- `split/` - the draft tickets of the parts a decline named. See its README.
 - `delivery/` - runs the delivery pack's commands after a merge. See its README.
 - `open-pr/` - a picked ticket's open green pull request is verified and merged
   by the engine before any worker starts. See its README.
