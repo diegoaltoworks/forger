@@ -29,6 +29,10 @@ export interface CliDeps {
   restart?: () => number;
   /** Runs one of this engine's commands in a repository and waits for it; the real one spawns the plugin's CLI there. */
   engine?: (repo: string, args: string[]) => {exitCode: number; stdout: string; stderr: string};
+  /** Registers what ends a long-running command; the real one listens for SIGTERM and SIGINT. */
+  onStop?: (handler: (signal: string) => void) => void;
+  /** Stands in for the clock, in milliseconds. */
+  now?: () => number;
   /** Starts a command in a new session and returns its pid; the real one spawns a detached process. */
   spawnSession?: (argv: string[], cwd: string) => number;
 }

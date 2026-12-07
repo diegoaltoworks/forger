@@ -13,6 +13,18 @@ for an answer, and a PR waiting for review. It exits 1 when a step failed or a
 loop could not be read. `recover` verifies an unverified merge with the
 verifier; the supervisor itself calls no model.
 
+`supervise --repos PATH,PATH` is the same tick in a process that runs until
+`SIGTERM` or `SIGINT`. It runs a loop's tick when an event lands for that loop,
+and every `supervise.interval_seconds` besides, which finds what no event
+announces. It holds a lease of its own for each loop, apart from the engine's: a
+second supervisor names the holder and leaves that loop out. It releases its
+leases as it ends, and writes each step to the loop's log.
+
+It also guards against an engine that is started over and over. Past
+`supervise.max_restarts` starts with no merge between them it queues
+`restart_limit` and starts that loop's engine no more. A merge resets the count,
+so start the engine by hand once the cause is dealt with.
+
 The manager walks the same layers every session, in order, and reports
 against them. Improvising each session is what this replaces.
 

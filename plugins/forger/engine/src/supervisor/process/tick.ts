@@ -7,7 +7,7 @@
 import {mergedPrOf, reasonSummary, recommendationFor, recoveryFor, type TerminalEvent} from '../../loop';
 import {approvalFor, type ApprovalAction, type Authority, type OrientAction} from '../supervisor';
 
-export type ItemKind = 'halt' | 'timeout' | 'start_failed' | 'set_aside' | 'owner_review' | 'needs_info';
+export type ItemKind = 'halt' | 'timeout' | 'start_failed' | 'set_aside' | 'owner_review' | 'needs_info' | 'restart_limit';
 
 export interface QueuedItem {
   kind: ItemKind;

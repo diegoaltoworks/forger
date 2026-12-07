@@ -1,12 +1,13 @@
 import {resolve} from 'path';
 
 import {jiraSettingsOf} from '../../config';
-import {mergedPrOf, setAsideReasons, standingHalt, waitingOnOwner} from '../../loop';
-import {failedStepItem, formatTick, planTick, repoNames, setAsideItems, tickSucceeded, waitingItems, type EngineStepName, type TickFacts, type LoopTick, type QueuedItem, type ReviewPr} from '../../supervisor';
+import {eventLine, mergedPrOf, parseAllEvents, setAsideReasons, standingHalt, terminalEvent, waitingOnOwner} from '../../loop';
+import {failedStepItem, formatTick, limitRestarts, planTick, startsSinceMerge, repoNames, setAsideItems, tickSucceeded, waitingItems, type EngineStepName, type TickFacts, type LoopTick, type QueuedItem, type ReviewPr} from '../../supervisor';
 import {jiraTicketLabel} from '../../tracker';
 import type {Command, CommandContext} from '../command';
 import {reposOf} from '../multi';
 import {readOrient} from '../supervisor';
+import {superviseRepos} from './long';
 
 const STEP_ARGS: Record<EngineStepName, string[]> = {
   start: ['run', '--continuous', '--detach'],
@@ -60,16 +61,24 @@ function readFacts(ctx: CommandContext): {facts: TickFacts; error: string | null
   return {facts: {plan, engineDied: status.runner.pid !== null && !status.runner.alive, halt, waiting}, error};
 }
 
-function tick(ctx: CommandContext, repo: string): LoopTick {
+/** `guarded` counts each engine start in the loop's events and stops starting past `supervise.max_restarts`. */
+function tick(ctx: CommandContext, repo: string, guarded = false): LoopTick {
   const out: LoopTick = {repo, done: [], queued: [], error: null};
   try {
     const {facts, error} = readFacts(ctx);
     out.error = error;
     const engine = ctx.deps.engine ?? spawnEngine(ctx.pluginRoot);
-    for (const s of planTick(facts)) {
+    const planned = planTick(facts);
+    const steps = guarded ? limitRestarts(planned, startsSinceMerge(parseAllEvents(ctx.stateStore.readEvents())), ctx.config.supervise.max_restarts) : planned;
+    for (const s of steps) {
       if (s.step === 'queue') {
         out.queued.push(s.item);
         continue;
+      }
+      // Recorded before the start: a start that cannot be counted is not made.
+      if (guarded && s.step !== 'recover') {
+        const at = new Date();
+        ctx.stateStore.appendEvent(eventLine(terminalEvent('engine_started', 0, null, `the supervisor ran ${s.step}`, at)), at);
       }
       const r = engine(ctx.projectRoot, STEP_ARGS[s.step]);
       const ok = r.exitCode === 0;
@@ -87,12 +96,18 @@ export const supervise: Command = {
   name: 'supervise',
   needs: 'none',
   flags: ['once', 'repos', 'json'],
-  help: `  supervise --once [--repos PATH,PATH] [--json]
+  help: `  supervise --repos PATH,PATH [--json]
+                   The supervisor as a process that runs until SIGTERM or SIGINT: the tick below for a loop when an event
+                   arrives for it and every \`supervise.interval_seconds\`. One per loop, held by a lease; after
+                   \`supervise.max_restarts\` engine starts with no merge between them it queues restart_limit instead
+  supervise --once [--repos PATH,PATH] [--json]
                    One tick of the supervisor, with no AI: for each loop, start or restart its engine or run \`recover\`
                    as the approval table allows, and queue the rest for the owner. Exits 1 when a step failed or a loop could not be read`,
   run(ctx) {
     if (!ctx.values.once) {
+      if (ctx.values.repos !== undefined) return superviseRepos(ctx, (loop, repo) => tick(loop, repo, true));
       console.error('supervise: pass --once');
+      console.error('supervise: or pass --repos PATH,PATH to keep supervising');
       process.exitCode = 1;
       return;
     }

@@ -70,6 +70,16 @@ describe('gitStateStore', () => {
     expect(second).toMatchObject({ok: false, reason: 'held', holder: 'a'});
   });
 
+  test('a lease in its own file is held apart from the engine lease', () => {
+    const s = scene();
+    const engine = gitStateStore({repo: s.clone('a')});
+    const supervisor = gitStateStore({repo: s.clone('b'), leaseFile: 'supervisor-lease.json'});
+    expect(engine.claimLease(req('engine'))).toMatchObject({ok: true, action: 'acquire'});
+    expect(supervisor.claimLease(req('supervisor'))).toMatchObject({ok: true, action: 'acquire'});
+    supervisor.releaseLease('supervisor');
+    expect(engine.readLease()).toMatchObject({holder: 'engine'});
+  });
+
   test('a rejected push is retried on a fresh read, up to the bound', () => {
     const s = scene();
     const hook = join(s.remote, 'hooks', 'pre-receive');

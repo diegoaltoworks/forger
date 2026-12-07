@@ -10,6 +10,7 @@ import {join} from 'path';
 
 import {type CiProof, validateCiProves} from './ci-proves';
 import {DEFAULT_GENERATED, validateGenerated} from './verify-generated';
+import {DEFAULT_SUPERVISE, validateSupervise, type SuperviseSettings} from './supervise';
 import {type JiraSettings, jiraProblems, mergeJira} from './jira-settings';
 import {CONFIG_FILE, FORGER_DIR, detectLayout, toPhysical} from './layout';
 
@@ -161,6 +162,8 @@ export interface WorkloopConfig {
    * target. `max_tickets`: the most dependency tickets open at once.
    */
   deps: {cooldown_days: number; max_tickets: number};
+  /** `supervise`'s pace and restart guard (see `SuperviseSettings`). */
+  supervise: SuperviseSettings;
   /** `repeated_min_seconds`: a command must run longer than this to count as a repeated check in `report`. */
   measures: {repeated_min_seconds: number};
   /** What `check ticket` holds acceptance criteria to; `subjective_words` extends the built-in list. */
@@ -230,6 +233,7 @@ export interface WorkloopConfigInput {
   tracker?: Partial<Omit<WorkloopConfig['tracker'], 'jira'>> & {jira?: Partial<WorkloopConfig['tracker']['jira']>};
   release?: {files?: {path: string; key: string}[]; changelog?: string};
   deps?: Partial<WorkloopConfig['deps']>;
+  supervise?: Partial<SuperviseSettings>;
   measures?: Partial<WorkloopConfig['measures']>;
   criteria?: Partial<WorkloopConfig['criteria']>;
   guards?: string[] | null;
@@ -311,6 +315,7 @@ export const DEFAULT_CONFIG: WorkloopConfig = {
   },
   tracker: {kind: 'github', label: 'ready-for-agent', ignore: []},
   deps: {cooldown_days: 7, max_tickets: 5},
+  supervise: DEFAULT_SUPERVISE,
   measures: {repeated_min_seconds: 30},
   criteria: {subjective_words: []},
   guards: null,
@@ -408,6 +413,8 @@ export function mergeConfig(
   validateSandboxLimits(sandboxLimits);
   const deps = {...base.deps, ...(user.deps ?? {})};
   validateDeps(deps);
+  const supervise = {...base.supervise, ...(user.supervise ?? {})};
+  validateSupervise(supervise);
   const measures = {...base.measures, ...(user.measures ?? {})};
   if (typeof measures.repeated_min_seconds !== 'number' || !(measures.repeated_min_seconds >= 0)) {
     throw new Error(`measures.repeated_min_seconds must be a number of 0 or more, got ${JSON.stringify(measures.repeated_min_seconds)}`);
@@ -436,6 +443,7 @@ export function mergeConfig(
     paths: {...base.paths, ...(user.paths ?? {})},
     tracker: mergeTracker(base.tracker, user.tracker),
     deps,
+    supervise,
     measures,
     criteria: {...base.criteria, ...(user.criteria ?? {})},
     release: user.release ? {files: user.release.files ?? [], changelog: user.release.changelog ?? 'CHANGELOG.md'} : base.release,
