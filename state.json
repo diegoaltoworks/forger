@@ -1,8 +1,8 @@
 {
   "iteration": 312,
   "status": "owner-review",
-  "last_completed_at": "2026-12-07T18:18:40.738Z",
-  "completed_iterations": 279,
+  "last_completed_at": "2026-12-07T18:27:04.234Z",
+  "completed_iterations": 280,
   "failed_iterations": 14,
   "consecutive_failures": 0,
   "completed_tasks": [
@@ -281,7 +281,8 @@
     "issue-644",
     "issue-619",
     "issue-565",
-    "issue-643"
+    "issue-643",
+    "issue-620"
   ],
   "in_flight": [],
   "last_error": null,
@@ -317,8 +318,7 @@
   "owner_review_tasks": [
     "issue-600",
     "issue-602",
-    "issue-591",
-    "issue-620"
+    "issue-591"
   ],
   "set_aside_tasks": [],
   "consecutive_set_asides": 0,
