@@ -34,6 +34,7 @@ import {readVerdicts, recordedDecision} from './verdict-store';
 import {actualOf, failedProbe, parseProbes, probeFailureComment, probePromptSection, runProbes, type ProbeRun} from './probe';
 import {probeHandBack} from './probe-io';
 import {buildPrompt} from './prompt';
+import {clearMarks, SYSTEM_CLOCK, watchPhases, type PhaseClock} from './phases';
 import {beforeWorker, type OpenPrPorts} from './open-pr';
 import {workerEnv} from './worker-env';
 import {gatherFacts, takeSnapshot, ticketFromBranch, type GitRunFacts, type RunSnapshot} from './run-facts';
@@ -69,6 +70,8 @@ export interface IterationContext {
   workerCommands?(root: string): 'engine' | 'other';
   /** Finds and finishes a picked ticket's open pull request before a worker; absent, every pick starts a worker. */
   openPr?: OpenPrPorts;
+  /** The clock a run's phases are timed on; absent, the system's. */
+  clock?: PhaseClock;
 }
 
 /**
@@ -174,22 +177,29 @@ export async function runIteration(
   // A record left by an earlier run must not speak for this one.
   const declinedFile = join(root, ctx.config.paths.declined);
   clearDeclineRecord(declinedFile);
-  const startTime = Date.now();
+  const clock = ctx.clock ?? SYSTEM_CLOCK;
+  clearMarks(ctx.outputDir, iteration);
+  const watch = watchPhases(git, {ticket: attemptedTask, baseBranch: base, outputDir: ctx.outputDir, iteration}, clock);
+  const startTime = clock.now();
   const startedAt = new Date(startTime).toISOString();
-  const result = await ctx.agent.run({
-    prompt,
-    sessionId,
-    tier,
-    model,
-    workerCommand: ctx.config.worker_command,
-    cwd: root,
-    env: workerEnv(attemptedTask, iteration, ctx.pluginRoot, deadline, placement?.cwd),
-    timeoutMinutes,
-    killGraceSeconds,
-    abort: placement?.abort,
-    pluginRoot: ctx.pluginRoot,
-  });
-  const duration = Math.round((Date.now() - startTime) / 1000);
+  const result = await ctx.agent
+    .run({
+      prompt,
+      sessionId,
+      tier,
+      model,
+      workerCommand: ctx.config.worker_command,
+      cwd: root,
+      env: workerEnv(attemptedTask, iteration, ctx.pluginRoot, deadline, placement?.cwd),
+      timeoutMinutes,
+      killGraceSeconds,
+      abort: placement?.abort,
+      pluginRoot: ctx.pluginRoot,
+    })
+    .finally(() => watch.stop());
+  const endTime = clock.now();
+  const duration = Math.round((endTime - startTime) / 1000);
+  const phases = watch.finish(startTime, endTime);
   // The worker changes ticket statuses while it runs; this read also serves
   // the loop's next remaining-work check.
   await ctx.refreshBacklog();
@@ -209,6 +219,8 @@ export async function runIteration(
     ticket,
     enginePick: attemptedTask,
     elapsedSeconds: duration,
+    phases,
+    atDeadline: result.timedOut && gitFacts.pr?.state === 'OPEN',
     exitCode: result.exitCode,
     signal: result.signal,
     timedOut: result.timedOut,

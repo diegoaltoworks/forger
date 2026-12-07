@@ -148,6 +148,21 @@ naming each ticket and reason; `report` lists the declined tickets. A record for
 a different ticket is a failure. The iteration log header always prints the engine's pick next to the
 ticket the run was held to. A timed-out run's log also names the worker's branch, its last commits and the PR with its state, and ends with the worker's output. The full table is in ADR 0008.
 
+A run's log header also says where its time went, in a `phases:` line of
+seconds, timed on the engine's clock:
+
+- `build` - from the worker's start to the first push of the ticket's branch.
+- `checks` - from that push to the checks of the branch's head concluding.
+- `verify` - the time `verify` ran, all rounds together.
+- `merge` - from the passing verdict to the merge.
+
+A phase the run never reached is absent. No second is counted twice, so the
+phases never add up to more than the run: `checks` and `build` leave out the
+time `verify` and `merge` took. A run that ended at its time limit with a pull
+request open also says `at_deadline: true`. `measure --json` gives both for each
+run, under `run_phases`. A pull request the engine finishes before any worker
+starts has no run log, so no phases.
+
 A worker's `stop` is a verdict on its one ticket, not on the loop. The engine
 labels the issue `needs-human`, posts the reason (or, for a `stop conflict`,
 the options), records a `set_aside` event and picks again. The next pick also

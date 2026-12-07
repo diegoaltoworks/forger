@@ -13,6 +13,7 @@ Pure:
 - `delivery/` - runs the delivery pack's commands after a merge. See its README.
 - `open-pr/` - a picked ticket's open green pull request is verified and merged
   by the engine before any worker starts. See its README.
+- `phases/` - the seconds a run spent in each phase. See its README.
 - `decline.ts` - what a decline record must hold, and how a run of declines
   becomes a halt.
 - `absolute-rule.ts` - warns when a ticket with UI states states an absolute design rule and carries no measured number.
