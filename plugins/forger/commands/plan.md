@@ -200,7 +200,7 @@ Turn the agreed plan into tickets in the `process.md` shape, for
   wide mechanical refactor is sequenced expand, migrate in batches, contract);
 - names the files it touches and the patterns to reuse, as hints for a worker
   starting cold, not as a contract;
-- has testable acceptance criteria written in the glossary's vocabulary;
+- has testable acceptance criteria written in the glossary's vocabulary, none of them readable only after the merge, and each file it creates and a criterion names listed under "What to build" or "Placement" (`check ticket` refuses both, and `effort:large` with no `Not split:` entry under Decisions);
 - carries `priority`, `effort`, and `depends_on` for a mechanical build order.
 
 When the intent is creative, do not slice by layer. The first ticket is the toy:

@@ -247,6 +247,8 @@ export interface Backlog {
   candidates(): Schedulable[];
   /** The text of a workable ticket, when the tracker holds one. */
   body(ticket: string): string | null;
+  /** The declared size of a ticket, when it has one. */
+  effort(ticket: string): string | null;
   /** The footprint a ticket text declares; `text` is read first when given, since a ticket taken out of the Backlog loses its own. */
   footprint(ticket: string, text?: string | null): Footprint | null;
   /** Direct dependencies by ticket. */
@@ -277,6 +279,10 @@ export function backlogFrom(load: () => BacklogData | null, config: WorkloopConf
     body: ticket => {
       const t = tickets(data())[ticket];
       return isTicket(t) && typeof t.body === 'string' ? t.body : null;
+    },
+    effort: ticket => {
+      const t = tickets(data())[ticket];
+      return isTicket(t) && typeof t.effort === 'string' ? t.effort : null;
     },
     footprint: (ticket, text) => {
       const t = tickets(data())[ticket];

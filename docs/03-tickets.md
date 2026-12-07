@@ -63,6 +63,26 @@ check before a pick: a failing ticket swaps the intake label for `needs-info`,
 gets a comment naming the criteria, and is skipped. A manager runs it before
 filing, and the build tickets `auto-plan` writes must pass it.
 
+## What costs a run before it fails
+
+Three more things are refused, each decided from the ticket's text and the tree:
+
+- **A path that is not there.** A repository path in backticks in a criterion
+  that is not in the tree, and that neither "What to build" nor "Placement"
+  names. Name each file the ticket creates: a folder under "Placement" does not
+  name the files in it. A path the tree ignores is let through, and so is one
+  inside a longer backticked command. A name with no folder counts only when it
+  is a source file.
+- **A criterion that can only be read after the merge** ("after the merge ...",
+  "once merged ..."). Give a check that runs before the merge, or move it to a
+  follow-up ticket. "After a merge" speaks of what the product does and is not
+  refused, nor are words in backticks or double quotes.
+- **`effort:large` with no reason.** Split the ticket, or add a "Decisions"
+  entry that begins `Not split:` and says why it cannot be.
+
+`check ticket <n>` reports them, and the engine refuses the ticket before a pick
+in the same way as for a criterion it cannot check.
+
 ## Sections
 
 Every issue body carries these sections. A section that does not apply says so

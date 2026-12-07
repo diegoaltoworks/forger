@@ -1258,6 +1258,21 @@ describe('AutomationRunner pre-pick refusal', () => {
     expect(state.consecutive_declines).toBe(0);
   });
 
+  test('refuses a large ticket that gives no reason, from the effort the backlog holds', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'forger-runner-'));
+    dirs.push(root);
+    const config = mergeConfig({tracker: {kind: 'github', label: 'ready-for-agent'}});
+    const data = {features: {'issue-3': {priority: 'P1', status: 'not_started', depends_on: [], effort: 'large', body: '## Acceptance\n- [ ] `bun run check` exits 0'}}} as unknown as BacklogData;
+    const commands: string[] = [];
+    const runner = new AutomationRunner(root, config, backlogFrom(() => data, config), {
+      stateStore: localStateFor(root, config),
+      agent: {run: async () => ({exitCode: 0, signal: null, output: '', timedOut: false})},
+      gitRunner: cmd => (commands.push(cmd), cmd.includes('--json labels') ? 'needs-info\n' : ''),
+    });
+    await runner.refuseUncheckable();
+    expect(commands.some(c => c.includes('gh issue comment 3') && c.includes('Not split:'))).toBe(true);
+  });
+
   test('a local tracker is never checked', async () => {
     const root = mkdtempSync(join(tmpdir(), 'forger-runner-'));
     dirs.push(root);

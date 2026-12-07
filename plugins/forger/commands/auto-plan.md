@@ -73,6 +73,7 @@ shape. Good tickets:
 - carry a `## Placement` section: the folder each piece of new code goes in, as backticked paths, or "none", taken from `## Structure` in process.md and `.forger/structure.json`. When a planned change has nowhere to go (its folder is frozen or recorded over its limit), file a ticket labelled `structure` that makes the folder, and list it under `## Blocked by` of the ticket that needs it (a missing section warns, a flagged folder with neither the move nor the blocker is refused);
 - carry a `## Guards` section: each guarantee the change must keep (a test floor, budget, baseline or threshold) with its file and value, or "none"; start from `work.ts facts --guards <paths the ticket touches>` (an empty section is refused, a missing one warns);
 - have **testable** acceptance criteria, each a named test, a command with its expected result, a sourced number or a named UI state (`work.ts check ticket <n>` on the filed issue must pass; otherwise the engine skips it as `needs-info`);
+- name under `What to build` or `Placement` every file they create that a criterion names, and hold no criterion that can only be read after the merge; one labelled `effort:large` is split, or says why not in a `## Decisions` entry beginning `Not split:` (`check ticket` refuses each);
 - carry `depends_on` so the order is mechanical;
 - name a `repo` if the work belongs to another codebase;
 - state whether they write to a datastore, with the safety argument if the repo
