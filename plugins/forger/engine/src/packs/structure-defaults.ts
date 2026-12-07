@@ -5,11 +5,11 @@
  * writer are the thin shell. Nothing is frozen by default.
  */
 
-import {existsSync, readdirSync, readFileSync, statSync, writeFileSync} from 'fs';
+import {existsSync, readFileSync, writeFileSync} from 'fs';
 import {join} from 'path';
 
 import {cyclesOf, STRUCTURE_BASELINE_PATH, STRUCTURE_PATH, writeStructureBaseline, type Boundary, type ServerGuard} from '../checks';
-import {forgerPath} from '../config';
+import {forgerPath, readWorkspaces} from '../config';
 import type {CommandRunner} from '../ports';
 
 export interface WorkspacePackage {
@@ -52,41 +52,6 @@ export function boundaryCycles(boundaries: Boundary[]): string[][] {
   return cyclesOf(new Map(boundaries.map(b => [b.name, b.may_import]))).map(group => [...group].sort());
 }
 
-function isDir(path: string): boolean {
-  try {
-    return statSync(path).isDirectory();
-  } catch {
-    return false;
-  }
-}
-
-/** A workspace pattern is a directory or `<dir>/*`; other globs are not expanded. */
-function expand(root: string, pattern: string): string[] {
-  const clean = pattern.replace(/^\.\//, '').replace(/\/+$/, '');
-  if (clean === '' || clean.startsWith('!') || clean.startsWith('/') || clean.split('/').includes('..')) return [];
-  if (!clean.includes('*')) return isDir(join(root, clean)) ? [clean] : [];
-  if (!/^[^*]+\/\*$/.test(clean)) return [];
-  const parent = clean.slice(0, -2);
-  if (!isDir(join(root, parent))) return [];
-  return readdirSync(join(root, parent))
-    .filter(n => !n.startsWith('.') && n !== 'node_modules' && isDir(join(root, parent, n)))
-    .map(n => `${parent}/${n}`);
-}
-
-function pnpmPatterns(text: string): string[] {
-  const out: string[] = [];
-  let inPackages = false;
-  for (const line of text.split(/\r?\n/)) {
-    if (/^packages\s*:/.test(line)) inPackages = true;
-    else if (/^\S/.test(line)) inPackages = false;
-    else if (inPackages) {
-      const m = /^\s*-\s*['"]?([^'"#\s]+)['"]?/.exec(line);
-      if (m) out.push(m[1]);
-    }
-  }
-  return out;
-}
-
 /** An unreadable package.json yields an empty one, since setup must not fail on it. */
 function readManifest(dir: string): Record<string, unknown> {
   try {
@@ -103,12 +68,7 @@ function dependencyNames(pkg: Record<string, unknown>, kinds: string[]): string[
 
 export function readStructureFacts(root: string): StructureFacts {
   const pkg = readManifest(root);
-  const ws = pkg.workspaces;
-  const list = Array.isArray(ws) ? ws : ws && typeof ws === 'object' ? (ws as {packages?: unknown}).packages : undefined;
-  const patterns = Array.isArray(list) ? list.filter((p): p is string => typeof p === 'string') : [];
-  const pnpm = join(root, 'pnpm-workspace.yaml');
-  if (existsSync(pnpm)) patterns.push(...pnpmPatterns(readFileSync(pnpm, 'utf-8')));
-  const workspaces = [...new Set(patterns.flatMap(p => expand(root, p)))].sort().map(dir => {
+  const workspaces = readWorkspaces(root).dirs.map(dir => {
     const own = readManifest(join(root, dir));
     return {dir, name: typeof own.name === 'string' ? own.name : null, deps: dependencyNames(own, DEPENDENCY_KINDS)};
   });
