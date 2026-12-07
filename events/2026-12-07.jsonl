@@ -64,3 +64,4 @@
 {"event":"merged","at":"2026-12-07T09:59:55.211Z","iteration":306,"ticket":"issue-617","reason":null}
 {"event":"picked","at":"2026-12-07T10:00:12.527Z","iteration":307,"ticket":"issue-619","reason":null,"commands":"engine"}
 {"event":"owner_review","at":"2026-12-07T10:06:57.007Z","iteration":307,"ticket":"issue-619","reason":"PR #639"}
+{"event":"blocked_on_owner","at":"2026-12-07T10:07:15.651Z","iteration":307,"ticket":null,"reason":"issue-592 blocked by issue-591 (owner_review); issue-593 blocked by issue-592 (not_started); issue-594 blocked by issue-593 (not_started); issue-595 blocked by issue-594 (not_started); issue-615 blocked by issue-601 (not_started); issue-601 blocked by issue-600 (owner_review); issue-603 blocked by issue-602 (owner_review); issue-613 blocked by issue-603 (not_started); issue-614 blocked by issue-565 (owner_review); issue-616 blocked by issue-615 (not_started); issue-620 blocked by issue-619 (owner_review)"}
