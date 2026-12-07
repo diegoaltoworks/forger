@@ -88,6 +88,12 @@ describe('the Jira tracker', () => {
     expect(() => t.apply({kind: 'comment', ticket: 3, body: 'c'}, {whole: true})).not.toThrow();
   });
 
+  test('a Jira write answered with 204 and no body succeeds', () => {
+    const t = jiraTracker(() => ({stdout: '204', stderr: '', exitCode: 0}), config());
+    expect(() => t.apply({kind: 'labels', ticket: 3, add: ['a'], remove: []})).not.toThrow();
+    expect(t.apply({kind: 'comment', ticket: 3, body: 'c'}, {whole: true})).toMatchObject({exitCode: 0});
+  });
+
   test("a filed ticket's text and a comment are sent as a document converted from markdown", () => {
     const seen: string[] = [];
     const t = jiraTracker(fake([[/./, {key: 'ABC-1'}]], seen), config());
