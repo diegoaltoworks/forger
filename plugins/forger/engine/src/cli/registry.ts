@@ -10,6 +10,7 @@ import {check} from './check';
 import {contract} from './contract';
 import {decide} from './decide';
 import {decline} from './decline';
+import {deps} from './deps';
 import {ticket} from './ticket';
 import type {Command} from './command';
 import {awaitEventCommand, events} from './events';
@@ -63,6 +64,7 @@ export const COMMANDS: Command[] = [
   orient,
   report,
   release,
+  deps,
   facts,
   merge,
   verify,
