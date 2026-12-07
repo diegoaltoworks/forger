@@ -59,3 +59,4 @@
 {"event":"structure_review_filed","at":"2026-12-07T09:44:47.845Z","iteration":304,"ticket":null,"reason":"25 tickets merged since the last review (every_merged 25)"}
 {"event":"picked","at":"2026-12-07T09:45:01.729Z","iteration":305,"ticket":"issue-612","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-07T09:50:42.383Z","iteration":305,"ticket":"issue-612","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-612/plugins/forger"}
+{"event":"merged","at":"2026-12-07T09:53:35.205Z","iteration":305,"ticket":"issue-612","reason":null}
