@@ -122,3 +122,4 @@
 {"event":"engine_started","at":"2026-12-07T23:52:14.105Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
 {"event":"owner_told","at":"2026-12-07T23:52:26.066Z","iteration":0,"ticket":"issue-81","reason":"Trial the spec pack on a product repository","item":"needs_info"}
 {"event":"owner_told","at":"2026-12-07T23:52:26.066Z","iteration":0,"ticket":"issue-82","reason":"Spec pack: a TypeScript provider proven on SLCR fixtures","item":"needs_info"}
+{"event":"owner_told","at":"2026-12-07T23:52:26.066Z","iteration":0,"ticket":"issue-640","reason":"PR #659 feat: a merged structure review files its drafted tickets, and check drafts holds their shape: https://github.com/diegoaltoworks/forger/pull/659","item":"owner_review"}
