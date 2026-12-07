@@ -14,3 +14,4 @@
 {"event":"merged","at":"2026-12-07T07:21:07.489Z","iteration":287,"ticket":"issue-581","reason":null}
 {"event":"picked","at":"2026-12-07T07:21:23.489Z","iteration":288,"ticket":"issue-582","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-07T07:27:41.765Z","iteration":288,"ticket":"issue-582","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-582/plugins/forger"}
+{"event":"worker_denied","at":"2026-12-07T07:30:30.188Z","iteration":288,"ticket":"issue-582","reason":"leave-worktree: cd /home/diego/work/forger/.forger/tmp/verify-618-uC5nuu.commands.jsonl 2>/dev/null; python3 -c \"\nimport json\nfor l in open('/home/diego/work/forger/.forger/tmp/verify-618-uC5nuu.commands.jsonl'):\n  d=json.loads(l); print({k:v for k,v in d.items() if k not in ('output','stdout','stderr')})\""}
