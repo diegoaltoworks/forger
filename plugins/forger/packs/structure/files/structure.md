@@ -1,6 +1,6 @@
 # Structure opinions
 
-What the structure pack holds, and why. Every rule is enforced by `check structure`.
+What the structure pack holds, and why. Every rule is enforced by `check structure`, and all but the file length indicator can fail it.
 A tree decays one reasonable file at a time: each ticket adds the next file beside the last one and names it with a prefix.
 No single diff is wrong, so the shape of the tree gets its own check.
 
@@ -55,6 +55,32 @@ An import into a group it may not import, or a package outside the list, is a fi
 With `cycles` set to true, each cycle among the project's own files is one finding at the first file of the cycle, listing the cycle.
 Type-only imports are erased at runtime and do not count.
 
+## A long file is a question (structure.file-length)
+
+A file that every ticket adds one more function to grows without any diff looking wrong.
+`check structure` warns about each file with more lines than `file_length_indicator` gives: `source` for source files, `tests` for test files.
+The number is an indicator, not a limit and not a target. It never fails the check, and a file is not trimmed to fit it.
+Inside a worker's run the check marks the files the branch took past the indicator, or made longer while past it.
+For each marked file the pull request says `Split <part> out of <file> because ...` or `Kept <file> at <n> lines because ...`.
+
+Reasons to split:
+
+- the file has more than one reason to change
+- parallel tickets keep editing it
+- a reader cannot find things in it
+- a test file is hard to navigate
+
+Reasons not to:
+
+- the content is cohesive
+- a split adds indirection
+- a split makes an import cycle
+- moving code now churns work in flight
+- the content reads best as one table: a data table, a message catalogue, an exhaustive handler
+
+A file that is rightly long goes under `file_length_exempt` as `{"glob": "...", "reason": "..."}`; an entry with no reason is refused.
+These warnings are not in the baseline and do not count towards `review.warnings_over`.
+
 ## A periodic review (review)
 
 `review.every_merged` merged tickets since the last review, or more than `review.warnings_over` baseline entries, make the loop file one whole-repo structure review.
@@ -72,7 +98,7 @@ Vendored and generated code goes under `ignore`, and any rule can be waived for 
 
 ## Where a worker puts a file
 
-The rules above are what the check enforces; these are what a worker does before it runs.
+The rules above are what the check reports; these are what a worker does before it runs.
 
 - Find the feature folder a new file belongs in. If there is none, create one following `## Structure` in `process.md`.
 - Never add a sibling to a folder that is over its limit or frozen.

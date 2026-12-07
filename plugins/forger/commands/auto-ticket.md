@@ -103,6 +103,11 @@ takes the ticket out of the backlog; do not relabel the issue by hand.
   - When the ticket touches a catch-all file (one that holds many features'
     code), move the touched part to its feature's home instead of growing the file.
   - When logic moves, update its imports. Leave no re-export shim behind.
+  - When `check structure` marks a file as `marked`, decide whether to split it
+    (`structure.md` gives the reasons both ways) and write one line in the PR
+    body: `Split <part> out of <file> because ...` or
+    `Kept <file> at <n> lines because ...`. The number is an indicator, never a
+    reason by itself.
   - Run `check structure` before committing. A new finding is fixed by moving
     the file, not by waiving it. Only the owner waives.
 - Work test-first from the ticket's acceptance criteria, at the highest existing
