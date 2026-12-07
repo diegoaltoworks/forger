@@ -53,3 +53,4 @@
 {"event":"merged","at":"2026-12-07T09:27:41.221Z","iteration":302,"ticket":"issue-596","reason":null}
 {"event":"picked","at":"2026-12-07T09:27:57.612Z","iteration":303,"ticket":"issue-604","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-07T09:31:50.910Z","iteration":303,"ticket":"issue-604","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-604/plugins/forger"}
+{"event":"merged","at":"2026-12-07T09:34:48.425Z","iteration":303,"ticket":"issue-604","reason":null}
