@@ -124,3 +124,4 @@
 {"event":"owner_told","at":"2026-12-07T23:52:26.066Z","iteration":0,"ticket":"issue-82","reason":"Spec pack: a TypeScript provider proven on SLCR fixtures","item":"needs_info"}
 {"event":"owner_told","at":"2026-12-07T23:52:26.066Z","iteration":0,"ticket":"issue-640","reason":"PR #659 feat: a merged structure review files its drafted tickets, and check drafts holds their shape: https://github.com/diegoaltoworks/forger/pull/659","item":"owner_review"}
 {"event":"runner_gone","at":"2026-12-07T23:52:38.542Z","iteration":327,"ticket":"issue-640","reason":"PR #659 is pushed and open with checks success; the engine verifies and merges it before the next worker"}
+{"event":"picked","at":"2026-12-07T23:52:57.861Z","iteration":328,"ticket":"issue-640","reason":null,"commands":"engine"}
