@@ -160,13 +160,19 @@ one `gh api graphql` query and maps them to tickets:
 | On the issue | On the ticket |
 |---|---|
 | open, with the intake label | `not_started`, id `issue-<n>` |
-| closed by a merged PR | `completed` |
+| closed by a merged PR, or by a commit on the base branch | `completed`, whatever labels it still carries |
 | closed any other way | `closed` - not done, and not work to start |
 | `needs-human` / `deferred` label | `needs_human` / `deferred` |
 | `P0`-`P3` label | `priority` (none reads as P3; ties go to the older issue) |
 | `effort:small` / `effort:medium` / `effort:large` | `effort` |
 | native blocked-by | `depends_on` |
 | a label matching `tracker.ignore` | not a ticket |
+
+A squash merge can leave the commit, not the pull request, recorded as what
+closed the issue, so the code host is asked whether that commit is on the base
+branch; a closing reference in a commit elsewhere is not a merge. `backlog`
+prints a line for each closed issue that is not `completed` and holds open
+tickets, with how many it holds.
 
 A blocker that is not itself a ticket (no intake label, or ignored, such as a
 decision) is satisfied once it is closed. A `gh` failure stops the engine

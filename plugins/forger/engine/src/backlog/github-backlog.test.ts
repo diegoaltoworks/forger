@@ -16,6 +16,7 @@ import {
   ISSUES_QUERY,
   BLOCKERS_QUERY,
   blockersCommand,
+  compareCommand,
   PAGE,
   QUERY_COST_BUDGET,
   RATE_LIMIT_COMMAND,
@@ -43,7 +44,7 @@ function issue(
   opts: {
     state?: 'OPEN' | 'CLOSED';
     labels?: string[];
-    closer?: {__typename: string; merged?: boolean} | null;
+    closer?: {__typename: string; merged?: boolean; oid?: string} | null;
     blockedBy?: IssueNode[];
     body?: string;
   } = {}
@@ -430,13 +431,13 @@ describe('a ticket with more blockers than a page', () => {
 
   test('a ticket with more blockers than a page depends on every one of them', () => {
     const read = reader(() => ok(JSON.stringify([blockersPage(blockerIds.slice(0, 4)), blockersPage(blockerIds.slice(4))])));
-    const data = readIssueBacklog(read, tracker);
+    const data = readIssueBacklog(read, tracker, 'main');
     expect((data.features['issue-2'] as {depends_on?: string[]}).depends_on).toEqual(blockerIds.map(n => `issue-${n}`));
   });
 
   test('the second blockers query runs only for tickets whose blockers were cut short', () => {
     const calls: string[] = [];
-    readIssueBacklog(reader(() => ok(JSON.stringify([blockersPage(blockerIds)])), calls), tracker);
+    readIssueBacklog(reader(() => ok(JSON.stringify([blockersPage(blockerIds)])), calls), tracker, 'main');
     expect(calls.filter(c => c.includes('number='))).toEqual([blockersCommand(2)]);
     const plain: string[] = [];
     readIssueBacklog(
@@ -446,25 +447,26 @@ describe('a ticket with more blockers than a page', () => {
         if (cmd === OPEN_PRS_COMMAND) return ok('[]');
         return ok(JSON.stringify([page([issue(3)])]));
       },
-      tracker
+      tracker,
+      'main'
     );
     expect(plain.filter(c => c.includes('number='))).toEqual([]);
   });
 
   test('a second blockers read that fails fails the backlog read and names the ticket', () => {
     for (const out of [{stdout: '', stderr: 'HTTP 500', exitCode: 1}, ok('')]) {
-      expect(() => readIssueBacklog(reader(() => out), tracker)).toThrow(/blockers of #2 could not be read/);
+      expect(() => readIssueBacklog(reader(() => out), tracker, 'main')).toThrow(/blockers of #2 could not be read/);
     }
   });
 
   test('a second blockers read that is still short fails the backlog read', () => {
-    expect(() => readIssueBacklog(reader(() => ok(JSON.stringify([blockersPage(blockerIds.slice(0, 6))]))), tracker)).toThrow(
+    expect(() => readIssueBacklog(reader(() => ok(JSON.stringify([blockersPage(blockerIds.slice(0, 6))]))), tracker, 'main')).toThrow(
       /blockers of #2 were read short: 6 of 7/
     );
   });
 
   test('a rate limit on the second blockers read is a rate-limit infrastructure error', () => {
-    expect(() => readIssueBacklog(reader(() => ({stdout: '', stderr: rateLimitStderr, exitCode: 1})), tracker)).toThrow(RateLimitError);
+    expect(() => readIssueBacklog(reader(() => ({stdout: '', stderr: rateLimitStderr, exitCode: 1})), tracker, 'main')).toThrow(RateLimitError);
   });
 
   test('the second blockers query stays within the cost budget', () => {
@@ -474,5 +476,95 @@ describe('a ticket with more blockers than a page', () => {
   test('more labels than a page still fails the read', () => {
     const many = {...issue(2), labels: {totalCount: PAGE.labels + 1, nodes: [{name: 'ready-for-agent'}]}};
     expect(() => parseIssuesResponse(JSON.stringify([page([many])]))).toThrow(/more than a page of labels on #2/);
+  });
+});
+
+describe('an issue closed by a commit', () => {
+  const commit = {__typename: 'Commit', oid: 'abc123'};
+  const closedByCommit = (labels = ['ready-for-agent']): TrackedIssue => issue(1, {state: 'CLOSED', closer: commit, labels});
+  const dependent = (n: number): TrackedIssue => issue(n, {blockedBy: [closedByCommit()]});
+
+  const reader = (compare: () => CommandResult, issues: TrackedIssue[], calls: string[] = []) => (cmd: string): CommandResult => {
+    calls.push(cmd);
+    if (cmd === VIEWER_COMMAND) return ok('loop\n');
+    if (cmd === OPEN_PRS_COMMAND) return ok('[]');
+    if (cmd === RATE_LIMIT_COMMAND) return ok(rateLimitJson);
+    if (cmd === compareCommand('main', 'abc123')) return compare();
+    return ok(JSON.stringify([page(issues)]));
+  };
+
+  test('an issue closed by a commit on the base branch is completed', () => {
+    for (const status of ['behind', 'identical']) {
+      const backlog = githubBacklog(reader(() => ok(`${status}\n`), [dependent(2), closedByCommit()]), config);
+      expect(backlog.isCompleted('issue-1')).toBe(true);
+      expect(backlog.next()).toBe('issue-2');
+    }
+  });
+
+  test('an issue closed by a commit that is not on the base branch is closed, not completed', () => {
+    const notFound = {stdout: '{"message":"Not Found"}', stderr: 'gh: Not Found (HTTP 404)', exitCode: 1};
+    for (const answer of [ok('ahead\n'), ok('diverged\n'), notFound]) {
+      const data = readIssueBacklog(reader(() => answer, [dependent(2)]), tracker, 'main');
+      expect((data.features['issue-1'] as {status: string}).status).toBe('closed');
+      expect(backlogReport(data, config).workable).toEqual([]);
+    }
+  });
+
+  test('a compare that fails fails the backlog read instead of reading as not merged', () => {
+    const failing = (stderr: string) => () => readIssueBacklog(reader(() => ({stdout: '', stderr, exitCode: 1}), [dependent(2)]), tracker, 'main');
+    expect(failing('HTTP 500')).toThrow(/commit abc123 is on main: gh exited 1/);
+    expect(failing(rateLimitStderr)).toThrow(RateLimitError);
+  });
+
+  test('a commit seen on the base branch is asked about once', () => {
+    const calls: string[] = [];
+    const backlog = githubBacklog(reader(() => ok('behind'), [dependent(2), dependent(3), closedByCommit()], calls), config);
+    backlog.report();
+    backlog.refresh();
+    expect(calls.filter(c => c === compareCommand('main', 'abc123'))).toHaveLength(1);
+  });
+
+  test('the commit of an issue that is not work is not asked about', () => {
+    const calls: string[] = [];
+    readIssueBacklog(reader(() => ok('behind'), [closedByCommit([])], calls), tracker, 'main');
+    expect(calls.filter(c => c.includes('/compare/'))).toEqual([]);
+  });
+
+  test('compares with the configured base branch, a slash in its name kept', () => {
+    expect(compareCommand('release/next#1', 'abc123')).toContain("'repos/{owner}/{repo}/compare/release/next%231...abc123?per_page=1'");
+  });
+
+  test('both queries ask which commit closed an issue', () => {
+    for (const query of [ISSUES_QUERY, BLOCKERS_QUERY]) expect(query).toContain('... on Commit { oid }');
+  });
+});
+
+describe('closed issues that hold tickets', () => {
+  const byHand = (n: number): IssueNode => issue(n, {state: 'CLOSED', closer: null});
+
+  test('a completed issue that still carries a hand-back label does not hold its dependents', () => {
+    for (const label of ['needs-human', 'owner-review', 'deferred']) {
+      const merged = issue(1, {state: 'CLOSED', closer: mergedPr, labels: ['ready-for-agent', label]});
+      const data = backlogFromIssues([issue(2, {blockedBy: [merged]})], tracker);
+      expect(backlogReport(data, config).next).toBe('issue-2');
+      expect(data.anomalies).toEqual([]);
+    }
+  });
+
+  test('backlog names a closed issue that holds other tickets, with how many', () => {
+    const data = backlogFromIssues(
+      [issue(2, {blockedBy: [byHand(1)]}), issue(3, {blockedBy: [byHand(1)]}), issue(4, {blockedBy: [byHand(5)]})],
+      tracker
+    );
+    expect(backlogReport(data, config).workable).toEqual([]);
+    expect(data.anomalies).toEqual([
+      '#1 is closed with no merge behind it, so it is not completed and holds 2 tickets',
+      '#5 is closed with no merge behind it, so it is not completed and holds 1 ticket',
+    ]);
+  });
+
+  test('a closed issue that holds nothing, or only finished tickets, is not named', () => {
+    const finished = issue(2, {state: 'CLOSED', closer: mergedPr, blockedBy: [byHand(1)]});
+    expect(backlogFromIssues([finished, byHand(3) as TrackedIssue], tracker).anomalies).toEqual([]);
   });
 });
