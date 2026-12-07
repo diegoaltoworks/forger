@@ -293,6 +293,7 @@ export class AutomationRunner {
     const {refused, errors} = refuseUncheckable(this.tracker, target, tickets, {
       ...criterionOptions(this.projectRoot, this.config),
       tree: repoTree(this.projectRoot, this.gitRunner),
+      search: this.gitCapture,
     });
     for (const r of refused) this.logger.log('WARN', `Refused ${r.ticket}: ${r.problems.join('; ')}`);
     for (const e of errors) this.logger.log('ERROR', `Could not refuse ${e}`);

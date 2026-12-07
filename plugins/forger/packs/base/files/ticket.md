@@ -34,7 +34,7 @@ A criterion is also refused when it names a path in backticks that is not in the
 
 ## Guards
 
-<Each guarantee the change must keep: the file that holds it and the value it holds (a coverage floor, a size budget, an approved baseline, an e2e layout floor), or "none" when the change touches no guarded area. `facts --guards <path>...` lists the guard files and the tests that name the paths the change touches. A rule that contradicts a guarantee is a design question: raise it here, not when CI fails.>
+<Each guarantee the change must keep: the file that holds it and the value it holds (a coverage floor, a size budget, an approved baseline, an e2e layout floor), or "none" when the change touches no guarded area. `facts --guards <path>...` lists the guard files and the tests that name the paths the change touches. A rule that contradicts a guarantee is a design question: raise it here, not when CI fails. A new guard that scans files also declares its reach on a line of its own, `Reach: git grep -l <pattern> -- <paths>`: the files it would fail on today, each of which the ticket names.>
 
 ## Placement
 

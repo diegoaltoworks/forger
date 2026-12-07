@@ -83,6 +83,29 @@ Three more things are refused, each decided from the ticket's text and the tree:
 `check ticket <n>` reports them, and the engine refuses the ticket before a pick
 in the same way as for a criterion it cannot check.
 
+## A guard's reach
+
+A new guard that scans the source fails on every site of its pattern, which may
+be far more than the ticket reads as. Declare it under "Guards", one line per
+search:
+
+```
+Reach: `git grep -l 'new Date()' -- src ':!*.test.ts'`
+```
+
+The search prints the files the guard would fail on. A file that "What exists",
+"What to build" and "Placement" do not name refuses the ticket: name it, or move
+the guard to a ticket of its own, blocked by the tickets that clear its sites.
+
+The command comes from the issue and runs unattended, so only `grep`,
+`git grep` and `rg` are run, with `-l` (file names only), search options and
+paths inside the repository. A pipe, a redirect, a substitution, an unquoted
+glob or any other option refuses the ticket, and the command is not run. Prefer
+`git grep`, which leaves out what the tree does not track.
+
+A criterion that names a test with "scans" or "every" in its name, in a ticket
+with no `Reach:` line, gets a warning.
+
 ## Sections
 
 Every issue body carries these sections. A section that does not apply says so
@@ -95,7 +118,7 @@ in one line ("Design review: none"), so its absence is a decision, not an oversi
 | What to build | the change, with the defaults chosen, and which journey of the product brief it serves or that it is upkeep |
 | Acceptance | testable checkboxes |
 | Placement | the folder each piece of new code goes in, as backticked paths, or "none". A missing section warns in `check ticket`; a folder that is frozen or recorded over its limit in the structure baseline is refused unless the ticket moves files out of it or is blocked by an open ticket labelled `structure` |
-| Guards | the guarantees (test floors, budgets, baselines, thresholds) the change must keep, each with its file and value, or "none"; `facts --guards <path>...` lists the guard files, the tests naming the paths and the journeys (journeys pack) whose paths match. A missing section warns in `check ticket`, an empty one is refused |
+| Guards | the guarantees (test floors, budgets, baselines, thresholds) the change must keep, each with its file and value, or "none"; `facts --guards <path>...` lists the guard files, the tests naming the paths and the journeys (journeys pack) whose paths match. A missing section warns in `check ticket`, an empty one is refused. A new guard that scans files declares its `Reach:` here |
 | Probe | optional: commands that measure the assumption the ticket rests on, each a backticked command with its expected result in the forms of acceptance criteria (`exits 0`, `prints "text"`, `prints a number of at least N`), or "none". The engine runs them before it starts a worker; a failure hands the ticket back as `needs-human` without spending a run. `check ticket` refuses a probe line with no expected result |
 | Merge | who merges: `when green` (the default when the section is missing) or `owner reviews`. The plan commands choose `owner reviews` when the acceptance includes a judgement only the owner can make, and say why |
 | Knock-on | tests, fixtures, shared regions, stored shapes it reaches |

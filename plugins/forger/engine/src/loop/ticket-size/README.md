@@ -5,9 +5,12 @@ text and the tree before a worker is spent on it.
 
 ## Files
 
-- `problems.ts` - the three problems, pure. A criterion names a path that is
+- `problems.ts` - three problems, pure. A criterion names a path that is
   not in the tree and that the ticket does not create. A criterion only holds
   after the merge. `effort:large` has no `Not split:` entry.
+- `reach.ts` - a guard's declared `Reach:` search. A command that is not a
+  read-only file listing never runs, and refuses the ticket. A file it prints that the
+  ticket does not name is a problem. A scanning test with no reach is a warning.
 - `tree.ts` - whether a path is in the checkout or ignored by it, through an
   injected `CommandRunner`.
 
