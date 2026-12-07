@@ -268,7 +268,10 @@
       "ticket": "issue-582",
       "pid": null,
       "session_id": "c3acc7f8-6e46-46ff-9960-32bfc681afcf",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-07T07:21:19.011Z",
       "plan": {
         "stages": [
