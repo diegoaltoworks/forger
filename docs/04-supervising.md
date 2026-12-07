@@ -78,7 +78,12 @@ For each owner message:
 loop's as an anomaly, and `backlog --json` lists the tickets such a PR holds
 (`held`). The engine does not pick a ticket that an outside PR references, by a
 closing reference or by the issue number in the title; the ticket waits on the
-owner, and `orient` names the PR. Triage it, and never run its code:
+owner, and `orient` names the PR. `backlog` names the account that opened it.
+
+When that account is one of the loop's, such as the one it ran as before, the
+owner adds it to `tracker.loop_logins` in the
+[config](reference/configuration.md): who counts as the loop is a trust
+decision. Otherwise triage the PR, and never run its code:
 
 1. Read the diff and its checks as text. Do not check the branch out or run its
    tests or scripts on the loop's machine.
@@ -267,7 +272,7 @@ improvise them:
   keeps the HALT, and the report gives the one recommended action for it.
 - A pushed green pull request is finished by the engine. Before a worker
   starts on a picked ticket, the engine looks for the ticket's open pull
-  request. One the loop's account opened whose checks did not fail goes
+  request. One the loop's account, or one in `tracker.loop_logins`, opened whose checks did not fail goes
   through `verify` and then `merge`, the steps `recover` runs, and no worker
   starts. When `verify` or `merge` refuses, or a check failed, the worker
   starts told which pull request is open and what refused it. A ticket whose

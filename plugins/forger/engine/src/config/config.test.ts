@@ -56,6 +56,15 @@ describe('mergeConfig', () => {
     expect(DEFAULT_CONFIG.tracker).toEqual({kind: 'github', label: 'ready-for-agent', ignore: []});
   });
 
+  test('tracker.loop_logins is validated as a list of account names', () => {
+    const names = ['an-account', 'user_corp', 'app/some-app', 'some-app[bot]'];
+    expect(mergeConfig({tracker: {loop_logins: names}}).tracker.loop_logins).toEqual(names);
+    expect(mergeConfig({tracker: {loop_logins: []}}).tracker.loop_logins).toEqual([]);
+    for (const bad of ['an-account', [1], [''], ['two words'], ['@name'], null]) {
+      expect(() => mergeConfig({tracker: {loop_logins: bad as string[]}})).toThrow('tracker.loop_logins must be a list of account names');
+    }
+  });
+
   test('merges tracker partially, keeping the default label', () => {
     const c = mergeConfig({tracker: {kind: 'local'}});
     expect(c.tracker.kind).toBe('local');

@@ -30,5 +30,5 @@
   },
   "measures": { "repeated_min_seconds": 30 },
   "skills": {},
-  "tracker": { "kind": "github", "label": "ready-for-agent", "ignore": ["wayfinder:*"] }
+  "tracker": { "kind": "github", "label": "ready-for-agent", "ignore": ["wayfinder:*"], "loop_logins": [] }
 }

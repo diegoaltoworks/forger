@@ -6,6 +6,8 @@
  * calls sit in github-backlog.ts.
  */
 
+import {isLoopAccount} from '../config';
+
 export interface OpenPr {
   number: number;
   title: string;
@@ -36,8 +38,8 @@ export function parseOpenPrs(raw: string): OpenPr[] {
 }
 
 /** Open PRs from accounts other than the loop's own. */
-export function outsidePrs(prs: OpenPr[], loopLogin: string): OpenPr[] {
-  return prs.filter(p => p.author.toLowerCase() !== loopLogin.toLowerCase());
+export function outsidePrs(prs: OpenPr[], accounts: string[]): OpenPr[] {
+  return prs.filter(p => !isLoopAccount(p.author, accounts));
 }
 
 /** Whether a PR is about an issue: it closes it, or the title names its number. */
@@ -46,12 +48,13 @@ export function referencesIssue(pr: OpenPr, issue: number): boolean {
 }
 
 /** The outside PRs that hold an issue. */
-export function holdingPrs(prs: OpenPr[], issue: number): number[] {
-  return prs.filter(p => referencesIssue(p, issue)).map(p => p.number);
+export function holdingPrs(prs: OpenPr[], issue: number): OpenPr[] {
+  return prs.filter(p => referencesIssue(p, issue));
 }
 
-export function outsidePrAnomaly(pr: OpenPr): string {
-  return `PR #${pr.number} from ${pr.author} is open and the loop did not open it; triage it (docs/04-supervising.md)`;
+export function outsidePrAnomaly(pr: OpenPr, holds = false): string {
+  const hint = holds ? `; if ${pr.author} is an account of the loop's, list it in tracker.loop_logins` : '';
+  return `PR #${pr.number} from ${pr.author} is open and the loop did not open it; triage it (docs/04-supervising.md)${hint}`;
 }
 
 export interface MergedPr {
@@ -77,10 +80,10 @@ export function parseMergedPrs(raw: string): MergedPr[] {
 }
 
 /** The latest merged PR of the loop's that names the issue, by the ticket's branch or a closing line. */
-export function mergedPrNaming(prs: MergedPr[], loopLogin: string, issue: number): MergedPr | null {
+export function mergedPrNaming(prs: MergedPr[], accounts: string[], issue: number): MergedPr | null {
   const closing = new RegExp(`^\\s*(?:closes?|closed|fix(?:es|ed)?|resolves?|resolved)\\s*:?\\s+#${issue}\\b`, 'im');
   const found = prs.filter(
-    p => p.author.toLowerCase() === loopLogin.toLowerCase() && (p.branch === `feat/issue-${issue}` || closing.test(p.body))
+    p => isLoopAccount(p.author, accounts) && (p.branch === `feat/issue-${issue}` || closing.test(p.body))
   );
   return found.sort((a, b) => b.mergedAt.localeCompare(a.mergedAt))[0] ?? null;
 }

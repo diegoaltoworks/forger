@@ -10,8 +10,8 @@ import {openPrMove, openPrNote, type FoundPr} from './decide';
 export interface OpenPrPorts {
   /** The ticket's open pull request; null when there is none or it cannot be read. */
   find(ticket: string): FoundPr | null;
-  /** The account the loop opens pull requests with; empty when unknown. */
-  loopLogin(): string;
+  /** The accounts whose pull requests are the loop's own; none when the current one is unknown. */
+  loopAccounts(): string[];
   verify(pr: number): Promise<{decision: Decision; open: string[]}>;
   merge(pr: number): Promise<{merged: boolean; reason: string | null}>;
 }
@@ -28,7 +28,7 @@ function refused(pr: number, why: string): BeforeWorker {
 
 /** Merged when the engine finished the pull request; otherwise the note the worker is started with, if any. */
 export async function beforeWorker(ticket: string, ownerReviews: boolean, ports: OpenPrPorts): Promise<BeforeWorker> {
-  const move = openPrMove(ports.find(ticket), ownerReviews, ownerReviews ? '' : ports.loopLogin());
+  const move = openPrMove(ports.find(ticket), ownerReviews, ownerReviews ? [] : ports.loopAccounts());
   if (move.move === 'none') return NOTHING;
   if (move.move === 'worker') return refused(move.pr, move.why);
   const v = await ports.verify(move.pr);
