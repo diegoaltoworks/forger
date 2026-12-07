@@ -49,6 +49,12 @@ Each has `paths` (globs), `may_import` (the names of the groups it may import; i
 No `external` means any package.
 Node built-ins, written `node:fs` or `fs`, are packages like any other and must be listed when `external` is set.
 An import into a group it may not import, or a package outside the list, is a finding at the import's line.
+The group rule follows relative imports; an import by package name is judged by `external` alone.
+
+Setup writes one group for each JavaScript workspace package.
+Its `may_import` holds the workspace packages that package's `package.json` lists as a dependency of any kind.
+Packages that depend on each other are written as declared, and setup prints the cycle.
+For `boundaries`, `server_guards` and `frozen`, setup prints each one it left empty with the key that turns it on.
 
 ## No import cycles (structure.cycle)
 

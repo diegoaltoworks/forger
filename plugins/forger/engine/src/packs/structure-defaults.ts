@@ -1,21 +1,29 @@
 /**
  * Fills the structure pack's config from what the repository shows: a `next`
  * dependency adds the server-only guard, workspaces add one boundary group per
- * package that allows no cross-imports. The decisions are pure; the reader and
+ * package that may import what its package.json depends on. The decisions are pure; the reader and
  * writer are the thin shell. Nothing is frozen by default.
  */
 
-import {existsSync, readdirSync, readFileSync, statSync, writeFileSync} from 'fs';
+import {existsSync, readFileSync, writeFileSync} from 'fs';
 import {join} from 'path';
 
-import {STRUCTURE_BASELINE_PATH, STRUCTURE_PATH, writeStructureBaseline, type Boundary, type ServerGuard} from '../checks';
-import {forgerPath} from '../config';
+import {cyclesOf, STRUCTURE_BASELINE_PATH, STRUCTURE_PATH, writeStructureBaseline, type Boundary, type ServerGuard} from '../checks';
+import {forgerPath, readWorkspaces} from '../config';
 import type {CommandRunner} from '../ports';
+
+export interface WorkspacePackage {
+  /** Relative to the root, `/`-separated. */
+  dir: string;
+  /** Null when its package.json is missing, unreadable or unnamed. */
+  name: string | null;
+  /** Dependency names of every kind. */
+  deps: string[];
+}
 
 export interface StructureFacts {
   deps: string[];
-  /** Workspace package directories, relative to the root, `/`-separated. */
-  workspaces: string[];
+  workspaces: WorkspacePackage[];
 }
 
 export interface StructureDefaults {
@@ -23,71 +31,48 @@ export interface StructureDefaults {
   boundaries: Boundary[];
 }
 
+const DEPENDENCY_KINDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
+
 export const SERVER_GUARD: ServerGuard = {files: '**/*.server.*', must_import: 'server-only'};
 
 /** The settings the facts imply; pure. */
 export function structureDefaults(facts: StructureFacts): StructureDefaults {
   return {
     server_guards: facts.deps.includes('next') ? [SERVER_GUARD] : [],
-    boundaries: facts.workspaces.map(dir => ({name: dir, paths: [`${dir}/**`], may_import: []})),
+    boundaries: facts.workspaces.map(from => ({
+      name: from.dir,
+      paths: [`${from.dir}/**`],
+      may_import: facts.workspaces.filter(to => to.dir !== from.dir && to.name !== null && from.deps.includes(to.name)).map(to => to.dir),
+    })),
   };
 }
 
-function isDir(path: string): boolean {
+/** The groups that may import each other, directly or through others; pure. */
+export function boundaryCycles(boundaries: Boundary[]): string[][] {
+  return cyclesOf(new Map(boundaries.map(b => [b.name, b.may_import]))).map(group => [...group].sort());
+}
+
+/** An unreadable package.json yields an empty one, since setup must not fail on it. */
+function readManifest(dir: string): Record<string, unknown> {
   try {
-    return statSync(path).isDirectory();
+    const parsed: unknown = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf-8'));
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
   } catch {
-    return false;
+    return {};
   }
 }
 
-/** A workspace pattern is a directory or `<dir>/*`; other globs are not expanded. */
-function expand(root: string, pattern: string): string[] {
-  const clean = pattern.replace(/^\.\//, '').replace(/\/+$/, '');
-  if (clean === '' || clean.startsWith('!') || clean.startsWith('/') || clean.split('/').includes('..')) return [];
-  if (!clean.includes('*')) return isDir(join(root, clean)) ? [clean] : [];
-  if (!/^[^*]+\/\*$/.test(clean)) return [];
-  const parent = clean.slice(0, -2);
-  if (!isDir(join(root, parent))) return [];
-  return readdirSync(join(root, parent))
-    .filter(n => !n.startsWith('.') && n !== 'node_modules' && isDir(join(root, parent, n)))
-    .map(n => `${parent}/${n}`);
+function dependencyNames(pkg: Record<string, unknown>, kinds: string[]): string[] {
+  return kinds.flatMap(k => (typeof pkg[k] === 'object' && pkg[k] !== null && !Array.isArray(pkg[k]) ? Object.keys(pkg[k] as object) : []));
 }
 
-function pnpmPatterns(text: string): string[] {
-  const out: string[] = [];
-  let inPackages = false;
-  for (const line of text.split(/\r?\n/)) {
-    if (/^packages\s*:/.test(line)) inPackages = true;
-    else if (/^\S/.test(line)) inPackages = false;
-    else if (inPackages) {
-      const m = /^\s*-\s*['"]?([^'"#\s]+)['"]?/.exec(line);
-      if (m) out.push(m[1]);
-    }
-  }
-  return out;
-}
-
-/** The deps and workspace packages of the root; an unreadable package.json is skipped, since setup must not fail on it. */
 export function readStructureFacts(root: string): StructureFacts {
-  let deps: string[] = [];
-  const patterns: string[] = [];
-  const pkgPath = join(root, 'package.json');
-  if (existsSync(pkgPath)) {
-    try {
-      const pkg = JSON.parse(readFileSync(pkgPath, 'utf-8')) as Record<string, unknown>;
-      const names = (k: string): string[] => (typeof pkg[k] === 'object' && pkg[k] !== null && !Array.isArray(pkg[k]) ? Object.keys(pkg[k] as object) : []);
-      deps = [...names('dependencies'), ...names('devDependencies')];
-      const ws = pkg.workspaces;
-      const list = Array.isArray(ws) ? ws : ws && typeof ws === 'object' ? (ws as {packages?: unknown}).packages : undefined;
-      if (Array.isArray(list)) patterns.push(...list.filter((p): p is string => typeof p === 'string'));
-    } catch {
-      // an invalid package.json yields no facts
-    }
-  }
-  const pnpm = join(root, 'pnpm-workspace.yaml');
-  if (existsSync(pnpm)) patterns.push(...pnpmPatterns(readFileSync(pnpm, 'utf-8')));
-  return {deps, workspaces: [...new Set(patterns.flatMap(p => expand(root, p)))].sort()};
+  const pkg = readManifest(root);
+  const workspaces = readWorkspaces(root).dirs.map(dir => {
+    const own = readManifest(join(root, dir));
+    return {dir, name: typeof own.name === 'string' ? own.name : null, deps: dependencyNames(own, DEPENDENCY_KINDS)};
+  });
+  return {deps: dependencyNames(pkg, ['dependencies', 'devDependencies']), workspaces};
 }
 
 /**
@@ -117,10 +102,26 @@ export function applyStructureDefaults(root: string): {server_guards: number; bo
   return {server_guards: added.server_guards.length, boundaries: added.boundaries};
 }
 
+const OPTIONAL_RULES = ['boundaries', 'server_guards', 'frozen'] as const;
+export type OffRule = (typeof OPTIONAL_RULES)[number];
+
+function rulesOff(root: string): OffRule[] {
+  try {
+    const config = JSON.parse(readFileSync(forgerPath(root, STRUCTURE_PATH), 'utf-8')) as Record<string, unknown>;
+    return OPTIONAL_RULES.filter(k => !Array.isArray(config[k]) || (config[k] as unknown[]).length === 0);
+  } catch {
+    return [];
+  }
+}
+
 export interface StructureSetup {
   server_guards: number;
-  /** The boundary groups added, for the owner to widen. */
+  /** The boundary groups added, for the owner to check. */
   boundaries: Boundary[];
+  /** Added boundary groups that depend on each other. */
+  cycles: string[][];
+  /** Keys of the rules still empty in a config this install wrote. */
+  off: OffRule[];
   /** Entries recorded in the new baseline; null when none was written. */
   baseline: number | null;
   /** Why no baseline was written, when the listing of files failed (not a git repository). */
@@ -143,15 +144,21 @@ export function finishStructure(root: string, configWritten: boolean, run?: Comm
       baselineError = (e as Error).message;
     }
   }
-  return {...added, baseline, ...(baselineError ? {baselineError} : {})};
+  const off = configWritten ? rulesOff(root) : [];
+  return {...added, cycles: boundaryCycles(added.boundaries), off, baseline, ...(baselineError ? {baselineError} : {})};
 }
 
 export function formatStructureSetup(s: StructureSetup): string[] {
   return [
     ...(s.server_guards > 0 ? ['structure  server-only guard added for **/*.server.* (next dependency)'] : []),
     ...(s.boundaries.length > 0
-      ? ['structure  boundary groups, no cross-imports; widen may_import in .forger/structure.json:', ...s.boundaries.map(b => `             ${b.name} (${b.paths.join(', ')})`)]
+      ? [
+          'structure  boundary groups, may_import taken from each package.json; edit it in .forger/structure.json:',
+          ...s.boundaries.map(b => `             ${b.name} (${b.paths.join(', ')}) may import ${b.may_import.join(', ') || 'no other group'}`),
+        ]
       : []),
+    ...s.cycles.map(c => `structure  finding: dependency cycle between ${c.join(', ')}; written as declared, for you to break or keep`),
+    ...s.off.map(k => `structure  ${k} is off: nothing in the repository told setup what to write; the key "${k}" in ${STRUCTURE_PATH} turns it on`),
     ...(s.baselineError ? [`structure  no baseline written (${s.baselineError}); run "check structure --baseline" in the repository`] : []),
     ...(s.baseline !== null ? [`structure  baseline recorded: ${s.baseline} existing finding(s) in ${STRUCTURE_BASELINE_PATH}`] : []),
   ];

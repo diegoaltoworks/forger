@@ -152,6 +152,11 @@ export interface WorkloopConfig {
    * the version. Absent, releases are not configured.
    */
   release?: {files: {path: string; key: string}[]; changelog: string};
+  /**
+   * Dependency upkeep. `cooldown_days`: how long a version must have been published before it is a
+   * target. `max_tickets`: the most dependency tickets open at once.
+   */
+  deps: {cooldown_days: number; max_tickets: number};
   /** `repeated_min_seconds`: a command must run longer than this to count as a repeated check in `report`. */
   measures: {repeated_min_seconds: number};
   /** What `check ticket` holds acceptance criteria to; `subjective_words` extends the built-in list. */
@@ -220,6 +225,7 @@ export interface WorkloopConfigInput {
   paths?: Partial<WorkloopConfig['paths']>;
   tracker?: Partial<Omit<WorkloopConfig['tracker'], 'jira'>> & {jira?: Partial<WorkloopConfig['tracker']['jira']>};
   release?: {files?: {path: string; key: string}[]; changelog?: string};
+  deps?: Partial<WorkloopConfig['deps']>;
   measures?: Partial<WorkloopConfig['measures']>;
   criteria?: Partial<WorkloopConfig['criteria']>;
   guards?: string[] | null;
@@ -300,6 +306,7 @@ export const DEFAULT_CONFIG: WorkloopConfig = {
     tmp: `${FORGER_DIR}/tmp`,
   },
   tracker: {kind: 'github', label: 'ready-for-agent', ignore: []},
+  deps: {cooldown_days: 7, max_tickets: 5},
   measures: {repeated_min_seconds: 30},
   criteria: {subjective_words: []},
   guards: null,
@@ -369,6 +376,11 @@ function validateSandboxLimits(l: SandboxLimits): void {
   if (!Number.isInteger(l.pids) || l.pids < 1) throw new Error(`sandbox_limits.pids must be a positive integer, got ${JSON.stringify(l.pids)}`);
 }
 
+function validateDeps(d: WorkloopConfig['deps']): void {
+  if (!Number.isInteger(d.cooldown_days) || d.cooldown_days < 0) throw new Error(`deps.cooldown_days must be a whole number of 0 or more, got ${JSON.stringify(d.cooldown_days)}`);
+  if (!Number.isInteger(d.max_tickets) || d.max_tickets < 1) throw new Error(`deps.max_tickets must be a positive integer, got ${JSON.stringify(d.max_tickets)}`);
+}
+
 /**
  * Merge a partial user config over a base, one level deep for each nested
  * section so a user who overrides only `limits.timeoutMinutes` keeps every
@@ -390,6 +402,8 @@ export function mergeConfig(
   validateCredentials(credentials);
   const sandboxLimits = {...base.sandbox_limits, ...(user.sandbox_limits ?? {})};
   validateSandboxLimits(sandboxLimits);
+  const deps = {...base.deps, ...(user.deps ?? {})};
+  validateDeps(deps);
   const measures = {...base.measures, ...(user.measures ?? {})};
   if (typeof measures.repeated_min_seconds !== 'number' || !(measures.repeated_min_seconds >= 0)) {
     throw new Error(`measures.repeated_min_seconds must be a number of 0 or more, got ${JSON.stringify(measures.repeated_min_seconds)}`);
@@ -414,6 +428,7 @@ export function mergeConfig(
     limits: {...base.limits, ...(user.limits ?? {})},
     paths: {...base.paths, ...(user.paths ?? {})},
     tracker: mergeTracker(base.tracker, user.tracker),
+    deps,
     measures,
     criteria: {...base.criteria, ...(user.criteria ?? {})},
     release: user.release ? {files: user.release.files ?? [], changelog: user.release.changelog ?? 'CHANGELOG.md'} : base.release,
