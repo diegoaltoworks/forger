@@ -8,7 +8,8 @@
 
 import {join} from 'path';
 
-import type {CapturingRunner, CommandRunner} from '../ports';
+import {TIMED_OUT_EXIT, type CapturingRunner, type CommandResult, type CommandRunner} from '../ports';
+import {isUnreachable} from './infra';
 
 export interface WorktreeResult {
   ok: boolean;
@@ -17,6 +18,8 @@ export interface WorktreeResult {
   path: string;
   /** Why it failed; null when ok. */
   error: string | null;
+  /** True when the fetch failed because the remote did not answer: a wait may heal it. */
+  unreachable?: boolean;
   /** True when the ticket's own worktree was already there and is used as it is. */
   reused?: boolean;
   /** True when the ticket's branch had no commit of its own and was started again from the base. */
@@ -73,6 +76,14 @@ export function failure(r: {stderr: string; stdout: string}): string {
   return lines.find(l => /^(fatal|error):/i.test(l)) ?? lines[0] ?? 'command failed';
 }
 
+/** What git says, beyond what gh does, when the remote did not answer. */
+const SILENT_REMOTE = /couldn't connect to server|operation timed out|remote end hung up|early EOF|connection closed by|returned error: 50[234]/i;
+
+/** A fetch that failed on time or on the connection, not on a remote or branch that is not there. Pure. */
+export function remoteUnanswered(r: CommandResult): boolean {
+  return r.exitCode === TIMED_OUT_EXIT || isUnreachable(r.stderr) || SILENT_REMOTE.test(r.stderr);
+}
+
 export interface WorktreeOptions {
   ticket: string;
   baseBranch: string;
@@ -86,7 +97,7 @@ export function createWorktree(run: CapturingRunner, o: WorktreeOptions): Worktr
   const base = {ticket: o.ticket, branch, path};
   if (!validTicket(o.ticket)) return {...base, ok: false, error: `not a usable ticket id: ${o.ticket}`};
   const fetched = run(`git fetch origin ${quote(o.baseBranch)}`);
-  if (fetched.exitCode !== 0) return {...base, ok: false, error: `fetch failed: ${failure(fetched)}`};
+  if (fetched.exitCode !== 0) return {...base, ok: false, error: `fetch failed: ${failure(fetched)}`, ...(remoteUnanswered(fetched) ? {unreachable: true} : {})};
   // A dead runner leaves its worktree, maybe with uncommitted work: use it, touch nothing in it.
   const listed = run('git worktree list --porcelain');
   if (listed.exitCode === 0) {

@@ -445,6 +445,14 @@ and on the remote, the ticket stays open, and a later run takes it again.
 A HALT stops new starts. Workers still running get `limits.killGraceSeconds`,
 then their process groups are ended. Infrastructure errors trip HALT as before.
 
+A fetch the remote does not answer when a worker is placed is no such error: the
+worker waits with the backoff of an unreachable tracker, while the others run on.
+A continuous run waits for as long as it takes; a bounded one gives up at the
+bound and ends as `unreachable` once its other workers have finished. A fetch
+that fails for another reason, such as a missing remote or branch, still halts.
+Every git command that talks to a remote runs under
+`limits.networkGitTimeoutSeconds`.
+
 ## State on a branch and the lease
 
 With `state.home` set to `branch` the state record, the event log and a lease

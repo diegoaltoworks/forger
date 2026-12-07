@@ -47,6 +47,16 @@ describe('worktreeAt', () => {
 });
 
 describe('createWorktree', () => {
+  test('a fetch the remote did not answer is marked as one to wait out, and no other failure is', () => {
+    const failing = (stderr: string, exitCode = 128) => createWorktree(fake({fetch: {stdout: '', stderr, exitCode}}).run, O);
+    for (const stderr of ["fatal: unable to access 'u': Could not resolve host: h", "fatal: unable to access 'u': Failed to connect to h: Couldn't connect to server", 'fatal: the remote end hung up unexpectedly']) {
+      expect(failing(stderr).unreachable).toBe(true);
+    }
+    expect(failing('timed out after 120s', 124).unreachable).toBe(true);
+    for (const stderr of ["fatal: couldn't find remote ref main", "fatal: 'origin' does not appear to be a git repository"]) {
+      expect(failing(stderr).unreachable).toBeUndefined();
+    }
+  });
   test("a worktree already at the ticket's path on the ticket's branch is used as it is, and nothing is added", () => {
     const {run, calls} = fake({'worktree list': ok(LISTED('branch refs/heads/feat/issue-9'))});
     expect(createWorktree(run, O)).toEqual({ok: true, ticket: 'issue-9', branch: 'feat/issue-9', path: PATH, error: null, reused: true});

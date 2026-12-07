@@ -258,7 +258,7 @@ export class AutomationRunner {
    * `waiting` event when it begins, and a give-up once the bound is reached.
    * A wait is the platform's, so it is never charged to a ticket.
    */
-  private unreachableWaits(): {next: (what: string, error: string) => Promise<void>} {
+  private unreachableWaits(sleep: (ms: number) => Promise<void> = this.sleep): {next: (what: string, error: string) => Promise<void>} {
     let attempt = 0;
     return {
       next: async (what, error) => {
@@ -266,7 +266,7 @@ export class AutomationRunner {
         if (wait === null) throw new UnreachableGiveUp(what, error);
         if (attempt++ === 0) this.emitSafely('waiting', `${what} could not be reached: ${error}`);
         this.logger.log('WARN', `${error}; waiting ${Math.ceil(wait / 1000)}s`);
-        await this.sleep(wait);
+        await sleep(wait);
       },
     };
   }
@@ -643,12 +643,15 @@ export class AutomationRunner {
     }
   }
 
-  /** The worktree, git runner and clean-up for one worker started on `ticket`. */
-  private placeWorker(ticket: string, abort: AbortSignal): Placement | string {
+  /** The worktree, git runner and clean-up for one worker started on `ticket`; else why there is none. */
+  private placeWorker(ticket: string, abort: AbortSignal): Placement | {unreachable: string} | string {
     const stateDir = join(this.projectRoot, this.config.paths.state, '..');
     const o = {ticket, baseBranch: this.config.base_branch, stateDir};
     const made = this.sandbox.prepare(o);
-    if (!made.ok) return `worktree for ${ticket}: ${made.error}`;
+    if (!made.ok) {
+      const why = `worktree for ${ticket}: ${made.error}`;
+      return made.unreachable ? {unreachable: why} : why;
+    }
     const cwd = made.path;
     if (made.reused) this.logger.log('INFO', `Using the worktree already at ${cwd} for ${ticket}`);
     if (made.restarted) this.logger.log('INFO', `The branch of ${ticket} had no commit of its own: started again from ${this.config.base_branch}`);
@@ -673,6 +676,43 @@ export class AutomationRunner {
         if (failed) this.logger.log('WARN', `Could not remove the worktree for ${ticket}: ${failed}`);
       },
     };
+  }
+
+  /** The engine's own failure, not the ticket's: no count, one named halt. */
+  private haltOnPlacement(why: string): void {
+    const reason = `Infrastructure error (worktree): ${why}`;
+    this.logger.log('ERROR', reason);
+    this.halt(reason);
+  }
+
+  /**
+   * Places a worker once the remote answers again, with the waits of an
+   * unreachable tracker. Null when a halt, a lost lease or another failure
+   * ends the wait. The waits are cut into polls, so a halt is seen within one.
+   */
+  private async placeAfterWait(ticket: string, error: string, abort: AbortSignal): Promise<Placement | null> {
+    const over = (): boolean => abort.aborted || this.leaseLost || this.store.isHalted();
+    const pause = async (ms: number): Promise<void> => {
+      for (let left = ms; left > 0 && !over(); left -= PARALLEL_POLL_MS) await this.sleep(Math.min(left, PARALLEL_POLL_MS));
+    };
+    const waits = this.unreachableWaits(pause);
+    for (let attempt = 0; ; attempt++) {
+      if (!this.continuous) await waits.next('the remote', error);
+      else {
+        if (attempt === 0) this.emitSafely('waiting', `the remote could not be reached: ${error}`);
+        const wait = backoffMs(attempt);
+        this.logger.log('WARN', `${error}; waiting ${Math.ceil(wait / 1000)}s`);
+        await pause(wait);
+      }
+      if (over()) return null;
+      const placed = this.placeWorker(ticket, abort);
+      if (typeof placed === 'string') {
+        this.haltOnPlacement(placed);
+        return null;
+      }
+      if (!('unreachable' in placed)) return placed;
+      error = placed.unreachable;
+    }
   }
 
   /**
@@ -711,23 +751,30 @@ export class AutomationRunner {
     let completed = 0;
     let killTimer: ReturnType<typeof setTimeout> | undefined;
 
+    let gaveUp: string | null = null;
     const start = (c: Schedulable): void => {
-      iteration++;
       started++;
-      const placed = this.placeWorker(c.id, abort.signal);
-      if (typeof placed === 'string') {
-        // The engine's own failure, not the ticket's: no count, one named halt.
-        const reason = `Infrastructure error (worktree): ${placed}`;
-        this.logger.log('ERROR', reason);
-        this.halt(reason);
+      const notFirst = started > 1;
+      const first = this.placeWorker(c.id, abort.signal);
+      if (typeof first === 'string') {
+        this.haltOnPlacement(first);
         return;
       }
-      const done = this.runIteration(iteration, started > 1, placed)
-        .then(async ok => {
-          if (ok) completed++;
-          else await this.sleep(pauseAfterFailure);
+      const work = async (placed: Placement): Promise<void> => {
+        // Numbered when it runs: a ticket that waited must not take a number below one already recorded.
+        const number = ++iteration;
+        if (await this.runIteration(number, notFirst, placed)) completed++;
+        else await this.sleep(pauseAfterFailure);
+      };
+      const attempt =
+        'unreachable' in first
+          ? this.placeAfterWait(c.id, first.unreachable, abort.signal).then(placed => (placed ? work(placed) : undefined))
+          : work(first);
+      const done = attempt
+        .catch(e => {
+          if (e instanceof UnreachableGiveUp) gaveUp = e.message;
+          else this.logger.log('ERROR', `Worker for ${c.id} failed: ${(e as Error).message}`);
         })
-        .catch(e => this.logger.log('ERROR', `Worker for ${c.id} failed: ${(e as Error).message}`))
         .then(async () => {
           running.delete(c.id);
           await this.refreshBacklog();
@@ -766,7 +813,7 @@ export class AutomationRunner {
           this.halt(`Too many consecutive failures (${maxConsecutiveFailures})`, 'too_many_failures');
           continue;
         }
-        if (continuous || started < iterations) {
+        if (gaveUp === null && (continuous || started < iterations)) {
           const candidates = this.backlog.candidates().filter(c => !running.has(c.id));
           const together = [...running.values()].map(r => r.scheduled);
           this.recordVerdicts(candidates, together, map, judged);
@@ -776,6 +823,10 @@ export class AutomationRunner {
             start(c);
           }
           if (this.store.isHalted()) continue;
+        }
+        if (running.size === 0 && gaveUp !== null) {
+          this.endRun('unreachable', gaveUp);
+          break;
         }
         if (running.size === 0 && startDecision(this.backlog.report()) === 'blocked_on_owner') {
           this.endBlockedOnOwner(state.iteration);

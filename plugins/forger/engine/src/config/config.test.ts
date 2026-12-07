@@ -21,6 +21,12 @@ describe('mergeConfig', () => {
     expect(c.limits).toEqual(DEFAULT_CONFIG.limits);
   });
 
+  test('the limit for network git commands is read from the config and has a default', () => {
+    expect(DEFAULT_CONFIG.limits.networkGitTimeoutSeconds).toBeGreaterThan(0);
+    expect(mergeConfig({}).limits.networkGitTimeoutSeconds).toBe(DEFAULT_CONFIG.limits.networkGitTimeoutSeconds);
+    expect(mergeConfig({limits: {networkGitTimeoutSeconds: 7}}).limits.networkGitTimeoutSeconds).toBe(7);
+  });
+
   test('deep-merges limits, keeping unspecified keys', () => {
     const c = mergeConfig({limits: {timeoutMinutes: 10}});
     expect(c.limits.timeoutMinutes).toBe(10);

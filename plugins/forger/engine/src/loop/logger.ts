@@ -25,11 +25,11 @@ const COLOR_BY_LEVEL: Record<LogLevel, string> = {
 };
 
 export class Logger {
-  constructor(private logFile: string) {}
+  constructor(private logFile: string, private print: (line: string) => void = line => console.log(line)) {}
 
   log(level: LogLevel, message: string): void {
     const timestamp = new Date().toISOString().replace('T', ' ').slice(0, 19);
-    console.log(`${COLOR_BY_LEVEL[level]}[${timestamp}] [${level}]${colors.reset} ${message}`);
+    this.print(`${COLOR_BY_LEVEL[level]}[${timestamp}] [${level}]${colors.reset} ${message}`);
     writeFileSync(this.logFile, `[${timestamp}] [${level}] ${message}\n`, {flag: 'a'});
   }
 }

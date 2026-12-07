@@ -10,10 +10,10 @@ import {realpathSync} from 'fs';
 import {join, resolve} from 'path';
 import {parseArgs} from 'util';
 
-import {agentFor, execCapture, sandboxFor, sandboxSite, gitStateStore, localStateFor, execRunner, execProbe, findHarness} from '../adapters';
+import {agentFor, execCapture, sandboxFor, sandboxSite, gitStateStore, localStateFor, execRunner, execProbe, findHarness, configureNetworkGit} from '../adapters';
 import type {Backlog} from '../backlog';
 import {detectLayout, isProjectRoot, legacyWarning, loadConfig, resolveProjectRoot, type WorkloopConfig} from '../config';
-import {AutomationRunner, DEFAULT_LEASE_TTL_SECONDS, StatusIssueHalt, postable, type LeaseSettings} from '../loop';
+import {AutomationRunner, DEFAULT_LEASE_TTL_SECONDS, Logger, StatusIssueHalt, postable, type LeaseSettings} from '../loop';
 import {capturing, type StateStore} from '../ports';
 import {listCollectionRoots, listInstalledSkills, workerCommandsSource} from '../packs';
 import {openTracker} from '../tracker';
@@ -45,6 +45,21 @@ function leaseSettingsFor(config: WorkloopConfig): LeaseSettings | undefined {
   return {self: `${hostname()}:${process.pid}:${crypto.randomUUID().slice(0, 8)}`, host: hostname(), ttlSeconds: DEFAULT_LEASE_TTL_SECONDS};
 }
 
+/** Timeouts are printed to stderr, so a command's `--json` answer stays clean, and kept in the work log. */
+function limitNetworkGit(projectRoot: string, config: WorkloopConfig): void {
+  const logger = new Logger(join(projectRoot, config.paths.log), line => console.error(line));
+  configureNetworkGit({
+    limitSeconds: config.limits.networkGitTimeoutSeconds,
+    log: message => {
+      try {
+        logger.log('WARN', message);
+      } catch {
+        // The log's folder is missing: the line on stderr is all there is, and the command goes on.
+      }
+    },
+  });
+}
+
 export function contextFor(base: Pick<CommandContext, 'values' | 'positionals' | 'deps' | 'pluginRoot' | 'installedSkills' | 'collectionRoots'>): CommandContext {
   let root: string | undefined;
   let config: WorkloopConfig | undefined;
@@ -64,6 +79,7 @@ export function contextFor(base: Pick<CommandContext, 'values' | 'positionals' |
         const warning = legacyWarning(detectLayout(ctx.projectRoot));
         if (warning) console.error(warning);
         config = loadConfig(ctx.projectRoot);
+        limitNetworkGit(ctx.projectRoot, config);
       }
       return config;
     },

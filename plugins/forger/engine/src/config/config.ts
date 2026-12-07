@@ -80,6 +80,8 @@ export interface WorkloopConfig {
     maxVerifyRounds: number;
     /** Seconds `verify` and `merge` wait for the engine's uncommitted changes to go before they refuse. */
     engineChangedWaitSeconds: number;
+    /** Seconds a git command that talks to a remote may run before it is ended and tried once more. */
+    networkGitTimeoutSeconds: number;
   };
   /**
    * Workers the loop runs at once (ADR 0011). 1 is the single-worker loop; a
@@ -277,6 +279,7 @@ export const DEFAULT_CONFIG: WorkloopConfig = {
     maxSetAside: 3,
     maxVerifyRounds: 2,
     engineChangedWaitSeconds: 180,
+    networkGitTimeoutSeconds: 120,
   },
   paths: {
     backlog: `${FORGER_DIR}/backlog.json`,

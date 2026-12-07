@@ -14,7 +14,8 @@
     "maxConsecutiveFailures": 3,
     "pauseBetweenIterations": 5000,
     "pauseAfterFailure": 10000,
-    "maxStallIterations": 5
+    "maxStallIterations": 5,
+    "networkGitTimeoutSeconds": 120
   },
   "paths": {
     "backlog": ".forger/backlog.json",
