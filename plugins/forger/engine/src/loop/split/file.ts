@@ -3,8 +3,8 @@
 import type {Tracker} from '../../ports';
 import {draftBody, filedNumber, unfiledParts} from './draft';
 
-/** Enough of the newest tickets to hold every draft filed since the decline. */
-const SEARCHED = 1000;
+/** Reaches the whole backlog: a tracker may list oldest first, and the drafts are the newest. */
+const SEARCHED = 10000;
 
 export interface SplitResult {
   filed: number[];
