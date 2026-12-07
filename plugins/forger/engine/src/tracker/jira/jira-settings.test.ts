@@ -4,7 +4,7 @@ import {tmpdir} from 'os';
 import {join} from 'path';
 
 import {jiraProblems, loadConfig, mergeConfig} from '../../config';
-import {EMAIL_VARIABLE, TOKEN_VARIABLE, jiraCall, jiraUrl} from './call';
+import {EMAIL_VARIABLE, TOKEN_VARIABLE, jiraCall, jiraUrl, splitAnswer} from './call';
 
 const jira = (j: Record<string, unknown>) => mergeConfig({tracker: {kind: 'jira', jira: j as never}}).tracker;
 const good = {site: 'https://example.atlassian.net', project: 'ABC'};
@@ -68,5 +68,16 @@ describe('a Jira call', () => {
   test('a cloud id sends the call through the gateway', () => {
     expect(jiraUrl({...site, cloud_id: 'abc-123'}, '/rest/api/3/x')).toBe('https://api.atlassian.com/ex/jira/abc-123/rest/api/3/x');
     expect(jiraUrl(site, '/rest/api/3/x')).toBe('https://example.atlassian.net/rest/api/3/x');
+  });
+
+  test('a Jira answer that is a status line with no body is that status with an empty body', () => {
+    expect(splitAnswer('204')).toEqual({status: 204, body: ''});
+    expect(splitAnswer('{"a":1}\n200')).toEqual({status: 200, body: '{"a":1}'});
+  });
+
+  test('an empty Jira answer is still no answer', () => {
+    expect(splitAnswer('')).toBeNull();
+    expect(splitAnswer('{"a":1}')).toBeNull();
+    expect(splitAnswer('body\nnot a status')).toBeNull();
   });
 });

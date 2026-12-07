@@ -47,12 +47,16 @@ export interface JiraAnswer {
   body: string;
 }
 
-/** Splits the answer of `jiraCall`; null when there is no status line, which is no answer. */
+/**
+ * Splits the answer of `jiraCall`; null when there is no status line, which is
+ * no answer. The command runner trims its output, so an answer with no body,
+ * such as a 204 to a write, arrives as the status line alone.
+ */
 export function splitAnswer(stdout: string): JiraAnswer | null {
   const at = stdout.lastIndexOf('\n');
-  const status = Number(stdout.slice(at + 1).trim());
-  if (at < 0 || !Number.isInteger(status) || status < 100) return null;
-  return {status, body: stdout.slice(0, at)};
+  const last = stdout.slice(at + 1).trim();
+  if (!/^\d{3}$/.test(last) || Number(last) < 100) return null;
+  return {status: Number(last), body: at < 0 ? '' : stdout.slice(0, at)};
 }
 
 /** Seconds a `Retry-After` header in the dumped headers asks to wait, or null. */
