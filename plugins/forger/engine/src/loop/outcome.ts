@@ -15,7 +15,7 @@ import {conflictHalt, type Conflict} from './conflict';
 import {waitingForVerify} from './open-pr';
 
 export interface RunFacts {
-  /** The base branch on the remote moved during the run. */
+  /** The run's own work is on the base branch: its PR merged, or its commits are there. */
   merged: boolean;
   /** The branch the worker took exists on the remote. */
   pushed: boolean;
@@ -224,9 +224,10 @@ export function decideOutcome(f: RunFacts): Outcome {
     };
   }
 
-  // A decline for the pick, with nothing built, is the sanctioned exit from it.
-  // It must come before the stop claim the worker ends a decline with.
-  if (!f.merged && f.branch === null && f.declined !== null && f.declined === f.enginePick) {
+  // A decline for the pick is the sanctioned exit from it, whatever branch it
+  // leaves behind: a worktree is on the ticket's branch before the worker
+  // starts. It must come before the stop claim the worker ends a decline with.
+  if (f.declined !== null && f.declined === f.enginePick) {
     const why = `Declined "${f.declined}" on the record`;
     return {status: 'declined', result: 'neutral', merged: false, error: why, warning: null, halt: null};
   }

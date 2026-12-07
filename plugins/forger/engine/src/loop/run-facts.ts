@@ -3,10 +3,10 @@
  * before the worker starts and compared after it ends:
  *
  * - merged: the PR for the worker's branch reads MERGED. Squash merges rewrite
- *   the SHA, so the branch's own commits never appear on base and git alone
- *   cannot tie a merge to a branch. Without a branch or a readable PR state,
- *   the fallback is the remote base branch having moved forward during the
- *   run; one engine works a repo at a time, so that move is the worker's.
+ *   the SHA, so a squashed branch's commits never appear on base and only the
+ *   PR can tie that merge to the run. Without a readable PR state, a commit
+ *   the run made is on the remote base. Base moving is never evidence: other
+ *   workers, the owner and releases move it too.
  * - branch: read from the reflog entries written during the run, because a
  *   worker that merged usually deletes its branch and returns to base, leaving
  *   no other local trace of which ticket it took.
@@ -67,11 +67,33 @@ export function ticketFromBranch(branch: string | null): string | null {
   return id === '' ? null : id;
 }
 
-/** A known PR state is the authority; anything else falls back to base moving. */
-export function mergedFrom(prState: string, baseMoved: boolean): boolean {
+/** A known PR state is the authority; anything else falls back to the run's own commits. */
+export function mergedFrom(prState: string, ownOnBase: boolean): boolean {
   if (prState === 'MERGED') return true;
   if (prState === 'OPEN' || prState === 'CLOSED') return false;
-  return baseMoved;
+  return ownOnBase;
+}
+
+/**
+ * The commits made here, from `<sha> <subject>` reflog lines. A checkout, pull,
+ * reset or fast-forward only points at commits that may be anyone's. A rebase
+ * that ends on the commit it was rebased onto carried nothing of its own.
+ */
+export function commitsMade(reflog: string[]): string[] {
+  return reflog.flatMap(line => {
+    const m = line.match(/^(\S+) (.*)$/);
+    if (!m) return [];
+    const [, sha, subject] = m;
+    const rebased = subject.match(/\(finish\): .* onto (\S+)$/);
+    const made = /^(commit|cherry-pick)\b/.test(subject) || (rebased !== null && rebased[1] !== sha);
+    return made ? [sha] : [];
+  });
+}
+
+function ownCommitOnBase(run: CommandRunner, base: string, before: RunSnapshot): boolean {
+  const all = lines(run('git reflog --format="%H %gs"'));
+  const fresh = all.slice(0, Math.max(0, all.length - before.reflogLength));
+  return base !== '' && commitsMade(fresh).some(sha => run(`git merge-base --is-ancestor ${sha} ${base} && echo yes`) === 'yes');
 }
 
 function branchOfRun(run: CommandRunner, baseBranch: string, before: RunSnapshot): string | null {
@@ -97,11 +119,8 @@ export function gatherFacts(
   const pushed = branch !== null && run(`git ls-remote --heads origin ${branch}`) !== '';
 
   const pr = branch ? viewPr(run, branch, ciConfigured(run, baseBranch)) : null;
-  const baseMoved =
-    before.baseSha !== '' &&
-    after !== '' &&
-    after !== before.baseSha &&
-    run(`git merge-base --is-ancestor ${before.baseSha} ${after} && echo yes`) === 'yes';
+  // A known branch means the reflog at hand is not the run's, so its commits are not either.
+  const own = knownBranch === undefined && ownCommitOnBase(run, after, before);
 
-  return {merged: mergedFrom(pr?.state ?? '', baseMoved), branch, pushed, pr};
+  return {merged: mergedFrom(pr?.state ?? '', own), branch, pushed, pr};
 }

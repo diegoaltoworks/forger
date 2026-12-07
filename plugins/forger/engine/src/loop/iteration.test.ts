@@ -1,10 +1,10 @@
 import {afterEach, describe, expect, test} from 'bun:test';
-import {mkdtempSync, rmSync} from 'fs';
+import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
 
 import {type BacklogData, backlogFrom} from '../backlog';
-import {memoryStateStore} from '../adapters';
+import {localStateFor, memoryStateStore} from '../adapters';
 import {mergeConfig} from '../config';
 import {keepsWork} from './iteration';
 import {AutomationRunner} from './runner';
@@ -23,6 +23,64 @@ describe('runIteration', () => {
     const config = mergeConfig({});
     const runner = new AutomationRunner(root, config, backlogFrom(() => data, config), {stateStore: memoryStateStore(), gitRunner: () => ''});
     await expect(runner.runIteration(1)).rejects.toThrow('no agent runner was given to this runner');
+  });
+});
+
+/** One iteration in which another ticket's merge moves base while the worker runs, with no PR for its own branch. */
+async function runBesideAnotherMerge(says: 'decline' | 'stop') {
+  const root = mkdtempSync(join(tmpdir(), 'forger-iteration-'));
+  dirs.push(root);
+  mkdirSync(join(root, '.forger'));
+  const config = mergeConfig({});
+  let spawned = false;
+  const git = (cmd: string): string => {
+    if (cmd === 'git rev-parse origin/main') return spawned ? 'bbb' : 'aaa';
+    if (cmd === 'git merge-base --is-ancestor aaa bbb && echo yes') return 'yes';
+    if (cmd === 'git branch --show-current') return spawned ? 'feat/the_ticket' : 'main';
+    if (cmd === 'git ls-remote --heads origin feat/the_ticket') return 'ccc';
+    if (cmd === 'git reflog --format="%H %gs"') return spawned ? 'ccc commit: wip\naaa checkout: moving from main to feat/the_ticket' : '';
+    return '';
+  };
+  const runner = new AutomationRunner(root, config, backlogFrom(() => data, config), {
+    stateStore: localStateFor(root, config),
+    gitRunner: git,
+    agent: {
+      run: async () => {
+        spawned = true;
+        if (says === 'decline') writeFileSync(join(root, '.forger', 'declined.json'), JSON.stringify({ticket: 'the_ticket', reason: 'too-large', detail: 'split it', at: 't'}));
+        return {exitCode: 0, signal: null, output: '<process>stop</process> too large', timedOut: false};
+      },
+    },
+  });
+  const merged = await runner.runIteration(1);
+  const read = (file: string) => readFileSync(join(root, '.forger', file), 'utf-8');
+  return {merged, state: JSON.parse(read('state.json')), log: read('work.log'), events: read('events.jsonl')};
+}
+
+describe('a run whose ticket did not merge', () => {
+  test('a run that declined while another ticket merged is a decline, not a merge', async () => {
+    const r = await runBesideAnotherMerge('decline');
+    expect(r.merged).toBe(false);
+    expect(r.state.status).toBe('declined');
+    expect(r.state.completed_iterations).toBe(0);
+    expect(r.state.declined_tasks).toEqual([{ticket: 'the_ticket', reason: 'too-large', iteration: 1}]);
+  });
+
+  test('a run that claimed a stop with its branch pushed and unmerged is set aside, not merged', async () => {
+    const r = await runBesideAnotherMerge('stop');
+    expect(r.merged).toBe(false);
+    expect(r.state.status).toBe('set-aside');
+    expect(r.state.completed_iterations).toBe(0);
+    expect(r.state.set_aside_tasks.map((t: {ticket: string}) => t.ticket)).toEqual(['the_ticket']);
+  });
+
+  test('the iteration log does not say merged for a run whose ticket did not merge', async () => {
+    for (const says of ['decline', 'stop'] as const) {
+      const r = await runBesideAnotherMerge(says);
+      expect(r.log).not.toContain('Iteration 1 merged');
+      expect(r.log).not.toContain('claimed stop but merged');
+      expect(r.events).not.toContain('"merged"');
+    }
   });
 });
 

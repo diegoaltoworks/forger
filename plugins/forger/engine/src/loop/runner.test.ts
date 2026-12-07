@@ -25,7 +25,7 @@ const backlog: BacklogData = {
 };
 
 interface GitScene {
-  /** The remote base moves during the run. */
+  /** The run's commit lands on the remote base, which moves. */
   merge?: boolean;
   /** The branch the worker checks out during the run. */
   branch?: string;
@@ -50,7 +50,8 @@ function sceneRunner(scene: GitScene, spawned: () => boolean) {
     if (cmd === 'git branch --show-current') return 'main';
     if (scene.branch && cmd === `git log -3 --format="%h %s" ${scene.branch}`) return 'abc1234 third\ndef5678 second\n9990000 first';
     if (cmd === 'git rev-parse origin/main') return after && scene.merge ? 'bbb' : 'aaa';
-    if (cmd === 'git merge-base --is-ancestor aaa bbb && echo yes') return 'yes';
+    if (cmd === 'git reflog --format="%H %gs"') return after && scene.merge ? 'own commit: feat: the ticket\nold checkout: moving' : 'old checkout: moving';
+    if (cmd === 'git merge-base --is-ancestor own bbb && echo yes') return 'yes';
     if (cmd === 'git reflog --format=%gs') {
       return after && scene.branch
         ? `checkout: moving from ${scene.branch} to main\ncheckout: moving from main to ${scene.branch}\nold`
@@ -661,10 +662,10 @@ describe('AutomationRunner single runner', () => {
     let spawned = 0;
     const git = (cmd: string): string => {
       if (cmd === 'git rev-parse origin/main') return 'bbb';
-      if (cmd === 'git merge-base --is-ancestor aaa bbb && echo yes') return 'yes';
       if (cmd === 'git reflog --format=%gs') return 'checkout: moving from main to feat/the_ticket\nold';
+      if (cmd === 'git reflog --format="%H %gs"') return 'own commit: feat: the ticket\nold checkout: moving';
+      if (cmd === 'git merge-base --is-ancestor own bbb && echo yes') return 'yes';
       if (cmd === 'git branch --show-current') return 'main';
-      if (cmd.startsWith('gh pr view')) return 'MERGED';
       return '';
     };
     const runner = runnerIn(root, {

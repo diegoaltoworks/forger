@@ -334,6 +334,22 @@ describe('decideOutcome on the verdict of a merged PR (ADR 0010)', () => {
   });
 });
 
+describe('decideOutcome on whose work merged', () => {
+  const open: PrFact = {...pr('success'), state: 'OPEN', merged: false};
+
+  test('a run whose own pull request merged is merged, whatever it claimed', () => {
+    const own = {merged: true, pushed: true, branch: 'feat/the_ticket', pr: pr('success')};
+    for (const said of [{claim: 'complete' as const}, {claim: 'stop' as const, stopReason: 'x'}, {claim: null}, {declined: 'the_ticket', claim: 'stop' as const}]) {
+      expect(decideOutcome({...nothing, ...own, ...said})).toMatchObject({status: 'completed', result: 'success', merged: true});
+    }
+  });
+
+  test('a decline that leaves a branch and an open PR is still a decline', () => {
+    const o = decideOutcome({...nothing, pushed: true, branch: 'feat/the_ticket', pr: open, declined: 'the_ticket', claim: 'stop', stopReason: 'too large'});
+    expect(o).toMatchObject({status: 'declined', result: 'neutral', merged: false});
+  });
+});
+
 describe('decideOutcome on a conflict', () => {
   test('a branch still conflicting after the attempt is a recorded failure that merged nothing', () => {
     const o = decideOutcome({...nothing, pushed: true, branch: 'feat/the_ticket', conflict: ['a.ts', 'b.ts']});

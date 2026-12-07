@@ -6,8 +6,10 @@ How the engine decides a run's outcome, recovers and stops. The commands are in
 ## How the engine runs
 
 Each run's outcome is decided from git, not from the worker's exit code or its
-own completion signal: the base branch moved on the remote (merged), the
-worker's branch is on the remote (pushed), or neither. A run that merged and
+own completion signal: the worker's own PR merged or a commit it made is on the
+remote base branch (merged), its branch is on the remote (pushed), or neither.
+The base branch moving for another reason is no merge of the run, and a run that
+did not merge keeps the stop or the decline it ended with. A run that merged and
 then timed out is a success; a merge whose PR checks had failed or not finished
 is `merged-red`, never a success, and halts the loop naming the PR and the
 failing check; a run that claimed completion and merged nothing is a failure; a

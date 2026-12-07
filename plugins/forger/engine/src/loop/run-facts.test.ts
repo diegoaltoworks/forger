@@ -1,7 +1,7 @@
 import {describe, expect, test} from 'bun:test';
 
 import type {CommandRunner} from '../ports';
-import {branchFromReflog, gatherFacts, mergedFrom, takeSnapshot, ticketFromBranch} from './run-facts';
+import {branchFromReflog, commitsMade, gatherFacts, mergedFrom, takeSnapshot, ticketFromBranch} from './run-facts';
 
 function stubRunner(answers: Record<string, string>): CommandRunner {
   return (cmd: string) => answers[cmd] ?? '';
@@ -56,9 +56,35 @@ describe('mergedFrom', () => {
     expect(mergedFrom('OPEN', true)).toBe(false);
     expect(mergedFrom('CLOSED', true)).toBe(false);
   });
-  test('no readable PR falls back to base moving', () => {
+  test('no readable PR falls back to the run\'s own commits being on base', () => {
     expect(mergedFrom('', true)).toBe(true);
     expect(mergedFrom('', false)).toBe(false);
+  });
+});
+
+describe('commitsMade', () => {
+  test('commits, cherry-picks and a rebase that carried work are the run\'s own', () => {
+    expect(
+      commitsMade([
+        'c1 commit: feat: a',
+        'c2 commit (amend): feat: a',
+        'c3 cherry-pick: fix',
+        'c4 rebase (finish): refs/heads/feat/a onto base1',
+        'c5 pull --rebase (finish): refs/heads/feat/a onto base2',
+      ])
+    ).toEqual(['c1', 'c2', 'c3', 'c4', 'c5']);
+  });
+  test('moving HEAD to commits made elsewhere is not', () => {
+    expect(
+      commitsMade([
+        'x1 checkout: moving from main to feat/a',
+        'x2 pull: Fast-forward',
+        'x3 reset: moving to origin/main',
+        'x4 merge origin/main: Fast-forward',
+        'x5 rebase (finish): refs/heads/feat/a onto x5',
+        '',
+      ])
+    ).toEqual([]);
   });
 });
 
@@ -153,6 +179,30 @@ describe('takeSnapshot and gatherFacts', () => {
       {baseSha: 'aaa', reflogLength: 2}
     );
     expect(facts).toEqual({merged: false, branch: null, pushed: false, pr: null});
+  });
+
+  const moved = {
+    'git rev-parse origin/main': 'bbb',
+    'git merge-base --is-ancestor aaa bbb && echo yes': 'yes',
+    'git branch --show-current': 'feat/new',
+  };
+
+  test('base moved by someone else with no PR to read is not a merge', () => {
+    const facts = gatherFacts(
+      stubRunner({...moved, 'git reflog --format="%H %gs"': 'c1 commit: feat: new\nbbb pull: Fast-forward'}),
+      'main',
+      {baseSha: 'aaa', reflogLength: 0}
+    );
+    expect(facts.merged).toBe(false);
+  });
+
+  test('a commit the run made that is on base is a merge without a PR', () => {
+    const answers = {...moved, 'git reflog --format="%H %gs"': 'c1 commit: feat: new', 'git merge-base --is-ancestor c1 bbb && echo yes': 'yes'};
+    expect(gatherFacts(stubRunner(answers), 'main', {baseSha: 'aaa', reflogLength: 0}).merged).toBe(true);
+    // The same commit from before the run is not this run's work.
+    expect(gatherFacts(stubRunner(answers), 'main', {baseSha: 'aaa', reflogLength: 1}).merged).toBe(false);
+    // A branch named by the caller is read from a checkout whose reflog is not the run's.
+    expect(gatherFacts(stubRunner(answers), 'main', {baseSha: '', reflogLength: 0}, 'feat/new').merged).toBe(false);
   });
 
   test('an unreadable remote base counts no merge', () => {
