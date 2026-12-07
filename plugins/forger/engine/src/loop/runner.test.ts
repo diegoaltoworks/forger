@@ -32,6 +32,8 @@ interface GitScene {
   pushed?: boolean;
   /** The conclusion of the branch PR's one check; the PR reads merged when `merge` is set. */
   prCheck?: string;
+  /** An earlier run of the same check on the same head, cancelled when the later one started. */
+  supersededRun?: boolean;
   /** The decision recorded for the PR head; absent means a passing one, 'none' means no record. */
   verdict?: 'pass' | 'block' | 'none';
   /** The state of the `forger/verify` commit status on the PR head; absent means none is set. */
@@ -60,7 +62,8 @@ function sceneRunner(scene: GitScene, spawned: () => boolean) {
         headRefOid: 'head75',
         state: after && scene.merge ? 'MERGED' : 'OPEN',
         statusCheckRollup: [
-          {__typename: 'CheckRun', name: 'gates', status: 'COMPLETED', conclusion: scene.prCheck},
+          ...(scene.supersededRun ? [{__typename: 'CheckRun', name: 'gates', status: 'COMPLETED', conclusion: 'CANCELLED', startedAt: '2026-01-01T00:00:00Z'}] : []),
+          {__typename: 'CheckRun', name: 'gates', status: 'COMPLETED', conclusion: scene.prCheck, startedAt: '2026-01-01T00:01:00Z'},
           ...(scene.verifyStatus ? [{__typename: 'StatusContext', context: 'forger/verify', state: scene.verifyStatus}] : []),
         ],
       });
@@ -397,6 +400,17 @@ describe('AutomationRunner outcome from facts', () => {
     expect(state.stall_count).toBe(1);
     expect(state.last_error).toContain('"the_ticket" reads completed in the backlog but nothing merged');
     expect(existsSync(join(root, '.forger', 'HALT'))).toBe(true);
+  });
+
+  test('a merge after a superseded cancelled run writes no halt', async () => {
+    const {runner, root} = runnerWith(
+      {exitCode: 0, signal: null, output: '<process>complete</process>', timedOut: false},
+      {merge: true, branch: 'feat/the_ticket', prCheck: 'SUCCESS', supersededRun: true},
+      done
+    );
+    await runner.runIteration(1);
+    expect(readState(root).completed_tasks).toEqual(['the_ticket']);
+    expect(existsSync(join(root, '.forger', 'HALT'))).toBe(false);
   });
 
   test('a merge on failing checks halts as merged_red and never counts as completed', async () => {

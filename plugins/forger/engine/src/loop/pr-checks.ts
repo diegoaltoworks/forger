@@ -37,6 +37,8 @@ interface RollupEntry {
   status?: string | null;
   conclusion?: string | null;
   state?: string | null;
+  workflowName?: string | null;
+  startedAt?: string | null;
 }
 
 const PASSING = new Set(['SUCCESS', 'NEUTRAL', 'SKIPPED']);
@@ -59,9 +61,37 @@ function entries(rollup: unknown): RollupEntry[] {
   return Array.isArray(rollup) ? (rollup as RollupEntry[]) : [];
 }
 
+/** gh writes a time it does not have as year one. */
+function startedAt(e: RollupEntry): number | null {
+  const at = Date.parse(e.startedAt ?? '');
+  return at > 0 ? at : null;
+}
+
+/** Job names repeat across workflows, so the workflow is part of what a check is. */
+function checkId(e: RollupEntry): string {
+  return JSON.stringify([e.__typename, e.workflowName, e.name ?? e.context]);
+}
+
+/**
+ * The rollup keeps the runs a later one superseded. Runs are ordered by start,
+ * because a cancelled run can finish after its replacement.
+ */
+function latestRuns(rollup: unknown): RollupEntry[] {
+  const all = entries(rollup);
+  const latest = new Map<string, number>();
+  for (const e of all) {
+    const at = startedAt(e);
+    if (at !== null) latest.set(checkId(e), Math.max(at, latest.get(checkId(e)) ?? at));
+  }
+  return all.filter(e => {
+    const at = startedAt(e);
+    return at === null || at === latest.get(checkId(e));
+  });
+}
+
 /** Any failure wins over pending, and pending over success. */
 export function checksConclusion(rollup: unknown, ciConfigured: boolean): ChecksConclusion {
-  const all = entries(rollup);
+  const all = latestRuns(rollup);
   if (all.length === 0) return ciConfigured ? 'pending' : 'none';
   const results = all.map(entryResult);
   if (results.includes('failed')) return 'failure';
@@ -70,11 +100,11 @@ export function checksConclusion(rollup: unknown, ciConfigured: boolean): Checks
 
 /** Every check on the rollup with its outcome, by name. */
 export function namedChecks(rollup: unknown): {name: string; result: EntryResult}[] {
-  return entries(rollup).map(e => ({name: e.name ?? e.context ?? 'unnamed check', result: entryResult(e)}));
+  return latestRuns(rollup).map(e => ({name: e.name ?? e.context ?? 'unnamed check', result: entryResult(e)}));
 }
 
 export function failingChecks(rollup: unknown): string[] {
-  return entries(rollup)
+  return latestRuns(rollup)
     .filter(e => entryResult(e) === 'failed')
     .map(e => e.name ?? e.context ?? 'unnamed check');
 }
