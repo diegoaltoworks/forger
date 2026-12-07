@@ -107,10 +107,14 @@ Once the PR is merged or closed the ticket is workable again.
   repository; it starts worker containers through the Docker API socket it is
   given and mounts no host home folder. Under the host sandbox it starts in a
   new session and process group. `orient` and `status` show which.
+- A background job of a session is not enough: it is signalled when the session
+  ends, and the loop stands idle. An engine ended by a termination signal records
+  a `stopped` event with the signal. It is no halt: start the engine again, with
+  no `resume`.
 - Record the engine's real process id, not its launcher's.
 - Arm one watcher, `watch --repos`, over every loop you manage. It follows
   terminal events (completed, HALT, stalled, timed out, too many failures,
-  engine gone) and mid-run ones (`worker_denied`, `recovered`), and reads event
+  engine gone, stopped) and mid-run ones (`worker_denied`, `recovered`), and reads event
   files, so it has no command line to match itself.
 
 ## 5. Watch and verify
@@ -120,6 +124,8 @@ On each tick, from facts, not from labels:
 - The checked-out branch, its commits, the working copy.
 - The PR and CI, reading failures from CI's own logs.
 - The merge reaching production (a ready deploy).
+- A waiting release: `status` flags an open release pull request whose latest
+  checks were cancelled, with the command that runs them again.
 - The counters.
 
 Act on anomalies by the approval policy. A worker that timed out after pushing

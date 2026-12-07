@@ -9,6 +9,7 @@ const gitStateStore = (o: Omit<GitStateOptions, 'tmpDir'>) => realGitStateStore(
 
 import {mergeConfig} from '../config';
 import {AutomationRunner} from './runner';
+import {parseEvents} from './events';
 
 const root = mkdtempSync(join(tmpdir(), 'forger-lease-'));
 afterAll(() => rmSync(root, {recursive: true, force: true}));
@@ -176,6 +177,31 @@ describe('AutomationRunner with the state local', () => {
     expect(handlers.length).toBe(2);
     expect(during).toBe(null);
     expect(exits).toEqual([143]);
+  });
+
+  test('an engine that ends on a termination signal records a stopped event with the signal', async () => {
+    const dir = join(root, String(n++));
+    mkdirSync(dir);
+    const stateStore = memoryStateStore();
+    const handlers = new Map<string, () => void>();
+    const backlog = backlogFrom(() => {
+      handlers.get('SIGTERM')?.();
+      handlers.get('SIGTERM')?.();
+      return done;
+    }, config);
+    const runner = new AutomationRunner(dir, config, backlog, {
+      stateStore,
+      lease: {self: 'h:1:aa', host: 'h', ttlSeconds: 900},
+      gitRunner: () => '',
+      now: () => T0,
+      pid: process.pid,
+      sleep: async () => {},
+      onSignal: (signal, handler) => void handlers.set(signal, handler),
+      exit: () => {},
+    });
+    await runner.run(1);
+    const stopped = parseEvents(stateStore.readEvents()).filter(e => e.event === 'stopped');
+    expect(stopped.map(e => e.reason)).toEqual(['SIGTERM']);
   });
 
   test('takes over this host\'s lease for a dead pid, and says so', async () => {

@@ -2,7 +2,7 @@ import {hostname} from 'os';
 import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from 'fs';
 import {join, relative, isAbsolute} from 'path';
 
-import {readBaseSync, decideHalt, pidAlive, viewLease, standingHalt, parseAllEvents, StatusIssueHalt, requiresVerifyStatus, handedOver, listRepoLabels, loopLabels, missingLabels, readAllVerdicts, verdictsHome, setAsideReasons} from '../loop';
+import {readBaseSync, decideHalt, pidAlive, viewLease, standingHalt, signalStop, parseAllEvents, StatusIssueHalt, requiresVerifyStatus, handedOver, listRepoLabels, loopLabels, missingLabels, readAllVerdicts, verdictsHome, setAsideReasons} from '../loop';
 import {describeBlocked} from '../backlog';
 import {detectLayout, forgerPath, jiraSettingsOf} from '../config';
 import {jiraTicketLabel} from '../tracker';
@@ -100,7 +100,9 @@ function supervise(which: 'orient' | 'report') {
       }
     }
     const lease = viewLease(ctx.stateStore.readLease(), new Date(), {host: hostname(), isAlive: pidAlive});
+    const events = parseAllEvents(ctx.stateStore.readEvents());
     const plan = orientPlan({
+      stopped: signalStop(events),
       lease,
       baseSync: readBaseSync(ctx.run(), config.base_branch, gitignoreLines(detectLayout(projectRoot).dir)),
       backlogAnomalies: ctx.backlog.report().anomalies,
@@ -127,7 +129,6 @@ function supervise(which: 'orient' | 'report') {
         merged = undefined;
       }
     }
-    const events = parseAllEvents(ctx.stateStore.readEvents());
     const processChanges = which === 'report' ? readProcessChanges(ctx) : ({kind: 'unread'} as ProcessChangesRead);
     const out = which === 'orient' ? {...plan, engine_start: readEngineStart(ctx)} : buildReport({
           ownerWaiting: [...ownerWaiting(ctx), ...uncausedClearItems(events), ...failedDeliveryItems(events), ...processChangeItems(processChanges)],

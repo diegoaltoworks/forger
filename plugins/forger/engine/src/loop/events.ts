@@ -18,6 +18,7 @@ export const TERMINAL_EVENTS = [
   'runner_gone',
   'unreachable',
   'lease_held',
+  'stopped',
 ] as const;
 
 export type TerminalEventKind = (typeof TERMINAL_EVENTS)[number];
@@ -41,7 +42,7 @@ export type RecordedEventKind = (typeof RECORDED_EVENTS)[number];
  * halt the engine recovered by itself (`reason` carries the check that passed),
  * and a `verify` or `merge` refused because the engine's source had uncommitted changes (`reason` carries the command and the paths),
  * and the start of a wait for a tracker or state branch that cannot be reached (`reason` carries what and the error's text).
- * The terminal kinds `unreachable` (the wait ended without an answer; same `reason`) and `lease_held` (`reason` carries the holder and the expiry) say why a run ended.
+ * The terminal kinds `unreachable` (the wait ended without an answer; same `reason`) `lease_held` (`reason` carries the holder and the expiry) and `stopped` (a termination signal ended the engine, with no halt; `reason` is the signal) say why a run ended.
  */
 export const MIDRUN_EVENTS = ['worker_denied', 'recovered', 'engine_changed', 'waiting'] as const;
 
@@ -112,6 +113,13 @@ function parseKinds(text: string, kinds: readonly string[]): TerminalEvent[] {
     }
   }
   return out;
+}
+
+/** The signal stop nothing has followed: a later pick or terminal event means an engine ran again. */
+export function signalStop(events: TerminalEvent[]): TerminalEvent | null {
+  const runs: readonly string[] = ['picked', ...TERMINAL_EVENTS];
+  const last = events.findLast(e => runs.includes(e.event));
+  return last?.event === 'stopped' ? last : null;
 }
 
 export function readEvents(file: string): TerminalEvent[] {

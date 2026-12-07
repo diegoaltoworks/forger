@@ -40,6 +40,15 @@ The files must agree on the current version; when they do not, the command names
 | `release --check --version V` | Exits 0 when every file holds V and the changelog's first entry is for V, else 1 with what differs |
 | `release --notes --version V` | Prints the changelog's entry for V without its heading; exits 1 when there is none. The workflow uses it as the text of the published release |
 
+## While a release waits on its checks
+
+A ticket that merges while the release pull request waits can move its head, and a
+CI that cancels superseded runs then leaves the release with cancelled checks that
+nobody runs again. Hold ticket merges until the release has merged, or release from
+a fixed commit: leave the release branch where it is while its checks run.
+`status` flags an open pull request that changes the changelog and every release
+file and whose latest check runs were cancelled, with the command that runs them again.
+
 ## Tagging
 
 `.github/workflows/release.yml` runs on a push to the base branch that changes a

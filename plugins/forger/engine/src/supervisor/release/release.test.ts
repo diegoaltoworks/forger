@@ -4,7 +4,7 @@ import type {Tracker, TrackerWrite} from '../../ports';
 import {changelogEntry, firstEntryVersion, withEntry} from './changelog';
 import {runRelease, type ReleaseDeps} from './command';
 import type {FilePort} from './files';
-import {mergesFromLog} from './gather';
+import {cancelledReleaseLine, cancelledReleases, mergesFromLog} from './gather';
 import {planRelease, type Change} from './plan';
 
 const change = (pr: number, labels: string[], ticket: number | null = pr - 1): Change => ({pr, ticket, title: `t${pr}`, labels});
@@ -192,5 +192,30 @@ describe('notes', () => {
     expect(runRelease({mode: 'notes', json: false, version: '0.3.0'}, w.deps).exitCode).toBe(1);
     expect(runRelease({mode: 'notes', json: false, version: '0.2'}, w.deps).exitCode).toBe(1);
     expect(runRelease({mode: 'notes', json: false, version: '0.1.0'}, deps().deps).exitCode).toBe(1);
+  });
+});
+
+describe('a release that waits on its checks', () => {
+  const run = (name: string, conclusion: string, startedAt: string, id = 7) => ({__typename: 'CheckRun', name, workflowName: 'CI', status: 'COMPLETED', conclusion, startedAt, detailsUrl: `https://example.invalid/o/r/actions/runs/${id}/job/1`});
+  const pr = (number: number, paths: string[], statusCheckRollup: unknown[]) => ({number, files: paths.map(path => ({path})), statusCheckRollup});
+  const release = ['CHANGELOG.md', 'a.json', 'b.json'];
+  const flagged = (prs: unknown[]) => cancelledReleases(() => JSON.stringify(prs), SETTINGS, 'main');
+
+  test('status flags an open release pull request whose latest checks were cancelled', () => {
+    const flags = flagged([pr(5, release, [run('gates', 'CANCELLED', '2026-01-01T00:00:00Z'), run('lint', 'CANCELLED', '2026-01-01T00:00:00Z')])]);
+    expect(flags).toEqual([{pr: 5, checks: ['gates', 'lint'], rerun: ['gh run rerun 7']}]);
+    expect(cancelledReleaseLine(flags![0])).toBe('release PR #5 has cancelled checks (gates, lint); run them again with `gh run rerun 7`');
+  });
+  test('a superseded cancelled run, and a pull request that is no release, are not flagged', () => {
+    const superseded = [run('gates', 'CANCELLED', '2026-01-01T00:00:00Z'), run('gates', 'SUCCESS', '2026-01-01T00:05:00Z', 8)];
+    expect(flagged([pr(5, release, superseded), pr(6, ['a.json', 'src/x.ts'], [run('gates', 'CANCELLED', '2026-01-01T00:00:00Z')])])).toEqual([]);
+  });
+  test('a cancelled check with no run address says to run it again in CI', () => {
+    const flags = flagged([pr(5, release, [{__typename: 'CheckRun', name: 'gates', status: 'COMPLETED', conclusion: 'CANCELLED'}])]);
+    expect(cancelledReleaseLine(flags![0])).toBe('release PR #5 has cancelled checks (gates); run them again from your CI');
+  });
+  test('unreadable pull requests are unknown, and no configured release asks nothing', () => {
+    expect(cancelledReleases(() => '', SETTINGS, 'main')).toBe(null);
+    expect(cancelledReleases(() => { throw new Error('no call expected'); }, undefined, 'main')).toEqual([]);
   });
 });

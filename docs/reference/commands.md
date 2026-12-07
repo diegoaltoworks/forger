@@ -46,7 +46,7 @@ $ bun ${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts status --json
 | Command | What it does |
 |---|---|
 | `run` | Runs the loop for N iterations, or until the backlog is done with `--continuous`; `--detach` keeps it alive after the session ends. |
-| `status` | Shows the engine's pid and liveness, any halt, the counters, the current ticket and the next pick. |
+| `status` | Shows the engine's pid and liveness, any halt, the counters, the current ticket and the next pick, and flags an open release pull request whose latest checks were cancelled. |
 | `halt` | Halts the loop by hand, with an optional reason. |
 | `resume` | Clears a halt and carries on. Needs `--cause <issue>` or `--not-a-defect "<why>"`, recorded with the failure. |
 | `decide` | `decide <n> "<text>"` records the owner's answer under the Decisions section of an issue, with who and when; clears the halt when the loop is halted on that ticket. |

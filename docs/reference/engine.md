@@ -60,8 +60,8 @@ refuses to start while that pid is alive; a lock whose pid is dead is taken
 over. If the previous engine died mid-iteration, the new one first closes that
 iteration out, deciding its outcome from git as for any run, and only then
 picks a ticket, so a ticket is not re-run blindly. Each terminal event
-(completed, halted, stalled, timed out, too many failures, engine gone) appends
-one JSON line to the event file, and `status --json` reports the engine, halt,
+(completed, halted, stalled, timed out, too many failures, engine gone, stopped
+by a termination signal) appends one JSON line to the event file, and `status --json` reports the engine, halt,
 counters, current ticket and next pick, so a manager reads files and commands
 rather than human text.
 

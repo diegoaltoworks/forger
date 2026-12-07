@@ -6,6 +6,7 @@ import {spawnSync} from 'child_process';
 import {relative} from 'path';
 import {fastForwardRefusal, parseHaltClear, planBaseSync, readBaseSync, RESUME_FORMS, touchesPlugin} from '../loop';
 import {detectLayout} from '../config';
+import {cancelledReleaseLine, cancelledReleases} from '../supervisor';
 import {gitignoreLines} from '../packs';
 import {detachEngine, engineStartLine, readEngineStart} from './detach';
 import type {Command} from './command';
@@ -88,13 +89,16 @@ export const status: Command = {
   name: 'status',
   needs: 'loop',
   flags: ['json', 'from'],
-  help: '  status [--json] [--from local|branch] Show current status, runner pid and liveness; --from branch reads the state branch of a clone',
+  help: '  status [--json] [--from local|branch] Show current status, runner pid and liveness, and an open release PR whose checks were cancelled; --from branch reads the state branch of a clone',
   run(ctx) {
-    const {values, runner} = ctx;
-    if (values.json) console.log(JSON.stringify({...runner.statusReport(), engine_start: readEngineStart(ctx)}));
+    const {values, runner, config} = ctx;
+    const releases = cancelledReleases(ctx.run(), config.release, config.base_branch);
+    if (values.json) console.log(JSON.stringify({...runner.statusReport(), engine_start: readEngineStart(ctx), cancelled_releases: releases}));
     else {
       runner.showStatus();
       console.log(engineStartLine(ctx));
+      for (const r of releases ?? []) console.log(`! ${cancelledReleaseLine(r)}`);
+      if (releases === null) console.log('Release checks: unknown, the open pull requests could not be read');
     }
   },
 };
