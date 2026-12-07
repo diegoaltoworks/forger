@@ -197,8 +197,8 @@ waits for. The owner's decisions are recorded in the last section.
   with rollback only when one is configured (C3).
 - **The first replay may create its copy of the sample repository** (A1).
 - **A process change is reported, not warned about** (A3). A replay is run by
-  the supervisor on the owner's word, so the report asks for it; `check` does
-  not warn on a PR. The supervisor records each comparison by PR.
+  the manager on the owner's word, so the report asks for it; `check` does
+  not warn on a PR. The manager records each comparison by PR.
 - **More harnesses wait** for one app that people use
   ([#275](https://github.com/diegoaltoworks/forger/issues/275)).
 

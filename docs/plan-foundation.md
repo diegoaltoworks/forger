@@ -8,7 +8,7 @@ pieces of the self-improving layer. Forger is built by an existing loop
 (see "How it is built") until it can build itself.
 
 The long-term direction is a loop that heals itself, learns and adapts. A project
-starts with forger's opinions installed as files it owns; the supervisor and the
+starts with forger's opinions installed as files it owns; the manager and the
 retro refine those files from every correction and failure; lessons that hold
 for every project go upstream into forger's own defaults and tools. See
 [principle 0](01-principles.md) and [ADR 0002](adr/0002-determinism-first.md).
@@ -27,7 +27,7 @@ for every project go upstream into forger's own defaults and tools. See
   personal terms kept in a local, untracked denylist.
 - **The failure catalogue and roadmap** completed from the original project's
   evidence, with nothing specific to that project or its people.
-- **The supervisor** as `/forger:work`, and **refinement** as `/forger:retro`
+- **The manager** as `/forger:work`, and **refinement** as `/forger:retro`
   with measuring commands.
 - **Setup** that installs forger's opinions into a project.
 
@@ -52,7 +52,7 @@ The backlog's `depends_on` is the order; in outline:
 2. The Backlog interface, then the GitHub backlog.
 3. Infrastructure errors and HALT hygiene; one engine and machine-readable status.
 4. Pure forger; the docs check; then the catalogue and roadmap import.
-5. Setup installs the opinions; the supervisor; the retro and its measures.
+5. Setup installs the opinions; the manager; the retro and its measures.
 
 ## Open questions and owner steps
 

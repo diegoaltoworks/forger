@@ -1,9 +1,13 @@
-# Supervising
+# Managing the loop
 
-The supervisor walks the same layers every session, in order, and reports
+The manager is the interactive session that works with the owner. The supervisor
+is a process with no AI in it
+([ADR 0024](adr/0024-the-supervisor-is-a-process-and-the-manager-is-a-session.md)).
+
+The manager walks the same layers every session, in order, and reports
 against them. Improvising each session is what this replaces.
 
-The supervisor is the **supervisor of one or more loops**, however many repositories they run in. With several repositories
+One session is the **manager of one or more loops**, however many repositories they run in. With several repositories
 it runs one watcher (`watch --repos`) and asks for one report (`report --repos`)
 rather than juggling a watcher per repository, and every event and item it gets
 back names the repository it came from. It reads mid-run events as they land,
@@ -20,8 +24,8 @@ Asked once, written down, refined later (see `05-refining-the-process.md`):
   code and logs first (yes); the default label for a spike's build tickets.
 - **Approval policy:** what needs the owner (clearing a HALT, resetting counters,
   killing processes, data in production, anything outward-facing) and what the
-  supervisor may do alone (filing, ordering, starting the engine, merging
-  supervisor PRs that touch only the backlog or the process docs).
+  manager may do alone (filing, ordering, starting the engine, merging
+  manager PRs that touch only the backlog or the process docs).
 - **Budget and speed rules:** per-ticket time and money, and the rule that the
   budget is not raised.
 - **Ticket template and writing rules:** sections, punctuation, banned words,
@@ -141,7 +145,7 @@ engine's checkout, then resume.
 `verify` and `merge` also refuse a worker that runs them from another engine than the one that started it (for example the copy inside its own worktree), and record that as a `worker_denied` event under the rule `other-engine`. The loop goes on: the refusal prints the command to run through the starting engine. `measure` counts it with the hook's denials.
 `verify` finds a PR's ticket from a `Closes #n` line in its body, then from a
 `feat/issue-<n>` branch (on a local tracker, `feat/<ticket-id>`). A PR the
-supervisor opens for itself carries `Closes #n` or an `## Acceptance` section of
+manager opens for itself carries `Closes #n` or an `## Acceptance` section of
 checkbox criteria in its body; one with neither is refused and cannot merge.
 A ticket whose verification ran out of rounds carries `needs-human`; The report's
 **Handed over** section (and `handover --list`) names it with the criteria at fault.
@@ -195,7 +199,7 @@ moves the row to Fixed once the issue closes by a merged PR.
 To see which skill ran in which slot of a run, read its `plan` in `status --json`
 while it is in flight, or the per-ticket plan lines of `measure` afterwards.
 
-## Tools the supervisor calls
+## Tools the manager calls
 
 Every fact and decision above comes from a command, so a session does not
 improvise them:
@@ -274,13 +278,13 @@ ticket. `contract --slot critique` validates the answer; a broken one is retried
 once, then dropped.
 
 Findings at or above the threshold become tickets in the project's tracker; the
-rest are reported. Filing is the supervisor's alone-and-report action
+rest are reported. Filing is the manager's alone-and-report action
 (`file_critique_tickets`). The record is kept beside the verdicts. A critique
 never blocks a merge and sets no status: it feeds the backlog.
 
 ## Read-only on the loop's checkout
 
-While an engine is alive the supervisor never checks out, switches, resets,
+While an engine is alive the manager never checks out, switches, resets,
 stashes, pulls, merges or commits in the loop's working tree; the worker owns
 it, and a changed HEAD can move the worker off its branch. Verification reads
 `facts --json`. The harness hook enforces it: while an engine holds the lock, a
@@ -297,7 +301,7 @@ refused. Heredoc bodies are data, so a git command quoted in one is not judged.
 The table is encoded in the engine and tested; `approval <action>` answers from
 it, and an action it does not list needs the owner.
 
-| Action | Supervisor alone | Owner's word |
+| Action | Manager alone | Owner's word |
 |---|---|---|
 | File, label, order tickets | yes | |
 | Add tickets to the backlog by PR, merge it when checks pass | yes | |

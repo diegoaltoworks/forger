@@ -33,7 +33,7 @@ and the intake label when the backlog is in the tracker. The loop's status issue
 several match; setting it is a comment and a label write, clearing it a label
 write, and a pin that fails does not fail the rest.
 
-The supervisor reads through the tracker too: the tickets of a query with their
+The manager reads through the tracker too: the tickets of a query with their
 number, title, labels and text (what waits on the owner, the rework measure and
 the merged tickets' texts), whether a ticket exists (what `resume` checks when
 the backlog is in the tracker), a ticket's state with the pull requests that

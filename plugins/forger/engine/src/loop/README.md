@@ -40,7 +40,7 @@ Pure:
 - `halt-label.ts` - decides HALT from the `halted` label and the local HALT
   file. It also builds the status body for the pinned loop issue (ADR 0015).
 - `iteration-log.ts` - the per-iteration log text.
-- `status-report.ts` - the machine-readable status a supervisor acts on.
+- `status-report.ts` - the machine-readable status a manager acts on.
 - `pr-checks.ts` - a PR's CI result, folded from its check rollup.
 - `verdict.ts` - the verifier's verdict (ADR 0010). It parses acceptance
   criteria from the issue. A validator holds a verdict to them, with evidence

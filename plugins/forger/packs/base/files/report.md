@@ -1,4 +1,4 @@
-<!-- A supervisor report. Plain words, the owner's timezone, readable on a phone. -->
+<!-- A manager report. Plain words, the owner's timezone, readable on a phone. -->
 
 **Merged**
 - #<n> <what it means for a user> (PR #<n>, live at <time>)

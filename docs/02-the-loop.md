@@ -5,11 +5,11 @@
 | Role | Is | Does | Never does |
 |---|---|---|---|
 | **Owner** | the person the work is for | asks, decides, reviews designs, approves anything hard to undo | needs to babysit a run |
-| **Supervisor** | an interactive agent session with the owner | intake, ordering, dispatch, watching, verifying, reporting, refining the process | implement a ticket, edit product code |
+| **Manager** | an interactive agent session with the owner | intake, ordering, dispatch, watching, verifying, reporting, refining the process | implement a ticket, edit product code |
 | **Engine** | a detached long-running process | picks the next ticket, starts one worker, enforces the budget, counts outcomes, halts | decide what a ticket means |
 | **Worker** | a headless agent session, one per ticket | reads the ticket and the code, builds, runs the gates, opens and merges the PR | pick a different ticket than the order says, bypass a gate |
 
-The supervisor is a peer of the owner, not a worker. When it feels the urge to
+The manager is a peer of the owner, not a worker. When it feels the urge to
 fix code itself, the fix belongs in a ticket.
 
 ## Files
@@ -25,10 +25,10 @@ chosen by the `harness` config key (ADR 0009).
 
 | File | In git | Owner of writes | Purpose |
 |---|---|---|---|
-| `process.md` | yes | supervisor (by PR), workers (gotchas, by PR) | the per-repo brain: what the repo is, the gates, the rules, what the gates miss, the ticket shape |
-| `backlog.json` | yes | supervisor (queueing, by PR), workers (status, in their PR) | the backlog when the tracker is not GitHub; on GitHub the issues are the backlog and a merged PR closing one is its completion |
+| `process.md` | yes | manager (by PR), workers (gotchas, by PR) | the per-repo brain: what the repo is, the gates, the rules, what the gates miss, the ticket shape |
+| `backlog.json` | yes | manager (queueing, by PR), workers (status, in their PR) | the backlog when the tracker is not GitHub; on GitHub the issues are the backlog and a merged PR closing one is its completion |
 | `workloop.config.json` | yes | owner | gates command, model roles and budgets, limits, parallelism, paths, tracker |
-| work order (`inbox/owner-work-order.md`) | no | supervisor | the owner's current priority, read by every worker first |
+| work order (`inbox/owner-work-order.md`) | no | manager | the owner's current priority, read by every worker first |
 | `state.json`, `work.log`, `output/` | no | engine | counters, logs, per-iteration output |
 | `HALT` | no | engine or worker | stops the loop until a person clears it |
 | `runner.lock` | no | engine | the pid of the one live engine; a second `run` refuses, a dead pid is taken over |
@@ -38,28 +38,28 @@ chosen by the `harness` config key (ADR 0009).
 | `verdicts/` | no | `verify` | one verdict record per verified PR head commit: a judgement and evidence for each acceptance criterion; a push after it makes it stale |
 | `tmp/` | no | `verify`, `critique` | the disposable checkout of a PR's head each makes, removed when it finishes; kept out of the system temp folder, which may be small and shared |
 | `events.jsonl` | no | engine | append-only terminal events (completed, halted, stalled, timed out, too many failures, engine gone), one JSON line each, for watchers |
-| owner notes (`human.md`) | yes | workers and supervisor | what only the owner can do: switches, checks owed, open choices |
-| memory notes | no (user profile) | supervisor | durable preferences and lessons, one fact per file |
+| owner notes (`human.md`) | yes | workers and manager | what only the owner can do: switches, checks owed, open choices |
+| memory notes | no (user profile) | manager | durable preferences and lessons, one fact per file |
 
 ## The lifecycle of a request
 
 ```mermaid
 sequenceDiagram
     actor Owner
-    participant Sup as Supervisor
+    participant Mgr as Manager
     participant Eng as Engine
     participant Wrk as Worker
     participant Repo as Repository
-    Owner->>Sup: request
-    Sup->>Sup: investigate code, logs, deploy
-    Sup->>Repo: labelled issue, by the ticket template
-    Sup->>Repo: work order
+    Owner->>Mgr: request
+    Mgr->>Mgr: investigate code, logs, deploy
+    Mgr->>Repo: labelled issue, by the ticket template
+    Mgr->>Repo: work order
     Eng->>Repo: pick the next ticket
     Eng->>Wrk: start one worker
     Wrk->>Repo: branch, build, gates, push, PR, CI, merge
     Eng->>Repo: decide the outcome from facts
-    Sup->>Repo: verify the merge and the deploy
-    Sup->>Owner: report in plain words
+    Mgr->>Repo: verify the merge and the deploy
+    Mgr->>Owner: report in plain words
 ```
 
 The ticket is queued as the labelled issue on GitHub, else in `backlog.json` by PR.
@@ -226,7 +226,7 @@ again. An engine outside a git work tree, as an installed plugin is, is not chec
 
 Before that look, `verify` and `merge` check which engine they run from. A worker whose `FORGER_PLUGIN_ROOT` names another engine than the one running the command (links resolved) is refused with exit 1: no verdict, no status, no merge and no tracker call. The refusal prints the same command through the engine that started the worker, and is recorded as a `worker_denied` event under the rule `other-engine`. It halts nothing and declines nothing: the worker runs the printed command. A session with no worker role is never refused by it.
 
-The same hook guards the supervisor: a call made without the worker role,
+The same hook guards the manager: a call made without the worker role,
 while an engine holds the lock, may not run a state-changing git command
 (`checkout`, `switch`, `reset`, `stash`, `pull`, `merge`, `commit`, `rebase`
 and the like) in the loop's checkout. Read-only git, and a worktree's own
@@ -305,7 +305,7 @@ citation that does not check out becomes `cannot_tell`, and the verifier is aske
 once more about those criteria with the failed citations named. Every
 `cannot_tell` carries `missing`, one of `no_state`, `no_test`, `no_data`,
 `infra`, `ambiguous_criterion` (the engine itself also uses `pending`); an answer without it is rejected. The handover
-comment and the supervisor report name it, so the owner sees what to supply.
+comment and the manager's report name it, so the owner sees what to supply.
 
 The output is validated by the verdict validator. Valid output is recorded as
 judged, an unconfirmed `met` demoted to `cannot_tell`; output that cannot be
@@ -430,7 +430,7 @@ once. It defaults to 1, which is the single-worker loop in the main checkout,
 unchanged. It must be a positive integer; zero, a fraction or a string is
 refused when the config is read.
 
-Above 1 the supervisor keeps one lock, one HALT and one state, and starts
+Above 1 the engine keeps one lock, one HALT and one state, and starts
 workers with the scheduling rule: the candidates in the engine's order, each
 taken only if it may run together with every running ticket (a ticket declared
 `serial`, an unknown footprint, a shared path or folder, or a dependency keep
@@ -477,7 +477,7 @@ a CI concurrency group stays useful as a cheap first filter.
 - One engine at a time, checked before every start (the lease across machines, the lock on one).
 - One worker per ticket per iteration.
 - Gates green before every commit and merge.
-- The base branch is protected; every change, the supervisor's included, goes
+- The base branch is protected; every change, the manager's included, goes
   through a PR.
 - A HALT is cleared only on the owner's word.
 - The run budget is not raised; the process is made faster.

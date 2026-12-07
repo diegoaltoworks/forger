@@ -1,7 +1,7 @@
 # Forger
 
 An unattended development loop for any model and harness: tickets are built one at a time
-by headless workers, watched by a supervisor working with the owner, and the
+by headless workers, watched by a manager working with the owner, and the
 process is refined from every correction and failure.
 
 ## People and roles
@@ -10,9 +10,13 @@ process is refined from every correction and failure.
 The person the work is for; the only one who decides anything hard to undo.
 _Avoid_: user (when meaning the owner), human (when meaning the owner), client
 
+**Manager**:
+The interactive session that works with the owner: intake, planning, ordering, judgement, reporting.
+_Avoid_: supervisor (when meaning the session), orchestrator
+
 **Supervisor**:
-The interactive session that works with the owner: intake, ordering, dispatch, watching, verifying, reporting, refining.
-_Avoid_: manager, orchestrator
+A long-running process with no AI in it that follows loops' events and acts by a fixed table.
+_Avoid_: manager (when meaning the process), orchestrator
 
 **Engine**:
 The detached runner that picks the next ticket, starts one worker, enforces the budget and halts on trouble.
@@ -33,7 +37,7 @@ The set of tickets and their statuses that the engine selects from.
 _Avoid_: PRD, queue
 
 **Work order**:
-The owner's current priority, written by the supervisor, read by every worker first.
+The owner's current priority, written by the manager, read by every worker first.
 _Avoid_: inbox
 
 **Creative intent**:

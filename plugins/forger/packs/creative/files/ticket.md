@@ -10,7 +10,7 @@
 
 ## What exists
 
-<What the supervisor found before filing: the code involved with file paths, the likely cause, logs or data that confirm it.>
+<What the manager found before filing: the code involved with file paths, the likely cause, logs or data that confirm it.>
 
 ## What to build
 
