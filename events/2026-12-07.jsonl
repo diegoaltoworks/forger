@@ -108,3 +108,4 @@
 {"event":"answered","at":"2026-12-07T20:40:29.976Z","iteration":318,"ticket":"issue-594","reason":"Requeue: GitHub Actions was down when the run reached its deadline; the ticket needs no change, so finish PR #655."}
 {"event":"owner_review","at":"2026-12-07T20:46:44.705Z","iteration":322,"ticket":"issue-640","reason":"PR #659"}
 {"event":"picked","at":"2026-12-07T20:47:12.723Z","iteration":323,"ticket":"issue-594","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-07T20:49:26.773Z","iteration":323,"ticket":"issue-594","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-594/plugins/forger"}
