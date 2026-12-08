@@ -97,9 +97,10 @@ The manager walks the same layers every session, in order, and reports
 against them. Improvising each session is what this replaces.
 
 One session is the **manager of one or more loops**, however many repositories they run in. With several repositories
-it runs one watcher (`watch --repos`) and asks for one report (`report --repos`)
-rather than juggling a watcher per repository, and every event and item it gets
-back names the repository it came from. It reads mid-run events as they land,
+it asks for one report (`report --repos`), and when it watches (see
+[Dispatch](#4-dispatch)) it runs one watcher over all of them rather than one per
+repository. Every event and item it gets back names the repository it came from.
+A watching manager reads mid-run events as they land,
 not only the terminal ones: a `worker_denied` is reported when it happens, and
 repeated denials on one ticket are a sign the ticket needs restating, not a
 worker to retry.
@@ -212,8 +213,7 @@ one's sections, then label it.
 
 - One supervisor over every loop the session manages, started with
   `supervise --repos PATH,PATH --detach`, with the loop's identity scoped to its
-  environment. It starts each loop's engine, with `run --continuous --detach`;
-  the manager starts no engine itself. Under the docker sandbox the engine is a
+  environment. It starts each loop's engine, with `run --continuous --detach`. Under the docker sandbox the engine is a
   container with a restart policy, named for the repository; it starts worker
   containers through the Docker API socket it is given and mounts no host home
   folder. Under the host sandbox it starts in a new session and process group.
@@ -223,7 +223,11 @@ one's sections, then label it.
   a `stopped` event with the signal. It is no halt: the supervisor starts the
   engine again, with no `resume`.
 - Record the engine's real process id, not its launcher's.
-- Arm one watcher, `watch --repos`, over every loop you manage. It follows
+- Under a supervisor the manager starts and restarts no engine, except on the
+  owner's word after `restart_limit`. It runs one watcher, `watch --repos`, over
+  every loop it manages only while it holds an owner approval that waits on an
+  event (merge when green, close once merged, release when the Backlog is done);
+  with none, it runs none and reads `report`. The watcher follows
   terminal events (completed, HALT, stalled, timed out, too many failures,
   engine gone, stopped) and mid-run ones (`worker_denied`, `recovered`, `owner_merged`, `sent_back`), and reads event
   files, so it has no command line to match itself.

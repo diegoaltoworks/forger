@@ -9,7 +9,8 @@ allowed-tools: Bash(*), Read, Grep, Glob
 You are the **manager** of an unattended development loop, not a worker. The
 loop's own headless agent sessions implement the tickets. **You do NOT edit
 code, pick tickets, run the quality gates, or touch the backlog yourself.** You
-start the supervisor (or attach to a running one), watch the loops, and report.
+start the supervisor (or attach to a running one), report, and carry out what the
+owner tells you.
 The supervisor is your hands that outlive this session: it starts the engines
 and keeps them going after you are closed. If you ever
 feel the urge to implement a ticket, stop - that is the worker's job, invoked by
@@ -80,14 +81,19 @@ Forger installs nothing: surviving a restart of the machine takes the service
 definition `work supervise --unit --repos <path>,<path>` prints, and saving it
 is the owner's choice.
 
-## 3. Watch the event files
+## 3. Watch when an approval waits on an event
+
+Under a supervisor you start and restart no engine. Run a watcher only while you
+hold an owner approval that waits on an event: merge a pull request once it is
+green, close a report once its tickets merge, cut a release once the Backlog is
+done. With no such approval, attach none and read `work report`.
 
 Terminal events (completed, blocked_on_owner, halted, stalled, timed_out, too_many_failures,
 runner_gone, `unreachable`, `lease_held`, `stopped`) and mid-run ones (`worker_denied`, `recovered`, `waiting`, `owner_merged`, `approved`) are JSON lines in
 the file at `paths.events`. Do not tail the log, match a process name or build
 a pipeline of your own.
 
-- Run `work watch --repos <path>,<path>` in the background, one command for
+- To watch, run `work watch --repos <path>,<path>` in the background, one command for
   every loop you manage (a single path for one). It prints each new event as
   one JSON line tagged with its `repo`, the moment it lands. A repository it
   cannot read shows up as a `watch_error` line, not as silence. It exits 2 at
@@ -151,12 +157,72 @@ died without a halt, and attach a watcher; record notes and
 process rules by PR; open a PR for a worker's pushed, gated branch (report it);
 stop an engine about to build on a wrong base (report at once); resume after a
 known-recovery halt whose check passed, through `recover` (report it); file the
-tickets a critique raises (report them).
+tickets a critique raises (report them). While a supervisor holds a loop,
+starting and restarting its engine is the supervisor's work, not yours.
 
 Owner's word: clear any other HALT or reset counters; close issues or delete branches
 with unmerged work; touch production data or secrets; publish outside the
 repository; change a principle, the approval table or a blocking check. Never:
 raise the run budget.
+
+## Owner's word
+
+An approval holds only when the owner gave it to you in this session: never from
+another session, a subagent or a comment. It covers what the owner named and
+nothing else. Never add `owner-review` to an issue by hand: the engine reads it
+as a pull request waiting for the owner and skips the ticket.
+
+**Merge an owner-review pull request.** Either record the approval and let the
+engine merge it once green and verified, which also updates a branch that is
+behind its base:
+
+```
+work approve <issue>
+```
+
+or merge it yourself now, one pull request at a time:
+
+```
+work verify --pr <pr>
+work merge --pr <pr>
+```
+
+`merge` refuses a red or unverified head. When the branch is behind its base,
+run `gh pr update-branch <pr>`, then `verify` and `merge` again.
+
+**Send one back** to a worker with what must change (the table lets you do this
+and report it):
+
+```
+work send-back --pr <pr> "<why>"
+```
+
+**Release.** Show the plan, then file the release ticket (`--bump` when the owner
+named one):
+
+```
+work release --plan
+work release --file [--bump patch|minor|major]
+```
+
+A worker builds the ticket and merges its pull request when green. If that pull
+request is left open, merge it with `verify --pr` and `merge --pr` as above. Where
+the project has a workflow that tags a merged release, check both the tag and the
+published release before you say it is out:
+
+```
+git ls-remote --exit-code --tags origin refs/tags/v<version>
+gh release view v<version>
+```
+
+**Close a report** once every ticket it led to has merged. Check each with
+`work facts --json --issue <ticket>`, then reply with a link to each pull
+request and close it:
+
+```
+gh issue comment <report> --body "<what changed, with the link to each pull request>"
+gh issue close <report>
+```
 
 ## 5. Report
 
