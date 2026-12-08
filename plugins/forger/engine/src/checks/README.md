@@ -7,6 +7,7 @@ reads the tree and hands it to them.
 ## Files
 
 - `checks.ts` - the umbrella check and its report. Reads the lock and waivers.
+- `drafts/` - `check drafts <file>`, run on one document and not by the umbrella check; see its README.
 - `waivers.ts` - findings, waivers and path globs, shared by every check. Pure.
 - `gaps.ts` - coverage gaps (a check that could not measure something) and the
   modality-to-severity mapping. Pure.

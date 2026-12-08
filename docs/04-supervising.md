@@ -424,6 +424,7 @@ never has an action the manager does not.
 | Open a PR for a worker's pushed, gated branch | `open_pr_for_pushed_branch` | `alone_and_report` | `owner` |
 | Resume after a known-recovery halt whose check passes | `resume_after_known_recovery` | `alone_and_report` | `alone_and_report` |
 | File the tickets a critique raises above its threshold | `file_critique_tickets` | `alone_and_report` | `owner` |
+| File the tickets a merged structure review drafted | `file_structure_tickets` | `alone_and_report` | `owner` |
 | Clear any other HALT, reset counters | `clear_halt`, `reset_counters` | `owner` | `owner` |
 | File a release ticket (`release --file`) | `file_release_ticket` | `owner` | `owner` |
 | Close issues, delete branches with unmerged work | `close_issues`, `delete_unmerged_branch` | `owner` | `owner` |

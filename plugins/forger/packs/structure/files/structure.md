@@ -98,7 +98,9 @@ These warnings are not in the baseline and do not count towards `review.warnings
 ## A periodic review (review)
 
 `review.every_merged` merged tickets since the last review, or more than `review.warnings_over` baseline entries, make the loop file one whole-repo structure review.
-The review is a spike: a document at `docs/review-code-structure.md`, an ADR, and drafted tickets for the owner to file.
+The review is a spike: a document at `docs/review-code-structure.md`, an ADR, and drafted tickets in the shape `check drafts` holds.
+When the review merges, the loop files each draft as a queued ticket, blocked by the drafts it names and by the phase before it.
+The owner closes a ticket they disagree with.
 Set either number to 0 to turn that trigger off.
 No second review is filed while one labelled `structure-review` is open.
 

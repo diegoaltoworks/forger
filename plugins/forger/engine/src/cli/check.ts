@@ -30,13 +30,18 @@ import {
   runA11y,
   runTestsCheck,
   runStatesCheck,
+  draftsProblems,
+  parseDrafts,
   runUiCheck,
   updateCoverageBaseline,
 } from '../checks';
 import {checkContract, contractItems, formatContract, resolveSandboxImage, findHarness, playwrightAuditor, playwrightScreenshotter, shellAppServer} from '../adapters';
+import {existsSync, readFileSync} from 'fs';
+import {resolve} from 'path';
+
 import {jiraSettingsOf, loadConfig} from '../config';
 import {checkSequencing} from '../backlog';
-import {WORKER_ITERATION_VAR, WORKER_ROLE_VAR, WORKER_TICKET_VAR, checkTicketCriteria, criterionOptions, hasNotSplit, placementProblems, reachFindings, repoTree, sizeProblems} from '../loop';
+import {WORKER_ITERATION_VAR, WORKER_ROLE_VAR, WORKER_TICKET_VAR, checkTicketCriteria, criterionOptions, hasNotSplit, placementProblems, reachFindings, repoTree, sizeProblems, draftAcceptanceRule} from '../loop';
 import {placementContext} from './placement-context';
 import type {CommandRunner, Harness, Tracker} from '../ports';
 import {UiInfrastructureError} from '../ports';
@@ -83,6 +88,7 @@ export const check: Command = {
   check ui --states [--json] Serve the app, load every named state at every viewport and theme, and fail on a state assertion in ui.json (console errors, not_blank, in_viewport, visible, hidden, colour); exit 2 when Playwright or the app is unavailable
   check a11y [--json] Serve the app and fail on serious or critical axe violations on every route, viewport and theme (exit 2 when Playwright, axe-core or the app is unavailable)
   check spec [--json] Fail when a requirement the issue names is unsatisfied or a MUST regresses; the slcr binary is the provider; none is a gap, not a pass
+  check drafts FILE [--json] Fail when a draft under "## Drafted tickets" of FILE lacks a part, names no existing phase, is blocked by what is not a draft in the file or has a criterion check ticket would refuse
   check ticket N [--json] Fail when an acceptance criterion of issue N is not a named test, a command with its result, a sourced number or a named UI state, or uses a subjective word, or when it shares a footprint with another open ticket and neither is ordered against the other
   check sandbox [--json] Start the configured docker image with the image contract probes (git, bun, the harness CLI, a non-root user) and print one line per item; exit 0 only when every item passes, and 0 with nothing to check under the host sandbox
   check structure [--json] [--baseline | --update] Fail on a new folder over the size limit, prefix cluster, name that repeats its folder, file in a frozen folder, re-export shim, server file without its guard import, client file importing a server module, import across a declared boundary or import cycle; recorded ones in .forger/structure-baseline.json warn; --baseline writes the record once, --update drops entries that no longer hold
@@ -130,6 +136,20 @@ export const check: Command = {
         console.error((e as Error).message);
         process.exitCode = 1;
       }
+      return;
+    }
+    if (positionals[1] === 'drafts') {
+      const file = positionals[2];
+      if (!file || !existsSync(resolve(projectRoot, file))) {
+        console.error(file ? `check drafts: no such file: ${file}` : 'check drafts: give the file, as in "check drafts docs/review-code-structure.md"');
+        process.exitCode = 1;
+        return;
+      }
+      const doc = parseDrafts(readFileSync(resolve(projectRoot, file), 'utf-8'));
+      const problems = draftsProblems(doc, draftAcceptanceRule(criterionOptions(projectRoot, loadConfig(projectRoot))));
+      const ok = problems.length === 0;
+      console.log(values.json ? JSON.stringify({file, ok, drafts: doc.drafts.map(d => d.title), problems}) : ok ? `${file}: ${doc.drafts.length} draft(s), each can be filed` : `${file}: ${problems.length} problem(s)\n${problems.map(p => `- ${p}`).join('\n')}`);
+      if (!ok) process.exitCode = 1;
       return;
     }
     if (positionals[1] === 'ticket') {
@@ -237,7 +257,7 @@ export const check: Command = {
       return;
     }
     if (!(positionals[1] in SINGLE) && !['commands', 'models', 'delivery'].includes(positionals[1])) {
-      console.error('Usage: check [--json | --summary] | check docs|arch|structure|decisions|guards|hooks|commands|models|safety|delivery|journeys|budgets|tests|coverage|ui|spec|a11y|sandbox [--json] | check coverage --update');
+      console.error('Usage: check [--json | --summary] | check drafts|docs|arch|structure|decisions|guards|hooks|commands|models|safety|delivery|journeys|budgets|tests|coverage|ui|spec|a11y|sandbox [--json] | check coverage --update');
       process.exitCode = 1;
       return;
     }

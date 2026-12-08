@@ -19,3 +19,4 @@ export * from './hooks';
 export * from './files';
 export * from './structure';
 export * from './record';
+export * from './drafts';

@@ -77,6 +77,16 @@ issue labelled `structure-review` is open no second one is filed, and a
 threshold of `0` turns its trigger off. Filing is the `file_tickets` action,
 which needs no approval.
 
+When a ticket labelled `structure-review` merges, the engine reads
+`docs/review-code-structure.md` on the base branch and files each draft under
+`## Drafted tickets` (the shape `check drafts` holds) as a queued ticket, in
+phase order, blocked by the drafts it names and by every ticket of the phase
+before it. A ticket gets the intake label only after its blockers are linked.
+The `structure_tickets_filed` event names the review, lists the tickets in
+`filed` and says in its reason what happened, including a filing that stopped
+part way; a review is filed from once. This is the `file_structure_tickets`
+action, done alone and reported.
+
 The safety pack has a second periodic review of the same shape, the access
 review. When `access_review.every_merged` in `.forger/safety.json` is above `0`
 (absent or `0` is off, and off is the default) and that many tickets have merged

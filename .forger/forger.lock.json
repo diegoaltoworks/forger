@@ -100,11 +100,11 @@
     },
     {
       "id": "structure",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "files": [
         {
           "path": ".forger/opinions/structure.md",
-          "sha256": "413ab1338dbf4309abe5b9c874cc156962af1e4960d6841d04c3e7ce815626da"
+          "sha256": "a670e23e392848037ca3f4e924b930f2fe14a2e24d731dace2228f7a8155903f"
         },
         {
           "path": ".forger/structure.json",
@@ -112,7 +112,7 @@
         },
         {
           "path": ".forger/templates/structure-review.md",
-          "sha256": "2d8e3ad492412bbe002b5977b5b9a2cbd539975289d727f07339f9c3d3d04fff"
+          "sha256": "b68cc294414c25a43d4fc49ef956b175d012609e41da0ed0d2244a1a5278ad0f"
         }
       ]
     },

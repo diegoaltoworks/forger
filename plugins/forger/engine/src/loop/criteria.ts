@@ -136,3 +136,8 @@ export function checkTicketCriteria(body: string, options: CriterionOptions = {}
   problems.push(...guards.problems, ...checkProbes(body));
   return {ok: problems.length === 0, criteria, problems, warnings: [...guards.warnings, ...placementWarnings(body), ...absoluteRuleWarnings(body, options.uiStates ?? []), ...textOnlyWarnings(body, criteria), ...countWarnings(criteria.length, options.maxCount)]};
 }
+
+/** The rule above asked of the `Acceptance` text of a ticket drafted inside a document. */
+export function draftAcceptanceRule(options: CriterionOptions): (acceptance: string) => string[] {
+  return acceptance => checkTicketCriteria(`## Acceptance\n\n${acceptance}`, options).problems;
+}
