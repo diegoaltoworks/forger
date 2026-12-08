@@ -34,6 +34,11 @@ It also guards against an engine that is started over and over. Past
 (the engine's own, or one an `owner_merged` event records),
 so start the engine by hand once the cause is dealt with.
 
+`send-back --pr N "<why>"` returns an owner-review pull request to a worker. It
+records a `sent_back` event, which wakes the supervisor. Never move the
+`owner-review` label by hand: `orient` names an issue that carries it with no
+open pull request, which the engine skips.
+
 ### What it tells the owner, and when
 
 Both forms tell the owner what they leave for them. A `halt`, a `timeout`, a
@@ -205,7 +210,7 @@ one's sections, then label it.
 - Record the engine's real process id, not its launcher's.
 - Arm one watcher, `watch --repos`, over every loop you manage. It follows
   terminal events (completed, HALT, stalled, timed out, too many failures,
-  engine gone, stopped) and mid-run ones (`worker_denied`, `recovered`, `owner_merged`), and reads event
+  engine gone, stopped) and mid-run ones (`worker_denied`, `recovered`, `owner_merged`, `sent_back`), and reads event
   files, so it has no command line to match itself.
 
 ## 5. Watch and verify
@@ -446,6 +451,7 @@ never has an action the manager does not.
 | File the tickets a merged structure review drafted | `file_structure_tickets` | `alone_and_report` | `owner` |
 | File the dependency tickets (`deps --file`) | `file_deps_tickets` | `alone_and_report` | `owner` |
 | Close bot pull requests the base branch has overtaken (`deps --close-superseded`) | `close_superseded_bot_prs` | `alone_and_report` | `owner` |
+| Return an owner-review pull request to a worker (`send-back`) | `send_back` | `alone_and_report` | `owner` |
 | Clear any other HALT, reset counters | `clear_halt`, `reset_counters` | `owner` | `owner` |
 | File a release ticket (`release --file`) | `file_release_ticket` | `owner` | `owner` |
 | Close issues, delete branches with unmerged work | `close_issues`, `delete_unmerged_branch` | `owner` | `owner` |

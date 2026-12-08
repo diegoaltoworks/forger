@@ -9,10 +9,13 @@ When `verify` refuses, a check failed, the branch conflicts or its update
 failed, the worker starts with a note. The
 note names the pull request and what refused it.
 
+An owner's ticket gets a note only after `send-back`, with the owner's reason.
+The engine never merges it, and a verdict for the head sent back does not count.
+
 ## Files
 
 - `decide.ts` - finish the pull request, update it first, or tell the worker about it.
-  An owner's ticket and another account's pull request are left alone. Pure.
+  An owner's ticket and another account's pull request are left alone, and what a send-back changes. Pure.
 - `finish.ts` - runs the update, `verify` and `merge` through the injected ports.
 - `update.ts` - reads whether the branch is behind or conflicts, updates it
   and waits for the checks of the updated head.

@@ -6,7 +6,7 @@
 
 import type {ChecksConclusion} from '../pr-checks';
 import type {Decision} from '../verdict';
-import {failingWhy, openPrMove, openPrNote, type FoundPr} from './decide';
+import {failingWhy, openPrMove, openPrNote, type FoundPr, type SentBack} from './decide';
 import type {BranchUpdate} from './update';
 
 export interface OpenPrPorts {
@@ -28,15 +28,15 @@ export type BeforeWorker =
 
 const NOTHING: BeforeWorker = {merged: false, note: null, detail: null};
 
-function refused(pr: number, why: string, updated = false): BeforeWorker {
-  return {merged: false, note: openPrNote(pr, why, updated), detail: `PR #${pr} was open and not merged by the engine: ${why}`};
+function refused(pr: number, why: string, updated = false, ownerMerges = false): BeforeWorker {
+  return {merged: false, note: openPrNote(pr, why, updated, ownerMerges), detail: `PR #${pr} was open and not merged by the engine: ${why}`};
 }
 
 /** Merged when the engine finished the pull request; otherwise the note the worker is started with, if any. */
-export async function beforeWorker(ticket: string, ownerReviews: boolean, ports: OpenPrPorts, onUpdated: (pr: number) => void = () => {}): Promise<BeforeWorker> {
-  const move = openPrMove(ports.find(ticket), ownerReviews, ownerReviews ? [] : ports.loopAccounts());
+export async function beforeWorker(ticket: string, ownerReviews: boolean, ports: OpenPrPorts, onUpdated: (pr: number) => void = () => {}, sentBack: SentBack | null = null): Promise<BeforeWorker> {
+  const move = openPrMove(ports.find(ticket), ownerReviews, ownerReviews ? [] : ports.loopAccounts(), sentBack);
   if (move.move === 'none') return NOTHING;
-  if (move.move === 'worker') return refused(move.pr, move.why);
+  if (move.move === 'worker') return refused(move.pr, move.why, false, ownerReviews);
   const updated = move.move === 'update';
   if (updated) {
     const u = ports.update(move.pr);

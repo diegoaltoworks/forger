@@ -306,3 +306,13 @@ describe('over a Jira tracker', () => {
     expect(picksToPrs([{iteration: 1, ticket: 'issue-12'}], [{iteration: 1, ticket: 'issue-12'}], [pr])).toEqual([{ticket: 'issue-12', pr: 40}]);
   });
 });
+
+describe('an owner-review label with no pull request', () => {
+  test('orient lists an owner-review issue with no open pull request as an anomaly', () => {
+    const plan = orient({...base, status: status(), ownerReview: {issues: [12, 13], prBranches: ['feat/issue-13']}});
+    const named = plan.anomalies.filter(a => a.includes('owner-review'));
+    expect(named).toHaveLength(1);
+    expect(named[0]).toContain('#12');
+    expect(named[0]).toContain('the engine skips it');
+  });
+});
