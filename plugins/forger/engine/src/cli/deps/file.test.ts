@@ -62,6 +62,7 @@ function world(latest: Record<string, string>, open: Issue[] = []) {
       issues.push(issue);
       return `https://example.test/o/r/issues/${issue.number}\n`;
     }
+    if (cmd.startsWith('gh pr list')) return '[]';
     return '';
   };
   return {run, filed, calls};

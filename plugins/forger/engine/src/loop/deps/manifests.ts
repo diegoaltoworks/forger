@@ -21,7 +21,7 @@ export interface Manifests {
   not_measured: Unmeasured[];
 }
 
-type Manifest = Partial<Record<(typeof KINDS)[number], Record<string, unknown>>> & {name?: unknown; version?: unknown};
+export type Manifest = Partial<Record<(typeof KINDS)[number], Record<string, unknown>>> & {name?: unknown; version?: unknown};
 
 function readManifest(root: string, file: string): Manifest {
   try {
@@ -49,6 +49,15 @@ function inUse(installed: string | null, floor: string | null): string | null {
   return compareSemver(parseSemver(installed)!, parseSemver(floor)!) >= 0 ? installed : floor;
 }
 
+/** Each dependency a manifest declares: the key it is declared as, the package that is, and its range. */
+export function declared(manifest: Manifest): {key: string; name: string; spec: string; range: string}[] {
+  return [...new Map(KINDS.flatMap(kind => Object.entries(manifest[kind] ?? {})))].flatMap(([key, spec]) => {
+    if (typeof spec !== 'string') return [];
+    const alias = /^npm:(@?[^@]+)(?:@(.*))?$/.exec(spec);
+    return [{key, spec, name: alias ? alias[1] : key, range: alias ? (alias[2] ?? '') : spec}];
+  });
+}
+
 /** Null when the root has no package.json. */
 export function readDependencies(root: string): Manifests | null {
   if (!existsSync(join(root, 'package.json'))) return null;
@@ -59,12 +68,8 @@ export function readDependencies(root: string): Manifests | null {
   const local = new Set(packages.map(p => p.manifest.name));
   const result: Manifests = {uses: [], not_measured: workspaces.unread.map(p => ({what: p, why: 'this workspace pattern is not expanded'}))};
   for (const {dir, manifest} of packages) {
-    const declared = new Map(KINDS.flatMap(kind => Object.entries(manifest[kind] ?? {})));
-    for (const [key, spec] of declared) {
-      if (typeof spec !== 'string' || spec.startsWith('workspace:') || local.has(key)) continue;
-      const alias = /^npm:(@?[^@]+)(?:@(.*))?$/.exec(spec);
-      const name = alias ? alias[1] : key;
-      const range = alias ? (alias[2] ?? '') : spec;
+    for (const {key, spec, name, range} of declared(manifest)) {
+      if (spec.startsWith('workspace:') || local.has(key)) continue;
       const skip = (why: string): void => void result.not_measured.push({what: `${key} in ${dir}`, why});
       if (/[:/]/.test(range)) skip(`${spec} does not come from the registry`);
       else if (!NAME.test(key) || !NAME.test(name)) skip('not a package name');
