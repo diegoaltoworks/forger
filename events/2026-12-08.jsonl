@@ -1,2 +1,3 @@
 {"event":"owner_review","at":"2026-12-08T00:01:00.301Z","iteration":328,"ticket":"issue-640","reason":"PR #659"}
 {"event":"blocked_on_owner","at":"2026-12-08T00:01:19.320Z","iteration":328,"ticket":null,"reason":"issue-641 blocked by issue-640 (owner_review); issue-645 blocked by issue-640 (owner_review); issue-646 blocked by issue-645 (not_started); issue-647 blocked by issue-645 (not_started)"}
+{"event":"engine_started","at":"2026-12-08T00:06:45.342Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
