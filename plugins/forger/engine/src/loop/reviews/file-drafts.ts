@@ -10,6 +10,7 @@ import {issueNumber} from '../decline';
 import type {TerminalEvent} from '../events';
 import {filedNumber} from '../split';
 import {filedBody, planDrafts, STRUCTURE_REVIEW_DOCUMENT} from './draft-plan';
+import {openTickets} from './schedule';
 import {STRUCTURE_REVIEW_LABEL} from './structure-review';
 
 export interface FileDraftsDeps {
@@ -44,7 +45,7 @@ function block(tracker: Tracker, ticket: number, blocker: number): void {
 
 function file(deps: FileDraftsDeps, review: number, filed: number[]): string {
   const doc = parseDrafts(readOnBase(deps.run, deps.base));
-  const problems = draftsProblems(doc, deps.acceptance);
+  const problems = draftsProblems(doc, deps.acceptance, openTickets(deps.tracker, doc.carried));
   if (problems.length > 0) return `filed nothing from #${review}: ${problems.join('; ')}`;
   const numbers = new Map<string, number>();
   for (const {draft, blockers} of planDrafts(doc.drafts)) {

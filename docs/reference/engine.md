@@ -77,6 +77,14 @@ issue labelled `structure-review` is open no second one is filed, and a
 threshold of `0` turns its trigger off. Filing is the `file_tickets` action,
 which needs no approval.
 
+A review is also held while a ticket named by the last `structure_tickets_filed`
+event is open: the engine logs why and appends one `structure_review_held` event
+naming those tickets. The hold ends when they close, or when the merges since the
+last review reach twice `review.every_merged`; with that trigger off, only when
+they close. A review filed with such tickets still open lists them in its body
+under `## Open from the last review`, and `check drafts` refuses a draft with the
+title of an open ticket the review document names under that heading.
+
 When a ticket labelled `structure-review` merges, the engine reads
 `docs/review-code-structure.md` on the base branch and files each draft under
 `## Drafted tickets` (the shape `check drafts` holds) as a queued ticket, in

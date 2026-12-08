@@ -40,6 +40,7 @@ export * from './state';
 export * from './reviews/access-review';
 export * from './reviews/access-review-io';
 export * from './reviews/schedule';
+export {openTickets} from './reviews/schedule';
 export * from './reviews/structure-review';
 export * from './reviews/structure-review-io';
 export * from './reviews/draft-plan';

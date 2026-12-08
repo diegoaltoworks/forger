@@ -67,6 +67,14 @@ describe('filing the drafts of a merged structure review', () => {
     expect(tickets.get(103)?.body).toContain('## Blocked by\n\n- #102\n- #101');
   });
 
+  test('a draft of a ticket still open from the last review files nothing', () => {
+    const {tracker, tickets} = fakeTracker();
+    Object.assign(tracker, {ticketFacts: () => new Map([[12, {closed: false, mergedPr: null}]]), title: () => 'Add the rules'});
+    const done = fileStructureTickets(deps(tracker, `## Open from the last review\n\n- #12 not started\n\n${REVIEW_DOC}`), 'issue-7', []);
+    expect(done?.reason).toContain('#12 is open under this title');
+    expect(tickets.size).toBe(0);
+  });
+
   test('a ticket that is no structure review files nothing', () => {
     const {tracker, tickets} = fakeTracker(['enhancement']);
     expect(fileStructureTickets(deps(tracker, REVIEW_DOC), 'issue-7', [])).toBeNull();

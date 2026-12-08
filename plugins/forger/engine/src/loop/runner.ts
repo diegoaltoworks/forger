@@ -319,7 +319,10 @@ export class AutomationRunner {
       try {
         const template = readReviewTemplate(this.projectRoot, kind);
         if (template === null) continue;
-        const reason = file(this.projectRoot, this.tracker, this.config.tracker.label, this.stateStore.readEvents(), template);
+        const reason = file(this.projectRoot, this.tracker, this.config.tracker.label, this.stateStore.readEvents(), template, held => {
+          this.logger.log('INFO', held);
+          this.emit('structure_review_held', iteration, null, held);
+        });
         if (reason !== null) this.emit(kind.filedEvent, iteration, null, reason);
       } catch (e) {
         this.logger.log('WARN', `Could not check whether a ${kind.label} is due: ${(e as Error).message}`);
