@@ -79,6 +79,22 @@ describe('supervise --repos', () => {
     expect(code).toBe(0);
   });
 
+  test('the supervisor ticks on an owner_merged event', async () => {
+    const a = loop({interval_seconds: 1000});
+    const {starts} = await run([a], 10, second => {
+      if (second === 3) emit(a, 'owner_merged');
+    });
+    expect(starts).toEqual([[0, a], [3, a]]);
+  });
+
+  test('an owner_merged event resets the restart limit', async () => {
+    const a = loop({interval_seconds: 1000, max_restarts: 1});
+    const {starts} = await run([a], 10, second => {
+      if (second === 3) emit(a, 'owner_merged');
+    });
+    expect(starts).toEqual([[0, a], [3, a]]);
+  });
+
   test('the supervisor runs the tick for every loop at its interval', async () => {
     const a = loop({interval_seconds: 4, max_restarts: 9});
     const b = loop({interval_seconds: 6, max_restarts: 9});

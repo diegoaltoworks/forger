@@ -42,10 +42,11 @@ export type RecordedEventKind = (typeof RECORDED_EVENTS)[number];
  * halt the engine recovered by itself (`reason` carries the check that passed),
  * and a `verify` or `merge` refused because the engine's source had uncommitted changes (`reason` carries the command and the paths),
  * and the start of a wait for a tracker or state branch that cannot be reached (`reason` carries what and the error's text),
- * and a pull request's branch the engine brought up to date with its base (`reason` carries the PR).
+ * and a pull request's branch the engine brought up to date with its base (`reason` carries the PR),
+ * and a pull request merged by `merge` outside a worker's run, by the manager or the owner (`reason` carries the PR).
  * The terminal kinds `unreachable` (the wait ended without an answer; same `reason`) `lease_held` (`reason` carries the holder and the expiry) and `stopped` (a termination signal ended the engine, with no halt; `reason` is the signal) say why a run ended.
  */
-export const MIDRUN_EVENTS = ['worker_denied', 'recovered', 'engine_changed', 'waiting', 'branch_updated'] as const;
+export const MIDRUN_EVENTS = ['worker_denied', 'recovered', 'engine_changed', 'waiting', 'branch_updated', 'owner_merged'] as const;
 
 export type MidrunEventKind = (typeof MIDRUN_EVENTS)[number];
 

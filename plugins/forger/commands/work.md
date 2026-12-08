@@ -73,7 +73,7 @@ Confirm with `work status --json` that `runner.alive` is true and record
 ## 3. Watch the event files
 
 Terminal events (completed, blocked_on_owner, halted, stalled, timed_out, too_many_failures,
-runner_gone, `unreachable`, `lease_held`, `stopped`) and mid-run ones (`worker_denied`, `recovered`, `waiting`) are JSON lines in
+runner_gone, `unreachable`, `lease_held`, `stopped`) and mid-run ones (`worker_denied`, `recovered`, `waiting`, `owner_merged`) are JSON lines in
 the file at `paths.events`. Do not tail the log, match a process name or build
 a pipeline of your own.
 
@@ -88,6 +88,9 @@ a pipeline of your own.
   call (its `reason` names the rule and the command) and the run goes on.
   Report it and keep watching; repeated denials on one ticket mean the ticket
   needs restating.
+- An `owner_merged` event is mid-run too: `merge` run outside a worker merged a
+  pull request (`ticket`, and `reason` names the PR). A running supervisor
+  starts the loop again on it; keep watching.
 - A `waiting` event is mid-run too: the engine could not reach the tracker or
   the state branch and is waiting it out, retrying with growing waits. It is
   written once per stretch of waiting and charges no ticket. Keep watching.
