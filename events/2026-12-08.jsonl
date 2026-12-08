@@ -39,3 +39,4 @@
 {"event":"blocked_on_owner","at":"2026-12-08T01:57:09.140Z","iteration":339,"ticket":null,"reason":"issue-670 blocked by issue-669 (owner_review), issue-668 (owner_review), issue-667 (owner_review)"}
 {"event":"owner_told","at":"2026-12-08T02:22:49.855Z","iteration":0,"ticket":"issue-667","reason":"PR #681 feat: send-back returns an owner-review pull request to a worker, and orient flags a stranded owner-review label: https://github.com/diegoaltoworks/forger/pull/681","item":"owner_review"}
 {"event":"owner_told","at":"2026-12-08T02:22:49.855Z","iteration":0,"ticket":"issue-668","reason":"PR #682 feat: approve records the owner's approval of a ticket ahead of time, and the engine merges it once green and verified: https://github.com/diegoaltoworks/forger/pull/682","item":"owner_review"}
+{"event":"engine_started","at":"2026-12-08T09:57:12.028Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
