@@ -56,6 +56,13 @@ describe('drafted tickets', () => {
     expect(problems(draft('A', {blocked: 'B'}), draft('B', {blocked: 'A'}))).toHaveLength(2);
   });
 
+  test('check drafts refuses a draft with the title of a ticket listed as open from the last review', () => {
+    const parsed = parseDrafts(`## Open from the last review\n\n- #12 Make folders: not started\n\n${doc(draft('Make folders'), draft('Move files'))}`);
+    expect(parsed.carried).toEqual([12]);
+    expect(draftsProblems(parsed, rule, [{number: 12, title: 'make folders'}])).toEqual(['draft "Make folders": #12 is open under this title ("## Open from the last review"); do not draft it again']);
+    expect(draftsProblems(parsed, rule, [])).toEqual([]);
+  });
+
   test('a heading inside a code block is text, not a draft', () => {
     const withFence = draft('A').replace('Folders.', '```md\n## Drafted\n### Not one\n```');
     expect(parseDrafts(doc(withFence)).drafts.map(d => d.title)).toEqual(['A']);

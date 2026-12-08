@@ -32,7 +32,7 @@ export type TerminalEventKind = (typeof TERMINAL_EVENTS)[number];
  * the cleared halt's reason for a clear, the previous holder for a lease
  * takeover, the slot, attempt and problems for a contract attempt.
  */
-export const RECORDED_EVENTS = ['picked', 'approval_asked', 'halt_cleared', 'lease_takeover', 'contract_attempt', 'owner_review', 'probe_failed', 'merged', 'structure_review_filed', 'access_review_filed', 'structure_tickets_filed', 'set_aside', 'answered', 'delivered', 'delivery_failed', 'rolled_back', 'rollback_failed', 'flaky_gate', 'engine_started', 'declined', 'owner_told'] as const;
+export const RECORDED_EVENTS = ['picked', 'approval_asked', 'halt_cleared', 'lease_takeover', 'contract_attempt', 'owner_review', 'probe_failed', 'merged', 'structure_review_filed', 'access_review_filed', 'structure_tickets_filed', 'structure_review_held', 'set_aside', 'answered', 'delivered', 'delivery_failed', 'rolled_back', 'rollback_failed', 'flaky_gate', 'engine_started', 'declined', 'owner_told'] as const;
 
 export type RecordedEventKind = (typeof RECORDED_EVENTS)[number];
 

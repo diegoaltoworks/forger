@@ -103,6 +103,9 @@ When the review merges, the loop files each draft as a queued ticket, blocked by
 The owner closes a ticket they disagree with.
 Set either number to 0 to turn that trigger off.
 No second review is filed while one labelled `structure-review` is open.
+No review is filed while a ticket drafted by the last one is open; the loop records why, once.
+That hold ends when those tickets close, or when the merges since the last review reach twice `review.every_merged`; with `every_merged` at 0, only when they close.
+A review filed with such tickets open lists them, gives the status of each under `## Open from the last review`, and drafts none of them again.
 
 ## The baseline only shrinks (structure.baseline-ratchet)
 

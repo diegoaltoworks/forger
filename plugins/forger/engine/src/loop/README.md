@@ -43,7 +43,7 @@ Pure:
   state on the branch. It also releases on SIGTERM and SIGINT.
 - `reviews/` - the periodic whole-repo reviews.
   - `schedule.ts` - what every kind shares.
-  - `structure-review.ts` - when a structure review is due.
+  - `structure-review.ts` - when a structure review is due, and what holds it.
   - `access-review.ts` - when an access review is due.
   - `draft-plan.ts` and `file-drafts.ts` - file the tickets a merged structure review drafted.
   - The `-io` files file them.

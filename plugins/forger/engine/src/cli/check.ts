@@ -41,7 +41,7 @@ import {resolve} from 'path';
 
 import {jiraSettingsOf, loadConfig} from '../config';
 import {checkSequencing} from '../backlog';
-import {WORKER_ITERATION_VAR, WORKER_ROLE_VAR, WORKER_TICKET_VAR, checkTicketCriteria, criterionOptions, hasNotSplit, placementProblems, reachFindings, repoTree, sizeProblems, draftAcceptanceRule} from '../loop';
+import {WORKER_ITERATION_VAR, WORKER_ROLE_VAR, WORKER_TICKET_VAR, checkTicketCriteria, criterionOptions, hasNotSplit, placementProblems, reachFindings, repoTree, sizeProblems, draftAcceptanceRule, openTickets} from '../loop';
 import {placementContext} from './placement-context';
 import type {CommandRunner, Harness, Tracker} from '../ports';
 import {UiInfrastructureError} from '../ports';
@@ -146,7 +146,15 @@ export const check: Command = {
         return;
       }
       const doc = parseDrafts(readFileSync(resolve(projectRoot, file), 'utf-8'));
-      const problems = draftsProblems(doc, draftAcceptanceRule(criterionOptions(projectRoot, loadConfig(projectRoot))));
+      let open: {number: number; title: string}[];
+      try {
+        open = doc.carried.length > 0 ? openTickets(ctx.tracker(), doc.carried) : [];
+      } catch (e) {
+        console.error(`check drafts: could not read the tickets named as open from the last review: ${(e as Error).message}`);
+        process.exitCode = 1;
+        return;
+      }
+      const problems = draftsProblems(doc, draftAcceptanceRule(criterionOptions(projectRoot, loadConfig(projectRoot))), open);
       const ok = problems.length === 0;
       console.log(values.json ? JSON.stringify({file, ok, drafts: doc.drafts.map(d => d.title), problems}) : ok ? `${file}: ${doc.drafts.length} draft(s), each can be filed` : `${file}: ${problems.length} problem(s)\n${problems.map(p => `- ${p}`).join('\n')}`);
       if (!ok) process.exitCode = 1;

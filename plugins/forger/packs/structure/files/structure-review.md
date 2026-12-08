@@ -35,6 +35,9 @@ A ticket of one phase waits for every ticket of the phase before it:
 Give each draft the shape of the indented example, written without the indent. `Blocked by` holds the titles of other drafts, one a line, or "none"; each criterion takes a form `check ticket` accepts.
 `check drafts docs/review-code-structure.md` says what is wrong with one. With nothing to draft, write "none".
 
+When this ticket lists tickets of the last review that are still open, add `## Open from the last review` to the document: name each by its number with its status.
+Do not draft one of them again; `check drafts` refuses a draft that has the title of an open ticket named there.
+
     ## Drafted tickets
 
     ### Freeze the folder that outgrew its purpose

@@ -7,7 +7,7 @@
 import {existsSync, readFileSync} from 'fs';
 import {join} from 'path';
 
-import type {Tracker} from '../../ports';
+import type {TicketSummary, Tracker} from '../../ports';
 import {filedLabels} from '../../tracker';
 import type {EventKind, TerminalEvent} from '../events';
 
@@ -31,6 +31,13 @@ export function mergesSinceFiled(events: TerminalEvent[], filedEvent: EventKind)
 
 export function reviewIsOpen(tracker: Tracker, kind: ReviewKind): boolean {
   return tracker.list({state: 'open', label: kind.label}).length > 0;
+}
+
+/** Which of the tickets are still open, with their titles. One the tracker no longer knows is not. Throws when it cannot answer. */
+export function openTickets(tracker: Tracker, numbers: number[]): TicketSummary[] {
+  if (numbers.length === 0) return [];
+  const facts = tracker.ticketFacts(numbers);
+  return numbers.filter(n => facts.get(n)?.closed === false).map(n => ({number: n, title: tracker.title(n)}));
 }
 
 export function createReviewIssue(tracker: Tracker, kind: ReviewKind, intakeLabel: string, body: string): void {

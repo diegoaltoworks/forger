@@ -6,6 +6,9 @@
 
 export const DRAFTS_HEADING = 'Drafted tickets';
 
+/** Where a review gives the status of the last review's tickets that are still open. */
+export const OPEN_FROM_LAST_HEADING = 'Open from the last review';
+
 /** In the order their tickets are built. */
 export const PHASES = ['enforcement', 'expand', 'migrate', 'contract'] as const;
 
@@ -30,6 +33,8 @@ export interface DraftsDocument {
   /** The text of the section before its first draft. */
   preamble: string;
   drafts: Draft[];
+  /** The ticket numbers named under `Open from the last review`. */
+  carried: number[];
 }
 
 /** What is wrong with the text of an `Acceptance` section. */
@@ -51,6 +56,8 @@ export function parseDrafts(markdown: string): DraftsDocument {
   const drafts: Array<{draft: Draft; sections: Map<string, string[]>}> = [];
   let present = false;
   let inSection = false;
+  let inCarried = false;
+  const carried = new Set<number>();
   let fenced = false;
   let body: string[] | null = null;
   for (const line of markdown.split(/\r?\n/)) {
@@ -59,9 +66,11 @@ export function parseDrafts(markdown: string): DraftsDocument {
     if (heading && heading[1].length <= 2) {
       inSection = heading[1].length === 2 && heading[2].toLowerCase() === DRAFTS_HEADING.toLowerCase();
       present ||= inSection;
+      inCarried = heading[1].length === 2 && heading[2].toLowerCase() === OPEN_FROM_LAST_HEADING.toLowerCase();
       body = null;
       continue;
     }
+    if (inCarried) for (const m of line.matchAll(/#(\d+)/g)) carried.add(Number(m[1]));
     if (!inSection) continue;
     const current = drafts[drafts.length - 1];
     if (heading && heading[1].length === 3) {
@@ -81,6 +90,7 @@ export function parseDrafts(markdown: string): DraftsDocument {
   }
   return {
     present,
+    carried: [...carried],
     preamble: preamble.join('\n').trim(),
     drafts: drafts.map(({draft, sections}) => {
       for (const name of DRAFT_SECTIONS) {
@@ -129,13 +139,16 @@ function draftProblems(draft: Draft, byTitle: Map<string, Draft>, acceptance: Ac
   return out;
 }
 
-/** One line per fault, naming the draft; none when every draft can be filed. */
-export function draftsProblems(doc: DraftsDocument, acceptance: AcceptanceRule): string[] {
+const sameTitle = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** One line per fault, naming the draft; none when every draft can be filed. `open` is the carried tickets that are still open. */
+export function draftsProblems(doc: DraftsDocument, acceptance: AcceptanceRule, open: ReadonlyArray<{number: number; title: string}> = []): string[] {
   if (!doc.present) return [`there is no "## ${DRAFTS_HEADING}" section`];
   if (doc.drafts.length === 0) {
     return doc.preamble === '' || /^none\.?$/i.test(doc.preamble) ? [] : [`the "## ${DRAFTS_HEADING}" section has text and no "### <title>" draft; write each draft under its own heading, or "none"`];
   }
   const byTitle = new Map(doc.drafts.map(d => [d.title, d]));
   const repeated = doc.drafts.filter((d, i) => doc.drafts.findIndex(o => o.title === d.title) !== i).map(d => `draft "${d.title}": its title is used by another draft`);
-  return [...repeated, ...doc.drafts.flatMap(d => draftProblems(d, byTitle, acceptance).map(p => `draft "${d.title}": ${p}`))];
+  const again = doc.drafts.flatMap(d => open.filter(t => sameTitle(t.title, d.title)).map(t => `draft "${d.title}": #${t.number} is open under this title ("## ${OPEN_FROM_LAST_HEADING}"); do not draft it again`));
+  return [...repeated, ...again, ...doc.drafts.flatMap(d => draftProblems(d, byTitle, acceptance).map(p => `draft "${d.title}": ${p}`))];
 }
