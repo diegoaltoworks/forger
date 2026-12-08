@@ -466,6 +466,17 @@ can make. A ticket blocked by it stays blocked until the PR merges. When the
 owner merges, the issue closes and the engine counts the ticket completed on a
 later iteration.
 
+## An open pull request
+
+A picked ticket whose pull request is already open and not failing is verified
+and merged by the engine, with no worker. When another merge has left its branch
+behind the base, the engine first merges the base into it, as the code host's
+update does, and never rebases or force-pushes it. It records a
+`branch_updated` event, waits for the checks of the new head and verifies that
+head. `events --json` lists the event and the run goes on. A conflict, a failed
+update, a failed check or a verdict that is not a pass starts a worker told
+what refused it. `docs/04-supervising.md` says whose pull requests this covers.
+
 ## A worktree per worker
 
 For workers that run side by side (ADR 0011) each ticket gets its own git

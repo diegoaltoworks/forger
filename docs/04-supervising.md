@@ -369,8 +369,11 @@ improvise them:
   starts on a picked ticket, the engine looks for the ticket's open pull
   request. One the loop's account, or one in `tracker.loop_logins`, opened whose checks did not fail goes
   through `verify` and then `merge`, the steps `recover` runs, and no worker
-  starts. When `verify` or `merge` refuses, or a check failed, the worker
-  starts told which pull request is open and what refused it. A ticket whose
+  starts. One that is behind its base branch with no conflict is first updated
+  by merging the base into it (a `branch_updated` event), and the checks of the
+  new head are waited for. When the branch conflicts or cannot be updated, a
+  check failed, or `verify` or `merge` refuses, the worker starts told which
+  pull request is open and what refused it. A ticket whose
   Merge section says `owner reviews` is never merged this way. A run that ends
   with its pull request pushed, open and not failing is recorded as
   `waiting-verify`: not a failure, and it does not count towards the halt on
