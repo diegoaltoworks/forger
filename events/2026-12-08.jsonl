@@ -44,3 +44,4 @@
 {"event":"owner_told","at":"2026-12-08T10:02:13.208Z","iteration":0,"ticket":"issue-668","reason":"PR #682 feat: approve records the owner's approval of a ticket ahead of time, and the engine merges it once green and verified: https://github.com/diegoaltoworks/forger/pull/682","item":"owner_review"}
 {"event":"worker_denied","at":"2026-12-08T10:02:27.518Z","iteration":340,"ticket":"issue-668","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-668/plugins/forger"}
 {"event":"owner_review","at":"2026-12-08T10:04:59.136Z","iteration":340,"ticket":"issue-668","reason":"PR #682"}
+{"event":"blocked_on_owner","at":"2026-12-08T10:05:18.804Z","iteration":340,"ticket":null,"reason":"issue-670 blocked by issue-668 (owner_review)"}
