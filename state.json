@@ -305,7 +305,10 @@
       "ticket": "issue-647",
       "pid": null,
       "session_id": "c8097d4c-963d-47f7-9b95-796201145581",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-08T00:38:23.504Z",
       "plan": {
         "stages": [
