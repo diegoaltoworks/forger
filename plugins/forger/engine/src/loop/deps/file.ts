@@ -5,6 +5,7 @@ import {filedLabels} from '../../tracker';
 import {filedNumber} from '../split';
 import type {DependencyReport} from './report';
 import {readNotesLink} from './registry';
+import {readBotBumps} from './close';
 import {combinedBody, DEPS_LABEL, DEPS_LABEL_SPEC, majorBody, planTickets} from './tickets';
 
 export interface FilingDeps {
@@ -15,6 +16,8 @@ export interface FilingDeps {
   maxTickets: number;
   /** The project's dependency audit, or null when none is configured. */
   audit: string | null;
+  baseBranch: string;
+  botLogins: string[];
 }
 
 export interface Filing {
@@ -34,12 +37,13 @@ export function fileDependencyTickets(deps: FilingDeps, report: DependencyReport
   const plan = planTickets(report, tracker.tickets({state: 'open', label: DEPS_LABEL, limit: SEARCHED}), deps.maxTickets);
   result.held = plan.held;
   result.waiting = plan.waiting;
+  const bots = plan.file.length > 0 ? readBotBumps(deps.capture, deps.baseBranch, deps.botLogins) : [];
   // A repository set up before the label existed would have the filing refused.
   if (plan.file.length > 0 && !tracker.repoLabels().some(l => l.toLowerCase() === DEPS_LABEL)) {
     tracker.apply({kind: 'createLabel', ...DEPS_LABEL_SPEC});
   }
   for (const ticket of plan.file) {
-    const body = ticket.kind === 'combined' ? combinedBody(ticket.bumps, deps.audit) : majorBody(ticket.move, readNotesLink(deps.capture, ticket.move.name));
+    const body = ticket.kind === 'combined' ? combinedBody(ticket.bumps, deps.audit, bots) : majorBody(ticket.move, readNotesLink(deps.capture, ticket.move.name), bots);
     const labels = filedLabels(tracker.queue, deps.intakeLabel, [DEPS_LABEL]);
     const r = tracker.apply({kind: 'file', title: ticket.title, body, labels}, {whole: true});
     const number = r.exitCode === 0 ? filedNumber(r.stdout) : null;

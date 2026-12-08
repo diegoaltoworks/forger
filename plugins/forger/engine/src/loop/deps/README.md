@@ -1,7 +1,8 @@
 # deps
 
-Which version each direct dependency should move to, and the tickets that move
-it there. It writes and installs nothing.
+Which version each direct dependency should move to, the tickets that move it
+there, and the bot pull requests they overtake. It writes and installs nothing
+in the repository.
 
 ## Files
 
@@ -17,6 +18,10 @@ it there. It writes and installs nothing.
 - `tickets.ts` - the tickets a plan becomes, which an open ticket already holds,
   the cap, and each ticket's text. Pure.
 - `file.ts` - files them through an injected tracker.
+- `advisories.ts` - reads the answer of `deps.advisory_command`.
+- `bot-prs.ts` - what a bot pull request proposes, and whether a ticket or the
+  base branch covers it. Pure.
+- `close.ts` - lists the open bot pull requests and closes the overtaken ones.
 
 ## Entry point
 

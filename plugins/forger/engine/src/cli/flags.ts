@@ -77,6 +77,7 @@ export const FLAGS = {
   file: {type: 'string'},
   'file-ticket': {type: 'boolean', default: false},
   plan: {type: 'boolean', default: false},
+  'close-superseded': {type: 'boolean', default: false},
   write: {type: 'boolean', default: false},
   check: {type: 'boolean', default: false},
   notes: {type: 'boolean', default: false},

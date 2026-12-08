@@ -29,7 +29,7 @@
     "declined": ".forger/declined.json",
     "verdicts": ".forger/verdicts"
   },
-  "deps": { "cooldown_days": 7, "max_tickets": 5 },
+  "deps": { "cooldown_days": 7, "max_tickets": 5, "bot_logins": ["dependabot[bot]", "renovate[bot]"] },
   "supervise": { "interval_seconds": 300, "max_restarts": 3, "digest_minutes": 60 },
   "measures": { "repeated_min_seconds": 30 },
   "criteria": { "subjective_words": [], "max_count": 12 },
