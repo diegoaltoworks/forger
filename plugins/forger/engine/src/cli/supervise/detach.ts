@@ -1,0 +1,62 @@
+import {hostname} from 'os';
+import {join} from 'path';
+
+import {pidAlive} from '../../loop';
+import {repoNames} from '../../supervisor';
+import type {CommandContext} from '../command';
+import {spawnInOwnSession} from '../detach';
+import {reposOf} from '../multi';
+import {readSupervisor} from './lease';
+
+/** A lease on the state branch is a push for each loop, so the new process is given more than a moment. */
+const CLAIM_WAIT_MS = 60_000;
+const POLL_MS = 250;
+
+function refuse(reason: string): void {
+  console.error(`supervise --detach: ${reason}`);
+  process.exitCode = 1;
+}
+
+/** Starts one supervisor for all the repositories, and succeeds only once that process holds every one of them. */
+export async function detachSupervisor(ctx: CommandContext): Promise<void> {
+  if (ctx.values.once || ctx.values.unit) return refuse('goes with --repos alone, not with --once or --unit');
+  if (ctx.values.repos === undefined) return refuse('pass --repos PATH,PATH');
+  const paths = reposOf(ctx);
+  const names = repoNames(paths);
+  for (const [i, path] of paths.entries()) {
+    let held;
+    try {
+      held = readSupervisor(ctx.at(path));
+    } catch (err) {
+      return refuse(`not starting: ${names[i]} could not be read: ${(err as Error).message}`);
+    }
+    if (held) return refuse(`not starting: a supervisor already holds ${names[i]}, pid ${held.pid ?? 'unknown'} on ${held.host}`);
+  }
+
+  const spawn = ctx.deps.spawnSession ?? spawnInOwnSession;
+  const pid = spawn([process.argv[0]!, join(ctx.pluginRoot, 'bin', 'work.ts'), 'supervise', '--repos', paths.join(',')], paths[0]!);
+  const now = ctx.deps.now ?? Date.now;
+  const sleep = ctx.deps.sleep ?? ((ms: number) => new Promise<void>(r => setTimeout(r, ms)));
+  const holds = (path: string): boolean => {
+    try {
+      const held = readSupervisor(ctx.at(path));
+      return held?.pid === pid && held.host === hostname();
+    } catch {
+      return false;
+    }
+  };
+  const deadline = now() + CLAIM_WAIT_MS;
+  let missing = paths.filter(p => !holds(p));
+  // A pid of 0 is a spawn that failed, and signalling it would reach this process's own group.
+  while (missing.length && pid > 0 && pidAlive(pid) && now() < deadline) {
+    await sleep(POLL_MS);
+    missing = missing.filter(p => !holds(p));
+  }
+  if (missing.length) {
+    // Half a supervisor would leave the other loops to a second one.
+    if (pid > 0 && pidAlive(pid)) process.kill(pid, 'SIGTERM');
+    const logs = missing.map(p => join(p, ctx.at(p).config.paths.log)).join(', ');
+    return refuse(`the process started (pid ${pid}) does not hold ${missing.map(p => names[paths.indexOf(p)]).join(', ')}; see ${logs}`);
+  }
+  console.log(ctx.values.json ? JSON.stringify({pid, repos: names}) : `supervisor started in its own session, pid ${pid}, holding ${names.join(', ')}`);
+}

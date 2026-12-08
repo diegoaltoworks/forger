@@ -9,6 +9,7 @@ import {reposOf} from '../multi';
 import {readOrient} from '../supervisor';
 import {superviseRepos} from './long';
 import {printUnit} from './unit';
+import {detachSupervisor} from './detach';
 import {tell} from './tell';
 
 const STEP_ARGS: Record<EngineStepName, string[]> = {
@@ -98,11 +99,14 @@ function tick(ctx: CommandContext, repo: string, guarded = false): LoopTick {
 export const supervise: Command = {
   name: 'supervise',
   needs: 'none',
-  flags: ['once', 'repos', 'unit', 'json'],
+  flags: ['once', 'repos', 'unit', 'detach', 'json'],
   help: `  supervise --repos PATH,PATH [--json]
                    The supervisor as a process that runs until SIGTERM or SIGINT: the tick below for a loop when an event
                    arrives for it and every \`supervise.interval_seconds\`. One per loop, held by a lease; after
                    \`supervise.max_restarts\` engine starts with no merge between them it queues restart_limit instead
+  supervise --repos PATH,PATH --detach [--json]
+                   Start that process in its own session so it outlives this one, and print its pid once it holds every
+                   loop. Refused while a supervisor holds any of them, naming the holder
   supervise --unit --repos PATH,PATH [--json]
                    Print what keeps the supervisor running on this host: a systemd user unit or a launchd agent that
                    restarts it when it fails, or under the docker sandbox a container command with a restart policy. Its
@@ -112,6 +116,7 @@ export const supervise: Command = {
                    as the approval table allows, and queue the rest for the owner. Each new queued item is told on the loop's status issue
                    and to \`supervise.notify_command\`: a halt or a failed start at once, the rest as a digest. Exits 1 when a step failed or a loop could not be read`,
   run(ctx) {
+    if (ctx.values.detach) return detachSupervisor(ctx);
     if (ctx.values.unit) return printUnit(ctx);
     if (!ctx.values.once) {
       if (ctx.values.repos !== undefined) return superviseRepos(ctx, (loop, repo) => tick(loop, repo, true));

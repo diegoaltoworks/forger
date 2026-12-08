@@ -160,8 +160,13 @@ describe('approval policy by role', () => {
     expect(approvalFor('resume_after_known_recovery', 'supervisor')).toBe('alone_and_report');
   });
 
+  test('the manager may alone start the supervisor, and the supervisor never starts one', () => {
+    expect(approvalFor('start_supervisor')).toBe('alone');
+    expect(approvalFor('start_supervisor', 'supervisor')).toBe('never');
+  });
+
   test('every other action the manager may do alone needs the owner when the supervisor asks', () => {
-    const others = actions.filter(a => !supervisorAlone.includes(a) && approvalFor(a) !== 'never');
+    const others = actions.filter(a => !supervisorAlone.includes(a) && a !== 'start_supervisor' && approvalFor(a) !== 'never');
     expect(others.some(a => approvalFor(a).startsWith('alone'))).toBe(true);
     for (const a of others) expect([a, approvalFor(a, 'supervisor')]).toEqual([a, 'owner']);
   });

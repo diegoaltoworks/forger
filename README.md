@@ -95,9 +95,11 @@ Forger: asks you numbered questions, each with a recommendation,
         then writes a plan doc and the first tickets
 
 You:    /forger:work
-Forger: starts the engine, or attaches to the one running,
+Forger: starts the supervisor, or attaches to the one running,
         then reports each merge, halt or stall
 ```
+
+Your session is the manager. `/forger:work` starts the supervisor, a process with no AI. It starts the engines and keeps the loops running after the session closes. To have it survive a restart of the machine, install the service definition that `supervise --unit` prints.
 
 What each step prints, and what to do on a halt: [Getting started](docs/getting-started.md).
 
