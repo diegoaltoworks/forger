@@ -8,3 +8,4 @@
 {"event":"worker_denied","at":"2026-12-08T00:21:37.507Z","iteration":330,"ticket":"issue-645","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-645/plugins/forger"}
 {"event":"owner_review","at":"2026-12-08T00:24:14.647Z","iteration":330,"ticket":"issue-645","reason":"PR #664"}
 {"event":"blocked_on_owner","at":"2026-12-08T00:24:35.006Z","iteration":330,"ticket":null,"reason":"issue-646 blocked by issue-645 (owner_review); issue-647 blocked by issue-645 (owner_review)"}
+{"event":"engine_started","at":"2026-12-08T00:29:48.404Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
