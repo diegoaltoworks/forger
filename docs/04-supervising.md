@@ -1,10 +1,19 @@
 # Managing the loop
 
-The manager is the interactive session that works with the owner. The supervisor
-is a process with no AI in it
+The manager is the interactive session that works with the owner, and the
+primary way in. The supervisor is a process with no AI in it: the manager's hands
+that outlive it
 ([ADR 0024](adr/0024-the-supervisor-is-a-process-and-the-manager-is-a-session.md)).
 
 ## The supervisor
+
+### Who starts it
+
+When `orient --json` answers `manager_step: start_supervisor`, no supervisor
+holds the loop, and the manager starts one: `supervise --repos PATH,PATH
+--detach`, one for every loop it manages. The process starts in its own session
+and outlives the manager's. The command prints its pid once it holds every loop,
+and refuses while a supervisor holds any of them, naming the holder.
 
 ### What it does alone
 
@@ -75,8 +84,9 @@ That file sets the plugin folder (`FORGER_PLUGIN_ROOT`), a `PATH` that finds
 `bun`, `git` and `gh`, the model credential and the tracker token. It holds a
 secret: keep it readable by its owner only, and never in a repository.
 
-`status` and `orient` say when a supervisor holds a loop, with its process id.
-The manager then starts no engine and attaches no watcher of its own.
+A supervisor started with `--detach` does not come back after a restart of the
+machine until a manager starts it again. `status` and `orient` say when a
+supervisor holds a loop, with its process id.
 
 ## The manager's session
 
@@ -197,16 +207,18 @@ one's sections, then label it.
 
 ## 4. Dispatch
 
-- Exactly one engine, started with `run --continuous --detach` so it survives
-  the session, with the loop's identity scoped to its environment. Under the
-  docker sandbox the engine is a container with a restart policy, named for the
-  repository; it starts worker containers through the Docker API socket it is
-  given and mounts no host home folder. Under the host sandbox it starts in a
-  new session and process group. `orient` and `status` show which.
+- One supervisor over every loop the session manages, started with
+  `supervise --repos PATH,PATH --detach`, with the loop's identity scoped to its
+  environment. It starts each loop's engine, with `run --continuous --detach`;
+  the manager starts no engine itself. Under the docker sandbox the engine is a
+  container with a restart policy, named for the repository; it starts worker
+  containers through the Docker API socket it is given and mounts no host home
+  folder. Under the host sandbox it starts in a new session and process group.
+  `orient` and `status` show which.
 - A background job of a session is not enough: it is signalled when the session
   ends, and the loop stands idle. An engine ended by a termination signal records
-  a `stopped` event with the signal. It is no halt: start the engine again, with
-  no `resume`.
+  a `stopped` event with the signal. It is no halt: the supervisor starts the
+  engine again, with no `resume`.
 - Record the engine's real process id, not its launcher's.
 - Arm one watcher, `watch --repos`, over every loop you manage. It follows
   terminal events (completed, HALT, stalled, timed out, too many failures,
@@ -315,7 +327,8 @@ while it is in flight, or the per-ticket plan lines of `measure` afterwards.
 Every fact and decision above comes from a command, so a session does not
 improvise them:
 
-- `orient --json`: halt, attach, start or nothing to do, with anomalies.
+- `orient --json`: halt, attach, start or nothing to do, with anomalies, and
+  `manager_step` when no supervisor holds the loop.
 - `status --json`, `backlog --json` (which also lists `held` tickets and anomalies): counters, the runs in flight, next pick.
   Each in-flight run reports its ticket, worker pid and whether that pid is
   alive; `current_ticket` names the oldest. The counters are global across
@@ -440,6 +453,7 @@ never has an action the manager does not.
 |---|---|---|---|
 | File, label, order tickets | `file_tickets` | `alone` | `owner` |
 | Add tickets to the backlog by PR, merge it when checks pass | `queue_backlog_by_pr` | `alone` | `owner` |
+| Start the supervisor, detached, when none holds the loops (`supervise --detach`) | `start_supervisor` | `alone` | `never` |
 | Start the engine | `start_runner` | `alone` | `alone` |
 | Restart an engine that died without a halt | `restart_dead_runner` | `alone` | `alone` |
 | Attach a watcher | `attach_watcher` | `alone` | `owner` |

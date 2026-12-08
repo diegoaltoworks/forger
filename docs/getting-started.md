@@ -269,12 +269,19 @@ Use the row for your harness.
 | Codex | `$forger-work` |
 | Copilot | `/forger-work` |
 
-The manager starts one engine, or attaches to the one already running.
+Your session is the manager. It starts the supervisor, or attaches to the one
+already running. The supervisor is a process with no AI: it starts the engine and
+keeps the loop running after the session closes.
+
+To have it survive a restart of the machine, run
+`bun <forger>/bin/work.ts supervise --unit --repos <repository>`, where
+`<forger>` is the plugin folder. It prints a service definition and installs
+nothing; see [How to keep it alive](04-supervising.md#how-to-keep-it-alive).
 
 <details>
 <summary><b>What this prints</b></summary>
 
-It prints the engine's pid and the first ticket, then reports each event as it
+It prints the supervisor's pid and the first ticket, then reports each event as it
 lands: a merged ticket, a halt or a stall.
 
 </details>
@@ -282,7 +289,8 @@ lands: a merged ticket, a halt or a stall.
 <details>
 <summary><b>If you run it twice</b></summary>
 
-Run the command again at any time: it never starts a second engine.
+Run the command again at any time: it never starts a second supervisor or
+engine.
 
 </details>
 

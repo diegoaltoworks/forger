@@ -115,6 +115,7 @@ export type Authority = 'alone' | 'alone_and_report' | 'owner' | 'never';
 export const APPROVAL_POLICY = {
   file_tickets: 'alone',
   queue_backlog_by_pr: 'alone',
+  start_supervisor: 'alone',
   start_runner: 'alone',
   restart_dead_runner: 'alone',
   attach_watcher: 'alone',
@@ -148,10 +149,11 @@ export const APPROVAL_ROLES = ['manager', 'supervisor'] as const;
 export type ApprovalRole = (typeof APPROVAL_ROLES)[number];
 
 /**
- * All the supervisor may do without the owner. It is a process with no
+ * Where the supervisor's answer is not `owner`. It is a process with no
  * judgement, so it never gets an action the manager does not have.
  */
 const SUPERVISOR_POLICY: Partial<Record<ApprovalAction, Authority>> = {
+  start_supervisor: 'never',
   start_runner: 'alone',
   restart_dead_runner: 'alone',
   resume_after_known_recovery: 'alone_and_report',

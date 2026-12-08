@@ -70,14 +70,14 @@ export function detachEngine(ctx: CommandContext): void {
     console.log(`engine started in container ${decided.name}`);
     return;
   }
-  const spawnSession = ctx.deps.spawnSession ?? defaultSpawnSession;
+  const spawnSession = ctx.deps.spawnSession ?? spawnInOwnSession;
   const pid = spawnSession([process.argv[0], join(pluginRoot, 'bin', 'work.ts'), 'run', '--continuous'], projectRoot);
   record(ctx, {mode: 'session', pid});
   console.log(`engine started in its own session, pid ${pid}`);
 }
 
 /** A new session and process group, with no stdio tied to this one, so ending the caller's session leaves it running. */
-function defaultSpawnSession(argv: string[], cwd: string): number {
+export function spawnInOwnSession(argv: string[], cwd: string): number {
   const child = spawn(argv[0], argv.slice(1), {cwd, detached: true, stdio: 'ignore'});
   child.unref();
   return child.pid ?? 0;
