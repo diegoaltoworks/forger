@@ -1,5 +1,57 @@
 # Changelog
 
+## 0.3.0
+
+### Added
+
+- #610 feat: a soft file-length indicator that asks for a split-or-keep decision (PR #626)
+- #590 feat: the session is the manager, the supervisor is a process: terms, decision record and product brief (PR #632)
+- #611 feat: each run records the seconds of its build, checks, verify and merge phases (PR #636)
+- #612 feat: report has a cycle-time section, with the commands a run repeated (PR #637)
+- #617 feat: tracker.loop_logins names other accounts whose pull requests are the loop's own (PR #638)
+- #642 feat: setup fills may_import from the workspace graph and prints the structure rules it left off (PR #648)
+- #644 feat: deps --plan names the newest stable version old enough for each dependency (PR #649)
+- #565 feat: the set-aside halt reads its reasons, and recover knows it (PR #627)
+- #643 feat: setup freezes folders over the limit and guards folders that are server-only (PR #650)
+- #600 feat: verify takes a criterion from the head's passing checks when the config says CI proves it (PR #629)
+- #591 feat: the approval table answers for the manager or the supervisor (PR #633)
+- #602 feat: check ticket refuses a missing path, an after-merge criterion and an unexplained effort:large (PR #630)
+- #601 feat: verify summarises generated and binary files in place of reading them (PR #652)
+- #592 feat: supervise --once takes one tick over each loop with no AI (PR #653)
+- #593 feat: supervise --repos runs as a long-lived supervisor with a lease per loop and a restart guard (PR #654)
+- #614 feat: a decline names the parts of a split and split files them as drafts (PR #658)
+- #615 feat: verify starts while the checks run and waits for them only for the criteria that need them (PR #656)
+- #603 feat: check ticket refuses a guard whose reach goes beyond the files its ticket names (PR #657)
+- #594 feat: the supervisor tells the owner, at once for a halt and as a digest for the rest (PR #655)
+- #595 feat: supervise --unit prints how to keep the supervisor alive, and status and orient say who holds the loop (PR #660)
+- #613 feat: check ticket warns for a ticket with many criteria, and the guide states one capability per ticket (PR #661)
+- #616 feat: verify keeps each criterion's judgement, so a second attempt judges only the rest (PR #662)
+- #640 feat: a merged structure review files its drafted tickets, and check drafts holds their shape (PR #659)
+- #641 feat: no new structure review while the last one's tickets are open, and a later one restates them (PR #663)
+- #645 feat: deps --file turns the dependency plan into queued tickets, within a cap (PR #664)
+- #646 feat: the dependency pass lets an advisory fix skip the cooldown, and closes bot pull requests it superseded (PR #672)
+- #647 feat: a lockfile change needs a reason, and setup names a dependency bot's cooldown setting (PR #674)
+
+### Fixed
+
+- #578 feat: a Jira write answered with no body is an answer, not a failure (PR #587)
+- #579 feat: every ticket read goes through the configured tracker, so verify and merge work with Jira (PR #588)
+- #564 feat: a continuous run waits out any failed backlog read, and a dropped connection counts as unreachable (PR #589)
+- #580 feat: a ticket closed by a commit on the base is completed, and backlog names closed tickets that hold others (PR #605)
+- #581 feat: only the latest run of a check counts, so a superseded cancelled run halts nothing (PR #607)
+- #582 feat: the engine verifies and merges a ticket's open green pull request before it starts a worker (PR #618)
+- #583 feat: a running engine takes a set-aside ticket again once decide answers it (PR #621)
+- #584 feat: network git commands have a time limit, and a fetch that fails at placement is waited out (PR #622)
+- #585 feat: the engine closes a ticket whose pull request merged into a base that is not the default branch (PR #623)
+- #597 feat: an unedited delivery check is not configured, not failed (PR #624)
+- #598 feat: a run is merged only when its own work merged, and a decline stays a decline (PR #625)
+- #599 feat: verify matches a cited cd into its own copy, and notes cut output only where it applies (PR #628)
+- #586 feat: verify prints no error for a baselines manifest missing on the base (PR #631)
+- #596 feat: check arch does not read import-shaped text inside a string as an import (PR #634)
+- #604 feat: an engine stopped by a signal is an event, and status flags a release with cancelled checks (PR #635)
+- #619 feat: README shows one default install, a block per other harness and when not to use forger (PR #639)
+- #620 feat: install and getting started keep a short main path, with each harness and detail in a collapsible block (PR #651)
+
 ## 0.2.0
 
 ### Added
