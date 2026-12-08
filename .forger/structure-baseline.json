@@ -18,7 +18,7 @@
     {
       "rule": "structure.folder-size",
       "path": "plugins/forger/engine/src/cli",
-      "count": 48
+      "count": 46
     },
     {
       "rule": "structure.folder-size",
