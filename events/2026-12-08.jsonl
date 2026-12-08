@@ -24,3 +24,4 @@
 {"event":"engine_started","at":"2026-12-08T01:02:47.941Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
 {"event":"picked","at":"2026-12-08T01:03:17.561Z","iteration":334,"ticket":"issue-669","reason":null,"commands":"engine"}
 {"event":"owner_review","at":"2026-12-08T01:13:53.229Z","iteration":334,"ticket":"issue-669","reason":"PR #677"}
+{"event":"picked","at":"2026-12-08T01:14:16.492Z","iteration":335,"ticket":"issue-665","reason":null,"commands":"engine"}
