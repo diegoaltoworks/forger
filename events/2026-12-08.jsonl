@@ -17,3 +17,4 @@
 {"event":"owner_review","at":"2026-12-08T00:45:42.372Z","iteration":332,"ticket":"issue-647","reason":"PR #674"}
 {"event":"completed","at":"2026-12-08T00:46:01.434Z","iteration":332,"ticket":null,"reason":null}
 {"event":"engine_started","at":"2026-12-08T00:51:27.037Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-08T00:51:58.255Z","iteration":333,"ticket":"issue-675","reason":null,"commands":"engine"}
