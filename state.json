@@ -310,7 +310,10 @@
       "ticket": "issue-671",
       "pid": null,
       "session_id": "828064d5-3806-4e98-8c47-8155cd33bb54",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-08T01:30:28.703Z",
       "plan": {
         "stages": [
