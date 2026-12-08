@@ -28,3 +28,4 @@
 {"event":"owner_told","at":"2026-12-08T01:17:49.444Z","iteration":0,"ticket":"issue-669","reason":"PR #677 feat: /forger:work starts the supervisor, which keeps the loops running after the session closes: https://github.com/diegoaltoworks/forger/pull/677","item":"owner_review"}
 {"event":"merged","at":"2026-12-08T01:21:56.723Z","iteration":335,"ticket":"issue-665","reason":null}
 {"event":"picked","at":"2026-12-08T01:22:22.803Z","iteration":336,"ticket":"issue-666","reason":null,"commands":"engine"}
+{"event":"merged","at":"2026-12-08T01:30:15.143Z","iteration":336,"ticket":"issue-666","reason":null}
