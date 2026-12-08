@@ -64,6 +64,10 @@ sequenceDiagram
 
 The ticket is queued as the labelled issue on GitHub, else in `backlog.json` by PR.
 
+Upkeep takes the same path: [`deps --file`](04-supervising.md#dependency-upkeep)
+files dependency bumps as tickets. A pull request that is not a ticket's, such as
+a dependency bot's, the loop leaves alone.
+
 A spike follows the same path but produces a design (a doc, decision rows,
 boards) and build tickets, which wait for the owner's review unless the owner
 said to build straight after.

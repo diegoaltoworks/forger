@@ -1,7 +1,7 @@
 # deps
 
-Which version each direct dependency should move to. It decides and prints:
-it writes, installs and files nothing.
+Which version each direct dependency should move to, and the tickets that move
+it there. It writes and installs nothing.
 
 ## Files
 
@@ -11,9 +11,12 @@ it writes, installs and files nothing.
   Pure.
 - `manifests.ts` - the dependencies of the root and workspace packages, with
   the version in use. Reads files.
-- `registry.ts` - a package's versions, publish times and stable tag, through
-  an injected `CapturingRunner`.
+- `registry.ts` - a package's versions, publish times and stable tag, and
+  where its release notes are, through an injected `CapturingRunner`.
 - `report.ts` - puts the three together and formats the text.
+- `tickets.ts` - the tickets a plan becomes, which an open ticket already holds,
+  the cap, and each ticket's text. Pure.
+- `file.ts` - files them through an injected tracker.
 
 ## Entry point
 
@@ -21,4 +24,4 @@ it writes, installs and files nothing.
 
 ## May import
 
-`config` and `ports`.
+`config`, `ports`, `tracker` and `split`.

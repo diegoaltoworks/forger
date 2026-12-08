@@ -6,6 +6,7 @@
  */
 
 import {MERGED_LABEL, type Tracker} from '../ports';
+import {DEPS_LABEL_SPEC} from './deps/tickets';
 
 export const NEEDS_INFO_LABEL = 'needs-info';
 
@@ -31,6 +32,7 @@ export function loopLabels(intakeLabel: string): LabelSpec[] {
     {name: 'halted', color: 'b60205', description: 'Stops the loop; set on the pinned loop issue'},
     {name: 'owner-review', color: '5319e7', description: 'Built and verified; the owner merges the PR'},
     {name: 'deferred', color: 'c5def5', description: 'Parked on purpose'},
+    DEPS_LABEL_SPEC,
     {name: 'needs-triage', color: 'ededed', description: 'Not yet looked at'},
     {name: 'flaky-gate', color: 'e99695', description: 'A gate that failed and passed on a rerun; make its test deterministic'},
     {name: 'P0', color: 'b60205', description: 'Priority 0'},
