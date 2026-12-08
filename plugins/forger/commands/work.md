@@ -83,7 +83,7 @@ is the owner's choice.
 ## 3. Watch the event files
 
 Terminal events (completed, blocked_on_owner, halted, stalled, timed_out, too_many_failures,
-runner_gone, `unreachable`, `lease_held`, `stopped`) and mid-run ones (`worker_denied`, `recovered`, `waiting`, `owner_merged`) are JSON lines in
+runner_gone, `unreachable`, `lease_held`, `stopped`) and mid-run ones (`worker_denied`, `recovered`, `waiting`, `owner_merged`, `approved`) are JSON lines in
 the file at `paths.events`. Do not tail the log, match a process name or build
 a pipeline of your own.
 

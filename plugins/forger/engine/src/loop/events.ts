@@ -44,10 +44,11 @@ export type RecordedEventKind = (typeof RECORDED_EVENTS)[number];
  * and the start of a wait for a tracker or state branch that cannot be reached (`reason` carries what and the error's text),
  * and a pull request's branch the engine brought up to date with its base (`reason` carries the PR),
  * and a pull request merged by `merge` outside a worker's run, by the manager or the owner (`reason` carries the PR),
- * and a pull request `send-back` returned to the loop (`reason` starts with the PR, as `PR #n: ...`, and `head` is the head sent back).
+ * and a pull request `send-back` returned to the loop (`reason` starts with the PR, as `PR #n: ...`, and `head` is the head sent back),
+ * and the owner's approval of a ticket ahead of time, recorded by `approve` (`reason` carries who).
  * The terminal kinds `unreachable` (the wait ended without an answer; same `reason`) `lease_held` (`reason` carries the holder and the expiry) and `stopped` (a termination signal ended the engine, with no halt; `reason` is the signal) say why a run ended.
  */
-export const MIDRUN_EVENTS = ['worker_denied', 'recovered', 'engine_changed', 'waiting', 'branch_updated', 'owner_merged', 'sent_back'] as const;
+export const MIDRUN_EVENTS = ['worker_denied', 'recovered', 'engine_changed', 'waiting', 'branch_updated', 'owner_merged', 'sent_back', 'approved'] as const;
 
 export type MidrunEventKind = (typeof MIDRUN_EVENTS)[number];
 

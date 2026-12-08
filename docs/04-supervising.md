@@ -33,7 +33,8 @@ announces. A `merge` run by the manager or the owner records an `owner_merged`
 event with the ticket and the pull request, so a loop that ended blocked on the
 owner starts again as soon as the merge lands. A merge made by the engine or its
 worker records none, and neither does one made on the code host, which waits for
-the interval. It holds a lease of its own for each loop, apart from the engine's:
+the interval. `approve <n>` records an `approved` event, which wakes it the same
+way. It holds a lease of its own for each loop, apart from the engine's:
 a second supervisor names the holder and leaves that loop out. It releases its
 leases as it ends, and writes each step to the loop's log.
 
@@ -44,7 +45,9 @@ It also guards against an engine that is started over and over. Past
 so start the engine by hand once the cause is dealt with.
 
 `send-back --pr N "<why>"` returns an owner-review pull request to a worker. It
-records a `sent_back` event, which wakes the supervisor. Never move the
+records a `sent_back` event, which wakes the supervisor, and withdraws an
+approval given ahead of time. A pull request sent back goes to a worker before
+anything merges it, even when the ticket is approved again. Never move the
 `owner-review` label by hand: `orient` names an issue that carries it with no
 open pull request, which the engine skips.
 
@@ -288,7 +291,7 @@ In plain words, in the owner's timezone:
 - **Flaky gates**: each gate that failed and passed on a rerun with no change (`flaky_gate` events), naming the check and the failed tests.
 - **Next.**
 - **Waiting on you**, each item with a recommendation: every open issue
-  labelled `needs-info`, `needs-human` or `needs-triage`, every open PR labelled `owner-review` (with its link), every Proposed ADR,
+  labelled `needs-info`, `needs-human` or `needs-triage`, every open PR labelled `owner-review` (with its link) whose ticket the owner has not approved, every Proposed ADR,
   and a halt or anomaly. The recommendation is the one the text states, else
   the report says the text makes none. In a repository that holds the engine, a
   process change merged since the last recorded comparison of two replays adds
@@ -397,7 +400,10 @@ improvise them:
   new head are waited for. When the branch conflicts or cannot be updated, a
   check failed, or `verify` or `merge` refuses, the worker starts told which
   pull request is open and what refused it. A ticket whose
-  Merge section says `owner reviews` is never merged this way. A run that ends
+  Merge section says `owner reviews` is never merged this way, unless the owner
+  approved it ahead of time with `approve <n>`: it is then merged like any other,
+  the `merged` event says it was approved, and **Merged** in the report marks
+  it. A run that ends
   with its pull request pushed, open and not failing is recorded as
   `waiting-verify`: not a failure, and it does not count towards the halt on
   consecutive failures.
@@ -466,6 +472,7 @@ never has an action the manager does not.
 | File the dependency tickets (`deps --file`) | `file_deps_tickets` | `alone_and_report` | `owner` |
 | Close bot pull requests the base branch has overtaken (`deps --close-superseded`) | `close_superseded_bot_prs` | `alone_and_report` | `owner` |
 | Return an owner-review pull request to a worker (`send-back`) | `send_back` | `alone_and_report` | `owner` |
+| Record the owner's approval of a ticket ahead of time (`approve <n>`), on the owner's word given in the session | `record_owner_approval` | `alone_and_report` | `never` |
 | Clear any other HALT, reset counters | `clear_halt`, `reset_counters` | `owner` | `owner` |
 | File a release ticket (`release --file`) | `file_release_ticket` | `owner` | `owner` |
 | Close issues, delete branches with unmerged work | `close_issues`, `delete_unmerged_branch` | `owner` | `owner` |

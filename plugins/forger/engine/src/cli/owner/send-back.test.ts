@@ -3,6 +3,7 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, 
 import {tmpdir} from 'os';
 import {join} from 'path';
 
+import {effectiveMergeMode} from '../../loop';
 import type {CommandRunner} from '../../ports';
 import {main} from '../main';
 
@@ -29,6 +30,7 @@ async function sendBack(argv: string[], over: {pr?: object; body?: string; kind?
     commands.push(cmd);
     if (cmd.startsWith('gh pr view')) return JSON.stringify(over.pr ?? OPEN);
     if (cmd.startsWith('gh issue view')) return over.body ?? OWNER_TICKET;
+    if (cmd.startsWith('gh api user')) return 'the-owner\n';
     return '';
   };
   const log = spyOn(console, 'log').mockImplementation(() => {});
@@ -54,6 +56,15 @@ describe('send-back', () => {
     expect(r.writes).toContain("gh issue edit 7 --remove-label 'owner-review'");
     expect(r.writes).toContain('gh pr edit 12 --remove-label owner-review');
     expect(r.writes.some(c => c.startsWith('gh pr comment 12') && c.includes('it conflicts with main'))).toBe(true);
+  });
+
+  test('send-back withdraws an approval given ahead of time, and a later approval stands again', async () => {
+    const approved = `${OWNER_TICKET}\n## Decisions\n\n- 2030-01-01, the-owner: approved\n`;
+    const r = await sendBack(['--pr', '12', 'not like this'], {body: approved});
+    expect(r.writes.some(c => c.startsWith('gh issue edit 7 --body') && c.includes(', the-owner: approval withdrawn'))).toBe(true);
+    const withdrawn = `${approved}- 2030-01-02, the-owner: approval withdrawn\n`;
+    expect(effectiveMergeMode(withdrawn)).toBe('owner reviews');
+    expect(effectiveMergeMode(`${withdrawn}- 2030-01-03, the-owner: approved\n`)).toBe('when green');
   });
 
   test('send-back refuses a ticket that does not say owner reviews', async () => {

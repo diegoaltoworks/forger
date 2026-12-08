@@ -1,5 +1,5 @@
 import {ticketNaming} from '../config';
-import {eventLine, issueOfTicket, mergePr, mergeMode, terminalEvent, ticketFromBranch, verdictsHome, workerIdentity} from '../loop';
+import {eventLine, issueOfTicket, mergePr, effectiveMergeMode, terminalEvent, ticketFromBranch, verdictsHome, workerIdentity} from '../loop';
 import type {CommandRunner, Tracker} from '../ports';
 import type {Command, CommandContext} from './command';
 import {markRun, moveWorkerTicket, refuseChangedEngine, refuseOtherEngine} from './verify';
@@ -48,7 +48,7 @@ export const merge: Command = {
                    Wait for every check on the PR to finish, squash-merge only if all passed; on a GitHub tracker
                    a merge into a base that is not the default branch also closes the ticket;
                    a merge run outside a worker records an owner_merged event, which wakes the supervisor
-                   (exit 1 when it refuses: the ticket says owner reviews, a failed check, still pending at the timeout,
+                   (exit 1 when it refuses: the ticket says owner reviews and has no approval, a failed check, still pending at the timeout,
                    or no passing verify verdict for the PR head, or uncommitted changes in the engine's own source that outlast limits.engineChangedWaitSeconds,
                    or a worker running it from another engine than the one that started it: worker_denied is recorded and the command to run is printed)`,
   async run(ctx) {
@@ -66,7 +66,7 @@ export const merge: Command = {
       verdictsDir: verdictsHome(ctx.run(), ctx.projectRoot, config.paths.verdicts),
       timeoutMs: parseInt(values.timeout as string, 10) * 1000,
       ticketNaming: ticketNaming(ctx.config),
-      mode: mergeMode(workerTicketBody(() => ctx.tracker(), ctx.deps.env ?? process.env)),
+      mode: effectiveMergeMode(workerTicketBody(() => ctx.tracker(), ctx.deps.env ?? process.env)),
       delivered: {tracker: () => ctx.tracker(), intakeLabel: config.tracker.label},
       onMerged: () => recordOwnerMerge(ctx, pr),
     });

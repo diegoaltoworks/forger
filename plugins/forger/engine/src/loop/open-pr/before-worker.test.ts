@@ -74,6 +74,42 @@ describe('an open pull request before a worker', () => {
     expect(r.statusReport().halted).toBe(false);
   });
 
+  const approvedData: BacklogData = {features: {the_ticket: {priority: 'P1', status: 'not_started', depends_on: [], body: '## Merge\n\nowner reviews\n\n## Decisions\n\n- 2030-01-01, the-owner: approved\n'}}};
+
+  test('an approved owner-review ticket is merged by the engine once green and verified', async () => {
+    const calls = fresh();
+    const {runner: r, root} = runner(ports(green, 'pass', calls), calls, approvedData);
+    expect(await r.runIteration(1)).toBe(true);
+    expect(calls.steps).toEqual(['verify', 'merge']);
+    expect(calls.agent).toEqual([]);
+    const config = mergeConfig({});
+    const merged = parseAllEvents(localStateFor(root, config).readEvents()).find(e => e.event === 'merged');
+    expect(merged?.reason).toBe('PR #75: approved ahead by the owner');
+  });
+
+  test('an approved owner-review ticket whose pull request is not passing is not merged', async () => {
+    for (const [found, decision] of [[green, 'block'], [{...green, checks: 'failure', failing_checks: ['gates']}, 'pass']] as Array<[FoundPr, Decision]>) {
+      const calls = fresh();
+      const {runner: r} = runner(ports(found, decision, calls), calls, approvedData);
+      await r.runIteration(1);
+      expect(calls.merge).toEqual([]);
+    }
+  });
+
+  test('a pull request the owner sent back goes to a worker even when the ticket is approved', async () => {
+    const calls = fresh();
+    expect(await beforeWorker('the_ticket', false, ports(green, 'pass', calls), () => {}, {why: 'the wording is wrong'})).toEqual(expect.objectContaining({merged: false, note: expect.stringContaining('the wording is wrong')}));
+    expect(calls.steps).toEqual([]);
+  });
+
+  test('an owner-review ticket without approval still stops for the owner', async () => {
+    const calls = fresh();
+    const {runner: r} = runner(ports(green, 'pass', calls), calls, ownerReviews);
+    await r.runIteration(1);
+    expect(calls.verify).toEqual([]);
+    expect(calls.merge).toEqual([]);
+  });
+
   test('a picked ticket whose open pull request failed verify starts a worker that is told what refused it', async () => {
     const calls = fresh();
     const {runner: r} = runner(ports(green, 'block', calls), calls);

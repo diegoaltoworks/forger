@@ -71,6 +71,8 @@ export interface Outcome {
   error: string | null;
   warning: string | null;
   halt: string | null;
+  /** The merged PR the owner had approved ahead of time. */
+  approvedPr?: number;
   /** The PR left open for the owner; set with the `owner-review` status. */
   ownerReviewPr?: number;
   /** The terminal event the halt is recorded as; the runner's default when absent. */
