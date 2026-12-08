@@ -3,8 +3,11 @@ import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
 
-import type {CommandRunner} from '../../ports';
-import {runSafetyCheck, runSafetyCheckOutput} from './safety-check';
+import type {CommandRunner, Tracker} from '../../ports';
+import type {Finding} from '../waivers';
+import {runSafetyCheckOutput} from './safety-check';
+
+const runSafetyCheck = (root: string, run: CommandRunner) => runSafetyCheckOutput(root, run, undefined, {}).findings;
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -123,5 +126,68 @@ describe('the dependency audit', () => {
   test('a configured audit command leaves no gap', () => {
     const root = repo({}, withAudit);
     expect(runSafetyCheckOutput(root, auditRun('\nforger-audit-exit:0\n')).gaps).toEqual([]);
+  });
+});
+
+/** Canned git and forge for a branch that changes one lockfile. */
+function lockfileRun(opts: {branch?: string; body?: string; status?: string} = {}): CommandRunner {
+  const base = git({status: opts.status ?? 'M\tapp/bun.lock'});
+  return cmd => {
+    if (cmd.startsWith('git rev-parse')) return opts.branch ?? 'feat/issue-7';
+    if (cmd.startsWith('gh pr view')) return opts.body ?? '';
+    return base(cmd);
+  };
+}
+
+const labelled = (...labels: string[]) => ({labels: () => labels}) as unknown as Tracker;
+
+describe('a lockfile change', () => {
+  const check = (run: CommandRunner, tracker: Tracker = labelled('enhancement'), config = CONFIG, env = {}) => runSafetyCheckOutput(repo({}, config), run, tracker, env);
+  const named = (out: {warnings: Finding[]}) => out.warnings.map(f => [f.file, f.opinion]);
+
+  test('a change to a lockfile under a ticket with no dependencies label and no Lockfile line is a finding', () => {
+    expect(named(check(lockfileRun({body: 'Adds a thing'})))).toEqual([['app/bun.lock', 'safety.lockfile-change']]);
+  });
+
+  test('a change to a lockfile under a dependencies ticket is not a finding', () => {
+    expect(named(check(lockfileRun(), labelled('dependencies')))).toEqual([]);
+  });
+
+  test('a pull request body with a Lockfile line that says why is not a finding', () => {
+    expect(named(check(lockfileRun({body: 'Adds a thing\n\nLockfile: the new parser'})))).toEqual([]);
+  });
+
+  test('a Lockfile line with nothing after it gives no reason', () => {
+    expect(named(check(lockfileRun({body: 'Lockfile:  \nmore'})))).toHaveLength(1);
+  });
+
+  test('the lockfile opinion warns by default and fails when the safety config says so', () => {
+    const byDefault = check(lockfileRun());
+    expect([byDefault.findings.length, byDefault.warnings.length]).toEqual([0, 1]);
+    const strict = check(lockfileRun(), labelled(), JSON.stringify({...JSON.parse(CONFIG), lockfile_change: 'fail'}));
+    expect([strict.findings.map(f => f.file), strict.warnings]).toEqual([['app/bun.lock'], []]);
+  });
+
+  test('a deleted lockfile is a change too', () => {
+    expect(named(check(lockfileRun({status: 'D\tyarn.lock'})))).toEqual([['yarn.lock', 'safety.lockfile-change']]);
+  });
+
+  test('a detached CI checkout takes the branch and the body from the pull request event', () => {
+    const event = join(repo({'event.json': JSON.stringify({pull_request: {body: 'Lockfile: the new parser'}})}), 'event.json');
+    expect(named(check(lockfileRun({branch: 'HEAD'}), labelled(), CONFIG, {GITHUB_HEAD_REF: 'feat/issue-7', GITHUB_EVENT_PATH: event}))).toEqual([]);
+    expect(named(check(lockfileRun({branch: 'HEAD'}), labelled('dependencies'), CONFIG, {GITHUB_HEAD_REF: 'feat/issue-7'}))).toEqual([]);
+  });
+
+  test('a ticket that cannot be read excuses nothing', () => {
+    const broken = {
+      labels: () => {
+        throw new Error('offline');
+      },
+    } as unknown as Tracker;
+    expect(named(check(lockfileRun(), broken))).toHaveLength(1);
+  });
+
+  test('a value other than warn or fail is a config error', () => {
+    expect(() => check(lockfileRun(), labelled(), JSON.stringify({...JSON.parse(CONFIG), lockfile_change: 'off'}))).toThrow('lockfile_change');
   });
 });

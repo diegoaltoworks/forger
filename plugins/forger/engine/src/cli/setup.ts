@@ -7,7 +7,7 @@ import type {Harness} from '../ports';
 import {commandFileFacts, deliveryNotConfigured, formatUntrackedCommands, modelsProblems, runChecks} from '../checks';
 import {harnessOfRoot} from './harness-of';
 import {specProvider} from './spec-provider';
-import {ownSessionNote, commandFilePaths, coverageAdvice, formatCoverageAdvice, formatSetup, failingChecksOf, formatUpgrade, formatUpgradeChecks, upgradeChangedFiles, type UpgradeChecks, readRepoFacts, type CoverageAdvice, loadPresets, offerPresets, parsePackList, runSetup, runUpgrade, trackedRuntimeFiles, formatTrackedRuntime, chooseStarter, hasSourceFile, loadStarters, withStarterPacks, type StarterManifest} from '../packs';
+import {ownSessionNote, commandFilePaths, coverageAdvice, formatCoverageAdvice, formatSetup, failingChecksOf, formatUpgrade, formatUpgradeChecks, upgradeChangedFiles, type UpgradeChecks, readRepoFacts, type CoverageAdvice, loadPresets, offerPresets, parsePackList, runSetup, runUpgrade, trackedRuntimeFiles, formatTrackedRuntime, botAdvice, formatBotAdvice, chooseStarter, hasSourceFile, loadStarters, withStarterPacks, type StarterManifest} from '../packs';
 import {existsSync, readFileSync} from 'fs';
 import {join} from 'path';
 import {formatCredentialSetup, formatSandboxSetup, setupCredential, setupSandbox, type CredentialSetup, type SandboxSetup} from './setup-sandbox';
@@ -99,6 +99,7 @@ export const setup: Command = {
                    labels and makes the base branch require the forger/verify check, when the token can.
                    It installs forger's tool-call hook into the harness's project settings, keeping
                    a settings file that already runs it.
+                   With the safety pack, it prints for a Renovate or Dependabot configuration it finds the cooldown and grouping settings; it edits neither.
                    It also lists each runtime file git tracks, with the git rm --cached command that stops tracking it; it runs none.
                    When it writes the config it records the base branch: --base-branch wins, then the remote's default branch,
                    then the current branch, then the template's; it prints which one it used. A config that exists is kept.
@@ -211,9 +212,10 @@ export const setup: Command = {
     const chosen = starter ? withStarterPacks(parsePackList(values.packs), starter) : parsePackList(values.packs);
     const coverage = coverageNextStep(ctx, chosen);
     const delivery = chosen.includes('delivery') ? deliveryNotConfigured(setupRoot(ctx)) : null;
+    const bots = chosen.includes('safety') ? botAdvice(setupRoot(ctx), loadConfig(setupRoot(ctx)).deps.cooldown_days) : [];
     const offered = offerPresets(loadPresets(pluginRoot), installedSkills());
     const presets = offered.map(p => p.name);
-    if (values.json) console.log(JSON.stringify({...result, ...(unread.length > 0 ? {unread} : {}), ...(tracked.length > 0 ? {tracked_runtime: tracked} : {}), ...(commandNotes.length > 0 ? {untracked_commands: commandNotes} : {}), ...(modelNotes.length > 0 ? {models_problems: modelNotes} : {}), presets, labels, ...(jira ? {jira} : {}), ...(box ? {sandbox: box} : {}), ...(credential ? {credential} : {}), ...(verifyCheck ? {verify_check: verifyCheck} : {}), ...(coverage ? {coverage, next_steps: coverage.next_steps} : {}), ...(delivery ? {delivery_not_configured: delivery} : {})}));
+    if (values.json) console.log(JSON.stringify({...result, ...(unread.length > 0 ? {unread} : {}), ...(tracked.length > 0 ? {tracked_runtime: tracked} : {}), ...(commandNotes.length > 0 ? {untracked_commands: commandNotes} : {}), ...(modelNotes.length > 0 ? {models_problems: modelNotes} : {}), presets, labels, ...(jira ? {jira} : {}), ...(box ? {sandbox: box} : {}), ...(credential ? {credential} : {}), ...(verifyCheck ? {verify_check: verifyCheck} : {}), ...(coverage ? {coverage, next_steps: coverage.next_steps} : {}), ...(delivery ? {delivery_not_configured: delivery} : {}), ...(bots.length > 0 ? {dependency_bots: bots} : {})}));
     else
       console.log(
         [
@@ -231,6 +233,7 @@ export const setup: Command = {
           ...formatRequire(verifyCheck, loadConfig(setupRoot(ctx)).base_branch),
           ...(coverage ? [formatCoverageAdvice(coverage)] : []),
           ...(delivery ? [`! ${delivery}`] : []),
+          ...formatBotAdvice(bots),
         ].join('\n')
       );
   },

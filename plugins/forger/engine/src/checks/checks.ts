@@ -41,6 +41,8 @@ export interface CheckResult {
   status: CheckStatus;
   violations: Finding[];
   waived: WaivedFinding[];
+  /** Unwaived findings that do not fail the check; absent when there are none. */
+  warnings?: Finding[];
   /** What the check could not measure, apart from its violations. */
   gaps: ReportedGap[];
 }
@@ -71,6 +73,7 @@ export interface CheckContext {
 /** A check's output: findings, and what it could not measure. */
 export interface CheckOutput {
   findings: Finding[];
+  warnings?: Finding[];
   gaps: Gap[];
 }
 
@@ -91,7 +94,7 @@ export const CHECKS: Record<string, (ctx: CheckContext) => Finding[] | CheckOutp
   arch: ctx => runArchCheckOutput(ctx.projectRoot, ctx.run),
   decisions: ctx => runDecisionsCheck(ctx.projectRoot, ctx.run),
   guards: ctx => runGuardsCheck(ctx.projectRoot, ctx.run, ctx.tracker),
-  safety: ctx => runSafetyCheckOutput(ctx.projectRoot, ctx.run),
+  safety: ctx => runSafetyCheckOutput(ctx.projectRoot, ctx.run, ctx.tracker),
   delivery: ctx => runDeliveryCheckOutput(ctx.projectRoot),
   journeys: ctx => runJourneysCheck(ctx.projectRoot, ctx.run),
   budgets: ctx => runBudgetsCheck(ctx.projectRoot, ctx.run),
@@ -131,23 +134,24 @@ export function checksToRun(available: LoadedPack[], lock: Lock, known: string[]
 }
 
 export function buildReport(
-  findings: Array<{check: string; findings: Finding[]; gaps?: Gap[]}>,
+  findings: Array<{check: string; findings: Finding[]; warnings?: Finding[]; gaps?: Gap[]}>,
   waivers: Waiver[],
   opinions: Array<Pick<Opinion, 'id' | 'check'>> = []
 ): CheckReport {
-  const results = findings.map(({check, findings: fs, gaps: raw = []}): CheckResult => {
+  const results = findings.map(({check, findings: fs, warnings: soft = [], gaps: raw = []}): CheckResult => {
     const {violations, waived} = applyWaivers(fs, waivers);
+    const warned = applyWaivers(soft, waivers);
     const gaps = classifyGaps(raw, waivers);
     const status: CheckStatus =
       violations.length > 0 || gapsFail(gaps) ? 'failed' : gapsOpen(gaps) ? 'unmeasured' : waived.length > 0 || gaps.length > 0 ? 'waived' : 'passed';
-    return {check, opinions: opinions.filter(o => o.check === check).map(o => o.id), status, violations, waived, gaps};
+    return {check, opinions: opinions.filter(o => o.check === check).map(o => o.id), status, violations, waived: [...waived, ...warned.waived], ...(warned.violations.length > 0 ? {warnings: warned.violations} : {}), gaps};
   });
   return {
     ok: results.every(r => r.status !== 'failed'),
     results,
     gaps: results.flatMap(r => r.gaps),
     waivers,
-    staleWaivers: staleWaivers(findings.flatMap(f => f.findings), waivers),
+    staleWaivers: staleWaivers(findings.flatMap(f => [...f.findings, ...(f.warnings ?? [])]), waivers),
   };
 }
 
@@ -156,6 +160,7 @@ export function formatReport(report: CheckReport): string {
   for (const r of report.results) {
     lines.push(`${r.check}: ${r.status}`);
     for (const v of r.violations) lines.push(`  ${v.file}:${v.line}: ${v.opinion}: ${v.rule}: ${v.detail}`);
+    for (const w of r.warnings ?? []) lines.push(`  warning ${w.file}:${w.line}: ${w.opinion}: ${w.rule}: ${w.detail}`);
     for (const g of r.gaps) lines.push(`  ${g.waiver ? 'waived gap' : `gap (${g.severity})`} ${g.file}: ${g.opinion}: ${g.modality}: ${g.detail}`);
     for (const w of r.waived) lines.push(`  waived ${w.file}:${w.line}: ${w.opinion} (${w.waiver.reason}; approved by ${w.waiver.approved_by})`);
   }

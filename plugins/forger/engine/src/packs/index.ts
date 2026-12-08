@@ -1,4 +1,5 @@
 export * from './coverage-advice';
+export * from './deps-setup';
 export * from './detect';
 export * from './packs';
 export * from './setup';

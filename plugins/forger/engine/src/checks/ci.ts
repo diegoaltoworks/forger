@@ -29,6 +29,8 @@ export function formatSummary(report: CheckReport): string {
   }
   const failures = report.results.flatMap(r => r.violations.map(v => `- \`${v.file}:${v.line}\` ${v.opinion}: ${cell(v.detail)}`));
   if (failures.length > 0) lines.push('', '### Open findings', '', ...failures);
+  const warnings = report.results.flatMap(r => (r.warnings ?? []).map(v => `- \`${v.file}:${v.line}\` ${v.opinion}: ${cell(v.detail)}`));
+  if (warnings.length > 0) lines.push('', '### Warnings', '', ...warnings);
   const gaps = report.gaps.filter(g => !g.waiver).map(g => `- \`${g.file}\` ${g.opinion} (${g.modality}, ${g.severity}): ${cell(g.detail)}`);
   if (gaps.length > 0) lines.push('', '### Coverage gaps', '', ...gaps);
   lines.push('', '### Waivers in force', '');

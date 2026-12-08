@@ -21,7 +21,7 @@ import {
   classifyGaps,
   runJourneysCheck,
   updateBudgetsBaseline,
-  runSafetyCheck,
+  runSafetyCheckOutput,
   runSpecDecision,
   runStructureCheck,
   updateStructureBaseline,
@@ -59,7 +59,7 @@ function checkWorker(env: Record<string, string | undefined>): {ticket: string; 
   return ticket ? {ticket, iteration: Number.isInteger(n) && n >= 0 ? n : 0} : null;
 }
 
-const SINGLE = {hooks: (root: string) => runHooksCheck(root, harnessOfRoot(root)), docs: (root: string, run: CommandRunner, tracker: () => Tracker) => runDocsCheck(root, run, undefined, ticketLookup(tracker())), arch: runArchCheck, decisions: runDecisionsCheck, guards: (root: string, run: CommandRunner, tracker: () => Tracker) => runGuardsCheck(root, run, tracker()), safety: runSafetyCheck, journeys: (root: string, run: CommandRunner) => runJourneysCheck(root, run).findings, budgets: (root: string, run: CommandRunner) => runBudgetsCheck(root, run).findings, tests: runTestsCheck, coverage: runCoverageCheck, ui: runUiCheck};
+const SINGLE = {hooks: (root: string) => runHooksCheck(root, harnessOfRoot(root)), docs: (root: string, run: CommandRunner, tracker: () => Tracker) => runDocsCheck(root, run, undefined, ticketLookup(tracker())), arch: runArchCheck, decisions: runDecisionsCheck, guards: (root: string, run: CommandRunner, tracker: () => Tracker) => runGuardsCheck(root, run, tracker()), journeys: (root: string, run: CommandRunner) => runJourneysCheck(root, run).findings, budgets: (root: string, run: CommandRunner) => runBudgetsCheck(root, run).findings, tests: runTestsCheck, coverage: runCoverageCheck, ui: runUiCheck};
 
 function commandPathsOf(pluginRoot: string, harness: Harness | undefined): string[] {
   return harness ? commandFilePaths(pluginRoot, harness) : [];
@@ -78,7 +78,7 @@ export const check: Command = {
   check hooks [--json] Fail when the hook policy is missing or drops a default rule without a waiver, or the harness's settings do not run the hook
   check commands [--json] Fail when a command file the harness reads from the repository is missing, ignored by git or not tracked; a worker runs from the base branch and would not have it
   check models [--json] Fail when a model the config can pick is not in the form the harness takes (a harness that says nothing is not checked); reads no catalogue (run does)
-  check safety [--json] Fail on an added secret or a stored-shape change with no test
+  check safety [--json] Fail on an added secret or a stored-shape change with no test; a lockfile change with no reason warns on stderr, and fails when .forger/safety.json sets "lockfile_change": "fail"
   check delivery [--json] Validate .forger/deliver.json (check required, commands non-empty, timeouts positive); runs none of the commands; the pack's placeholder check is not configured: a gap, not a pass (with --json on stderr)
   check journeys [--json] Start the app, run each journey in .forger/journeys.json and fail on one that exits non-zero; no journey named is a gap, not a pass
   check budgets [--json] [--update] Run each command in .forger/budgets.json and fail on a number worse than its recorded one, an output that is not a number or a failing command; a budget with no record is a gap; --update records new and better numbers and refuses a worse one
@@ -264,7 +264,7 @@ export const check: Command = {
       }
       return;
     }
-    if (!(positionals[1] in SINGLE) && !['commands', 'models', 'delivery'].includes(positionals[1])) {
+    if (!(positionals[1] in SINGLE) && !['commands', 'models', 'delivery', 'safety'].includes(positionals[1])) {
       console.error('Usage: check [--json | --summary] | check drafts|docs|arch|structure|decisions|guards|hooks|commands|models|safety|delivery|journeys|budgets|tests|coverage|ui|spec|a11y|sandbox [--json] | check coverage --update');
       process.exitCode = 1;
       return;
@@ -303,6 +303,20 @@ export const check: Command = {
           console.log(JSON.stringify(violations));
           for (const l of lines) console.error(l);
         } else console.log(lines.length > 0 ? lines.join('\n') : formatViolations(violations, 'delivery'));
+        if (violations.length > 0) process.exitCode = 1;
+      } catch (e) {
+        console.error((e as Error).message);
+        process.exitCode = 1;
+      }
+      return;
+    }
+    if (positionals[1] === 'safety') {
+      try {
+        const {findings, warnings} = runSafetyCheckOutput(projectRoot, ctx.run(), ctx.tracker());
+        const waivers = loadWaivers(projectRoot);
+        const {violations} = applyWaivers(findings, waivers);
+        console.log(values.json ? JSON.stringify(violations) : formatViolations(violations, 'safety'));
+        for (const w of applyWaivers(warnings, waivers).violations) console.error(`warning: ${w.file}:${w.line}: ${w.opinion}: ${w.rule}: ${w.detail}`);
         if (violations.length > 0) process.exitCode = 1;
       } catch (e) {
         console.error((e as Error).message);

@@ -14,6 +14,8 @@ the skill slots a project can plug its own skills into.
   hash differs from the lock. Writes files.
 - `coverage-advice.ts` - what the testing pack's coverage check needs from
   the gates. It tells if the lcov report is missing and which flag writes it. Pure.
+- `deps-setup/` - the cooldown and grouping settings setup prints for a
+  dependency bot it finds. Reads; writes nothing.
 - `starter/` - the skeleton for a repository with no source file.
   `choose.ts` picks it (pure). `install.ts` copies it and never overwrites.
 - `structure-defaults.ts` - fills the structure config setup has just written

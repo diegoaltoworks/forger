@@ -21,6 +21,8 @@ export interface SafetyConfig {
   data_test_paths: string[];
   /** The project's own dependency audit; the flags it carries choose the severity it fails at. */
   audit_command?: string;
+  /** Whether a lockfile change with no reason warns (the default) or fails. */
+  lockfile_change?: 'warn' | 'fail';
   /** The periodic access review; absent or 0 is off. */
   access_review?: {every_merged: number};
 }
@@ -52,6 +54,10 @@ export function parseSafetyConfig(text: string): SafetyConfig {
   if (audit !== undefined && (typeof audit !== 'string' || audit.trim() === '')) {
     throw new SafetyConfigError('"audit_command" must be a non-empty command');
   }
+  const lockfile = obj.lockfile_change;
+  if (lockfile !== undefined && lockfile !== 'warn' && lockfile !== 'fail') {
+    throw new SafetyConfigError('"lockfile_change" must be "warn" or "fail"');
+  }
   const review = obj.access_review;
   let accessReview: SafetyConfig['access_review'];
   if (review !== undefined) {
@@ -63,6 +69,7 @@ export function parseSafetyConfig(text: string): SafetyConfig {
     migration_paths: globs(obj.migration_paths, 'migration_paths'),
     data_test_paths: globs(obj.data_test_paths, 'data_test_paths'),
     ...(audit === undefined ? {} : {audit_command: audit.trim()}),
+    ...(lockfile === undefined ? {} : {lockfile_change: lockfile}),
     ...(accessReview === undefined ? {} : {access_review: accessReview}),
   };
 }

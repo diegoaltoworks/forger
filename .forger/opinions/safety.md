@@ -36,6 +36,16 @@ network, so it runs in `check`, not in unit tests. Examples:
 - npm: `"audit_command": "npm audit --audit-level=high"`
 - Python: `"audit_command": "pip-audit"`
 
+## A lockfile change has a reason (check: safety.lockfile-change)
+
+A loose range and a fresh install can move a version nobody chose. A change that
+adds, edits or deletes a lockfile is a finding unless the ticket of the branch
+carries the `dependencies` label, or the pull request body has a line that starts
+with `Lockfile:` and says why. It warns by default; set `"lockfile_change":
+"fail"` in `.forger/safety.json` once you know how often it fires. Before the
+pull request exists there is no body to read, so with `fail` only the label
+passes the check until the pull request is open.
+
 ## Access is reviewed (template: safety.access-reviewed)
 
 No check can decide who may read or change whose data; it takes a reviewer who
