@@ -29,14 +29,24 @@ verifier; the supervisor itself calls no model.
 `supervise --repos PATH,PATH` is the same tick in a process that runs until
 `SIGTERM` or `SIGINT`. It runs a loop's tick when an event lands for that loop,
 and every `supervise.interval_seconds` besides, which finds what no event
-announces. It holds a lease of its own for each loop, apart from the engine's: a
-second supervisor names the holder and leaves that loop out. It releases its
+announces. A `merge` run by the manager or the owner records an `owner_merged`
+event with the ticket and the pull request, so a loop that ended blocked on the
+owner starts again as soon as the merge lands. A merge made by the engine or its
+worker records none, and neither does one made on the code host, which waits for
+the interval. It holds a lease of its own for each loop, apart from the engine's:
+a second supervisor names the holder and leaves that loop out. It releases its
 leases as it ends, and writes each step to the loop's log.
 
 It also guards against an engine that is started over and over. Past
 `supervise.max_restarts` starts with no merge between them it queues
-`restart_limit` and starts that loop's engine no more. A merge resets the count,
+`restart_limit` and starts that loop's engine no more. A merge resets the count
+(the engine's own, or one an `owner_merged` event records),
 so start the engine by hand once the cause is dealt with.
+
+`send-back --pr N "<why>"` returns an owner-review pull request to a worker. It
+records a `sent_back` event, which wakes the supervisor. Never move the
+`owner-review` label by hand: `orient` names an issue that carries it with no
+open pull request, which the engine skips.
 
 ### What it tells the owner, and when
 
@@ -212,7 +222,7 @@ one's sections, then label it.
 - Record the engine's real process id, not its launcher's.
 - Arm one watcher, `watch --repos`, over every loop you manage. It follows
   terminal events (completed, HALT, stalled, timed out, too many failures,
-  engine gone, stopped) and mid-run ones (`worker_denied`, `recovered`), and reads event
+  engine gone, stopped) and mid-run ones (`worker_denied`, `recovered`, `owner_merged`, `sent_back`), and reads event
   files, so it has no command line to match itself.
 
 ## 5. Watch and verify
@@ -382,8 +392,11 @@ improvise them:
   starts on a picked ticket, the engine looks for the ticket's open pull
   request. One the loop's account, or one in `tracker.loop_logins`, opened whose checks did not fail goes
   through `verify` and then `merge`, the steps `recover` runs, and no worker
-  starts. When `verify` or `merge` refuses, or a check failed, the worker
-  starts told which pull request is open and what refused it. A ticket whose
+  starts. One that is behind its base branch with no conflict is first updated
+  by merging the base into it (a `branch_updated` event), and the checks of the
+  new head are waited for. When the branch conflicts or cannot be updated, a
+  check failed, or `verify` or `merge` refuses, the worker starts told which
+  pull request is open and what refused it. A ticket whose
   Merge section says `owner reviews` is never merged this way. A run that ends
   with its pull request pushed, open and not failing is recorded as
   `waiting-verify`: not a failure, and it does not count towards the halt on
@@ -452,6 +465,7 @@ never has an action the manager does not.
 | File the tickets a merged structure review drafted | `file_structure_tickets` | `alone_and_report` | `owner` |
 | File the dependency tickets (`deps --file`) | `file_deps_tickets` | `alone_and_report` | `owner` |
 | Close bot pull requests the base branch has overtaken (`deps --close-superseded`) | `close_superseded_bot_prs` | `alone_and_report` | `owner` |
+| Return an owner-review pull request to a worker (`send-back`) | `send_back` | `alone_and_report` | `owner` |
 | Clear any other HALT, reset counters | `clear_halt`, `reset_counters` | `owner` | `owner` |
 | File a release ticket (`release --file`) | `file_release_ticket` | `owner` | `owner` |
 | Close issues, delete branches with unmerged work | `close_issues`, `delete_unmerged_branch` | `owner` | `owner` |

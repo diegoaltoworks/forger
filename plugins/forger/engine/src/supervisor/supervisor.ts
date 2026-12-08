@@ -4,7 +4,7 @@
  * (`commands/work.md`) calls these through the CLI and keeps only judgement.
  */
 
-import {type TerminalEvent, conflictAnswer, behindBaseAnomaly, dirtyCheckoutAnomaly, type BaseSync, missingVerifyStatusAnomaly, type LeaseView, openLabel, recommendationFor, type HandedOver, type StatusReport} from '../loop';
+import {type TerminalEvent, conflictAnswer, behindBaseAnomaly, dirtyCheckoutAnomaly, type BaseSync, missingVerifyStatusAnomaly, type LeaseView, openLabel, recommendationFor, type HandedOver, type StatusReport, ticketFromBranch, OWNER_REVIEW_LABEL} from '../loop';
 import type {Measures} from './measure';
 import {processChangeLine, type Period, type ProcessChanges} from './waiting';
 import {buildReportMeasures, formatReportMeasures, type ReportMeasures} from './report-measures';
@@ -35,6 +35,8 @@ export interface OrientInputs {
   baseSync?: BaseSync;
   /** The signal stop no later run has followed; undefined when not read. */
   stopped?: TerminalEvent | null;
+  /** The open issues labelled owner-review and the branches of the open pull requests; undefined when not read. */
+  ownerReview?: {issues: number[]; prBranches: string[]};
 }
 
 export interface OrientPlan {
@@ -77,6 +79,10 @@ export function orient(i: OrientInputs): OrientPlan {
   if (i.requiresVerify === false) anomalies.push(missingVerifyStatusAnomaly(i.baseBranch));
   if (i.hooksGate) anomalies.push(i.hooksGate);
   anomalies.push(...(i.backlogAnomalies ?? []));
+  for (const issue of i.ownerReview?.issues ?? []) {
+    if (i.ownerReview?.prBranches.some(b => ticketFromBranch(b) === `issue-${issue}`)) continue;
+    anomalies.push(`#${issue} is labelled ${OWNER_REVIEW_LABEL} but no pull request is open for it, so the engine skips it; remove the label to queue it again`);
+  }
   if (s.halted) {
     return {action: 'surface_halt', reason: i.haltReason?.trim() || s.last_error || 'halted, no reason recorded', anomalies, blockers: [], lease: i.lease ?? null};
   }
@@ -120,6 +126,7 @@ export const APPROVAL_POLICY = {
   file_critique_tickets: 'alone_and_report',
   file_structure_tickets: 'alone_and_report',
   file_deps_tickets: 'alone_and_report',
+  send_back: 'alone_and_report',
   close_superseded_bot_prs: 'alone_and_report',
   clear_halt: 'owner',
   file_release_ticket: 'owner',

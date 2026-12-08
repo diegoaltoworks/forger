@@ -2,7 +2,7 @@ import {hostname} from 'os';
 import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from 'fs';
 import {join, relative, isAbsolute} from 'path';
 
-import {readBaseSync, decideHalt, pidAlive, viewLease, standingHalt, signalStop, parseAllEvents, StatusIssueHalt, requiresVerifyStatus, handedOver, listRepoLabels, loopLabels, missingLabels, readAllVerdicts, verdictsHome, setAsideReasons} from '../loop';
+import {readBaseSync, decideHalt, pidAlive, viewLease, standingHalt, signalStop, parseAllEvents, StatusIssueHalt, requiresVerifyStatus, handedOver, listRepoLabels, loopLabels, missingLabels, readAllVerdicts, verdictsHome, setAsideReasons, OWNER_REVIEW_LABEL} from '../loop';
 import {describeBlocked} from '../backlog';
 import {detectLayout, forgerPath, jiraSettingsOf} from '../config';
 import {jiraTicketLabel} from '../tracker';
@@ -84,6 +84,18 @@ function hooksGate(ctx: CommandContext): string | null {
   }
 }
 
+/** Not fatal: an unreadable tracker leaves the stranded labels unreported. */
+function ownerReviewFacts(ctx: CommandContext): {issues: number[]; prBranches: string[]} | undefined {
+  try {
+    const issues = ctx.tracker().tickets({state: 'open', label: OWNER_REVIEW_LABEL, limit: 100}).map(i => i.number);
+    if (issues.length === 0) return undefined;
+    const prs = JSON.parse(ctx.run()('gh pr list --state open --limit 200 --json headRefName')) as {headRefName: string}[];
+    return {issues, prBranches: prs.map(p => p.headRefName)};
+  } catch {
+    return undefined;
+  }
+}
+
 /** The facts and the decision of `orient`, which `supervise` acts on as well. */
 export function readOrient(ctx: CommandContext) {
   const {projectRoot, config, runner} = ctx;
@@ -92,7 +104,9 @@ export function readOrient(ctx: CommandContext) {
   const branch = ctx.run()('git branch --show-current');
   let missing: string[] | undefined;
   let requiresVerify: boolean | null | undefined;
+  let ownerReview: {issues: number[]; prBranches: string[]} | undefined;
   if (ctx.tracker().queue === 'tracker') {
+    ownerReview = ownerReviewFacts(ctx);
     requiresVerify = requiresVerifyStatus(ctx.capture(), config.base_branch);
     try {
       missing = missingLabels(loopLabels(config.tracker.label), listRepoLabels(ctx.tracker())).map(l => l.name);
@@ -109,6 +123,7 @@ export function readOrient(ctx: CommandContext) {
     backlogAnomalies: ctx.backlog.report().anomalies,
     blockers: ctx.backlog.blocked().map(b => describeBlocked([b])),
     missingLabels: missing,
+    ownerReview,
     requiresVerify,
     hooksGate: hooksGate(ctx),
     status,

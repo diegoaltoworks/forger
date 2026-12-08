@@ -61,6 +61,8 @@ export interface MergeOptions {
   ticketNaming?: 'closing-reference' | 'backlog-id' | 'key-in-title';
   /** Where the ticket is closed after a merge the code host will not close it for. */
   delivered?: {tracker: () => Pick<Tracker, 'state' | 'labels' | 'apply'>; intakeLabel: string};
+  /** Called when this call is what merged the PR, not when it was found merged. */
+  onMerged?: () => void;
   pollMs?: number;
   sleep?: (ms: number) => Promise<void>;
 }
@@ -144,7 +146,11 @@ export async function mergePr(run: CommandRunner, opts: MergeOptions): Promise<M
 
     run(`gh pr merge ${opts.pr} --squash --delete-branch`);
     const after = read();
-    if (after?.merged) return merged(run, opts, after);
+    if (after?.merged) {
+      const done = merged(run, opts, after);
+      opts.onMerged?.();
+      return done;
+    }
     return result(opts.pr, after ?? pr,`gh pr merge did not merge PR #${opts.pr}`);
   }
 }

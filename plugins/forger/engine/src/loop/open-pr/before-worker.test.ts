@@ -1,5 +1,5 @@
 import {afterEach, describe, expect, test} from 'bun:test';
-import {mkdtempSync, rmSync} from 'fs';
+import {appendFileSync, mkdtempSync, rmSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
 
@@ -7,11 +7,12 @@ import {type BacklogData, backlogFrom} from '../../backlog';
 import type {AgentResult, AgentRunOptions} from '../../ports';
 import {localStateFor} from '../../adapters';
 import {mergeConfig} from '../../config';
+import {eventLine, parseAllEvents, parseWatchedEvents, terminalEvent} from '../events';
 import type {PrFact} from '../pr-checks';
 import {decideOutcome, type RunFacts} from '../outcome';
 import {AutomationRunner} from '../runner';
 import type {Decision} from '../verdict';
-import {beforeWorker, openPrMove, type FoundPr, type OpenPrPorts} from '.';
+import {beforeWorker, openPrMove, sentBackOf, verdictSinceSendBack, type FoundPr, type OpenPrPorts} from '.';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -19,13 +20,17 @@ afterEach(() => {
 });
 
 const LOOP = 'loop-account';
-const green: FoundPr = {number: 75, author: LOOP, checks: 'success', failing_checks: []};
+const green: FoundPr = {number: 75, author: LOOP, checks: 'success', failing_checks: [], behind: false, conflicting: false};
+const behind: FoundPr = {...green, behind: true};
 const whenGreen: BacklogData = {features: {the_ticket: {priority: 'P1', status: 'not_started', depends_on: []}}};
 const ownerReviews: BacklogData = {features: {the_ticket: {priority: 'P1', status: 'not_started', depends_on: [], body: '## Merge\n\nowner reviews\n'}}};
 
 interface Calls {
   verify: number[];
   merge: number[];
+  update: number[];
+  /** The port calls in the order they came. */
+  steps: string[];
   agent: AgentRunOptions[];
 }
 
@@ -33,8 +38,10 @@ function ports(found: FoundPr | null, decision: Decision, calls: Calls, merged =
   return {
     find: () => found,
     loopAccounts: () => [LOOP],
-    verify: async pr => (calls.verify.push(pr), {decision, open: decision === 'pass' ? [] : ['Test `x` passes unmet']}),
-    merge: async pr => (calls.merge.push(pr), {merged, reason: merged ? null : 'checks failed'}),
+    update: pr => (calls.update.push(pr), calls.steps.push('update'), {updated: true, from: 'old-head'}),
+    newHeadChecks: async (_, from) => (calls.steps.push(`checks after ${from}`), {checks: 'success', failing_checks: []}),
+    verify: async pr => (calls.verify.push(pr), calls.steps.push('verify'), {decision, open: decision === 'pass' ? [] : ['Test `x` passes unmet']}),
+    merge: async pr => (calls.merge.push(pr), calls.steps.push('merge'), {merged, reason: merged ? null : 'checks failed'}),
   };
 }
 
@@ -54,7 +61,7 @@ function runner(openPr: OpenPrPorts | undefined, calls: Calls, data: BacklogData
   return {runner: r, root};
 }
 
-const fresh = (): Calls => ({verify: [], merge: [], agent: []});
+const fresh = (): Calls => ({verify: [], merge: [], update: [], steps: [], agent: []});
 
 describe('an open pull request before a worker', () => {
   test('a picked ticket whose pull request is open and green is verified and merged with no worker started', async () => {
@@ -101,6 +108,73 @@ describe('an open pull request before a worker', () => {
     expect(calls.verify).toEqual([]);
     expect(calls.merge).toEqual([]);
     expect(calls.agent).toHaveLength(1);
+  });
+});
+
+describe('a pull request behind its base', () => {
+  const events = (root: string) => parseAllEvents(localStateFor(root, mergeConfig({})).readEvents());
+
+  test('a behind pull request with no conflict is updated, verified and merged with no worker', async () => {
+    const calls = fresh();
+    const {runner: r} = runner(ports(behind, 'pass', calls), calls);
+    expect(await r.runIteration(1)).toBe(true);
+    expect(calls.steps).toEqual(['update', 'checks after old-head', 'verify', 'merge']);
+    expect(calls.agent).toEqual([]);
+  });
+
+  test('a pull request that conflicts with the base goes to a worker told that it conflicts', async () => {
+    const calls = fresh();
+    const {runner: r} = runner(ports({...behind, conflicting: true}, 'pass', calls), calls);
+    await r.runIteration(1);
+    expect(calls.steps).toEqual([]);
+    expect(calls.agent).toHaveLength(1);
+    expect(calls.agent[0].prompt).toContain('PR #75');
+    expect(calls.agent[0].prompt).toContain('it conflicts with the base branch');
+  });
+
+  test('an update of a behind branch is recorded as a branch_updated event', async () => {
+    const calls = fresh();
+    const {runner: r, root} = runner(ports(behind, 'pass', calls), calls);
+    await r.runIteration(1);
+    expect(events(root).filter(e => e.event === 'branch_updated')).toMatchObject([{ticket: 'the_ticket', reason: 'PR #75'}]);
+    expect(parseWatchedEvents(localStateFor(root, mergeConfig({})).readEvents()).map(e => e.event)).toContain('branch_updated');
+  });
+
+  test('failed checks on the updated head send the ticket to a worker', async () => {
+    const calls = fresh();
+    const failing: OpenPrPorts = {...ports(behind, 'pass', calls), newHeadChecks: async () => ({checks: 'failure', failing_checks: ['gates']})};
+    const {runner: r} = runner(failing, calls);
+    await r.runIteration(1);
+    expect(calls.verify).toEqual([]);
+    expect(calls.merge).toEqual([]);
+    expect(calls.agent[0].prompt).toContain('failing checks: gates');
+    expect(calls.agent[0].prompt).toContain('fetch that branch');
+  });
+
+  test('a failed update sends the ticket to a worker and records no event', async () => {
+    const calls = fresh();
+    const broken: OpenPrPorts = {...ports(behind, 'pass', calls), update: () => ({updated: false, reason: 'its branch could not be updated from main: no'})};
+    const {runner: r, root} = runner(broken, calls);
+    await r.runIteration(1);
+    expect(calls.verify).toEqual([]);
+    expect(calls.agent[0].prompt).toContain('could not be updated from main');
+    expect(events(root).filter(e => e.event === 'branch_updated')).toEqual([]);
+  });
+
+  test('a verdict that is not a pass on the updated head sends the ticket to a worker', async () => {
+    const calls = fresh();
+    const {runner: r} = runner(ports(behind, 'unclear', calls), calls);
+    await r.runIteration(1);
+    expect(calls.merge).toEqual([]);
+    expect(calls.agent[0].prompt).toContain('verify said unclear');
+  });
+
+  test('an owner reviews ticket and another account are not updated', async () => {
+    const calls = fresh();
+    await runner(ports(behind, 'pass', calls), calls, ownerReviews).runner.runIteration(1);
+    await runner(ports({...behind, author: 'someone-else'}, 'pass', calls), calls).runner.runIteration(1);
+    expect(calls.update).toEqual([]);
+    expect(calls.merge).toEqual([]);
   });
 });
 
@@ -162,5 +236,35 @@ describe('a run that ends with its pull request pushed', () => {
 
   test('a pushed pull request with a failed check is still a failure', () => {
     expect(decideOutcome({...facts, pr: {...open, checks: 'failure', checks_ok: false}})).toMatchObject({result: 'failure'});
+  });
+});
+
+describe('a sent back pull request', () => {
+  const events = [{event: 'sent_back', ticket: 'the_ticket', reason: 'PR #75: the wording is wrong', head: 'abc'}];
+
+  test("the worker after send-back is told the pull request and the owner's reason", async () => {
+    const calls = fresh();
+    const {runner: r, root} = runner(ports(behind, 'pass', calls), calls, ownerReviews);
+    appendFileSync(join(root, mergeConfig({}).paths.events), eventLine(terminalEvent('sent_back', 0, 'the_ticket', 'PR #75: the wording is wrong', new Date(), {head: 'abc'})));
+    await r.runIteration(1);
+    expect(calls.agent[0].prompt).toContain('PR #75 for this ticket is already open');
+    expect(calls.agent[0].prompt).toContain('the owner sent it back: the wording is wrong');
+    expect(calls.agent[0].prompt).toContain('Do not run `merge`');
+    expect([calls.update, calls.verify, calls.merge]).toEqual([[], [], []]);
+  });
+
+  test('a later hand-over or merge closes the send-back', () => {
+    expect(sentBackOf(events, 'the_ticket')).toEqual({why: 'the wording is wrong', head: 'abc'});
+    expect(sentBackOf(events, 'another')).toBeNull();
+    for (const event of ['owner_review', 'merged', 'owner_merged']) {
+      expect(sentBackOf([...events, {event, ticket: 'the_ticket', reason: 'PR #75'}], 'the_ticket')).toBeNull();
+    }
+  });
+
+  test('a verdict for the head the owner sent back does not count', () => {
+    const back = {why: 'x', head: 'abc'};
+    expect(verdictSinceSendBack('pass', 'abc', back)).toBeNull();
+    expect(verdictSinceSendBack('pass', 'def', back)).toBe('pass');
+    expect(verdictSinceSendBack('pass', 'abc', null)).toBe('pass');
   });
 });

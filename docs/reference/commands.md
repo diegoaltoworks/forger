@@ -50,6 +50,7 @@ $ bun ${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts status --json
 | `halt` | Halts the loop by hand, with an optional reason. |
 | `resume` | Clears a halt and carries on. Needs `--cause <issue>` or `--not-a-defect "<why>"`, recorded with the failure. |
 | `decide` | `decide <n> "<text>"` records the owner's answer under the Decisions section of an issue, with who and when; clears the halt when the loop is halted on that ticket. |
+| `send-back` | `send-back --pr N "<why>"` returns an owner-review pull request to the loop: removes `owner-review`, records a `sent_back` event, comments why, and the next worker is told. Refuses a pull request that is not open or whose ticket does not say `owner reviews`. |
 | `reset` | Resets the state to start fresh. |
 | `recover` | Recovers the standing halt when its recovery is known and checkable, and says the one action otherwise. |
 | `worktree` | Creates a ticket's own worktree and branch from the remote base branch. |

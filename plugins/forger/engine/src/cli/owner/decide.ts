@@ -1,5 +1,5 @@
-import {answerCommands, answeredEvent, appendDecision, decisionEntry, eventLine, haltedOnIssue, parseAllEvents, setAsideReasons, standingHalt} from '../loop';
-import type {Command} from './command';
+import {answerCommands, answeredEvent, appendDecision, decisionEntry, eventLine, haltedOnIssue, parseAllEvents, setAsideReasons, standingHalt} from '../../loop';
+import type {Command} from '../command';
 
 function refuse(message: string): void {
   console.error(`decide: ${message}`);

@@ -8,9 +8,9 @@ import {backlog} from './backlog';
 import {catalogue} from './catalogue';
 import {check} from './check';
 import {contract} from './contract';
-import {decide} from './decide';
 import {decline} from './decline';
 import {deps} from './deps';
+import {decide, sendBack} from './owner';
 import {ticket} from './ticket';
 import type {Command} from './command';
 import {awaitEventCommand, events} from './events';
@@ -80,6 +80,7 @@ export const COMMANDS: Command[] = [
   split,
   ticket,
   decide,
+  sendBack,
   prBody,
   worktree,
   rebase,

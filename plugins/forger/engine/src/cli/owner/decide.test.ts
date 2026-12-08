@@ -3,8 +3,8 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, 
 import {tmpdir} from 'os';
 import {join} from 'path';
 
-import type {CommandRunner} from '../ports';
-import {main} from './main';
+import type {CommandRunner} from '../../ports';
+import {main} from '../main';
 
 const dirs: string[] = [];
 const startCwd = process.cwd();
