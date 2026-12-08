@@ -36,6 +36,31 @@ the key name does not give, deletes a guard or test file, or adds a skip to a
 test. The owner records the change with `decide <n>`; naming the file in the
 ticket's Decisions section lets that file through.
 
+## A lockfile change has a reason
+
+With the safety pack, `check safety` reports a change to a lockfile that no
+reason covers, and names the file. The reason is the `dependencies` label on the
+ticket of the branch (`feat/issue-<n>`), or a line in the pull request body that
+starts with `Lockfile:` and says why. The opinion is `safety.lockfile-change`.
+It warns by default. `"lockfile_change": "fail"` in `.forger/safety.json` makes
+it fail the check; the pull request body can only be read once the pull request
+is open, so until then the label is the one reason that passes. In CI the ticket
+is read only when the job gives the tracker a token; the body is also read from
+the pull request's event.
+
+Three layers keep versions in hand:
+
+- The dependency pass (`deps`) adopts new versions once they are older than
+  `deps.cooldown_days`.
+- The lockfile opinion stops drift: a version does not move inside other work
+  without a word of why.
+- The dependency audit (`safety.dependency-audit`) blocks versions with a known
+  vulnerability.
+
+A dependency bot sits beside the pass. When `setup` installs the safety pack and
+finds a Renovate or Dependabot configuration, it prints the setting for the same
+cooldown and the setting that groups patch and minor updates. It writes neither.
+
 ## Access is reviewed
 
 No check can decide who may read or change whose data. With the safety pack, set

@@ -6,6 +6,7 @@ import {join} from 'path';
 
 import type {TicketFacts} from '../catalogue';
 import {buildReport, checksToRun, CHECKS, formatReport, ticketLookup, type CheckContext} from './checks';
+import {formatSummary} from './ci';
 import type {LoadedPack} from '../packs';
 import type {CommandRunner, SpecProvider, Tracker} from '../ports';
 import type {Finding, Waiver} from './waivers';
@@ -183,5 +184,22 @@ describe('the ticket a check reads', () => {
     expect(findings(CHECKS.docs(docs)).findings.map(f => f.rule)).toEqual(['catalogue-stale-status']);
     expect(findings(CHECKS.docs({...docs, tracker: undefined})).findings).toEqual([]);
     expect(ticketLookup(undefined)).toBeUndefined();
+  });
+});
+
+describe('warnings', () => {
+  const warning = {file: 'bun.lock', line: 1, rule: 'lockfile-without-reason', opinion: 'safety.lockfile-change', detail: 'no reason'};
+
+  test('a warning is printed and summarised and does not fail the check', () => {
+    const report = buildReport([{check: 'safety', findings: [], warnings: [warning]}], []);
+    expect([report.ok, report.results[0].status]).toEqual([true, 'passed']);
+    expect(formatReport(report)).toContain('warning bun.lock:1: safety.lockfile-change');
+    expect(formatSummary(report)).toContain('### Warnings');
+  });
+
+  test('a waived warning is listed as waived and its waiver is not stale', () => {
+    const waiver = {opinion: 'safety.lockfile-change', path: 'bun.lock', reason: 'r', approved_by: 'owner'};
+    const report = buildReport([{check: 'safety', findings: [], warnings: [warning]}], [waiver]);
+    expect([report.results[0].warnings, report.results[0].waived.length, report.staleWaivers]).toEqual([undefined, 1, []]);
   });
 });

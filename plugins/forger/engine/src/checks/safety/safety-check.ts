@@ -11,7 +11,8 @@ import {join} from 'path';
 
 import {loadConfig} from '../../config';
 import {parseNameStatus} from '../decisions';
-import type {CommandRunner} from '../../ports';
+import type {CommandRunner, Tracker} from '../../ports';
+import {checkLockfiles, lockfilesIn, type LockfileReason} from './lockfile';
 import {SAFETY_PATH, auditGaps, auditShellCommand, checkDataForward, checkSecrets, isEnvFile, parseAddedLines, judgeAudit, parseSafetyConfig, type AddedLine, type SafetyConfig} from './safety';
 import type {Gap} from '../gaps';
 import type {Finding} from '../waivers';
@@ -31,11 +32,47 @@ function loadSafetyConfig(projectRoot: string): SafetyConfig {
   return parseSafetyConfig(readFileSync(configPath, 'utf-8'));
 }
 
-export function runSafetyCheck(projectRoot: string, run: CommandRunner): Finding[] {
+/** CI checks out a pull request detached and may hold no token, so its event stands in for git and the forge. */
+export type CiEnv = Record<string, string | undefined>;
+
+function eventBody(env: CiEnv): string {
+  if (!env.GITHUB_EVENT_PATH) return '';
+  try {
+    const event = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, 'utf-8')) as {pull_request?: {body?: string | null}};
+    return event.pull_request?.body ?? '';
+  } catch {
+    return '';
+  }
+}
+
+/** The forge's body first: the event's is the one from before any later edit. */
+function lockfileReason(run: CommandRunner, tracker: Tracker | undefined, env: CiEnv): LockfileReason {
+  const head = run('git rev-parse --abbrev-ref HEAD').trim();
+  const branch = head === 'HEAD' ? (env.GITHUB_HEAD_REF ?? '') : head;
+  const issue = /^feat\/issue-(\d+)/.exec(branch)?.[1];
+  let labels: string[] = [];
+  try {
+    if (issue && tracker) labels = tracker.labels(Number(issue));
+  } catch {
+    // An unread ticket excuses nothing.
+  }
+  const body = branch === '' ? '' : run(`gh pr view '${branch.replace(/'/g, "'\\''")}' --json body --jq .body 2>/dev/null`);
+  return {labels, body: body || eventBody(env)};
+}
+
+export interface SafetyOutput {
+  findings: Finding[];
+  warnings: Finding[];
+  gaps: Gap[];
+}
+
+/** `tracker` is where the branch's ticket labels are read; `gaps` name what could not be measured: no audit command is a gap, not a pass. */
+export function runSafetyCheckOutput(projectRoot: string, run: CommandRunner, tracker?: Tracker, env: CiEnv = process.env): SafetyOutput {
   const config = loadSafetyConfig(projectRoot);
   const mb = mergeBase(run, loadConfig(projectRoot).base_branch);
 
-  const changes = parseNameStatus(run(`git diff --name-status --no-renames ${mb}`)).filter(c => c.status !== 'deleted');
+  const all = parseNameStatus(run(`git diff --name-status --no-renames ${mb}`));
+  const changes = all.filter(c => c.status !== 'deleted');
   const untracked = run('git ls-files --others --exclude-standard').split('\n').filter(p => p !== '' && existsSync(join(projectRoot, p)));
   const paths = [...new Set([...changes.map(c => c.path), ...untracked])];
 
@@ -45,10 +82,12 @@ export function runSafetyCheck(projectRoot: string, run: CommandRunner): Finding
     text.split('\n').forEach((line, i) => added.push({file: path, line: i + 1, text: line}));
   }
   const audit = config.audit_command === undefined ? [] : judgeAudit(run(auditShellCommand(config.audit_command)), config.audit_command);
-  return [...checkSecrets(added, paths.filter(isEnvFile)), ...checkDataForward(paths, config), ...audit];
-}
-
-/** `runSafetyCheck` with what it could not measure: no audit command is a gap, not a pass. */
-export function runSafetyCheckOutput(projectRoot: string, run: CommandRunner): {findings: Finding[]; gaps: Gap[]} {
-  return {findings: runSafetyCheck(projectRoot, run), gaps: auditGaps(loadSafetyConfig(projectRoot))};
+  const lockfiles = lockfilesIn([...new Set([...all.map(c => c.path), ...untracked])]);
+  const drift = lockfiles.length === 0 ? [] : checkLockfiles(lockfiles, lockfileReason(run, tracker, env));
+  const fails = config.lockfile_change === 'fail';
+  return {
+    findings: [...checkSecrets(added, paths.filter(isEnvFile)), ...checkDataForward(paths, config), ...audit, ...(fails ? drift : [])],
+    warnings: fails ? [] : drift,
+    gaps: auditGaps(config),
+  };
 }
