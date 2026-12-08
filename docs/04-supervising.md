@@ -20,13 +20,18 @@ verifier; the supervisor itself calls no model.
 `supervise --repos PATH,PATH` is the same tick in a process that runs until
 `SIGTERM` or `SIGINT`. It runs a loop's tick when an event lands for that loop,
 and every `supervise.interval_seconds` besides, which finds what no event
-announces. It holds a lease of its own for each loop, apart from the engine's: a
-second supervisor names the holder and leaves that loop out. It releases its
+announces. A `merge` run by the manager or the owner records an `owner_merged`
+event with the ticket and the pull request, so a loop that ended blocked on the
+owner starts again as soon as the merge lands. A merge made by the engine or its
+worker records none, and neither does one made on the code host, which waits for
+the interval. It holds a lease of its own for each loop, apart from the engine's:
+a second supervisor names the holder and leaves that loop out. It releases its
 leases as it ends, and writes each step to the loop's log.
 
 It also guards against an engine that is started over and over. Past
 `supervise.max_restarts` starts with no merge between them it queues
-`restart_limit` and starts that loop's engine no more. A merge resets the count,
+`restart_limit` and starts that loop's engine no more. A merge resets the count
+(the engine's own, or one an `owner_merged` event records),
 so start the engine by hand once the cause is dealt with.
 
 ### What it tells the owner, and when
@@ -200,7 +205,7 @@ one's sections, then label it.
 - Record the engine's real process id, not its launcher's.
 - Arm one watcher, `watch --repos`, over every loop you manage. It follows
   terminal events (completed, HALT, stalled, timed out, too many failures,
-  engine gone, stopped) and mid-run ones (`worker_denied`, `recovered`), and reads event
+  engine gone, stopped) and mid-run ones (`worker_denied`, `recovered`, `owner_merged`), and reads event
   files, so it has no command line to match itself.
 
 ## 5. Watch and verify

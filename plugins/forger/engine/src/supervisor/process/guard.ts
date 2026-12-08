@@ -8,7 +8,7 @@ import type {TerminalEvent} from '../../loop';
 import type {Step} from './tick';
 
 export function startsSinceMerge(events: TerminalEvent[]): number {
-  const merged = events.findLastIndex(e => e.event === 'merged');
+  const merged = events.findLastIndex(e => e.event === 'merged' || e.event === 'owner_merged');
   return events.slice(merged + 1).filter(e => e.event === 'engine_started').length;
 }
 

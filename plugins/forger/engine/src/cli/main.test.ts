@@ -8,7 +8,8 @@ const gitStateStore = (o: Omit<GitStateOptions, 'tmpDir'>) => realGitStateStore(
 
 import {renderHookPolicy} from '../hooks';
 import {HOOK_COMMAND_LINE} from '../packs';
-import {eventLine, terminalEvent} from '../loop';
+import {mergeConfig} from '../config';
+import {eventLine, parseWatchedEvents, terminalEvent, workerEnv} from '../loop';
 import {contextFor, findProjectRoot, main} from './main';
 import type {CommandRunner} from '../ports';
 
@@ -867,6 +868,37 @@ describe('supervisor commands', () => {
     } finally {
       process.exitCode = 0;
     }
+  });
+
+  /** A PR with a passing verdict for its head, open until the command merges it unless `state` says it already was. */
+  async function mergeOf(env: Record<string, string>, state: 'OPEN' | 'MERGED' = 'OPEN') {
+    const root = projectWith({a: {status: 'not_started'}});
+    const verdicts = join(root, mergeConfig({}).paths.verdicts);
+    mkdirSync(verdicts, {recursive: true});
+    writeFileSync(join(verdicts, 'pr-9-abc.json'), JSON.stringify({pr: 9, head: 'abc', decision: 'pass', entries: []}));
+    process.chdir(root);
+    const run: CommandRunner = cmd => {
+      if (cmd.startsWith('gh pr merge')) state = 'MERGED';
+      if (cmd.includes('--jq .headRefName')) return 'feat/a\n';
+      return cmd.startsWith('gh pr view 9 --json number') ? JSON.stringify({number: 9, state, headRefOid: 'abc', statusCheckRollup: []}) : '';
+    };
+    const out = JSON.parse(await capture(['merge', '--pr', '9', '--json'], run, undefined, undefined, env));
+    const file = join(root, '.forger', 'events.jsonl');
+    return {merged: out.merged as boolean, events: existsSync(file) ? parseWatchedEvents(readFileSync(file, 'utf-8')) : []};
+  }
+
+  test('merge run outside an engine records an owner_merged event', async () => {
+    const {merged, events} = await mergeOf({});
+    expect(merged).toBe(true);
+    expect(events).toMatchObject([{event: 'owner_merged', ticket: 'a', reason: 'PR #9'}]);
+  });
+
+  test("merge run by the engine's worker records no owner_merged event", async () => {
+    expect(await mergeOf(workerEnv('a', 1))).toEqual({merged: true, events: []});
+  });
+
+  test('merge of a pull request merged before the call records no owner_merged event', async () => {
+    expect(await mergeOf({}, 'MERGED')).toEqual({merged: true, events: []});
   });
 
   describe('resume', () => {
