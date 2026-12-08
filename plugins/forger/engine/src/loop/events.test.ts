@@ -79,6 +79,7 @@ describe('recorded events', () => {
     [['structure_review_filed', 8, null, 'why', at], '{"event":"structure_review_filed","at":"2000-01-02T03:04:05.000Z","iteration":8,"ticket":null,"reason":"why"}\n'],
     [['structure_tickets_filed', 8, 'issue-7', 'why', at, {filed: [9]}], '{"event":"structure_tickets_filed","at":"2000-01-02T03:04:05.000Z","iteration":8,"ticket":"issue-7","reason":"why","filed":[9]}\n'],
     [['structure_review_held', 8, null, 'why', at], '{"event":"structure_review_held","at":"2000-01-02T03:04:05.000Z","iteration":8,"ticket":null,"reason":"why"}\n'],
+    [['deps_filed', 0, null, 'filed #9', at, {filed: [9]}], '{"event":"deps_filed","at":"2000-01-02T03:04:05.000Z","iteration":0,"ticket":null,"reason":"filed #9","filed":[9]}\n'],
     [['access_review_filed', 8, null, 'why', at], '{"event":"access_review_filed","at":"2000-01-02T03:04:05.000Z","iteration":8,"ticket":null,"reason":"why"}\n'],
     [['set_aside', 9, 'issue-9', 'needs a key', at], '{"event":"set_aside","at":"2000-01-02T03:04:05.000Z","iteration":9,"ticket":"issue-9","reason":"needs a key"}\n'],
     [['answered', 9, 'issue-9', 'use the key', at], '{"event":"answered","at":"2000-01-02T03:04:05.000Z","iteration":9,"ticket":"issue-9","reason":"use the key"}\n'],

@@ -159,7 +159,7 @@ export interface WorkloopConfig {
   release?: {files: {path: string; key: string}[]; changelog: string};
   /**
    * Dependency upkeep. `cooldown_days`: how long a version must have been published before it is a
-   * target. `max_tickets`: the most dependency tickets open at once.
+   * target. `max_tickets`: the most dependency tickets one `deps --file` run files.
    */
   deps: {cooldown_days: number; max_tickets: number};
   /** `supervise`'s pace and restart guard (see `SuperviseSettings`). */

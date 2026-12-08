@@ -118,6 +118,7 @@ export const APPROVAL_POLICY = {
   resume_after_known_recovery: 'alone_and_report',
   file_critique_tickets: 'alone_and_report',
   file_structure_tickets: 'alone_and_report',
+  file_deps_tickets: 'alone_and_report',
   clear_halt: 'owner',
   file_release_ticket: 'owner',
   reset_counters: 'owner',

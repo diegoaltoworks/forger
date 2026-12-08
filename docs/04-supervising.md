@@ -138,6 +138,14 @@ For each owner message:
 4. Answer the owner with the issue link and the defaults chosen, and ask only
    the questions that change the work, each with a recommendation.
 
+### Dependency upkeep
+
+`deps --file` turns the dependency plan into tickets, which workers build, gate,
+verify and merge like any other. The manager runs it as upkeep, by hand or from
+a scheduler the owner already has, and reports what it filed
+(`file_deps_tickets`); the supervisor does not run it. A major that is blocked
+comes back declined, naming what blocks it.
+
 ### An outside pull request
 
 `orient --json` lists an open pull request from an account other than the
@@ -425,6 +433,7 @@ never has an action the manager does not.
 | Resume after a known-recovery halt whose check passes | `resume_after_known_recovery` | `alone_and_report` | `alone_and_report` |
 | File the tickets a critique raises above its threshold | `file_critique_tickets` | `alone_and_report` | `owner` |
 | File the tickets a merged structure review drafted | `file_structure_tickets` | `alone_and_report` | `owner` |
+| File the dependency tickets (`deps --file`) | `file_deps_tickets` | `alone_and_report` | `owner` |
 | Clear any other HALT, reset counters | `clear_halt`, `reset_counters` | `owner` | `owner` |
 | File a release ticket (`release --file`) | `file_release_ticket` | `owner` | `owner` |
 | Close issues, delete branches with unmerged work | `close_issues`, `delete_unmerged_branch` | `owner` | `owner` |

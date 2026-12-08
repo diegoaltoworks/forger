@@ -113,8 +113,8 @@ export function runRelease(req: ReleaseRequest, deps: ReleaseDeps): ReleaseOutco
   }
 }
 
-/** `--file` is the release command's flag for filing the ticket; the shared flag table already takes `--file` with a value, so the command reads it as `--file-ticket`. */
+/** `release` and `deps` take `--file` with no value; the shared flag table already takes `--file` with one, so both read it as `--file-ticket`. */
 export function releaseArgs(argv: string[]): string[] {
   const name = argv.find(a => !a.startsWith('-'));
-  return name === 'release' ? argv.map(a => (a === '--file' ? '--file-ticket' : a)) : argv;
+  return name === 'release' || name === 'deps' ? argv.map(a => (a === '--file' ? '--file-ticket' : a)) : argv;
 }
