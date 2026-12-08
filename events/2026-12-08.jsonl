@@ -5,3 +5,4 @@
 {"event":"worker_denied","at":"2026-12-08T00:13:10.653Z","iteration":329,"ticket":"issue-641","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-641/plugins/forger"}
 {"event":"merged","at":"2026-12-08T00:15:44.517Z","iteration":329,"ticket":"issue-641","reason":null}
 {"event":"picked","at":"2026-12-08T00:16:02.605Z","iteration":330,"ticket":"issue-645","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-08T00:21:37.507Z","iteration":330,"ticket":"issue-645","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-645/plugins/forger"}
