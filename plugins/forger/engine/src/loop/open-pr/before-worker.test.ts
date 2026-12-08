@@ -1,5 +1,5 @@
 import {afterEach, describe, expect, test} from 'bun:test';
-import {mkdtempSync, rmSync} from 'fs';
+import {appendFileSync, mkdtempSync, rmSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
 
@@ -7,12 +7,12 @@ import {type BacklogData, backlogFrom} from '../../backlog';
 import type {AgentResult, AgentRunOptions} from '../../ports';
 import {localStateFor} from '../../adapters';
 import {mergeConfig} from '../../config';
-import {parseAllEvents, parseWatchedEvents} from '../events';
+import {eventLine, parseAllEvents, parseWatchedEvents, terminalEvent} from '../events';
 import type {PrFact} from '../pr-checks';
 import {decideOutcome, type RunFacts} from '../outcome';
 import {AutomationRunner} from '../runner';
 import type {Decision} from '../verdict';
-import {beforeWorker, openPrMove, type FoundPr, type OpenPrPorts} from '.';
+import {beforeWorker, openPrMove, sentBackOf, verdictSinceSendBack, type FoundPr, type OpenPrPorts} from '.';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -236,5 +236,35 @@ describe('a run that ends with its pull request pushed', () => {
 
   test('a pushed pull request with a failed check is still a failure', () => {
     expect(decideOutcome({...facts, pr: {...open, checks: 'failure', checks_ok: false}})).toMatchObject({result: 'failure'});
+  });
+});
+
+describe('a sent back pull request', () => {
+  const events = [{event: 'sent_back', ticket: 'the_ticket', reason: 'PR #75: the wording is wrong', head: 'abc'}];
+
+  test("the worker after send-back is told the pull request and the owner's reason", async () => {
+    const calls = fresh();
+    const {runner: r, root} = runner(ports(behind, 'pass', calls), calls, ownerReviews);
+    appendFileSync(join(root, mergeConfig({}).paths.events), eventLine(terminalEvent('sent_back', 0, 'the_ticket', 'PR #75: the wording is wrong', new Date(), {head: 'abc'})));
+    await r.runIteration(1);
+    expect(calls.agent[0].prompt).toContain('PR #75 for this ticket is already open');
+    expect(calls.agent[0].prompt).toContain('the owner sent it back: the wording is wrong');
+    expect(calls.agent[0].prompt).toContain('Do not run `merge`');
+    expect([calls.update, calls.verify, calls.merge]).toEqual([[], [], []]);
+  });
+
+  test('a later hand-over or merge closes the send-back', () => {
+    expect(sentBackOf(events, 'the_ticket')).toEqual({why: 'the wording is wrong', head: 'abc'});
+    expect(sentBackOf(events, 'another')).toBeNull();
+    for (const event of ['owner_review', 'merged', 'owner_merged']) {
+      expect(sentBackOf([...events, {event, ticket: 'the_ticket', reason: 'PR #75'}], 'the_ticket')).toBeNull();
+    }
+  });
+
+  test('a verdict for the head the owner sent back does not count', () => {
+    const back = {why: 'x', head: 'abc'};
+    expect(verdictSinceSendBack('pass', 'abc', back)).toBeNull();
+    expect(verdictSinceSendBack('pass', 'def', back)).toBe('pass');
+    expect(verdictSinceSendBack('pass', 'abc', null)).toBe('pass');
   });
 });

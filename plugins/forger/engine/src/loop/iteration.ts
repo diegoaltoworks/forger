@@ -35,7 +35,7 @@ import {actualOf, failedProbe, parseProbes, probeFailureComment, probePromptSect
 import {probeHandBack} from './probe-io';
 import {buildPrompt} from './prompt';
 import {clearMarks, SYSTEM_CLOCK, watchPhases, type PhaseClock} from './phases';
-import {beforeWorker, type OpenPrPorts} from './open-pr';
+import {beforeWorker, sentBackOf, verdictSinceSendBack, type OpenPrPorts} from './open-pr';
 import {workerEnv} from './worker-env';
 import {gatherFacts, takeSnapshot, ticketFromBranch, type GitRunFacts, type RunSnapshot} from './run-facts';
 import {type InFlightRun, endRun, type LoopStore, stallUpdate, startRun, updateRun} from './state';
@@ -63,7 +63,7 @@ export interface IterationContext {
   /** Runs a probe command on the host; absent, probes are not run. */
   probeRunner?: ProbeRunner;
   /** The events recorded so far, for the facts about a run that only a recorded event holds. */
-  events?(): {event: string; iteration: number; ticket: string | null; reason: string | null}[];
+  events?(): {event: string; iteration: number; ticket: string | null; reason: string | null; head?: string}[];
   /** Exported to the worker, whose gates name it. */
   pluginRoot?: string;
   /** Where a worker started in `root` takes its commands from; absent, a pick records none. */
@@ -152,7 +152,8 @@ export async function runIteration(
     placement?.finish(false);
     return false;
   }
-  const early = attemptedTask && ctx.openPr ? await beforeWorker(attemptedTask, mergeMode(ownBody) === 'owner reviews', ctx.openPr, pr => ctx.emit('branch_updated', iteration, attemptedTask, `PR #${pr}`)) : null;
+  const sentBack = attemptedTask ? sentBackOf(ctx.events?.() ?? [], attemptedTask) : null;
+  const early = attemptedTask && ctx.openPr ? await beforeWorker(attemptedTask, mergeMode(ownBody) === 'owner reviews', ctx.openPr, pr => ctx.emit('branch_updated', iteration, attemptedTask, `PR #${pr}`), sentBack) : null;
   if (early?.merged) return settleEarlyMerge(ctx, sessionId, iteration, attemptedTask, early.pr, countStall, placement);
   if (early?.detail) ctx.logger.log('WARN', early.detail);
   const deadline = new Date(Date.now() + timeoutMinutes * 60 * 1000);
@@ -265,7 +266,7 @@ export async function runIteration(
     baseBranch: base,
     backlogCompleted,
     unclean: gitFacts.merged && !placement ? verify(ctx) : null,
-    verdict: verdictOf(ctx, gitFacts.pr, root),
+    verdict: verdictSinceSendBack(verdictOf(ctx, gitFacts.pr, root), gitFacts.pr?.head, ticket === attemptedTask ? sentBack : null),
     ownerReviews: ticket !== null && mergeMode(ctx.backlog.body(ticket)) === 'owner reviews',
     conflictStop,
     engineChanged,
