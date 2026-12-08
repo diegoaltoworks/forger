@@ -2,10 +2,13 @@
  * Who merges a ticket. A ticket says `when green` (the default) or `owner
  * reviews`; the latter is built, gated and verified like any other, but its PR
  * is left open for the owner, so a judgement a machine cannot make does not
- * halt the loop. Pure over ticket text and ticket ids.
+ * halt the loop. An approval ahead of time lifts
+ * that for one ticket, until a send-back withdraws it. Pure but for `textNow`, which asks the tracker.
  */
 
-import type {TrackerWrite} from '../ports';
+import type {Tracker, TrackerWrite} from '../ports';
+import {DECISIONS_HEADING} from './decision';
+import type {TerminalEvent} from './events';
 
 type LabelWrite = Extract<TrackerWrite, {kind: 'labels'}>;
 
@@ -29,6 +32,64 @@ export function mergeMode(body: string | null | undefined): MergeMode {
     }
   }
   return 'when green';
+}
+
+/** The Decisions entry text that `approve` writes. */
+export const APPROVAL_ENTRY = 'approved';
+
+/** The Decisions entry text that `send-back` writes over an approval. */
+export const WITHDRAWAL_ENTRY = 'approval withdrawn';
+
+const APPROVAL_LINE = new RegExp(`^[-*]\\s+\\d{4}-\\d{2}-\\d{2},\\s[^:]+:\\s*(${APPROVAL_ENTRY}|${WITHDRAWAL_ENTRY})\\s*$`);
+
+/** True when the latest approval or withdrawal under Decisions is the owner's approval, and nothing more than that. */
+export function approvedByOwner(body: string | null | undefined): boolean {
+  let inSection = false;
+  let approved = false;
+  for (const line of (body ?? '').replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/)) {
+    if (/^#{1,2}\s/.test(line)) inSection = line.trim() === DECISIONS_HEADING;
+    else if (inSection) {
+      const entry = APPROVAL_LINE.exec(line);
+      if (entry) approved = entry[1] === APPROVAL_ENTRY;
+    }
+  }
+  return approved;
+}
+
+/** Who merges now: an `owner reviews` ticket the owner approved ahead of time merges when green. */
+export function effectiveMergeMode(body: string | null | undefined): MergeMode {
+  return approvedByOwner(body) ? 'when green' : mergeMode(body);
+}
+
+/** An `owner reviews` ticket the owner approved ahead of time. */
+export function approvedAhead(body: string | null | undefined): boolean {
+  return mergeMode(body) === 'owner reviews' && approvedByOwner(body);
+}
+
+/** A held ticket's text as the tracker has it now, so an approval given or withdrawn after the backlog was read counts. */
+export function textNow(tracker: Pick<Tracker, 'queue' | 'text'>, ticket: string | null, known: string | null): string | null {
+  const issue = issueOfTicket(ticket);
+  if (issue === null || tracker.queue !== 'tracker' || mergeMode(known) !== 'owner reviews') return known;
+  try {
+    return tracker.text(issue) || known;
+  } catch {
+    return known;
+  }
+}
+
+const APPROVED_MERGE = /^PR #(\d+): approved ahead by the owner$/;
+
+/** The reason of a `merged` event for a merge the owner approved ahead of time. */
+export function approvedMergeReason(pr: number): string {
+  return `PR #${pr}: approved ahead by the owner`;
+}
+
+/** The pull requests the loop merged on an approval given ahead of time. */
+export function approvedMerges(events: TerminalEvent[]): Set<number> {
+  return new Set(events.flatMap(e => {
+    const m = e.event === 'merged' ? APPROVED_MERGE.exec(e.reason ?? '') : null;
+    return m ? [Number(m[1])] : [];
+  }));
 }
 
 /** Why `merge` refuses a PR whose ticket the owner merges; null when it may go on. */

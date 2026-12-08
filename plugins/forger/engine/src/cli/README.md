@@ -24,8 +24,9 @@ the real `CommandRunner` and agent spawn from `adapters/` to the core.
   With `--unit` it prints what keeps it alive. The lease read here also tells `status` and `orient` who holds a loop.
 - `verify-note/` - `verify-note`: the verifier reports one judgement, through `loop/verify-progress`.
 - `owner/` - the commands that record the owner's word.
-  One, `decide <n>`, writes the answer on the issue.
-  The other, `send-back --pr N`, returns an owner-review pull request to the loop.
+  One, `decide <n>`, writes an answer on the issue.
+  Another, `approve <n>`, records an approval ahead of time.
+  `send-back --pr N` returns an owner-review pull request to the loop.
 - `split/` - `split <n>`: files a declined ticket's parts as drafts through `loop/split`.
 - `intent.ts` - `intent --request`: reads the repo's manifest dependencies and prints the `intent/` classification.
 - `eval.ts` - `eval --slot`: loads a slot's cases and runs the skill on each

@@ -50,12 +50,14 @@ export function verdictSinceSendBack<T>(verdict: T | null, head: string | null |
  * `finish` for a pull request the loop opened whose checks did not fail;
  * pending checks are waited for by `merge` within its own limit. One that is
  * behind its base with no conflict is `update`d first. An owner's ticket and a
- * pull request from another account are left alone, except that a worker is told
- * of an owner's ticket the owner sent back.
+ * pull request from another account are left alone. A pull request the owner
+ * sent back goes to a worker, whatever was approved: the engine never finishes
+ * what the owner returned.
  */
 export function openPrMove(found: FoundPr | null, ownerReviews: boolean, accounts: string[], sentBack: SentBack | null = null): OpenPrMove {
   if (found === null) return {move: 'none'};
-  if (ownerReviews) return sentBack ? {move: 'worker', pr: found.number, why: `the owner sent it back: ${sentBack.why}`} : {move: 'none'};
+  if (sentBack) return {move: 'worker', pr: found.number, why: `the owner sent it back: ${sentBack.why}`};
+  if (ownerReviews) return {move: 'none'};
   if (!isLoopAccount(found.author, accounts)) return {move: 'none'};
   if (found.conflicting) return {move: 'worker', pr: found.number, why: 'it conflicts with the base branch'};
   if (found.checks === 'failure') {

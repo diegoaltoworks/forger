@@ -26,7 +26,7 @@ import type {StoredPlan} from '../pipeline';
 import {formatIterationLog} from './iteration-log';
 import type {Logger} from './logger';
 import {verifyMerged} from './merged';
-import {issueOfTicket, mergeMode, ownerReviewLabelCommands, settleOwnerMerges} from './owner-review';
+import {approvedAhead, approvedMergeReason, effectiveMergeMode, issueOfTicket, ownerReviewLabelCommands, settleOwnerMerges, textNow} from './owner-review';
 import {decideOutcome, type Outcome} from './outcome';
 import type {PrFact} from './pr-checks';
 import type {Decision} from './verdict';
@@ -153,8 +153,9 @@ export async function runIteration(
     return false;
   }
   const sentBack = attemptedTask ? sentBackOf(ctx.events?.() ?? [], attemptedTask) : null;
-  const early = attemptedTask && ctx.openPr ? await beforeWorker(attemptedTask, mergeMode(ownBody) === 'owner reviews', ctx.openPr, pr => ctx.emit('branch_updated', iteration, attemptedTask, `PR #${pr}`), sentBack) : null;
-  if (early?.merged) return settleEarlyMerge(ctx, sessionId, iteration, attemptedTask, early.pr, countStall, placement);
+  const pickedText = textNow(ctx.tracker, attemptedTask, ownBody);
+  const early = attemptedTask && ctx.openPr ? await beforeWorker(attemptedTask, effectiveMergeMode(pickedText) === 'owner reviews', ctx.openPr, pr => ctx.emit('branch_updated', iteration, attemptedTask, `PR #${pr}`), sentBack) : null;
+  if (early?.merged) return settleEarlyMerge(ctx, sessionId, iteration, attemptedTask, early.pr, approvedAhead(pickedText), countStall, placement);
   if (early?.detail) ctx.logger.log('WARN', early.detail);
   const deadline = new Date(Date.now() + timeoutMinutes * 60 * 1000);
   const extra = [probePromptSection(probes), early?.note ?? ''].filter(s => s !== '').join('\n\n');
@@ -248,6 +249,7 @@ export async function runIteration(
   const conflict = placement && !gitFacts.merged && gitFacts.pushed ? placement.conflicts() : null;
   const exit = classifyExit(result.exitCode, result.output, result.timedOut, result.inputError ?? null);
   const engineChanged = engineChangedHalt(ctx.events?.() ?? [], iteration, attemptedTask);
+  const ticketText = ticket === null ? null : textNow(ctx.tracker, ticket, ctx.backlog.body(ticket));
   const outcome = decideOutcome({
     ...gitFacts,
     infraError: exit.kind === 'infrastructure' ? exit.reason : null,
@@ -267,10 +269,12 @@ export async function runIteration(
     backlogCompleted,
     unclean: gitFacts.merged && !placement ? verify(ctx) : null,
     verdict: verdictSinceSendBack(verdictOf(ctx, gitFacts.pr, root), gitFacts.pr?.head, ticket === attemptedTask ? sentBack : null),
-    ownerReviews: ticket !== null && mergeMode(ctx.backlog.body(ticket)) === 'owner reviews',
+    ownerReviews: effectiveMergeMode(ticketText) === 'owner reviews',
     conflictStop,
     engineChanged,
   });
+
+  if (outcome.merged && gitFacts.pr && approvedAhead(ticketText)) outcome.approvedPr = gitFacts.pr.number;
 
   // Rewritten with the decided status so measures can read it back from the file.
   writeFileSync(outputFile, formatIterationLog({...logFacts, status: outcome.status}));
@@ -286,11 +290,11 @@ export async function runIteration(
 }
 
 /** Records a merge the engine made before any worker: the ticket is completed and no session was spent on it. */
-async function settleEarlyMerge(ctx: IterationContext, sessionId: string, iteration: number, ticket: string | null, pr: number, countStall: boolean, placement?: Placement): Promise<boolean> {
+async function settleEarlyMerge(ctx: IterationContext, sessionId: string, iteration: number, ticket: string | null, pr: number, approved: boolean, countStall: boolean, placement?: Placement): Promise<boolean> {
   ctx.logger.log('INFO', `PR #${pr} for ${ticket} was open and green; the engine verified and merged it, no worker started`);
   await ctx.refreshBacklog();
   const backlogCompleted = ticket !== null && ctx.backlog.isCompleted(ticket);
-  const outcome: Outcome = {status: 'completed', result: 'success', merged: true, error: null, warning: null, halt: null};
+  const outcome: Outcome = {status: 'completed', result: 'success', merged: true, error: null, warning: null, halt: null, ...(approved ? {approvedPr: pr} : {})};
   const settled = settle(ctx, sessionId, iteration, ticket, backlogCompleted, outcome, countStall);
   placement?.finish(false);
   return settled;
@@ -448,7 +452,9 @@ function settle(
     if (ticket && backlogCompleted && !state.completed_tasks.includes(ticket)) {
       state.completed_tasks.push(ticket);
     }
-    if (outcome.merged && outcome.result === 'success') ctx.emit('merged', iteration, ticket, null);
+    // An approved ticket the engine merged is no longer waiting for the owner's merge.
+    state.owner_review_tasks = state.owner_review_tasks.filter(t => t !== ticket);
+    if (outcome.merged && outcome.result === 'success') ctx.emit('merged', iteration, ticket, outcome.approvedPr === undefined ? null : approvedMergeReason(outcome.approvedPr));
   } else if (outcome.result === 'failure') {
     ctx.logger.log('ERROR', `Iteration ${iteration}: ${outcome.error}`);
     state.failed_iterations++;

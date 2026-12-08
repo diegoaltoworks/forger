@@ -1,4 +1,4 @@
-import {answerCommands, answeredEvent, appendDecision, decisionEntry, eventLine, haltedOnIssue, parseAllEvents, setAsideReasons, standingHalt} from '../../loop';
+import {APPROVAL_ENTRY, answerCommands, answeredEvent, appendDecision, decisionEntry, eventLine, haltedOnIssue, parseAllEvents, setAsideReasons, standingHalt} from '../../loop';
 import type {Command} from '../command';
 
 function refuse(message: string): void {
@@ -19,6 +19,8 @@ export const decide: Command = {
     const raw = positionals[1] ?? '';
     const text = (positionals[2] ?? '').trim();
     if (!/^#?\d+$/.test(raw) || text === '') return refuse('usage: decide <issue-number> "<text>"');
+    // That entry lets the engine merge, so it is written only by the command that refuses a worker and records the event.
+    if (text === APPROVAL_ENTRY) return refuse(`an approval is recorded with \`approve ${raw}\``);
     const issue = parseInt(raw.replace(/^#/, ''), 10);
     const tracker = ctx.tracker();
     if (tracker.queue !== 'tracker') return refuse('decisions are recorded on a GitHub issue; the tracker is not github');

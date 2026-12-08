@@ -144,11 +144,11 @@ export function reportPeriod(sinceFlag: string | undefined, lastReportAt: string
 }
 
 /** The PRs merged inside the period, oldest first, as report lines. */
-export function mergedInPeriod(prs: MergedPrFact[], period: Period): string[] {
+export function mergedInPeriod(prs: MergedPrFact[], period: Period, approved: ReadonlySet<number> = new Set()): string[] {
   return prs
     .filter(p => period.since === null || Date.parse(p.mergedAt) >= Date.parse(period.since))
     .sort((a, b) => Date.parse(a.mergedAt) - Date.parse(b.mergedAt))
-    .map(p => `#${p.number} ${p.title}`);
+    .map(p => `#${p.number} ${p.title}${approved.has(p.number) ? ' (approved ahead by you)' : ''}`);
 }
 
 /** Every halt cleared with no cause and no reason: the failure was set aside and nothing says why. */

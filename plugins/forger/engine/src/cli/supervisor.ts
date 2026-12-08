@@ -2,7 +2,7 @@ import {hostname} from 'os';
 import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from 'fs';
 import {join, relative, isAbsolute} from 'path';
 
-import {readBaseSync, decideHalt, pidAlive, viewLease, standingHalt, signalStop, parseAllEvents, StatusIssueHalt, requiresVerifyStatus, handedOver, listRepoLabels, loopLabels, missingLabels, readAllVerdicts, verdictsHome, setAsideReasons, OWNER_REVIEW_LABEL} from '../loop';
+import {readBaseSync, decideHalt, pidAlive, viewLease, standingHalt, signalStop, parseAllEvents, StatusIssueHalt, requiresVerifyStatus, handedOver, listRepoLabels, loopLabels, missingLabels, readAllVerdicts, verdictsHome, setAsideReasons, approvedByOwner, approvedMerges, issueOfTicket, ticketFromBranch, OWNER_REVIEW_LABEL} from '../loop';
 import {describeBlocked} from '../backlog';
 import {detectLayout, forgerPath, jiraSettingsOf} from '../config';
 import {jiraTicketLabel} from '../tracker';
@@ -26,6 +26,17 @@ function lastReportAt(file: string): string | null {
   }
 }
 
+/** A ticket that cannot be read has no approval to show, so its pull request stays in the list. */
+function isApproved(tracker: ReturnType<CommandContext['tracker']>, branch: string | undefined): boolean {
+  const issue = issueOfTicket(ticketFromBranch(branch ?? null));
+  if (issue === null) return false;
+  try {
+    return approvedByOwner(tracker.text(issue));
+  } catch {
+    return false;
+  }
+}
+
 /** Open issues parked for the owner and Proposed ADRs; the tracker read fails soft into one item saying so. */
 function ownerWaiting(ctx: CommandContext): OwnerItem[] {
   const out: OwnerItem[] = [];
@@ -37,7 +48,8 @@ function ownerWaiting(ctx: CommandContext): OwnerItem[] {
       for (const i of tracker.tickets({state: 'open', label, limit: 100})) if (!issues.some(x => x.number === i.number)) issues.push(i);
     }
     out.push(...waitingIssues(issues, setAsideReasons(parseAllEvents(ctx.stateStore.readEvents()))));
-    out.push(...ownerReviewPrs(JSON.parse(run('gh pr list --state open --label owner-review --limit 100 --json number,title,url')) as OwnerReviewPr[]));
+    const reviews = JSON.parse(run('gh pr list --state open --label owner-review --limit 100 --json number,title,url,headRefName')) as Array<OwnerReviewPr & {headRefName?: string}>;
+    out.push(...ownerReviewPrs(reviews.filter(p => !isApproved(tracker, p.headRefName))));
   } catch {
     out.push({question: 'The issues waiting on you could not be read from the tracker', recommendation: `run \`${tracker.listCommand('needs-info')}\` yourself`, because: 'gh failed or is offline, so this list may be incomplete'});
   }
@@ -167,7 +179,7 @@ function supervise(which: 'orient' | 'report') {
     if (which === 'report') {
       try {
         const prs = (JSON.parse(ctx.run()('gh pr list --state merged --limit 200 --json number,title,mergedAt')) as MergedPrFact[]);
-        merged = mergedInPeriod(prs, period);
+        merged = mergedInPeriod(prs, period, approvedMerges(events));
       } catch {
         merged = undefined;
       }

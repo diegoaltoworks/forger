@@ -1,0 +1,73 @@
+import {APPROVAL_ENTRY, OWNER_REVIEW_LABEL, appendDecision, approvedByOwner, decisionEntry, eventLine, mergeMode, terminalEvent, ticketBranch, workerIdentity} from '../../loop';
+import type {Command, CommandContext} from '../command';
+
+function refuse(message: string): void {
+  console.error(`approve: ${message}`);
+  process.exitCode = 1;
+}
+
+interface ListedPr {
+  number: number;
+  labels?: Array<{name: string}>;
+}
+
+function prsOf(ctx: CommandContext, ticket: string, state: 'open' | 'merged'): ListedPr[] {
+  return JSON.parse(ctx.run()(`gh pr list --state ${state} --head ${ticketBranch(ticket)} --json number,labels`) || '[]') as ListedPr[];
+}
+
+/** Takes the ticket and its pull request off the owner's list, so the pick takes the ticket again; false when a write failed. */
+function release(ctx: CommandContext, issue: number, open: ListedPr[]): boolean {
+  try {
+    const tracker = ctx.tracker();
+    for (const pr of open) {
+      if (pr.labels?.some(l => l.name === OWNER_REVIEW_LABEL)) ctx.run()(`gh pr edit ${pr.number} --remove-label ${OWNER_REVIEW_LABEL}`);
+    }
+    if (!tracker.labels(issue).includes(OWNER_REVIEW_LABEL)) return true;
+    return tracker.apply({kind: 'labels', ticket: issue, add: [], remove: [OWNER_REVIEW_LABEL]}, {whole: true}).exitCode === 0;
+  } catch {
+    return false;
+  }
+}
+
+export const approve: Command = {
+  name: 'approve',
+  needs: 'loop',
+  flags: ['json'],
+  help: `  approve <n> [--json]
+                   Record the owner's approval of ticket <n>'s pull request ahead of time, under the issue's Decisions section;
+                   the engine then merges it once green and verified (exit 1 when it refuses: the ticket does not say
+                   owner reviews, it is closed or merged, or a worker runs the command)`,
+  run(ctx) {
+    const {positionals, values, stateStore} = ctx;
+    const raw = positionals[1] ?? '';
+    if (!/^#?\d+$/.test(raw)) return refuse('usage: approve <issue-number>');
+    if (workerIdentity(ctx.deps.env ?? process.env)) return refuse('an approval is the owner\'s word; a worker never records one');
+    const issue = parseInt(raw.replace(/^#/, ''), 10);
+    const ticket = `issue-${issue}`;
+    const tracker = ctx.tracker();
+    if (tracker.queue !== 'tracker') return refuse('approvals are recorded on a tracker issue; the backlog is a file');
+    const view = tracker.text(issue, {whole: true});
+    if (view.exitCode !== 0) return refuse(`#${issue} is not an issue in the tracker`);
+    if (tracker.state(issue).state !== 'OPEN') return refuse(`#${issue} is closed; there is nothing left to merge`);
+    const open = prsOf(ctx, ticket, 'open');
+    if (open.length === 0 && prsOf(ctx, ticket, 'merged').length > 0) return refuse(`the pull request of #${issue} is already merged`);
+    if (mergeMode(view.stdout) !== 'owner reviews') return refuse(`#${issue} does not say "owner reviews"; the engine already merges it when green`);
+    const who = tracker.account({whole: true});
+    const login = who.exitCode === 0 ? who.stdout.trim() : '';
+    if (login === '') return refuse('cannot tell who is approving; the tracker returned no account');
+    const now = new Date();
+    if (!approvedByOwner(view.stdout)) {
+      const body = appendDecision(view.stdout, decisionEntry(APPROVAL_ENTRY, login, now.toISOString().slice(0, 10)));
+      if (tracker.apply({kind: 'body', ticket: issue, body}, {whole: true}).exitCode !== 0) return refuse(`could not update #${issue}`);
+    }
+    const released = release(ctx, issue, open);
+    if (!released) console.error(`approve: recorded the approval, but could not remove the ${OWNER_REVIEW_LABEL} label from #${issue} or its pull request; remove it by hand`);
+    try {
+      stateStore.appendEvent(eventLine(terminalEvent('approved', 0, ticket, `by ${login}`, now)), now);
+    } catch (e) {
+      console.error(`approve: recorded on #${issue}, but the event was not written: ${(e as Error).message}`);
+    }
+    if (values.json) console.log(JSON.stringify({issue, approved_by: login, released}));
+    else console.log(`Approved #${issue}. The engine merges its pull request once it is green and verified.`);
+  },
+};

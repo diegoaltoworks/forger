@@ -215,7 +215,8 @@ open the PR and run `verify` on the criteria a machine can check, then do not ru
 `merge` (it refuses for such a ticket). Leave the PR open and signal `complete`.
 The engine labels the PR and the issue `owner-review`, records an `owner_review`
 event and picks the next ticket; tickets blocked by this one wait until the owner
-merges the PR. If `verify` does not pass, `handover` applies as for any ticket.
+merges the PR. A ticket with an `approved` entry under Decisions is merged as
+`when green`; never write that entry or run `approve` yourself. If `verify` does not pass, `handover` applies as for any ticket.
 
 **Never merge red, and never merge by hand.** `merge` waits for every check to
 finish, squash-merges only when all passed and `verify` recorded a passing

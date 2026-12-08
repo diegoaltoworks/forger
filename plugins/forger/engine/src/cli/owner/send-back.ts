@@ -1,6 +1,6 @@
 import {homedir} from 'os';
 
-import {eventLine, issueOfTicket, mergeMode, OWNER_REVIEW_LABEL, postable, terminalEvent, ticketFromBranch} from '../../loop';
+import {appendDecision, approvedByOwner, decisionEntry, eventLine, issueOfTicket, mergeMode, OWNER_REVIEW_LABEL, postable, terminalEvent, ticketFromBranch, WITHDRAWAL_ENTRY} from '../../loop';
 import {quote} from '../../tracker';
 import type {Command, CommandContext} from '../command';
 
@@ -23,13 +23,24 @@ function viewPr(ctx: CommandContext, pr: number): PrView | null {
   }
 }
 
+/** False when the approval still stands, so the loop could merge what the owner returned. */
+function withdrawApproval(ctx: CommandContext, issue: number, body: string, now: Date): boolean {
+  const tracker = ctx.tracker();
+  const who = tracker.account({whole: true});
+  const login = who.exitCode === 0 ? who.stdout.trim() : '';
+  if (login === '') return false;
+  const next = appendDecision(body, decisionEntry(WITHDRAWAL_ENTRY, login, now.toISOString().slice(0, 10)));
+  return tracker.apply({kind: 'body', ticket: issue, body: next}, {whole: true}).exitCode === 0;
+}
+
 export const sendBack: Command = {
   name: 'send-back',
   needs: 'config',
   flags: ['json', 'pr'],
   help: `  send-back --pr N "<why>" [--json]
                    Return an owner-review pull request to the loop: remove owner-review from it and its ticket,
-                   record a sent_back event and comment why on the pull request; the next worker is told
+                   record a sent_back event and comment why on the pull request; the next worker is told,
+                   and an approval given ahead of time is withdrawn
                    (exit 1 when the pull request is not open or its ticket does not say owner reviews)`,
   run(ctx) {
     const {values, positionals} = ctx;
@@ -50,6 +61,9 @@ export const sendBack: Command = {
     const now = new Date();
     // First, so an engine that sees the ticket back in the queue also sees why.
     ctx.stateStore.appendEvent(eventLine(terminalEvent('sent_back', 0, ticket, `PR #${pr}: ${why}`, now, {head: view.headRefOid})), now);
+    if (approvedByOwner(text.stdout) && !withdrawApproval(ctx, issue, text.stdout, now)) {
+      return refuse(`could not withdraw the approval on #${issue}; run it again`);
+    }
     if (tracker.apply({kind: 'labels', ticket: issue, add: [], remove: [OWNER_REVIEW_LABEL]}, {whole: true}).exitCode !== 0) {
       return refuse(`could not remove ${OWNER_REVIEW_LABEL} from #${issue}; run it again`);
     }

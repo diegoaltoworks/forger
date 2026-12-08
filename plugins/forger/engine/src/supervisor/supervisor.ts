@@ -128,6 +128,7 @@ export const APPROVAL_POLICY = {
   file_deps_tickets: 'alone_and_report',
   send_back: 'alone_and_report',
   close_superseded_bot_prs: 'alone_and_report',
+  record_owner_approval: 'alone_and_report',
   clear_halt: 'owner',
   file_release_ticket: 'owner',
   reset_counters: 'owner',
@@ -157,6 +158,8 @@ const SUPERVISOR_POLICY: Partial<Record<ApprovalAction, Authority>> = {
   start_runner: 'alone',
   restart_dead_runner: 'alone',
   resume_after_known_recovery: 'alone_and_report',
+  // The manager carries the owner's word from its session; no process has heard it.
+  record_owner_approval: 'never',
 };
 
 /** An action the table does not list needs the owner. */
