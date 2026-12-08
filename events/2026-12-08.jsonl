@@ -36,3 +36,4 @@
 {"event":"owner_review","at":"2026-12-08T01:44:12.013Z","iteration":338,"ticket":"issue-667","reason":"PR #681"}
 {"event":"picked","at":"2026-12-08T01:44:37.108Z","iteration":339,"ticket":"issue-668","reason":null,"commands":"engine"}
 {"event":"owner_review","at":"2026-12-08T01:56:49.923Z","iteration":339,"ticket":"issue-668","reason":"PR #682"}
+{"event":"blocked_on_owner","at":"2026-12-08T01:57:09.140Z","iteration":339,"ticket":null,"reason":"issue-670 blocked by issue-669 (owner_review), issue-668 (owner_review), issue-667 (owner_review)"}
