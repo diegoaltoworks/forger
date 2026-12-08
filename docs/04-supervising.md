@@ -144,7 +144,10 @@ For each owner message:
 verify and merge like any other. The manager runs it as upkeep, by hand or from
 a scheduler the owner already has, and reports what it filed
 (`file_deps_tickets`); the supervisor does not run it. A major that is blocked
-comes back declined, naming what blocks it.
+comes back declined, naming what blocks it. Once the bumps have merged,
+`deps --close-superseded` closes the dependency bot's pull requests the base
+branch has overtaken, and the manager reports what it closed
+(`close_superseded_bot_prs`).
 
 ### An outside pull request
 
@@ -434,6 +437,7 @@ never has an action the manager does not.
 | File the tickets a critique raises above its threshold | `file_critique_tickets` | `alone_and_report` | `owner` |
 | File the tickets a merged structure review drafted | `file_structure_tickets` | `alone_and_report` | `owner` |
 | File the dependency tickets (`deps --file`) | `file_deps_tickets` | `alone_and_report` | `owner` |
+| Close bot pull requests the base branch has overtaken (`deps --close-superseded`) | `close_superseded_bot_prs` | `alone_and_report` | `owner` |
 | Clear any other HALT, reset counters | `clear_halt`, `reset_counters` | `owner` | `owner` |
 | File a release ticket (`release --file`) | `file_release_ticket` | `owner` | `owner` |
 | Close issues, delete branches with unmerged work | `close_issues`, `delete_unmerged_branch` | `owner` | `owner` |

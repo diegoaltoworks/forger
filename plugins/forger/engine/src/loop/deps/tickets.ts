@@ -5,6 +5,7 @@
  */
 
 import type {TicketSummary} from '../../ports';
+import {supersededBy, type BotBump} from './bot-prs';
 import type {DependencyPlan, Move} from './plan';
 import {parseSemver} from './version';
 
@@ -15,7 +16,7 @@ export const DEPS_LABEL_SPEC = {name: DEPS_LABEL, color: '0366d6', description: 
 /** An open ticket is recognised by its title, which every tracker kind keeps as written. */
 const COMBINED_TITLE = 'Update dependencies: patch and minor bumps';
 
-const majorPrefix = (name: string): string => `Update ${name} to major `;
+export const majorPrefix = (name: string): string => `Update ${name} to major `;
 
 export type PlannedTicket = {title: string} & ({kind: 'combined'; bumps: Move[]} | {kind: 'major'; move: Move});
 
@@ -50,28 +51,32 @@ export function planTickets(plan: Pick<DependencyPlan, 'bumps' | 'majors'>, open
   return result;
 }
 
-const lines = (move: Move): string[] => move.in.map(u => `- \`${move.name}\` ${u.version} -> ${move.target} in \`${u.dir}\``);
+const lines = (move: Move): string[] => {
+  const fixes = move.advisories ? `, fixes advisory ${move.advisories.join(', ')}` : '';
+  return move.in.map(u => `- \`${move.name}\` ${u.version} -> ${move.target} in \`${u.dir}\`${fixes}`);
+};
 
-function body(opening: string, listed: string[], acceptance: string[]): string {
+function body(opening: string, listed: string[], superseded: BotBump[], acceptance: string[]): string {
   const criteria = [...acceptance, 'Gates green'].map(c => `- [ ] ${c}`);
-  return [opening, '## Bumps', listed.join('\n'), '## Acceptance', criteria.join('\n'), '## Merge', 'when green'].join('\n\n') + '\n';
+  const prs = superseded.map(p => `- #${p.pr} \`${p.name}\` to ${p.to}`).join('\n');
+  return [opening, '## Bumps', listed.join('\n'), ...(prs ? ['## Supersedes', prs] : []), '## Acceptance', criteria.join('\n'), '## Merge', 'when green'].join('\n\n') + '\n';
 }
 
-export function combinedBody(bumps: Move[], audit: string | null): string {
+export function combinedBody(bumps: Move[], audit: string | null, bots: BotBump[] = []): string {
   const acceptance = ['`deps --plan --json` exits 0 and its `bumps` list no dependency from Bumps with a version in use below the target named there'];
   // A command is read as one only with a space in it.
   if (audit !== null) acceptance.push(`\`${/\s/.test(audit) ? audit : `sh -c ${audit}`}\` exits 0`);
-  return body('Move each dependency below to its target. Filed by `deps --file`.', bumps.flatMap(lines), acceptance);
+  return body('Move each dependency below to its target, in the range its package.json declares. Filed by `deps --file`.', bumps.flatMap(lines), supersededBy(bumps, bots), acceptance);
 }
 
-export function majorBody(move: Move, notes: string | null): string {
+export function majorBody(move: Move, notes: string | null, bots: BotBump[] = []): string {
   const opening = [
     `Move \`${move.name}\` to ${move.target}, a new major version. Filed by \`deps --file\`.`,
     `Release notes: ${notes ?? 'the registry gives no link'}`,
     'If something blocks the upgrade, decline the ticket and name what blocks it.',
   ].join('\n\n');
   // The name is quoted after "reports", where `check ticket` reads it as data and not as a subjective word.
-  return body(opening, lines(move), [
+  return body(opening, lines(move), supersededBy([move], bots), [
     `\`deps --plan --json\` exits 0 and reports no "${move.name}" with a version in use below ${move.target}, under \`bumps\` or \`majors\``,
   ]);
 }

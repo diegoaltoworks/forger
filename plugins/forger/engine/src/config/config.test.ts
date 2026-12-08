@@ -163,13 +163,16 @@ test('measures.repeated_min_seconds is a number of 0 or more', () => {
 });
 
 test('deps.cooldown_days and deps.max_tickets are validated and default to 7 and 5', () => {
-  expect(mergeConfig({}).deps).toEqual({cooldown_days: 7, max_tickets: 5});
-  expect(mergeConfig({deps: {cooldown_days: 0}}).deps).toEqual({cooldown_days: 0, max_tickets: 5});
+  const bot_logins = ['dependabot[bot]', 'renovate[bot]'];
+  expect(mergeConfig({}).deps).toEqual({cooldown_days: 7, max_tickets: 5, bot_logins});
+  expect(() => mergeConfig({deps: {advisory_command: ' '}})).toThrow('deps.advisory_command');
+  expect(() => mergeConfig({deps: {bot_logins: ['two words']}})).toThrow('deps.bot_logins');
+  expect(mergeConfig({deps: {cooldown_days: 0}}).deps).toEqual({cooldown_days: 0, max_tickets: 5, bot_logins});
   expect(() => mergeConfig({deps: {cooldown_days: -1}})).toThrow('deps.cooldown_days');
   expect(() => mergeConfig({deps: {cooldown_days: 1.5}})).toThrow('deps.cooldown_days');
   expect(() => mergeConfig({deps: {max_tickets: 0}})).toThrow('deps.max_tickets');
   const template = JSON.parse(readFileSync(join(import.meta.dir, '../../../templates/workloop.config.json'), 'utf-8'));
-  expect(template.deps).toEqual({cooldown_days: 7, max_tickets: 5});
+  expect(template.deps).toEqual({cooldown_days: 7, max_tickets: 5, bot_logins});
 });
 
 test('criteria.max_count is validated and has a default', () => {

@@ -160,8 +160,10 @@ export interface WorkloopConfig {
   /**
    * Dependency upkeep. `cooldown_days`: how long a version must have been published before it is a
    * target. `max_tickets`: the most dependency tickets one `deps --file` run files.
+   * `advisory_command`: prints the advisories that affect the project; a release that fixes one skips
+   * the cooldown. `bot_logins`: the accounts whose pull requests are dependency bumps.
    */
-  deps: {cooldown_days: number; max_tickets: number};
+  deps: {cooldown_days: number; max_tickets: number; advisory_command?: string; bot_logins: string[]};
   /** `supervise`'s pace and restart guard (see `SuperviseSettings`). */
   supervise: SuperviseSettings;
   /** `repeated_min_seconds`: a command must run longer than this to count as a repeated check in `report`. */
@@ -314,7 +316,7 @@ export const DEFAULT_CONFIG: WorkloopConfig = {
     tmp: `${FORGER_DIR}/tmp`,
   },
   tracker: {kind: 'github', label: 'ready-for-agent', ignore: []},
-  deps: {cooldown_days: 7, max_tickets: 5},
+  deps: {cooldown_days: 7, max_tickets: 5, bot_logins: ['dependabot[bot]', 'renovate[bot]']},
   supervise: DEFAULT_SUPERVISE,
   measures: {repeated_min_seconds: 30},
   criteria: {subjective_words: [], max_count: 12},
@@ -388,6 +390,8 @@ function validateSandboxLimits(l: SandboxLimits): void {
 function validateDeps(d: WorkloopConfig['deps']): void {
   if (!Number.isInteger(d.cooldown_days) || d.cooldown_days < 0) throw new Error(`deps.cooldown_days must be a whole number of 0 or more, got ${JSON.stringify(d.cooldown_days)}`);
   if (!Number.isInteger(d.max_tickets) || d.max_tickets < 1) throw new Error(`deps.max_tickets must be a positive integer, got ${JSON.stringify(d.max_tickets)}`);
+  if (d.advisory_command !== undefined && (typeof d.advisory_command !== 'string' || d.advisory_command.trim() === '')) throw new Error(`deps.advisory_command must be a command, got ${JSON.stringify(d.advisory_command)}`);
+  if (!Array.isArray(d.bot_logins) || !d.bot_logins.every(l => typeof l === 'string' && LOGIN.test(l))) throw new Error(`deps.bot_logins must be a list of account names, got ${JSON.stringify(d.bot_logins)}`);
 }
 
 /**

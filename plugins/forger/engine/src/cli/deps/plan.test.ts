@@ -77,7 +77,7 @@ describe('work deps --plan', () => {
       {name: 'tool', target: '1.2.0', in: [{dir: '.', version: '1.1.0'}]},
     ]);
     expect(plan.majors.map((m: {name: string}) => m.name)).toEqual(['lib', 'lone']);
-    expect(plan.not_measured.map((n: {what: string}) => n.what)).toEqual(['apps/**', 'forked in packages/b', 'other ecosystems', 'runtime pins', 'action pins', 'container base images']);
+    expect(plan.not_measured.map((n: {what: string}) => n.what)).toEqual(['apps/**', 'forked in packages/b', 'advisories', 'other ecosystems', 'runtime pins', 'action pins', 'container base images']);
   });
 
   test('a repository with no package.json gets a plan that says dependencies are not measured', async () => {

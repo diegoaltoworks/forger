@@ -119,6 +119,7 @@ export const APPROVAL_POLICY = {
   file_critique_tickets: 'alone_and_report',
   file_structure_tickets: 'alone_and_report',
   file_deps_tickets: 'alone_and_report',
+  close_superseded_bot_prs: 'alone_and_report',
   clear_halt: 'owner',
   file_release_ticket: 'owner',
   reset_counters: 'owner',
