@@ -152,7 +152,7 @@ export async function runIteration(
     placement?.finish(false);
     return false;
   }
-  const early = attemptedTask && ctx.openPr ? await beforeWorker(attemptedTask, mergeMode(ownBody) === 'owner reviews', ctx.openPr) : null;
+  const early = attemptedTask && ctx.openPr ? await beforeWorker(attemptedTask, mergeMode(ownBody) === 'owner reviews', ctx.openPr, pr => ctx.emit('branch_updated', iteration, attemptedTask, `PR #${pr}`)) : null;
   if (early?.merged) return settleEarlyMerge(ctx, sessionId, iteration, attemptedTask, early.pr, countStall, placement);
   if (early?.detail) ctx.logger.log('WARN', early.detail);
   const deadline = new Date(Date.now() + timeoutMinutes * 60 * 1000);

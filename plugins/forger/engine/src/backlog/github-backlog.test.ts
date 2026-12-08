@@ -647,7 +647,7 @@ describe('tracker.loop_logins', () => {
     expect(backlog.report().anomalies).toEqual([]);
     const merged = {number: 41, author: 'earlier', branch: 'feat/issue-3', body: '', mergedAt: ''};
     expect(mergedPrNaming([merged], loopAccounts('loop', ['Earlier']), 3)?.number).toBe(41);
-    const found = {number: 40, author: 'earlier', checks: 'success' as const, failing_checks: []};
+    const found = {number: 40, author: 'earlier', checks: 'success' as const, failing_checks: [], behind: false, conflicting: false};
     expect(openPrMove(found, false, loopAccounts('loop', ['Earlier']))).toEqual({move: 'finish', pr: 40});
   });
 
@@ -655,7 +655,7 @@ describe('tracker.loop_logins', () => {
     const backlog = read('someone', ['earlier']);
     expect(backlog.next()).toBe('issue-4');
     expect(backlog.report().held).toEqual([{id: 'issue-3', prs: [40], accounts: ['someone']}]);
-    const found = {number: 40, author: 'someone', checks: 'success' as const, failing_checks: []};
+    const found = {number: 40, author: 'someone', checks: 'success' as const, failing_checks: [], behind: false, conflicting: false};
     expect(openPrMove(found, false, loopAccounts('loop', ['earlier']))).toEqual({move: 'none'});
   });
 

@@ -1,7 +1,7 @@
 import {VIEWER_COMMAND} from '../backlog';
 import {loopAccounts, ticketNaming} from '../config';
 import {filedLabels} from '../tracker';
-import {ciConfigured, issueNumber, mergePr, parseAllEvents, recover as recoverHalt, standingHalt, ticketBranch, unresolvedTickets, verdictsHome, viewPr, type OpenPrPorts, type TicketNow} from '../loop';
+import {ciConfigured, issueNumber, mergePr, parseAllEvents, recover as recoverHalt, standingHalt, ticketBranch, unresolvedTickets, verdictsHome, updateBranch, viewPr, waitForNewHead, behindState, type OpenPrPorts, type TicketNow} from '../loop';
 import type {Command, CommandContext} from './command';
 import {verifyOne} from './verify';
 
@@ -29,10 +29,16 @@ export function openPrPorts(ctx: CommandContext): OpenPrPorts {
         const first = listed[0];
         if (!first) return null;
         const pr = viewPr(run, first.number, ciConfigured(run, config.base_branch));
-        return pr ? {number: pr.number, author: first.author?.login ?? '', checks: pr.checks, failing_checks: pr.failing_checks} : null;
+        return pr ? {number: pr.number, author: first.author?.login ?? '', checks: pr.checks, failing_checks: pr.failing_checks, ...behindState(run, pr, config.base_branch)} : null;
       }, null);
     },
     loopAccounts: () => quiet(() => loopAccounts(ctx.run()(VIEWER_COMMAND).trim(), config.tracker.loop_logins), []),
+    update: pr => updateBranch(ctx.run(), ctx.capture(), pr, config.base_branch),
+    newHeadChecks(pr, from) {
+      const run = ctx.run();
+      const ci = ciConfigured(run, config.base_branch);
+      return waitForNewHead(() => viewPr(run, pr, ci), from, {timeoutMs: parseInt(ctx.values.timeout as string, 10) * 1000, sleep: ctx.deps.sleep});
+    },
     verify: pr => verifyFor(ctx, pr),
     async merge(pr) {
       const r = await mergePr(ctx.run(), {
