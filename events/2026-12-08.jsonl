@@ -41,3 +41,4 @@
 {"event":"owner_told","at":"2026-12-08T02:22:49.855Z","iteration":0,"ticket":"issue-668","reason":"PR #682 feat: approve records the owner's approval of a ticket ahead of time, and the engine merges it once green and verified: https://github.com/diegoaltoworks/forger/pull/682","item":"owner_review"}
 {"event":"engine_started","at":"2026-12-08T09:57:12.028Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
 {"event":"picked","at":"2026-12-08T09:57:45.379Z","iteration":340,"ticket":"issue-668","reason":null,"commands":"engine"}
+{"event":"owner_told","at":"2026-12-08T10:02:13.208Z","iteration":0,"ticket":"issue-668","reason":"PR #682 feat: approve records the owner's approval of a ticket ahead of time, and the engine merges it once green and verified: https://github.com/diegoaltoworks/forger/pull/682","item":"owner_review"}
