@@ -308,7 +308,10 @@
       "ticket": "issue-665",
       "pid": null,
       "session_id": "d1f4f419-a798-475e-8e61-26790b7dfc2e",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-08T01:14:11.974Z",
       "plan": {
         "stages": [
