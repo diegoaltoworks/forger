@@ -18,6 +18,8 @@ Forger builds and ships a defined ticket. The owner still does most of the work 
 - **A lead proposes and the owner bets.** One new role sets direction. It gathers evidence and writes proposals. Nothing is built until the owner accepts one. The draft is [ADR 0025](adr/0025-a-lead-proposes-and-the-owner-bets.md).
 - **Signals come in, and forger still operates nothing.** Forger does not deploy or run a product. What happens after a merge reaches the loop as tickets. The sources come in this order: runtime errors, then failed checks after delivery, then feedback from users.
 - **The supervisor starts a round and reports.** It files none of a round's tickets alone.
+- **Scheduled workflows.** `setup` offers a scheduled workflow for the audits, and a guide tells a project how to turn it on.
+- **Determinism and established tools first.** A discipline leans on a standard and a tool that are widely used and give the same answer twice. A model judges only what no such tool can.
 - **The build order below**, with the desk first and the lead last.
 - **The terms below.**
 
@@ -71,7 +73,7 @@ Value and cost are judgements. Cost counts the build, the noise it can make and 
 
 ### The disciplines
 
-Each discipline is its own piece of work, with its own gate, its own skill and its own round. None is rolled into another. They share one pattern of three layers, because no layer alone is enough:
+Accessibility, security, performance, code quality, design and documentation. Each is its own piece of work, with its own gate, its own skill and its own round. None is rolled into another. They share one pattern of three layers, because no layer alone is enough:
 
 - **On every change**: a check that blocks the merge.
 - **On a schedule**: a round that audits the whole product and files tickets within a cap.
@@ -124,6 +126,34 @@ Analysers are weak on broken access control and on a design that is unsafe, whic
 | Schedule | None | The critique round above | High | Medium |
 | By hand | The owner approves wireframes, style frames and baselines | The desk shows them with the change beside the baseline | High | Low |
 
+#### Documentation
+
+The docs pack is strong on form: links, images, diagrams, glossary terms and README rules are checks. The gap is truth: docs that were right and no longer are.
+
+| Layer | Today | Gap and shape | Value | Cost |
+|---|---|---|---|---|
+| Every change | `check docs`, the `glossary` slot, a record for each decision | Check: a command or an example shown in the docs runs, and its output is the one shown | High | Medium: an example needs a place to run |
+| Every change | A feature page for each feature, in prose | Check: a diff that changes a command, an option or a screen changes a doc, or the ticket says no doc is needed | Medium | Low: one more line in a ticket |
+| Schedule | None | Round: links to other sites, reference pages against the commands as they are, and pages no change has touched while their subject changed | Medium | Low |
+| Skill | None for writing | Skill for doc tickets: each page is one of four kinds (a lesson, a recipe, a reference, an explanation) and does one job | Medium | Low |
+
+**Is documentation a role?** No, for the same reason as upkeep. A worker writes docs in the ticket that changes the behaviour, and the checks hold it to that.
+
+### What each discipline leans on
+
+Forger names a default and installs none of it. The project's own command runs the tool, as delivery runs the project's own commands, and the engine loads no package. A check reads the exit code and the report. A project swaps the tool by changing the command.
+
+| Discipline | Standard or pattern | Tools with no judgement in them | What stays with a model or a person |
+|---|---|---|---|
+| Accessibility | WCAG 2.2 at level AA; the W3C Easy Checks for the hand audit | axe-core through Playwright (in use today), a lint for accessible markup, pa11y-ci or Lighthouse for the whole site | Whether alternative text, focus order and wording make sense |
+| Security | OWASP ASVS and Top 10; the four questions of threat modelling; OpenSSF Scorecard; SLSA | gitleaks for secrets, Semgrep or CodeQL for the code, OSV-Scanner or the package manager's audit for dependencies, a CycloneDX or SPDX record of parts, OWASP ZAP baseline against the delivered product | The threat note; who may do what |
+| Performance | Core Web Vitals thresholds; budgets as a ratchet | Lighthouse CI, size-limit, Playwright for the timed journeys, k6 for load | Which budget is worth its cost |
+| Code quality | Architecture fitness functions; the boy-scout rule as tickets | knip for unused code, jscpd for copies, dependency-cruiser for import rules, the retry record of the test tool for flaky tests | Whether two copies should be one |
+| Design | The W3C design tokens format; baselines approved by a person | stylelint for raw values, Style Dictionary for tokens, Playwright screenshots against baselines (in use today) | Taste: the critique and the owner |
+| Documentation | Diataxis for the four kinds of page; docs as code | lychee for links to other sites, markdownlint, examples run as tests, Vale where a project wants more prose rules | Whether a page teaches |
+
+Where a tool is in use today the gap is its reach, not the choice. The others are defaults for the default stack (ADR 0021); a pack for another stack names its own.
+
 ### After delivery
 
 Forger still deploys nothing. It reads what happened and files it.
@@ -157,9 +187,9 @@ A round is a command. Three things can start it:
 |---|---|---|
 | The manager, in a session | A round that needs judgement, or one the owner asks for now | Runs only while a session is open |
 | The supervisor | A round that needs the loop's state | Runs only while the owner's machine is up. It starts the round and reports |
-| A scheduled workflow in the project's CI | An audit with no judgement in it: the tools are installed there, and it needs no machine of the owner's | Needs a schedule in the workflow, and a token that may write issues if it files |
+| A scheduled workflow in the project's CI | An audit with no judgement in it: the tools are installed there, and it needs no machine of the owner's. This is the default home of an audit | Needs a schedule in the workflow, and a token that may write issues if it files |
 
-The recommendation is that `setup` offers a scheduled workflow for the audits, and that an audit's findings come back as signals. So a scheduled audit and a runtime error take the same path into the backlog: a fingerprint, no duplicates, a threshold and a cap. The workflow files nothing unless the owner gave it that permission at setup; without it, the workflow keeps a report and the next round of the supervisor reads it.
+`setup` offers a scheduled workflow for the audits, and a guide page tells a project how to turn it on, set the cadence and read the result. An audit's findings come back as signals. So a scheduled audit and a runtime error take the same path into the backlog: a fingerprint, no duplicates, a threshold and a cap. The workflow files nothing unless the owner gave it that permission at setup; without it, the workflow keeps a report and the next round of the supervisor reads it.
 
 ### Forger's own structure
 
@@ -170,7 +200,7 @@ The recommendation is that `setup` offers a scheduled workflow for the audits, a
 
 ## What not to build
 
-- **Specialist roles.** A designer, a security reviewer, an accessibility reviewer or a maintainer as a named session adds a hand-over and no authority. The same work as a check, a skill or a round is cheaper and can be measured. Each discipline still gets its own gate, skill and round.
+- **Specialist roles.** A designer, a security reviewer, an accessibility reviewer, a technical writer or a maintainer as a named session adds a hand-over and no authority. The same work as a check, a skill or a round is cheaper and can be measured. Each discipline still gets its own gate, skill and round.
 - **A session that directs other sessions.** The engine does that with code, which is cheaper and gives the same result each time.
 - **A lead that adds its own ideas to the backlog.** The known failures of such systems are a plan that grows its own scope and a guess that gains the standing of demand.
 - **A second merge gate.** The verifier stays the only one (ADR 0016).
@@ -182,7 +212,7 @@ Each step is planned and ticketed only when the owner asks for it.
 
 1. **The desk.** It costs least, it helps every day, and it uses `approve`, `send-back` and `decide` as they are.
 2. **Triage as a skill.** It removes the first half of deciding what to build, with no new authority.
-3. **The gate of each discipline.** Accessibility, security and performance are separate pieces of work, in that order: the accessibility audit as a standing check with a keyboard pass, the built-in `risk` skill with its threat note, then timed journeys and starter budgets. A built-in skill and an eval for each remaining slot follow.
+3. **The gate of each discipline.** Accessibility, security, performance and documentation are separate pieces of work, in that order: the accessibility audit as a standing check with a keyboard pass, the built-in `risk` skill with its threat note, then timed journeys and starter budgets, then examples in the docs that run. A built-in skill and an eval for each remaining slot follow.
 4. **Rounds, and the upkeep pack.** The audits of each discipline on a schedule, from the supervisor or from a scheduled workflow in CI.
 5. **Signals.** Runtime errors first, failed checks after delivery second, feedback from users last. The findings of a scheduled audit take the same path. They give a lead something observed to read.
 6. **The registry of roles, then the lead.** Last, because it carries the most risk and is only as good as its evidence.
