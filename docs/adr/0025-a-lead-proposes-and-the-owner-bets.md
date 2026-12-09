@@ -54,6 +54,16 @@ A pitch is the lead's only product. It is an issue on the tracker with the label
 | Merge, clear a halt, close an issue, touch production | `owner` |
 | Raise the run budget | `never` |
 
+### How the authority is held
+
+Authority that only a prompt states is a request. Each limit here is held by a mechanism with no judgement in it.
+
+- **A sign-off is a record.** A bet, a raised appetite and a declined pitch are written on the pitch by a command. Nothing acts on words in a session alone.
+- **The engine reads the record before it acts.** The pick refuses a ticket that names a pitch with no bet, and a ticket that would pass the appetite. It says which, and sets the ticket aside.
+- **The hook knows the lead.** A lead session carries its role, as a worker does. Its hook refuses a merge, a push to the base branch, the command that records a bet, the commands that record the owner's approval or decision, and the intake label on a ticket outside a bet.
+- **A bet names who made it.** Where the loop has its own account (`tracker.loop_logins`), a bet counts only when an account that is not the loop's made it on the tracker. Where the owner and the loop share one account, the tracker cannot tell them apart: `setup` says so, and the bet is the manager's record of the owner's word, as an approval is today.
+- **Every row names its mechanism.** The registry of roles holds, for each row of each column, the hook rule or the command that holds it. A test fails on a row with none.
+
 ### Limits
 
 - The config caps how many pitches are open at one time. At the cap the lead files none.

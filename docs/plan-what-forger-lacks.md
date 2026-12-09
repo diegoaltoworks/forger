@@ -14,7 +14,7 @@ Forger builds and ships a defined ticket. The owner still does most of the work 
 
 ## Decisions the owner made
 
-- **A role is authority.** A role exists only where a column of the approval table differs. Design, accessibility, security and performance are not roles. They are packs, checks, skill slots and rounds.
+- **A role is authority, authority needs a sign-off, and a mechanism holds both.** A role exists only where a column of the approval table differs. Each row is held by a hook rule or a command that refuses, and each sign-off is a record the engine reads before it acts. Design, accessibility, security and performance are not roles. They are packs, checks, skill slots and rounds.
 - **A lead proposes and the owner bets.** One new role sets direction. It gathers evidence and writes proposals. Nothing is built until the owner accepts one. The draft is [ADR 0025](adr/0025-a-lead-proposes-and-the-owner-bets.md).
 - **Signals come in, and forger still operates nothing.** Forger does not deploy or run a product. What happens after a merge reaches the loop as tickets. The sources come in this order: runtime errors, then failed checks after delivery, then feedback from users.
 - **The supervisor starts a round and reports.** It files none of a round's tickets alone.
@@ -196,6 +196,7 @@ A round is a command. Three things can start it:
 | Gap | Shape | Value | Cost |
 |---|---|---|---|
 | A role is spread over three mechanisms: an environment variable read by the hook, a separate flag for the verifier, and the list of approval roles. | Structure ticket: one registry of roles that the hook, the approval table and the docs read | Needed before a new role | Medium |
+| Authority is held unevenly. The supervisor's column is code, a worker's limits are hook rules, and most of the manager's column is a command the session asks and may ignore. The owner's word is recorded by whoever runs the command. | In the registry, every row names the hook rule or the command that holds it, and a test fails on a row with none. A sign-off names the account that made it where the loop has its own account | High: a role is only as real as what holds it | Medium |
 | The roles table of the loop guide omits the supervisor and the verifier. | Docs ticket | Low | Low |
 
 ## What not to build
