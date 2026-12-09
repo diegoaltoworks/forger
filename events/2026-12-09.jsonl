@@ -1,1 +1,2 @@
 {"event":"owner_merged","at":"2026-12-09T22:21:25.435Z","iteration":0,"ticket":"spike-673-what-forger-lacks","reason":"PR #685"}
+{"event":"engine_started","at":"2026-12-09T22:30:57.226Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
