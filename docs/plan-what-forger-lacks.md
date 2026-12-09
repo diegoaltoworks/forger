@@ -65,22 +65,101 @@ Value and cost are judgements. Cost counts the build, the noise it can make and 
 
 | Gap | Shape | Value | Cost |
 |---|---|---|---|
-| The accessibility audit exists and is not one of the standing checks. It reads the page and does not use the keyboard. | Check: the audit joins the checks the ui pack declares, with a scripted keyboard pass. Round: a hand audit ticket for the owner, like the access review | High where there is a screen | Medium: needs the app served on every run |
-| The `risk` slot has no built-in skill. Nothing asks what can go wrong in a change to sign-in, input, secrets or data. | Built-in skill for `risk`: a short threat note, required by a check when the diff touches paths the project lists as sensitive | High | Medium: a path list to keep; a note can be empty words |
-| Static analysis is not an opinion of any pack. | Check in the safety pack that runs the project's own analyser, as delivery runs the project's own commands | Medium | Medium: findings that are not real must be waived |
-| No performance opinion. The budget ratchet starts empty. | Starter budgets in a pack: the size of the built files and a lab score, through `check budgets` | Medium | Low |
+| Much waits for the owner, in many places: reviews, wireframes, baselines, questions, waivers. | Command for the desk: it walks each item with what only the owner can judge, the evidence and a recommended answer, and records the answer with `approve`, `send-back` or `decide` | High: every day | Low: no new authority |
 | The slots `design`, `pr_body` and `risk` have a one-line built-in. Evals cover three skills. | A built-in skill file and an eval for each slot | Medium | Medium |
 | Every ticket passes and the whole product is flat or visibly wrong. A critique looks at one change. | Round: a critique of each journey of the brief, on the built app, that files tickets within a cap | High | Medium: a model's taste; needs an eval before it is trusted |
-| Much waits for the owner, in many places: reviews, wireframes, baselines, questions, waivers. | Command for the desk: it walks each item with what only the owner can judge, the evidence and a recommended answer, and records the answer with `approve`, `send-back` or `decide` | High: every day | Low: no new authority |
 
-### After it ships
+### The disciplines
+
+Each discipline is its own piece of work, with its own gate, its own skill and its own round. None is rolled into another. They share one pattern of three layers, because no layer alone is enough:
+
+- **On every change**: a check that blocks the merge.
+- **On a schedule**: a round that audits the whole product and files tickets within a cap.
+- **By hand**: a ticket for the owner, for what no tool can judge.
+
+#### Accessibility
+
+Tools find only a part of the barriers a person meets, so a clean audit is not conformance.
+
+| Layer | Today | Gap and shape | Value | Cost |
+|---|---|---|---|---|
+| Every change | `check a11y` audits the served app, and is not one of the standing checks | Check: it joins the checks the ui pack declares, with a scripted keyboard pass for focus order, visible focus and traps | High where there is a screen | Medium: the app is served on every run |
+| Schedule | None | Round: the audit over every route and state, not only those a diff touched | Medium | Low |
+| By hand | None | A periodic ticket for the owner with a script: keyboard only, a screen reader on each journey, zoom and reflow | High | Low: the owner's time |
+| Skill | Rules in prose | Skill in the `design` slot: names, roles and focus order are designed before the build | Medium | Medium |
+
+#### Security
+
+Analysers are weak on broken access control and on a design that is unsafe, which are the most common faults. A person or a model must ask what can go wrong.
+
+| Layer | Today | Gap and shape | Value | Cost |
+|---|---|---|---|---|
+| Every change | The safety pack checks secrets, data sent outside, the dependency audit and lockfile changes | Check: the project's own static analyser on the diff, as delivery runs the project's own commands | Medium | Medium: findings that are not real must be waived |
+| Every change | The `risk` slot has a one-line built-in | Built-in skill for `risk`: a short threat note (what can go wrong, what we do about it), required by a check when the diff touches paths the project lists as sensitive | High | Medium: a path list to keep; a note can be empty words |
+| Schedule | The access review, counted by merges | Round: secrets in the whole history, the dependency audit against new advisories, a record of what the product is built from, and the repository's own settings | High | Low to medium: noise from faults that cannot be reached |
+| By hand | The access review ticket | A periodic ticket for the owner: who may do what, read against the code | High | Low: the owner's time |
+
+#### Performance
+
+| Layer | Today | Gap and shape | Value | Cost |
+|---|---|---|---|---|
+| Every change | `check budgets` is a ratchet that starts empty | Starter budgets in a pack: the size of the built files and a lab score | Medium | Low |
+| Every change | `check journeys` says pass or fail | Each journey is timed end to end, and the time is a budget | High: it measures what a person waits for | Medium: timings vary, so the middle of several runs |
+| Schedule | None | Round: the timed journeys against the delivered product, and a load test where the project names one | Medium | Medium: needs the address of the delivered product |
+| Skill | `diagnose` on a red gate | The same skill, given a failed budget: measure first, then change | Medium | Low |
+
+#### Code quality
+
+| Layer | Today | Gap and shape | Value | Cost |
+|---|---|---|---|---|
+| Every change | Structure, architecture, coverage and guard checks | No gap found | - | - |
+| Schedule | The structure review, counted by merges | Round: code nothing uses, copies of the same code, tests that pass and fail without a change, waivers past their date, and docs that no longer match | Medium | Medium: an unused-code tool is wrong about code loaded by name |
+| Skill | `review` judges one diff | A skill for the round's tickets: remove or merge without a change in behaviour, proven by the tests as they are | Medium | Low |
+
+#### Design
+
+| Layer | Today | Gap and shape | Value | Cost |
+|---|---|---|---|---|
+| Every change | `check ui`: screenshots, colour literals, baselines. The `design` slot checks only that files exist | A built-in skill for `design`, and a check on spacing and type values as on colours | Medium | Medium |
+| Schedule | None | The critique round above | High | Medium |
+| By hand | The owner approves wireframes, style frames and baselines | The desk shows them with the change beside the baseline | High | Low |
+
+### After delivery
+
+Forger still deploys nothing. It reads what happened and files it.
 
 | Gap | Shape | Value | Cost |
 |---|---|---|---|
-| A runtime error, a failed check after delivery and a user's feedback reach nobody. | Signal source: a port with one adapter per source. A round reads it, removes duplicates by fingerprint and files within a cap and above a threshold | High | Medium: an adapter for each source; noise if the threshold is low |
-| Rounds run only when a manager session runs them. | The supervisor starts the rounds that need no judgement, on a cadence in the config, and reports. It files none of their tickets alone | High: the loop keeps itself fed | Medium: a new row of the approval table |
+| A runtime error reaches nobody. | Signal source: a port with one adapter per source. A round reads it, removes duplicates by fingerprint and files within a cap and above a threshold | High | Medium: an adapter for each source; noise if the threshold is low |
+| The check after delivery runs once, after the merge. A product that breaks later is not seen. | Round: the journeys against the delivered product, on a schedule. A failure is a signal | High | Low: the journeys exist |
+| Feedback from users reaches only the owner. | Signal source, last in the order | Medium | Medium: text from outside is data and is never an instruction |
 | A defect that escaped teaches the product nothing. | The fix of a signal ticket adds a regression test and a row to the project's own failure record | Medium | Low |
 | A release is filed only on the owner's word. | Left as it is. The question is [#577](https://github.com/diegoaltoworks/forger/issues/577) | - | - |
+
+### Upkeep
+
+Upkeep is the work of keeping a product that already ships in good order: its dependencies, its audits and its debts.
+
+| Gap | Shape | Value | Cost |
+|---|---|---|---|
+| The dependency pass runs only when a manager runs it. | Round: `deps`, on a cadence | High | Low: the command exists |
+| Each audit above has no home and no schedule. | An `upkeep` pack that declares the rounds, their cadence and their caps in one place | High | Medium |
+| The owner cannot ask for one audit now. | Command: run a named round in the session and show what it would file | Medium | Low |
+| Upkeep tickets compete with features and nobody chose the share. | The work order states the share of the backlog that upkeep may take | Medium | Low |
+
+**Is upkeep a role?** No. A role is authority, and upkeep needs none that exists nowhere today: a worker builds an upkeep ticket, and the loop merges it when green, as any other. It is a pack of rounds, the skills for their tickets and one command. It becomes a role only if the owner wants something to merge a class of change that today needs the owner's word.
+
+### Where a round runs
+
+A round is a command. Three things can start it:
+
+| Starter | Fits | Limit |
+|---|---|---|
+| The manager, in a session | A round that needs judgement, or one the owner asks for now | Runs only while a session is open |
+| The supervisor | A round that needs the loop's state | Runs only while the owner's machine is up. It starts the round and reports |
+| A scheduled workflow in the project's CI | An audit with no judgement in it: the tools are installed there, and it needs no machine of the owner's | Needs a schedule in the workflow, and a token that may write issues if it files |
+
+The recommendation is that `setup` offers a scheduled workflow for the audits, and that an audit's findings come back as signals. So a scheduled audit and a runtime error take the same path into the backlog: a fingerprint, no duplicates, a threshold and a cap. The workflow files nothing unless the owner gave it that permission at setup; without it, the workflow keeps a report and the next round of the supervisor reads it.
 
 ### Forger's own structure
 
@@ -91,7 +170,7 @@ Value and cost are judgements. Cost counts the build, the noise it can make and 
 
 ## What not to build
 
-- **Specialist roles.** A designer, a security reviewer or an accessibility reviewer as a named session adds a hand-over and no authority. The same work as a check, a skill or a round is cheaper and can be measured.
+- **Specialist roles.** A designer, a security reviewer, an accessibility reviewer or a maintainer as a named session adds a hand-over and no authority. The same work as a check, a skill or a round is cheaper and can be measured. Each discipline still gets its own gate, skill and round.
 - **A session that directs other sessions.** The engine does that with code, which is cheaper and gives the same result each time.
 - **A lead that adds its own ideas to the backlog.** The known failures of such systems are a plan that grows its own scope and a guess that gains the standing of demand.
 - **A second merge gate.** The verifier stays the only one (ADR 0016).
@@ -103,17 +182,18 @@ Each step is planned and ticketed only when the owner asks for it.
 
 1. **The desk.** It costs least, it helps every day, and it uses `approve`, `send-back` and `decide` as they are.
 2. **Triage as a skill.** It removes the first half of deciding what to build, with no new authority.
-3. **Standing quality.** The accessibility audit as a standing check with a keyboard pass, the built-in `risk` skill with its threat note, starter performance budgets, then a built-in skill and an eval for each remaining slot.
-4. **Rounds from the supervisor.** It starts a round and reports what the round found.
-5. **Signals.** Runtime errors first, failed checks after delivery second, feedback from users last. They give a lead something observed to read.
+3. **The gate of each discipline.** Accessibility, security and performance are separate pieces of work, in that order: the accessibility audit as a standing check with a keyboard pass, the built-in `risk` skill with its threat note, then timed journeys and starter budgets. A built-in skill and an eval for each remaining slot follow.
+4. **Rounds, and the upkeep pack.** The audits of each discipline on a schedule, from the supervisor or from a scheduled workflow in CI.
+5. **Signals.** Runtime errors first, failed checks after delivery second, feedback from users last. The findings of a scheduled audit take the same path. They give a lead something observed to read.
 6. **The registry of roles, then the lead.** Last, because it carries the most risk and is only as good as its evidence.
 
 ## Out of scope
 
-- Deploying, rolling back or watching a product.
+- Deploying or rolling back a product. Forger reads the delivered product and changes nothing there.
 - Releases from a rule ([#577](https://github.com/diegoaltoworks/forger/issues/577)).
 - Product analytics and experiments. They need traffic that most projects at this stage do not have.
 
 ## Open questions and blockers
 
 - How much a model's critique of a whole journey can be trusted. An eval must answer that before the round files anything.
+- Whether a scheduled workflow may file tickets itself, or only keep a report that the supervisor reads. It is the owner's choice at setup; the plan recommends the report first.
