@@ -3,3 +3,4 @@
 {"event":"picked","at":"2026-12-09T22:31:29.375Z","iteration":342,"ticket":"issue-689","reason":null,"commands":"engine"}
 {"event":"merged","at":"2026-12-09T22:41:45.832Z","iteration":342,"ticket":"issue-689","reason":null}
 {"event":"picked","at":"2026-12-09T22:42:04.116Z","iteration":343,"ticket":"issue-690","reason":null,"commands":"engine"}
+{"event":"owner_review","at":"2026-12-09T22:48:54.078Z","iteration":343,"ticket":"issue-690","reason":"PR #699"}
