@@ -17,6 +17,7 @@ Forger builds and ships a defined ticket. The owner still does most of the work 
 - **A role is authority.** A role exists only where a column of the approval table differs. Design, accessibility, security and performance are not roles. They are packs, checks, skill slots and rounds.
 - **A lead proposes and the owner bets.** One new role sets direction. It gathers evidence and writes proposals. Nothing is built until the owner accepts one. The draft is [ADR 0025](adr/0025-a-lead-proposes-and-the-owner-bets.md).
 - **Signals come in, and forger still operates nothing.** Forger does not deploy or run a product. What happens after a merge reaches the loop as tickets. The sources come in this order: runtime errors, then failed checks after delivery, then feedback from users.
+- **The supervisor starts a round and reports.** It files none of a round's tickets alone.
 - **The build order below**, with the desk first and the lead last.
 - **The terms below.**
 
@@ -77,7 +78,7 @@ Value and cost are judgements. Cost counts the build, the noise it can make and 
 | Gap | Shape | Value | Cost |
 |---|---|---|---|
 | A runtime error, a failed check after delivery and a user's feedback reach nobody. | Signal source: a port with one adapter per source. A round reads it, removes duplicates by fingerprint and files within a cap and above a threshold | High | Medium: an adapter for each source; noise if the threshold is low |
-| Rounds run only when a manager session runs them. | The supervisor starts the rounds that need no judgement, on a cadence in the config | High: the loop keeps itself fed | Medium: changes rows of the approval table, which needs the owner's word |
+| Rounds run only when a manager session runs them. | The supervisor starts the rounds that need no judgement, on a cadence in the config, and reports. It files none of their tickets alone | High: the loop keeps itself fed | Medium: a new row of the approval table |
 | A defect that escaped teaches the product nothing. | The fix of a signal ticket adds a regression test and a row to the project's own failure record | Medium | Low |
 | A release is filed only on the owner's word. | Left as it is. The question is [#577](https://github.com/diegoaltoworks/forger/issues/577) | - | - |
 
@@ -103,7 +104,7 @@ Each step is planned and ticketed only when the owner asks for it.
 1. **The desk.** It costs least, it helps every day, and it uses `approve`, `send-back` and `decide` as they are.
 2. **Triage as a skill.** It removes the first half of deciding what to build, with no new authority.
 3. **Standing quality.** The accessibility audit as a standing check with a keyboard pass, the built-in `risk` skill with its threat note, starter performance budgets, then a built-in skill and an eval for each remaining slot.
-4. **Rounds from the supervisor.** It needs the owner's word on the approval table.
+4. **Rounds from the supervisor.** It starts a round and reports what the round found.
 5. **Signals.** Runtime errors first, failed checks after delivery second, feedback from users last. They give a lead something observed to read.
 6. **The registry of roles, then the lead.** Last, because it carries the most risk and is only as good as its evidence.
 
@@ -115,5 +116,4 @@ Each step is planned and ticketed only when the owner asks for it.
 
 ## Open questions and blockers
 
-- Whether the supervisor may file the tickets of a round alone, or only start the round and report.
 - How much a model's critique of a whole journey can be trusted. An eval must answer that before the round files anything.
