@@ -2,7 +2,7 @@ import {formatJiraSetupNote, jiraSetupNote, openTracker, type JiraSetupNote} fro
 import {StatusIssueHalt, ensureLabels, requireVerifyStatus, VERIFY_STATUS_CONTEXT, type RequireOutcome} from '../loop';
 import {forgerPath, loadConfig, publishesVerifyStatus} from '../config';
 import {flavourRef, loadFlavour} from '../pipeline';
-import {findHarness} from '../adapters';
+import {findHarness, playwrightAuditor, shellAppServer} from '../adapters';
 import type {Harness} from '../ports';
 import {commandFileFacts, deliveryNotConfigured, formatUntrackedCommands, modelsProblems, runChecks} from '../checks';
 import {harnessOfRoot} from './harness-of';
@@ -116,7 +116,7 @@ export const setup: Command = {
                    --upgrade installs the default packs the project lacks, then brings installed packs to this plugin's version: untouched files take the
                    new version, refined files are kept, files both sides changed get <file>.upstream;
                    when it wrote a file or added a pack it then runs the checks and names each one that fails (failing_checks with --json)`,
-  run(ctx) {
+  async run(ctx) {
     const {values, pluginRoot, installedSkills} = ctx;
     if (values.upgrade) {
       try {
@@ -126,7 +126,7 @@ export const setup: Command = {
         let checks: UpgradeChecks | undefined;
         if (upgradeChangedFiles(upgrade)) {
           try {
-            checks = {failing: failingChecksOf(runChecks(setupRoot(ctx), pluginRoot, ctx.run(), specProvider(ctx), harnessOfRoot(setupRoot(ctx)), openTracker(loadConfig(setupRoot(ctx)), ctx.run(), ctx.capture())))};
+            checks = {failing: failingChecksOf(await runChecks(setupRoot(ctx), pluginRoot, ctx.run(), specProvider(ctx), harnessOfRoot(setupRoot(ctx)), openTracker(loadConfig(setupRoot(ctx)), ctx.run(), ctx.capture()), {server: shellAppServer(setupRoot(ctx)), auditor: playwrightAuditor(setupRoot(ctx))}))};
           } catch (e) {
             checks = {error: (e as Error).message};
           }

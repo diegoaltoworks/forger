@@ -5,10 +5,10 @@ import {tmpdir} from 'os';
 import {join} from 'path';
 
 import type {TicketFacts} from '../catalogue';
-import {buildReport, checksToRun, CHECKS, formatReport, ticketLookup, type CheckContext} from './checks';
+import {buildReport, checksToRun, CHECKS, formatReport, runChecks, ticketLookup, type CheckContext} from './checks';
 import {formatSummary} from './ci';
 import type {LoadedPack} from '../packs';
-import type {CommandRunner, SpecProvider, Tracker} from '../ports';
+import {UiInfrastructureError, type AccessibilityAuditor, type CommandRunner, type SpecProvider, type Tracker} from '../ports';
 import type {Finding, Waiver} from './waivers';
 
 const pack = (id: string, checks: string[]): LoadedPack => ({
@@ -150,7 +150,10 @@ describe('the ticket a check reads', () => {
       if (cmd.startsWith('gh ')) throw new Error('no GitHub here');
       return answers(cmd);
     };
-  const findings = (out: Finding[] | {findings: Finding[]; gaps: Gap[]}): {findings: Finding[]; gaps: Gap[]} => (Array.isArray(out) ? {findings: out, gaps: []} : out);
+  const findings = (out: ReturnType<(typeof CHECKS)[string]>): {findings: Finding[]; gaps: Gap[]} => {
+    if (out instanceof Promise) throw new Error('expected a synchronous check');
+    return Array.isArray(out) ? {findings: out, gaps: []} : out;
+  };
 
   test('the spec, guards and docs checks read a ticket from the configured tracker', () => {
     const provider: SpecProvider = {report: () => ({requirements: [{id: 'a', modality: 'MUST', state: 'satisfied'}]}), slice: () => null};
@@ -201,5 +204,109 @@ describe('warnings', () => {
     const waiver = {opinion: 'safety.lockfile-change', path: 'bun.lock', reason: 'r', approved_by: 'owner'};
     const report = buildReport([{check: 'safety', findings: [], warnings: [warning]}], [waiver]);
     expect([report.results[0].warnings, report.results[0].waived.length, report.staleWaivers]).toEqual([undefined, 1, []]);
+  });
+});
+
+describe('the accessibility audit in the umbrella check', () => {
+  const dirs: string[] = [];
+  afterEach(() => {
+    for (const d of dirs.splice(0)) rmSync(d, {recursive: true, force: true});
+  });
+  const pluginRoot = join(import.meta.dir, '../../..');
+  function project(packs: string[], waivers: Waiver[] = []): string {
+    const root = mkdtempSync(join(tmpdir(), 'forger-umbrella-'));
+    dirs.push(root);
+    mkdirSync(join(root, '.forger'));
+    writeFileSync(join(root, '.forger', 'forger.lock.json'), JSON.stringify(lock(...packs)));
+    writeFileSync(join(root, '.forger', 'ui.json'), JSON.stringify({paths: ['src/**'], start: 'serve', url: 'http://app.invalid', routes: ['/about']}));
+    writeFileSync(join(root, '.forger', 'waivers.json'), JSON.stringify({waivers}));
+    return root;
+  }
+  const git: CommandRunner = cmd => (cmd.startsWith('git merge-base') ? 'abc123' : '');
+  function browser(audit: AccessibilityAuditor['audit'], ready: () => Promise<void> = async () => {}) {
+    const calls: string[] = [];
+    return {
+      calls,
+      ports: {
+        server: {start: async () => void calls.push('start'), waitReady: ready, stop: async () => void calls.push('stop')},
+        auditor: {audit},
+      },
+    };
+  }
+  const violating =
+    (impact: 'serious' | 'minor'): AccessibilityAuditor['audit'] =>
+    async pages =>
+      pages.map(request => ({request, results: {violations: [{id: 'image-alt', impact, help: 'Images must have alternate text', nodes: [{target: ['img']}]}]}}));
+  const umbrella = (root: string, b: ReturnType<typeof browser>) => runChecks(root, pluginRoot, git, undefined, undefined, undefined, b.ports);
+  const a11y = (r: Awaited<ReturnType<typeof umbrella>>) => r.results.find(x => x.check === 'a11y')!;
+
+  test('the umbrella check runs a11y when the ui pack is installed', async () => {
+    const b = browser(violating('minor'));
+    const r = await umbrella(project(['ui']), b);
+    expect(r.results.map(x => x.check)).toEqual(['ui', 'a11y']);
+    expect(a11y(r)).toMatchObject({status: 'passed', opinions: ['ui.a11y']});
+    expect(b.calls).toEqual(['start', 'stop']);
+  });
+
+  test('the umbrella check does not run a11y without the ui pack', async () => {
+    const b = browser(violating('serious'));
+    const r = await umbrella(project([]), b);
+    expect(r.results).toEqual([]);
+    expect(b.calls).toEqual([]);
+  });
+
+  test('a missing browser is a gap in the umbrella, not a failure', async () => {
+    const b = browser(async () => {
+      throw new UiInfrastructureError('playwright-missing', 'Playwright could not start a browser (no executable\nat a path\n); run `bunx playwright install chromium`');
+    });
+    const r = await umbrella(project(['ui']), b);
+    expect(r.ok).toBe(true);
+    expect(a11y(r).status).toBe('unmeasured');
+    expect(a11y(r).gaps).toHaveLength(1);
+    expect(a11y(r).gaps[0]).toMatchObject({opinion: 'ui.a11y', modality: 'SHOULD', severity: 'warn', file: '.forger/ui.json'});
+    expect(a11y(r).gaps[0].detail).toContain('bunx playwright install chromium');
+    expect(a11y(r).gaps[0].detail).not.toContain('\n');
+  });
+
+  test('an app that never answers is a gap that names the config to fix', async () => {
+    const b = browser(violating('serious'), async () => {
+      throw new UiInfrastructureError('app-not-ready', 'the app exited (code 1) before http://app.invalid answered:\nlong output');
+    });
+    const gap = a11y(await umbrella(project(['ui']), b)).gaps[0];
+    expect(gap.detail).toContain('before http://app.invalid answered');
+    expect(gap.detail).toContain('`start` and `url`');
+    expect(gap.detail).not.toContain('long output');
+    expect(b.calls).toEqual(['start', 'stop']);
+  });
+
+  test('without browser ports the audit is a gap, never a pass', async () => {
+    const r = await runChecks(project(['ui']), pluginRoot, git);
+    expect(a11y(r).status).toBe('unmeasured');
+  });
+
+  test('an error that is not about the environment is not turned into a gap', async () => {
+    const b = browser(async () => {
+      throw new Error('axe crashed');
+    });
+    await expect(umbrella(project(['ui']), b)).rejects.toThrow('axe crashed');
+  });
+
+  test('a serious violation fails the umbrella with its route and rule', async () => {
+    const r = await umbrella(project(['ui']), browser(violating('serious')));
+    expect(r.ok).toBe(false);
+    expect(a11y(r).status).toBe('failed');
+    const text = formatReport(r);
+    expect(text).toContain('/about:1: ui.a11y: image-alt');
+    expect(text).toContain('390px, light');
+    expect(text).toContain('1280px, dark');
+  });
+
+  test('a waiver for a route is not called stale when the audit did not run', async () => {
+    const waived: Waiver = {opinion: 'ui.a11y', path: '/about', reason: 'r', approved_by: 'owner'};
+    const unrun = browser(async () => {
+      throw new UiInfrastructureError('axe-missing', 'axe-core is not installed');
+    });
+    expect((await umbrella(project(['ui'], [waived]), unrun)).staleWaivers).toEqual([]);
+    expect((await umbrella(project(['ui'], [{...waived, path: '/gone'}]), browser(violating('serious')))).staleWaivers).toHaveLength(1);
   });
 });

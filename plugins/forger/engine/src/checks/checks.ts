@@ -22,7 +22,7 @@ import {runSafetyCheckOutput} from './safety';
 import {runSpecDecision} from './spec';
 import {runStructureCheck} from './structure';
 import {runCoverageCheck, runTestsCheck} from './testing';
-import {runUiCheckOutput} from './ui';
+import {runA11yCheckOutput, runUiCheckOutput, type A11yPorts} from './ui';
 import {commandFilePaths, listOpinions, LOCK_PATH, loadPacks, parseLock, type Lock, type LoadedPack, type Opinion} from '../packs';
 import {applyWaivers, parseWaivers, staleWaivers, WAIVERS_PATH, type Finding, type WaivedFinding, type Waiver} from './waivers';
 import {forgerPath, jiraSettingsOf, loadConfig} from '../config';
@@ -68,6 +68,8 @@ export interface CheckContext {
   harness?: Harness;
   /** Where the engine's commands are; `check commands` compares the harness's command files with them. */
   pluginRoot?: string;
+  /** What serves and audits the app for `a11y`; absent means the audit cannot run. */
+  browser?: A11yPorts;
 }
 
 /** A check's output: findings, and what it could not measure. */
@@ -75,6 +77,8 @@ export interface CheckOutput {
   findings: Finding[];
   warnings?: Finding[];
   gaps: Gap[];
+  /** Opinions that were not measured at all, so a waiver of one cannot be judged stale. */
+  unmeasured?: string[];
 }
 
 /** The project's `.forger/waivers.json`; none when the file is absent. */
@@ -89,7 +93,7 @@ export function ticketLookup(tracker: Tracker | undefined): ((tickets: number[])
 }
 
 /** Every check forger can run; a pack's manifest names these by id. */
-export const CHECKS: Record<string, (ctx: CheckContext) => Finding[] | CheckOutput> = {
+export const CHECKS: Record<string, (ctx: CheckContext) => Finding[] | CheckOutput | Promise<CheckOutput>> = {
   docs: ctx => runDocsCheck(ctx.projectRoot, ctx.run, undefined, ticketLookup(ctx.tracker)),
   arch: ctx => runArchCheckOutput(ctx.projectRoot, ctx.run),
   decisions: ctx => runDecisionsCheck(ctx.projectRoot, ctx.run),
@@ -105,6 +109,7 @@ export const CHECKS: Record<string, (ctx: CheckContext) => Finding[] | CheckOutp
     return {findings, gaps};
   },
   ui: ctx => runUiCheckOutput(ctx.projectRoot, ctx.run),
+  a11y: ctx => runA11yCheckOutput(ctx.projectRoot, ctx.browser),
   hooks: ctx => runHooksCheck(ctx.projectRoot, ctx.harness),
   commands: ctx => (ctx.pluginRoot && ctx.harness ? runCommandsCheck(ctx.projectRoot, commandFilePaths(ctx.pluginRoot, ctx.harness), ctx.run) : []),
   models: ctx => runModelsCheck(loadConfig(ctx.projectRoot), ctx.harness),
@@ -134,7 +139,7 @@ export function checksToRun(available: LoadedPack[], lock: Lock, known: string[]
 }
 
 export function buildReport(
-  findings: Array<{check: string; findings: Finding[]; warnings?: Finding[]; gaps?: Gap[]}>,
+  findings: Array<{check: string; findings: Finding[]; warnings?: Finding[]; gaps?: Gap[]; unmeasured?: string[]}>,
   waivers: Waiver[],
   opinions: Array<Pick<Opinion, 'id' | 'check'>> = []
 ): CheckReport {
@@ -146,12 +151,13 @@ export function buildReport(
       violations.length > 0 || gapsFail(gaps) ? 'failed' : gapsOpen(gaps) ? 'unmeasured' : waived.length > 0 || gaps.length > 0 ? 'waived' : 'passed';
     return {check, opinions: opinions.filter(o => o.check === check).map(o => o.id), status, violations, waived: [...waived, ...warned.waived], ...(warned.violations.length > 0 ? {warnings: warned.violations} : {}), gaps};
   });
+  const unmeasured = new Set(findings.flatMap(f => f.unmeasured ?? []));
   return {
     ok: results.every(r => r.status !== 'failed'),
     results,
     gaps: results.flatMap(r => r.gaps),
     waivers,
-    staleWaivers: staleWaivers(findings.flatMap(f => [...f.findings, ...(f.warnings ?? [])]), waivers),
+    staleWaivers: staleWaivers(findings.flatMap(f => [...f.findings, ...(f.warnings ?? [])]), waivers).filter(w => !unmeasured.has(w.opinion)),
   };
 }
 
@@ -169,18 +175,20 @@ export function formatReport(report: CheckReport): string {
   return lines.join('\n');
 }
 
-export function runChecks(projectRoot: string, pluginRoot: string, run: CommandRunner, spec?: SpecProvider, harness?: Harness, tracker?: Tracker): CheckReport {
+export async function runChecks(projectRoot: string, pluginRoot: string, run: CommandRunner, spec?: SpecProvider, harness?: Harness, tracker?: Tracker, browser?: A11yPorts): Promise<CheckReport> {
   const lockPath = forgerPath(projectRoot, LOCK_PATH);
   if (!existsSync(lockPath)) throw new Error(`${LOCK_PATH} not found; run setup to install packs`);
   const lock = parseLock(readFileSync(lockPath, 'utf-8'));
   const available = loadPacks(pluginRoot);
   const ids = checksToRun(available, lock);
   const waivers = loadWaivers(projectRoot);
-  const ctx: CheckContext = {projectRoot, run, spec, harness, pluginRoot, tracker};
-  const outputs = ids.map(check => {
-    const out = CHECKS[check](ctx);
-    return {check, ...(Array.isArray(out) ? {findings: out} : out)};
-  });
+  const ctx: CheckContext = {projectRoot, run, spec, harness, pluginRoot, tracker, browser};
+  const outputs = [];
+  // One at a time: a check may serve the app, and the order of the report is the order of the lock.
+  for (const check of ids) {
+    const out = await CHECKS[check](ctx);
+    outputs.push({check, ...(Array.isArray(out) ? {findings: out} : out)});
+  }
   return buildReport(outputs, waivers, listOpinions(available, lock));
 }
 

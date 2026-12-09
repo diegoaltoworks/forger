@@ -72,7 +72,8 @@ export const check: Command = {
   help: `  check [--json | --summary]
                    Run every check the installed packs declare, apply .forger/waivers.json,
                    exit non-zero on any unwaived violation; --summary prints the CI job
-                   summary in markdown
+                   summary in markdown. With the ui pack it serves the app and runs the
+                   a11y audit; without a browser, axe-core or the app that is a gap
   check decisions [--json] Fail on a new dependency or layer-map change with no ADR in the diff
   check guards [--json]    Fail when the diff loosens a guard, skips or deletes a test and the ticket's Decisions do not name it
   check hooks [--json] Fail when the hook policy is missing or drops a default rule without a waiver, or the harness's settings do not run the hook
@@ -127,7 +128,7 @@ export const check: Command = {
     }
     if (positionals[1] === undefined) {
       try {
-        const report = runChecks(projectRoot, pluginRoot, ctx.run(), specProvider(ctx), harnessOfRoot(projectRoot), ctx.tracker());
+        const report = await runChecks(projectRoot, pluginRoot, ctx.run(), specProvider(ctx), harnessOfRoot(projectRoot), ctx.tracker(), {server: shellAppServer(projectRoot), auditor: playwrightAuditor(projectRoot)});
         console.log(values.json ? JSON.stringify(report) : values.summary ? formatSummary(report) : formatCheckReport(report));
         if (!report.ok) process.exitCode = 1;
         const warning = appendCheckRecords(report, checkWorker(process.env), loopRootOf(realHookIo, projectRoot, projectRoot), loadConfig(projectRoot).paths.checks);

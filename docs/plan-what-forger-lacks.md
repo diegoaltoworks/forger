@@ -85,7 +85,7 @@ Tools find only a part of the barriers a person meets, so a clean audit is not c
 
 | Layer | Today | Gap and shape | Value | Cost |
 |---|---|---|---|---|
-| Every change | `check a11y` audits the served app, and is not one of the standing checks | Check: it joins the checks the ui pack declares, with a scripted keyboard pass for focus order, visible focus and traps | High where there is a screen | Medium: the app is served on every run |
+| Every change | `check a11y` audits the served app as one of the checks the ui pack declares, and nothing drives it by keyboard | Check: a scripted keyboard pass for focus order, visible focus and traps | High where there is a screen | Medium: the app is served on every run |
 | Schedule | None | Round: the audit over every route and state, not only those a diff touched | Medium | Low |
 | By hand | None | A periodic ticket for the owner with a script: keyboard only, a screen reader on each journey, zoom and reflow | High | Low: the owner's time |
 | Skill | Rules in prose | Skill in the `design` slot: names, roles and focus order are designed before the build | Medium | Medium |

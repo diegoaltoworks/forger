@@ -1,9 +1,9 @@
 # checks/ui
 
 `check ui` finds a branch that changes UI files without updating their
-screenshots (`ui.evidence`). It also finds raw colour literals (`ui.tokens`)
-and captures that drift from their baselines (`ui.baselines`). `check a11y`
-(`ui.a11y`) audits the served app with axe.
+screenshots (`ui.evidence`), raw colour literals (`ui.tokens`) and drifted
+captures (`ui.baselines`). The `check a11y` audit (`ui.a11y`) runs axe on the
+served app, by name and in the umbrella `check`.
 
 ## Files
 
@@ -17,7 +17,8 @@ and captures that drift from their baselines (`ui.baselines`). `check a11y`
 - `ui-check.ts` - reads `.forger/ui.json`, the branch's diff against its
   merge-base and the UI files. Touches the world.
 - `a11y-check.ts` - serves the app, audits every route x viewport x theme
-  through the `AppServer` and `AccessibilityAuditor` ports, stops the app.
+  through the `AppServer` and `AccessibilityAuditor` ports, stops the app. For
+  the umbrella `check` it turns an unavailable environment into a gap.
 
 ## Entry point
 
