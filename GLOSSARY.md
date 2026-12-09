@@ -40,6 +40,10 @@ _Avoid_: PRD, queue
 The owner's current priority, written by the manager, read by every worker first.
 _Avoid_: inbox
 
+**Desk**:
+Everything that waits for the owner, walked in one session. `desk` lists it with the evidence and the commands that answer each item, and answers none.
+_Avoid_: inbox
+
 **Creative intent**:
 A planning request about how something looks, feels or plays rather than what it does, found by `work intent` from the request text and the repo's dependencies.
 

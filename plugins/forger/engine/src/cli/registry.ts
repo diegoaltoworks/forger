@@ -10,7 +10,7 @@ import {check} from './check';
 import {contract} from './contract';
 import {decline} from './decline';
 import {deps} from './deps';
-import {approve, decide, sendBack} from './owner';
+import {approve, decide, desk, sendBack} from './owner';
 import {ticket} from './ticket';
 import type {Command} from './command';
 import {awaitEventCommand, events} from './events';
@@ -66,6 +66,7 @@ export const COMMANDS: Command[] = [
   linkBlockersCommand,
   orient,
   report,
+  desk,
   supervise,
   release,
   deps,
