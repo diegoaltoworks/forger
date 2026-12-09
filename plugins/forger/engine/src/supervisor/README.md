@@ -23,7 +23,8 @@ report, who may act, and the measures the refinement loop runs on.
 - `journey-share.ts` - the share of merged PRs that changed a journey (by its
   `paths`) against upkeep. Pure.
 - `waiting.ts` - what waits on the owner: parked issues, and Proposed ADRs with
-  their stated recommendation. It also holds the report period with its
+  their stated recommendation. It builds the `desk` items, each with its
+  evidence and answering commands, and holds the report period with its
   merges. Pure.
 - Reads of the state record and events go through the `StateStore` port
   (ADR 0015). The option `--from branch` reads the state branch of a clone,

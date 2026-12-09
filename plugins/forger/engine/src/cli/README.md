@@ -27,6 +27,7 @@ the real `CommandRunner` and agent spawn from `adapters/` to the core.
   One, `decide <n>`, writes an answer on the issue.
   Another, `approve <n>`, records an approval ahead of time.
   `send-back --pr N` returns an owner-review pull request to the loop.
+  A last one lists what waits for the owner, as `desk`, and records nothing.
 - `split/` - `split <n>`: files a declined ticket's parts as drafts through `loop/split`.
 - `intent.ts` - `intent --request`: reads the repo's manifest dependencies and prints the `intent/` classification.
 - `eval.ts` - `eval --slot`: loads a slot's cases and runs the skill on each

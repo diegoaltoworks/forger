@@ -2,13 +2,13 @@ import {hostname} from 'os';
 import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from 'fs';
 import {join, relative, isAbsolute} from 'path';
 
-import {readBaseSync, decideHalt, pidAlive, viewLease, standingHalt, signalStop, parseAllEvents, StatusIssueHalt, requiresVerifyStatus, handedOver, listRepoLabels, loopLabels, missingLabels, readAllVerdicts, verdictsHome, setAsideReasons, approvedByOwner, approvedMerges, issueOfTicket, ticketFromBranch, OWNER_REVIEW_LABEL} from '../loop';
+import {readBaseSync, conflictAnswer, verdictFile, decideHalt, pidAlive, viewLease, standingHalt, signalStop, parseAllEvents, StatusIssueHalt, requiresVerifyStatus, handedOver, listRepoLabels, loopLabels, missingLabels, readAllVerdicts, failedDeliveries, verdictsHome, setAsideReasons, approvedByOwner, approvedMerges, issueOfTicket, ticketFromBranch, OWNER_REVIEW_LABEL} from '../loop';
 import {describeBlocked} from '../backlog';
 import {detectLayout, forgerPath, jiraSettingsOf} from '../config';
 import {jiraTicketLabel} from '../tracker';
 import {gitignoreLines} from '../packs';
 import {engineStartLine, readEngineStart} from './detach';
-import {buildReport, formatReport, formatWaiting, mergedInPeriod, orient as orientPlan, failedDeliveryItems, proposedAdrs, reportPeriod, uncausedClearItems, waitingIssues, ownerReviewPrs, OWNER_LABELS, lastComparedCommit, supervisorLine, managerStep, processChangeItems, processChangesFromLog, readComparisons, type ProcessChangesRead, type AdrText, type OwnerReviewPr, type MergedPrFact, type OwnerItem, type WaitingIssue} from '../supervisor';
+import {buildReport, formatReport, formatWaiting, mergedInPeriod, orient as orientPlan, failedDeliveryItems, proposedAdrs, reportPeriod, uncausedClearItems, deskIssues, deskItem, deskReviewPrs, ownerItem, planWaiting, OWNER_LABELS, lastComparedCommit, supervisorLine, managerStep, processChangeItems, processChangesFromLog, readComparisons, type ProcessChangesRead, type AdrText, type OwnerReviewPr, type MergedPrFact, type DeskItem, type WaitingIssue} from '../supervisor';
 import {hooksGateProblems, hooksGateRefusal} from '../checks';
 import type {Command, CommandContext} from './command';
 import {readSupervisor} from './supervise/lease';
@@ -37,9 +37,17 @@ function isApproved(tracker: ReturnType<CommandContext['tracker']>, branch: stri
   }
 }
 
+/** Where the owner reads the evidence of a desk item; the report prints none, so it asks for none. */
+export interface EvidenceLinks {
+  issue(issue: number): string[];
+  verdict(pr: number, head: string): string | null;
+}
+
+const NO_EVIDENCE: EvidenceLinks = {issue: () => [], verdict: () => null};
+
 /** Open issues parked for the owner and Proposed ADRs; the tracker read fails soft into one item saying so. */
-function ownerWaiting(ctx: CommandContext): OwnerItem[] {
-  const out: OwnerItem[] = [];
+function ownerWaiting(ctx: CommandContext, links: EvidenceLinks): DeskItem[] {
+  const out: DeskItem[] = [];
   const tracker = ctx.tracker();
   try {
     const run = ctx.run();
@@ -47,16 +55,18 @@ function ownerWaiting(ctx: CommandContext): OwnerItem[] {
     for (const label of OWNER_LABELS) {
       for (const i of tracker.tickets({state: 'open', label, limit: 100})) if (!issues.some(x => x.number === i.number)) issues.push(i);
     }
-    out.push(...waitingIssues(issues, setAsideReasons(parseAllEvents(ctx.stateStore.readEvents()))));
-    const reviews = JSON.parse(run('gh pr list --state open --label owner-review --limit 100 --json number,title,url,headRefName')) as Array<OwnerReviewPr & {headRefName?: string}>;
-    out.push(...ownerReviewPrs(reviews.filter(p => !isApproved(tracker, p.headRefName))));
+    const answerable = tracker.queue === 'tracker';
+    out.push(...deskIssues(issues, setAsideReasons(parseAllEvents(ctx.stateStore.readEvents())), links.issue, answerable));
+    const reviews = JSON.parse(run('gh pr list --state open --label owner-review --limit 100 --json number,title,url,headRefName,headRefOid')) as Array<OwnerReviewPr & {headRefName?: string; headRefOid?: string}>;
+    const open = reviews.filter(p => !isApproved(tracker, p.headRefName));
+    out.push(...deskReviewPrs(open.map(p => ({...p, verdict: links.verdict(p.number, p.headRefOid ?? '')})), answerable));
   } catch {
-    out.push({question: 'The issues waiting on you could not be read from the tracker', recommendation: `run \`${tracker.listCommand('needs-info')}\` yourself`, because: 'gh failed or is offline, so this list may be incomplete'});
+    out.push(deskItem('tracker_unread', {question: 'The issues waiting on you could not be read from the tracker', recommendation: `run \`${tracker.listCommand('needs-info')}\` yourself`, because: 'gh failed or is offline, so this list may be incomplete'}));
   }
   const dir = join(ctx.projectRoot, 'docs/adr');
   if (existsSync(dir)) {
-    const adrs: AdrText[] = readdirSync(dir).filter(f => /^\d.*\.md$/.test(f)).map(name => ({name, text: readFileSync(join(dir, name), 'utf-8')}));
-    out.push(...proposedAdrs(adrs));
+    const adrs: AdrText[] = readdirSync(dir).filter(f => /^\d.*\.md$/.test(f)).sort((a, b) => a.localeCompare(b)).map(name => ({name, text: readFileSync(join(dir, name), 'utf-8')}));
+    for (const a of adrs) out.push(...proposedAdrs([a]).map(item => deskItem('decision', item, {evidence: [`docs/adr/${a.name}`]})));
   }
   return out;
 }
@@ -149,11 +159,66 @@ export function readOrient(ctx: CommandContext) {
   return {status, plan, branch, events};
 }
 
+/** What the checkout, the tracker and the events record as waiting, beside what the orient plan says. */
+function recordedWaiting(ctx: CommandContext, events: ReturnType<typeof readOrient>['events'], processChanges: ProcessChangesRead, links: EvidenceLinks): DeskItem[] {
+  const delivered = failedDeliveries(events);
+  return [
+    ...ownerWaiting(ctx, links),
+    ...uncausedClearItems(events).map(item => deskItem('uncaused_clear', item)),
+    ...failedDeliveryItems(events).map((item, n) => deskItem('failed_delivery', item, {number: delivered[n]})),
+    ...processChangeItems(processChanges).map(item => deskItem('process_change', item, {evidence: ['.forger/comparisons.json']})),
+  ];
+}
+
+/** Every item of the report's waiting-on-the-owner list, in its order, with evidence and answers. Writes nothing. */
+export function deskWaiting(ctx: CommandContext, links: EvidenceLinks): DeskItem[] {
+  const {plan, events} = readOrient(ctx);
+  const halt = standingHalt(events);
+  const conflict = conflictAnswer(plan.reason);
+  const planned = planWaiting(plan, halt?.event ?? null).map(({kind, item}) => {
+    if (kind !== 'halt') return deskItem(kind, item);
+    const number = issueOfTicket(halt?.ticket ?? null);
+    return deskItem(kind, item, {number, evidence: number === null ? [] : links.issue(number), answer: conflict ? [conflict] : ['resume --cause <issue>', 'resume --not-a-defect "<why>"']});
+  });
+  return [...planned, ...recordedWaiting(ctx, events, readProcessChanges(ctx), links)];
+}
+
+/** The evidence of the desk: the ticket's address, and the verdict record of a pull request's head when this machine has it. */
+export function evidenceLinks(ctx: CommandContext): EvidenceLinks {
+  const jira = jiraSettingsOf(ctx.config);
+  let repo: string | null | undefined;
+  const repoUrl = (): string | null => {
+    if (repo === undefined) {
+      try {
+        repo = ctx.run()('gh repo view --json url --jq .url').trim() || null;
+      } catch {
+        repo = null;
+      }
+    }
+    return repo;
+  };
+  return {
+    issue(n) {
+      if (jira) return [jiraTicketLabel(jira, `issue-${n}`)];
+      const url = repoUrl();
+      return [url === null ? `#${n}` : `${url}/issues/${n}`];
+    },
+    verdict(pr, head) {
+      try {
+        const file = verdictFile(verdictsHome(ctx.run(), ctx.projectRoot, ctx.config.paths.verdicts), pr, head);
+        return existsSync(file) ? file : null;
+      } catch {
+        return null;
+      }
+    },
+  };
+}
+
 /** What the report is built from that decides who waits on the owner. */
 function waitingInputs(ctx: CommandContext, {status, plan, branch, events}: ReturnType<typeof readOrient>, processChanges: ProcessChangesRead) {
   const jira = jiraSettingsOf(ctx.config);
   return {
-    ownerWaiting: [...ownerWaiting(ctx), ...uncausedClearItems(events), ...failedDeliveryItems(events), ...processChangeItems(processChanges)],
+    ownerWaiting: recordedWaiting(ctx, events, processChanges, NO_EVIDENCE).map(ownerItem),
     ticketLabel: jira ? (t: string) => jiraTicketLabel(jira, t) : undefined,
     status,
     plan,
