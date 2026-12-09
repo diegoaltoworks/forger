@@ -152,6 +152,13 @@ Forger names a default and installs none of it. The project's own command runs t
 | Design | The W3C design tokens format; baselines approved by a person | stylelint for raw values, Style Dictionary for tokens, Playwright screenshots against baselines (in use today) | Taste: the critique and the owner |
 | Documentation | Diataxis for the four kinds of page; docs as code | lychee for links to other sites, markdownlint, examples run as tests, Vale where a project wants more prose rules | Whether a page teaches |
 
+A tool is suggested first and enforced after:
+
+- **Suggested**: `setup` reads the stack, names the default tool for each discipline the project has no command for, and writes nothing the owner did not choose.
+- **A gap**: a discipline with no command is reported as a gap and is never a pass, as a project with no journey is today.
+- **Enforced**: once the project names the command, its check blocks the merge on every change, and only the owner waives a finding.
+- **Ratcheted**: a project that starts with findings records them as a baseline. The check then fails on a new one and never on an old one, as the structure and budget checks do.
+
 Where a tool is in use today the gap is its reach, not the choice. The others are defaults for the default stack (ADR 0021); a pack for another stack names its own.
 
 ### After delivery
