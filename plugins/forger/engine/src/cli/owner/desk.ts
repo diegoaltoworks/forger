@@ -3,7 +3,7 @@ import {join} from 'path';
 
 import {baselineDrifts, diffPath, loadUiConfig} from '../../checks';
 import {workerIdentity} from '../../loop';
-import {deskBaselines, deskItem, formatDesk, untriagedIssues, type BaselineFact, type DeskItem} from '../../supervisor';
+import {deskBaselines, deskItem, deskOrder, formatDesk, untriagedIssues, type BaselineFact, type DeskItem} from '../../supervisor';
 import {BASELINE_MANIFEST, baselinePath} from '../../ui';
 import type {Command, CommandContext} from '../command';
 import {deskWaiting, evidenceLinks, type EvidenceLinks} from '../supervisor';
@@ -42,7 +42,7 @@ export const desk: Command = {
   needs: 'loop',
   flags: ['json'],
   help: `  desk [--json]    List everything that waits for the owner, each item with its evidence and the commands that
-                   record each answer; changes nothing and leaves the last-report marker where it is
+                   record each answer, a halt first, then pull requests, then questions; changes nothing and leaves the last-report marker where it is
                    (exit 1 when a worker runs the command)`,
   run(ctx) {
     if (workerIdentity(ctx.deps.env ?? process.env)) {
@@ -51,7 +51,7 @@ export const desk: Command = {
       return;
     }
     const links = evidenceLinks(ctx);
-    const items = [...deskWaiting(ctx, links), ...baselines(ctx.projectRoot), ...untriaged(ctx, links)];
+    const items = deskOrder([...deskWaiting(ctx, links), ...baselines(ctx.projectRoot), ...untriaged(ctx, links)]);
     console.log(ctx.values.json ? JSON.stringify({items}) : formatDesk(items));
   },
 };

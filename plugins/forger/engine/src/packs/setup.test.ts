@@ -303,6 +303,18 @@ describe('the update command', () => {
   });
 });
 
+describe('the desk command', () => {
+  test('setup writes the desk command where a harness reads its commands', () => {
+    for (const harness of [opencodeHarness, codexHarness, copilotHarness]) {
+      const root = emptyProject();
+      const rel = harness.commandPath('desk') as string;
+      const result = runSetup(root, PLUGIN_ROOT, {harness});
+      expect(result.files.find(f => f.path === rel)?.action).toBe('written');
+      expect(readFileSync(join(root, rel), 'utf-8')).toContain('desk --json');
+    }
+  });
+});
+
 describe('setup --harness', () => {
   const START = ['setup', 'plan', 'work'];
   for (const harness of [claudeHarness, opencodeHarness, codexHarness, copilotHarness]) {

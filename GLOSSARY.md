@@ -41,7 +41,7 @@ The owner's current priority, written by the manager, read by every worker first
 _Avoid_: inbox
 
 **Desk**:
-Everything that waits for the owner, walked in one session. `desk` lists it with the evidence and the commands that answer each item, and answers none.
+Everything that waits for the owner, walked in one session. `desk` lists it with the evidence and the commands that answer each item, and answers none. `/forger:desk` walks the owner through it and records what they answer.
 _Avoid_: inbox
 
 **Creative intent**:

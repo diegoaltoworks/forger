@@ -101,6 +101,8 @@ Forger: starts the supervisor, or attaches to the one running,
 
 Your session is the manager. `/forger:work` starts the supervisor, a process with no AI. It starts the engines and keeps the loops running after the session closes. To have it survive a restart of the machine, install the service definition that `supervise --unit` prints.
 
+When something waits for you, such as a halt, a pull request to review or a question, type `/forger:desk`. It walks you through each item and records the answer you give.
+
 What each step prints, and what to do on a halt: [Getting started](docs/getting-started.md).
 
 ## 💡 Why
