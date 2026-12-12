@@ -13,3 +13,4 @@
 {"event":"worker_denied","at":"2026-12-12T03:05:21.173Z","iteration":346,"ticket":"issue-693","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-693/plugins/forger"}
 {"event":"owner_review","at":"2026-12-12T03:07:39.318Z","iteration":346,"ticket":"issue-693","reason":"PR #702"}
 {"event":"blocked_on_owner","at":"2026-12-12T03:07:58.080Z","iteration":346,"ticket":null,"reason":"issue-694 blocked by issue-693 (owner_review); issue-695 blocked by issue-694 (not_started); issue-696 blocked by issue-695 (not_started); issue-697 blocked by issue-696 (not_started)"}
+{"event":"owner_told","at":"2026-12-12T03:08:21.935Z","iteration":0,"ticket":"issue-693","reason":"PR #702 feat: the accessibility check has a keyboard pass: https://github.com/diegoaltoworks/forger/pull/702","item":"owner_review"}
