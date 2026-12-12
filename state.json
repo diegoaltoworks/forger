@@ -320,7 +320,10 @@
       "ticket": "issue-706",
       "pid": null,
       "session_id": "d613b0f6-c8a0-4bdb-ac98-64c824add3ef",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-12T10:17:31.844Z",
       "plan": {
         "stages": [
