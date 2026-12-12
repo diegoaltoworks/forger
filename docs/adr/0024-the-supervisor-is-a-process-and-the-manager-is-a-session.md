@@ -30,4 +30,4 @@ One word named the interactive session that works with the owner. A loop left al
 ## Consequences
 
 - Command, option, config key, event, folder and file names that say supervisor keep their names, including those that serve the manager session.
-- The build order is in [the supervisor plan](../plan-supervisor.md).
+- The build order is in [the supervisor plan](../archive/plan-supervisor.md).

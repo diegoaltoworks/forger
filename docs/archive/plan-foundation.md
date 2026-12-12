@@ -11,7 +11,7 @@ The long-term direction is a loop that heals itself, learns and adapts. A projec
 starts with forger's opinions installed as files it owns; the manager and the
 retro refine those files from every correction and failure; lessons that hold
 for every project go upstream into forger's own defaults and tools. See
-[principle 0](01-principles.md) and [ADR 0002](adr/0002-determinism-first.md).
+[principle 0](../01-principles.md) and [ADR 0002](../adr/0002-determinism-first.md).
 
 ## In scope
 
@@ -20,7 +20,7 @@ for every project go upstream into forger's own defaults and tools. See
   worker failures, HALT and counter hygiene, one engine at a time, a
   machine-readable status.
 - **GitHub Issues as the backlog**, with the file backlog as the fallback
-  ([ADR 0001](adr/0001-github-issues-are-the-backlog.md)), and the engine's
+  ([ADR 0001](../adr/0001-github-issues-are-the-backlog.md)), and the engine's
   types named in the glossary's words: Backlog and Ticket.
 - **Pure forger**: no dependency on third-party skill collections.
 - **A docs check** in the gates: ASCII punctuation and the scrub rules, with

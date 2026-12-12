@@ -2,7 +2,7 @@
 
 ## Goal
 
-A loop that is left alone keeps going: a process with no AI in it starts and restarts engines, recovers what is checkable and tells the owner the rest. The decisions are in [ADR 0024](adr/0024-the-supervisor-is-a-process-and-the-manager-is-a-session.md).
+A loop that is left alone keeps going: a process with no AI in it starts and restarts engines, recovers what is checkable and tells the owner the rest. The decisions are in [ADR 0024](../adr/0024-the-supervisor-is-a-process-and-the-manager-is-a-session.md).
 
 ## In scope
 

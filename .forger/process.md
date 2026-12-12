@@ -9,7 +9,7 @@ development loop for any model and harness. The plugin lives in `plugins/forger/
 `plugins/forger/engine/`, commands in `plugins/forger/commands/`, the packs a
 project adopts in `plugins/forger/packs/`). The process it
 encodes lives in `docs/`. Read `README.md`, `docs/01-principles.md`,
-`GLOSSARY.md`, `docs/adr/` and `docs/plan-foundation.md` before a ticket.
+`GLOSSARY.md`, `docs/adr/` and `docs/archive/plan-foundation.md` before a ticket.
 
 Forger builds itself: `worker_command` is `forger:auto-ticket`, run from this
 checkout through a local-scope plugin install, so a worker always runs the
