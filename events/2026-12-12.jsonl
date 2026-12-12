@@ -1,3 +1,4 @@
 {"event":"owner_merged","at":"2026-12-12T02:40:16.139Z","iteration":0,"ticket":"issue-690","reason":"PR #699"}
 {"event":"engine_started","at":"2026-12-12T02:44:05.619Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
 {"event":"picked","at":"2026-12-12T02:44:36.632Z","iteration":345,"ticket":"issue-691","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T02:52:45.351Z","iteration":345,"ticket":"issue-691","reason":"merge: cd /home/diego/work/forger/.forger/worktrees/issue-691; bun plugins/forger/bin/work.ts rebase --ticket issue-691 --json 2>&1 | tail -1; gh pr merge 701 --squash --delete-branch 2>&1 | tail -3; gh pr view 701 --json state --jq .state"}
