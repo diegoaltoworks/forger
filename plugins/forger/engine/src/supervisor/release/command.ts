@@ -3,13 +3,14 @@
 import {filedLabels} from '../../tracker';
 import type {CommandRunner, Tracker} from '../../ports';
 import {changelogEntry, entryNotes, withEntry} from './changelog';
-import {checkVersions, readVersions, writeVersions, type FilePort, type ReleaseFile} from './files';
+import {checkVersions, readVersions, writePins, writeVersions, type FilePort, type ReleaseFile} from './files';
 import {gatherChanges} from './gather';
 import {agreedVersion, changeLine, formatPlan, isBump, parseVersion, planRelease, type Bump, type PlanResult} from './plan';
 
 export interface ReleaseSettings {
   files: ReleaseFile[];
   changelog: string;
+  pins?: string[];
 }
 
 export type ReleaseMode = 'plan' | 'file' | 'write' | 'check' | 'notes';
@@ -52,7 +53,7 @@ export function releaseTicketBody(plan: {current: string; next: string; bump: Bu
     '',
     '## What to build',
     '',
-    `Run \`release --write --version ${plan.next}\`, which writes the version into every configured file and the changelog entry on top. Change nothing else.`,
+    `Run \`release --write --version ${plan.next}\`, which writes the version into every configured file, the release tag into every pinned file, and the changelog entry on top. Change nothing else.`,
     '',
     '## Acceptance',
     '',
@@ -88,7 +89,7 @@ export function runRelease(req: ReleaseRequest, deps: ReleaseDeps): ReleaseOutco
       return notes === null ? fail(`release: ${settings.changelog} has no entry for ${req.version}`) : ok(notes);
     }
     if (req.mode === 'check') {
-      const problems = checkVersions(settings.files, settings.changelog, req.version as string, deps.fs);
+      const problems = checkVersions(settings.files, settings.changelog, req.version as string, deps.fs, settings.pins);
       return problems.length === 0 ? ok(`every file holds ${req.version}`) : {exitCode: 1, out: '', err: problems.join('\n')};
     }
     const result = planOf(deps, settings, req.bump as Bump | undefined);
@@ -100,9 +101,10 @@ export function runRelease(req: ReleaseRequest, deps: ReleaseDeps): ReleaseOutco
     if (req.mode === 'plan') return ok(req.json ? JSON.stringify(plan) : formatPlan(plan));
     if (req.mode === 'write') {
       const version = req.version as string;
+      const pinned = writePins(settings.pins ?? [], plan.current, version, deps.fs);
       writeVersions(settings.files, version, deps.fs);
       deps.fs.write(settings.changelog, withEntry(deps.fs.read(settings.changelog), changelogEntry(version, plan.changes)));
-      return ok(`wrote ${version} into ${[...settings.files.map(f => f.path), settings.changelog].join(', ')}`);
+      return ok(`wrote ${version} into ${[...settings.files.map(f => f.path), ...pinned, settings.changelog].join(', ')}`);
     }
     const open = deps.tracker.list({state: 'open', title: 'Release '}).filter(t => RELEASE_TITLE.test(t.title));
     if (open.length > 0) return ok(`a release ticket is open: #${open[0].number} ${open[0].title}; nothing filed`);

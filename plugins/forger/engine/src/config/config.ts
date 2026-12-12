@@ -154,9 +154,9 @@ export interface WorkloopConfig {
   tracker: {kind: 'github' | 'local' | 'none' | 'jira'; label: string; ignore: string[]; loop_logins?: string[]; jira?: JiraSettings};
   /**
    * The version files and the changelog `release` writes: each file is JSON with the key that holds
-   * the version. Absent, releases are not configured.
+   * the version; `pins` lists text files that name the release tag as `v<version>`. Absent, releases are not configured.
    */
-  release?: {files: {path: string; key: string}[]; changelog: string};
+  release?: {files: {path: string; key: string}[]; changelog: string; pins: string[]};
   /**
    * Dependency upkeep. `cooldown_days`: how long a version must have been published before it is a
    * target. `max_tickets`: the most dependency tickets one `deps --file` run files.
@@ -233,7 +233,7 @@ export interface WorkloopConfigInput {
   limits?: Partial<WorkloopConfig['limits']>;
   paths?: Partial<WorkloopConfig['paths']>;
   tracker?: Partial<Omit<WorkloopConfig['tracker'], 'jira'>> & {jira?: Partial<WorkloopConfig['tracker']['jira']>};
-  release?: {files?: {path: string; key: string}[]; changelog?: string};
+  release?: {files?: {path: string; key: string}[]; changelog?: string; pins?: string[]};
   deps?: Partial<WorkloopConfig['deps']>;
   supervise?: Partial<SuperviseSettings>;
   measures?: Partial<WorkloopConfig['measures']>;
@@ -454,7 +454,7 @@ export function mergeConfig(
     supervise,
     measures,
     criteria,
-    release: user.release ? {files: user.release.files ?? [], changelog: user.release.changelog ?? 'CHANGELOG.md'} : base.release,
+    release: user.release ? {files: user.release.files ?? [], changelog: user.release.changelog ?? 'CHANGELOG.md', pins: user.release.pins ?? []} : base.release,
     guards: user.guards ?? base.guards,
     skills: {...base.skills, ...(user.skills ?? {})},
     model_names: user.model_names ?? base.model_names,

@@ -1,4 +1,6 @@
 import {describe, expect, test} from 'bun:test';
+import {readFileSync} from 'fs';
+import {join} from 'path';
 
 import type {Tracker, TrackerWrite} from '../../ports';
 import {changelogEntry, firstEntryVersion, withEntry} from './changelog';
@@ -9,7 +11,7 @@ import {planRelease, type Change} from './plan';
 
 const change = (pr: number, labels: string[], ticket: number | null = pr - 1): Change => ({pr, ticket, title: `t${pr}`, labels});
 
-const SETTINGS = {files: [{path: 'a.json', key: 'version'}, {path: 'b.json', key: 'version'}], changelog: 'CHANGELOG.md'};
+const SETTINGS: ReleaseDeps['settings'] = {files: [{path: 'a.json', key: 'version'}, {path: 'b.json', key: 'version'}], changelog: 'CHANGELOG.md'};
 
 function memory(files: Record<string, string>): FilePort & {files: Record<string, string>} {
   return {files, read: p => files[p] ?? null, write: (p, t) => void (files[p] = t)};
@@ -217,5 +219,49 @@ describe('a release that waits on its checks', () => {
   test('unreadable pull requests are unknown, and no configured release asks nothing', () => {
     expect(cancelledReleases(() => '', SETTINGS, 'main')).toBe(null);
     expect(cancelledReleases(() => { throw new Error('no call expected'); }, undefined, 'main')).toEqual([]);
+  });
+});
+
+describe('pinned files', () => {
+  const world = {tag: true, log: LOG, labels: {10: ['enhancement'], 11: ['bug']}};
+  const pinned = () => {
+    const w = deps(world);
+    w.fs.files['CHANGELOG.md'] = '# Changelog\n';
+    w.fs.files['skill.md'] = 'clone --branch v0.1.0 repo\nprints v0.1.0 and v0.1.01x\n';
+    w.deps.settings = {...SETTINGS, pins: ['skill.md']};
+    return w;
+  };
+
+  test('release --write replaces the tag in a pinned file', () => {
+    const w = pinned();
+    const out = runRelease({mode: 'write', json: false, version: '0.2.0'}, w.deps);
+    expect(out.exitCode).toBe(0);
+    expect(out.out).toContain('skill.md');
+    expect(w.fs.files['skill.md']).toBe('clone --branch v0.2.0 repo\nprints v0.2.0 and v0.1.01x\n');
+  });
+
+  test('release --check fails a pinned file that names another version', () => {
+    const w = pinned();
+    runRelease({mode: 'write', json: false, version: '0.2.0'}, w.deps);
+    w.fs.files['skill.md'] = 'branch v0.1.0\n';
+    const out = runRelease({mode: 'check', json: false, version: '0.2.0'}, w.deps);
+    expect(out.exitCode).toBe(1);
+    expect(out.err).toBe('skill.md names v0.1.0, not v0.2.0');
+  });
+
+  test('with no pins the write and check behave as before', () => {
+    const w = deps(world);
+    w.fs.files['CHANGELOG.md'] = '# Changelog\n';
+    expect(runRelease({mode: 'write', json: false, version: '0.2.0'}, w.deps).out).toBe('wrote 0.2.0 into a.json, b.json, CHANGELOG.md');
+  });
+});
+
+describe('the install skill', () => {
+  test('the install skill pins the version in the plugin manifest', () => {
+    const root = join(import.meta.dir, '../../../../../..');
+    const version = (JSON.parse(readFileSync(join(root, 'plugins/forger/.claude-plugin/plugin.json'), 'utf-8')) as {version: string}).version;
+    const tags = readFileSync(join(root, 'skills/forger/SKILL.md'), 'utf-8').match(/v\d+\.\d+\.\d+/g) ?? [];
+    expect(tags.length).toBeGreaterThan(0);
+    expect([...new Set(tags)]).toEqual([`v${version}`]);
   });
 });
