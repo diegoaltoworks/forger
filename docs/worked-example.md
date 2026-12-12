@@ -2,7 +2,7 @@
 
 This page follows one small ticket through the loop, from the owner's words to the merge. Each section says what happens and who does it, gives the command that shows it, and a shortened sample of what the command prints. For the rules behind each step and the diagrams of the whole path, read [The loop](02-the-loop.md).
 
-The samples are illustrations: written by hand and shortened, with no date, no count that will drift and no machine path. Your own output has more lines and different values. The one exception is the pipeline sample in section 3, which `check docs` runs and compares with what the command prints. In the commands, `<forger>` is the plugin folder, as in [Getting started](getting-started.md#-6-watch-it).
+The samples are illustrations: written by hand and shortened, with no date, no count that will drift and no machine path. Your own output has more lines and different values. The one exception is the pipeline sample in section 3, which `check docs` runs and compares with what the command prints. In the commands, `<plugin>` is the plugin folder, as in [Getting started](getting-started.md#-6-watch-it).
 
 The ticket is the third request of the sample product of [ADR 0012](adr/0012-a-sample-product-repository-proves-forger-off-itself.md), a link stash: reject a link that is already saved, and say which one.
 
@@ -25,7 +25,7 @@ Planned 1 ticket from the request.
 The planner files the ticket on the tracker with the intake label, with acceptance criteria that a command can check. `ticket` prints it.
 
 ```
-bun <forger>/bin/work.ts ticket 3
+bun <plugin>/bin/work.ts ticket 3
 ```
 
 ```
@@ -51,7 +51,7 @@ none
 The engine, a process with no model, reads the backlog, skips what is blocked or held for the owner, and picks the next ticket by its order rules. `backlog` shows the order and `pipeline` shows the stages that ticket will pass through.
 
 ```
-bun <forger>/bin/work.ts backlog
+bun <plugin>/bin/work.ts backlog
 ```
 
 ```
@@ -61,7 +61,7 @@ next: issue-3  Reject a link already saved, saying which one
 `pipeline --issue 3` reads the ticket's labels from the tracker, so it is an illustration too:
 
 ```
-bun <forger>/bin/work.ts pipeline --issue 3
+bun <plugin>/bin/work.ts pipeline --issue 3
 ```
 
 ```
@@ -97,7 +97,7 @@ retro (retro) -> gate: check
 The engine starts one worker in its own worktree. The worker, a model session running `/forger:auto-ticket`, reads the ticket and the code, writes the failing test first, makes it pass and runs the gates. The engine records what happened as facts rather than taking the worker's word. `status` shows the run while it is going.
 
 ```
-bun <forger>/bin/work.ts status
+bun <plugin>/bin/work.ts status
 ```
 
 ```
@@ -112,7 +112,7 @@ next:   none queued behind it
 When the gates are green the worker pushes the branch and opens one pull request that closes the issue. `facts` reads the branch, the issue and the pull request from the tracker and changes nothing.
 
 ```
-bun <forger>/bin/work.ts facts --pr 12
+bun <plugin>/bin/work.ts facts --pr 12
 ```
 
 ```
@@ -126,7 +126,7 @@ ci: success
 A fresh model session, which has not seen the worker's reasoning, checks the pull request's head against each acceptance criterion. "Gates green" is decided from the head's CI checks and not by the model. Its verdict is recorded for that head.
 
 ```
-bun <forger>/bin/work.ts verify --pr 12
+bun <plugin>/bin/work.ts verify --pr 12
 ```
 
 ```
@@ -141,7 +141,7 @@ verdict for the head of pr 12: pass
 `merge` waits for every check and squash-merges only a pull request that passes and has a verdict for its current head. A push after the verdict makes it stale and the merge refuses. The engine then counts the ticket as completed.
 
 ```
-bun <forger>/bin/work.ts merge --pr 12
+bun <plugin>/bin/work.ts merge --pr 12
 ```
 
 ```
@@ -152,7 +152,7 @@ issue 3 closed by the merge
 `events` lists what the engine recorded.
 
 ```
-bun <forger>/bin/work.ts events
+bun <plugin>/bin/work.ts events
 ```
 
 ```
@@ -164,7 +164,7 @@ completed  issue-3
 At any time, `report` says what merged, what is in progress, what is next and what waits for the owner, so the owner reads one page instead of a log.
 
 ```
-bun <forger>/bin/work.ts report
+bun <plugin>/bin/work.ts report
 ```
 
 ```
@@ -183,20 +183,20 @@ waiting on you
 Some tickets are not the loop's to decide: a design the owner reviews, a question only they can answer, a halt. The loop leaves the item for the owner and carries on with other work. `desk` lists everything that waits, with the evidence and the command that answers each item.
 
 ```
-bun <forger>/bin/work.ts desk
+bun <plugin>/bin/work.ts desk
 ```
 
 ```
 1. question  issue 9
    Which provider sends the weekly digest?
    recommendation: the one already used for sign-in emails
-   answer: bun <forger>/bin/work.ts decide 9 "<text>"
+   answer: bun <plugin>/bin/work.ts decide 9 "<text>"
 ```
 
 The `/forger:desk` command walks through the same list one item at a time and records each answer with the command the item names. The owner can also run the command by hand:
 
 ```
-bun <forger>/bin/work.ts decide 9 "Use the provider already used for sign-in emails."
+bun <plugin>/bin/work.ts decide 9 "Use the provider already used for sign-in emails."
 ```
 
 ```

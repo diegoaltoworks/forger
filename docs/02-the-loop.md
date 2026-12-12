@@ -194,7 +194,7 @@ refuses the call before it runs, the engine reads the facts after the run, and
 GitHub's branch protection refuses a merge without the `forger/verify` status.
 The hook is the one that stops a mistake before it lands.
 
-`setup` installs `work hook` as a PreToolUse hook in the harness's project
+`setup` installs `forger hook` as a PreToolUse hook in the harness's project
 settings (`.claude/settings.json` for the default harness, which every worktree
 checks out with the code). The command it writes names `$FORGER_PLUGIN_ROOT`, which the engine exports to the worker,
 so the committed file holds no machine path. The engine names the worker's role, ticket and iteration in
@@ -204,7 +204,7 @@ policy and the call, and it reads through chains (`&&`, `;`, pipes), wrappers
 (`env`, `sudo`, `bash -c`, `eval`) and subshells. The default rules:
 
 - `merge`: `gh pr merge`, and the merge endpoint or mutation reached through
-  `gh api` or curl. The worker merges only through `work merge --pr <n>`.
+  `gh api` or curl. The worker merges only through `forger merge --pr <n>`.
 - `push-base`: a push to the base branch (`HEAD:main`, `--delete main`,
   `--all`, `--mirror`, a bare push while on it) and a forced push (`-f`,
   `--force`, a `+` refspec). `--force-with-lease` to the worker's own branch is

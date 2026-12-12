@@ -10,7 +10,7 @@ by tests, not convention - the loop will do exactly what the backlog tells it to
 
 With the tracker kind `jira`, the worker's hook has one more rule, `tracker-site`.
 A command that names the configured site's host, or the vendor's gateway host,
-is refused with a message that points at `work ticket <n>`; the engine reads and
+is refused with a message that points at `forger ticket <n>`; the engine reads and
 moves the issues. The rule is on for every worker whatever `.forger/hooks.json`
 says, and with the other kinds it refuses nothing. The engine's own calls are
 not a worker's and are not judged by it. With this kind a pull request's title

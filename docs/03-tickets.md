@@ -139,7 +139,7 @@ after a gap cost something; see `05-refining-the-process.md`.
 ## A creative brief
 
 A request about look, feel or play (a demo, a game, a pitch, "think <X>") has
-creative intent, which `work intent --request <text> --json` detects and
+creative intent, which `forger intent --request <text> --json` detects and
 explains with its signals. `/forger:plan` then runs a creative-brief round before
 the usual questions and records the owner's answers in the plan doc:
 
@@ -176,7 +176,7 @@ Determinism still applies. The toy is allowed to be rough, but each decision it
 makes is moved into a tested command as soon as it stops being a guess; the toy
 is a first slice, not an exemption from principle 0.
 
-`/forger:plan` and `/forger:auto-plan` apply this order when `work intent`
+`/forger:plan` and `/forger:auto-plan` apply this order when `forger intent`
 says the request is creative, and put the toy at the head of the dependency
 chain.
 
