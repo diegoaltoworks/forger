@@ -41,6 +41,81 @@ condition on the ticket's labels and knock-on paths) and the gate after it.
 `pipeline --json [--issue N] [--stage ID]` resolves it for a ticket against the
 `skills` mapping and what is installed, and gives the reason for every choice.
 
+`pipeline --mermaid [--issue N] [--stage ID]` prints the same resolved plan as one
+mermaid flowchart instead (it is refused with `--json`): a box per stage, a rounded
+node per slot that runs with what fills it and the event it waits for, and a hexagon
+for each gate. Skipped slots and disabled stages are not drawn. For the default
+flavour with nothing installed it prints:
+
+```mermaid
+flowchart TD
+  s0["intake (plan)"]
+  s0_k0("interview: builtin")
+  s0 --> s0_k0
+  s0_k1("glossary: builtin")
+  s0_k0 --> s0_k1
+  s0_k2("prototype on creative_intent: SKILL.md")
+  s0_k1 --> s0_k2
+  s0_k3("triage: SKILL.md")
+  s0_k2 --> s0_k3
+  s0_g{{"gate: check docs"}}
+  s0_k3 --> s0_g
+  s1["plan (auto-plan)"]
+  s0_g --> s1
+  s1_g{{"gate: backlog --json"}}
+  s1 --> s1_g
+  s2["build (auto-ticket)"]
+  s1_g --> s2
+  s2_k0("test_first: SKILL.md")
+  s2 --> s2_k0
+  s2_k1("diagnose on gate_red: SKILL.md")
+  s2_k0 --> s2_k1
+  s2_g{{"gate: gates"}}
+  s2_k1 --> s2_g
+  s3["review (auto-ticket)"]
+  s2_g --> s3
+  s3_k0("review: SKILL.md")
+  s3 --> s3_k0
+  s3_g{{"gate: contract review_findings"}}
+  s3_k0 --> s3_g
+  s4["risk (auto-ticket)"]
+  s3_g --> s4
+  s4_k0("risk: builtin")
+  s4 --> s4_k0
+  s4_g{{"gate: contract risk_report"}}
+  s4_k0 --> s4_g
+  s5["pr (auto-ticket)"]
+  s4_g --> s5
+  s5_k0("pr_body: builtin")
+  s5 --> s5_k0
+  s5_k1("merge_conflicts on rebase_conflict: builtin")
+  s5_k0 --> s5_k1
+  s5_g{{"gate: rebase"}}
+  s5_k1 --> s5_g
+  s6["verify (verify)"]
+  s5_g --> s6
+  s6_k0("verify: builtin")
+  s6 --> s6_k0
+  s6_g{{"gate: verify --json"}}
+  s6_k0 --> s6_g
+  s7["merge (auto-ticket)"]
+  s6_g --> s7
+  s7_g{{"gate: merge --json"}}
+  s7 --> s7_g
+  s8["critique (critique)"]
+  s7_g --> s8
+  s8_k0("critique: SKILL.md")
+  s8 --> s8_k0
+  s8_g{{"gate: contract critique"}}
+  s8_k0 --> s8_g
+  s9["retro (retro)"]
+  s8_g --> s9
+  s9_k0("retro: builtin")
+  s9 --> s9_k0
+  s9_g{{"gate: check"}}
+  s9_k0 --> s9_g
+```
+
 A project may add `.forger/pipeline.json`, an overlay that can only disable a
 stage, add a slot to a stage or replace a stage's gate:
 
