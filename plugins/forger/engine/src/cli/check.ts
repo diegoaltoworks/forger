@@ -60,7 +60,7 @@ function checkWorker(env: Record<string, string | undefined>): {ticket: string; 
   return ticket ? {ticket, iteration: Number.isInteger(n) && n >= 0 ? n : 0} : null;
 }
 
-const SINGLE = {hooks: (root: string) => runHooksCheck(root, harnessOfRoot(root)), docs: (root: string, run: CommandRunner, tracker: () => Tracker) => runDocsCheck(root, run, undefined, ticketLookup(tracker())), arch: runArchCheck, decisions: runDecisionsCheck, guards: (root: string, run: CommandRunner, tracker: () => Tracker) => runGuardsCheck(root, run, tracker()), budgets: (root: string, run: CommandRunner) => runBudgetsCheck(root, run).findings, tests: runTestsCheck, coverage: runCoverageCheck, ui: runUiCheck};
+const SINGLE = {hooks: (root: string) => runHooksCheck(root, harnessOfRoot(root)), docs: (root: string, run: CommandRunner, tracker: () => Tracker, help: Record<string, string>) => runDocsCheck(root, run, undefined, ticketLookup(tracker()), help), arch: runArchCheck, decisions: runDecisionsCheck, guards: (root: string, run: CommandRunner, tracker: () => Tracker) => runGuardsCheck(root, run, tracker()), budgets: (root: string, run: CommandRunner) => runBudgetsCheck(root, run).findings, tests: runTestsCheck, coverage: runCoverageCheck, ui: runUiCheck};
 
 function commandPathsOf(pluginRoot: string, harness: Harness | undefined): string[] {
   return harness ? commandFilePaths(pluginRoot, harness) : [];
@@ -96,7 +96,7 @@ export const check: Command = {
   check structure [--json] [--baseline | --update] Fail on a new folder over the size limit, prefix cluster, name that repeats its folder, file in a frozen folder, re-export shim, server file without its guard import, client file importing a server module, import across a declared boundary or import cycle; recorded ones in .forger/structure-baseline.json warn; --baseline writes the record once, --update drops entries that no longer hold
   check tracker [--json] On a Jira tracker, say per line whether the credential variables are set, the site accepts the credential, the project exists and each configured status is one the project has; one passing line for the other kinds; never prints a credential
   check arch [--json] Fail on an import that crosses a forbidden edge of .forger/architecture.json
-  check docs [--json] Fail on non-ASCII punctuation, emails, home paths, denylist terms and, with the docs pack, README writing rules; passive voice warns on stderr`,
+  check docs [--json] Fail on non-ASCII punctuation, emails, home paths, denylist terms and, with the docs pack, README writing rules, commands, flags and config keys a page names that the code lacks, and closed roadmap issues; passive voice warns on stderr`,
   async run(ctx) {
     const {values, positionals, projectRoot, pluginRoot} = ctx;
     if (positionals[1] === 'ui' && values.states) {
@@ -129,7 +129,7 @@ export const check: Command = {
     }
     if (positionals[1] === undefined) {
       try {
-        const report = await runChecks(projectRoot, pluginRoot, ctx.run(), specProvider(ctx), harnessOfRoot(projectRoot), ctx.tracker(), {server: shellAppServer(projectRoot), auditor: playwrightAuditor(projectRoot)});
+        const report = await runChecks(projectRoot, pluginRoot, ctx.run(), specProvider(ctx), harnessOfRoot(projectRoot), ctx.tracker(), {server: shellAppServer(projectRoot), auditor: playwrightAuditor(projectRoot)}, ctx.commandHelp());
         console.log(values.json ? JSON.stringify(report) : values.summary ? formatSummary(report) : formatCheckReport(report));
         if (!report.ok) process.exitCode = 1;
         const warning = appendCheckRecords(report, checkWorker(process.env), loopRootOf(realHookIo, projectRoot, projectRoot), loadConfig(projectRoot).paths.checks);
@@ -354,7 +354,7 @@ export const check: Command = {
     let violations;
     try {
       const run = ctx.run();
-      const found = positionals[1] === 'models' ? runModelsCheck(loadConfig(projectRoot), harnessOfRoot(projectRoot)) : positionals[1] === 'commands' ? runCommandsCheck(projectRoot, commandPathsOf(pluginRoot, harnessOfRoot(projectRoot)), run) : SINGLE[positionals[1] as keyof typeof SINGLE](projectRoot, run, () => ctx.tracker());
+      const found = positionals[1] === 'models' ? runModelsCheck(loadConfig(projectRoot), harnessOfRoot(projectRoot)) : positionals[1] === 'commands' ? runCommandsCheck(projectRoot, commandPathsOf(pluginRoot, harnessOfRoot(projectRoot)), run) : SINGLE[positionals[1] as keyof typeof SINGLE](projectRoot, run, () => ctx.tracker(), ctx.commandHelp());
       violations = applyWaivers(found, loadWaivers(projectRoot)).violations;
     } catch (e) {
       console.error((e as Error).message);

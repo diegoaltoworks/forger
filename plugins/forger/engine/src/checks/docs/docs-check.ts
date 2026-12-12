@@ -11,10 +11,11 @@ import {join} from 'path';
 import {checkExamples, shellExecutor} from './examples';
 import {checkAvoidedTerms, checkDiagrams, checkLinks, parseGlossaryAvoid, type AvoidedTerm, type LinkWorld} from './docs-content';
 import {branchPr, branchTicket, CATALOGUE_OPINION, CATALOGUE_PATH, checkCatalogue, ticketsOf, type TicketFacts} from '../../catalogue';
-import {loadConfig} from '../../config';
+import {CONFIG_KEYS, loadConfig} from '../../config';
 import type {CommandRunner} from '../../ports';
 import {projectFiles} from '../files';
-import {checkRoadmap, ROADMAP_OPINION, ROADMAP_PATH} from './docs-roadmap';
+import {checkRoadmap, issuesOf, ROADMAP_OPINION, ROADMAP_PATH} from './docs-roadmap';
+import {checkCommandMentions, checkConfigKeys, CONFIG_PAGE, type CommandHelp} from './reference';
 import {checkCommandSlots, slotsByCommand, type DefinitionShape} from './docs-slots';
 import {checkReadme, isCheckedReadme, type ReadmeFinding} from './docs-readme';
 import {checkText, parseDenylist} from './docs-rules';
@@ -87,18 +88,38 @@ export function catalogueFindings(
   return checkCatalogue(text, lookup(ticketsOf(text)), ticket, ticket === null ? null : branchPr(run)).map(p => ({file: CATALOGUE_PATH, line: p.line, rule: p.rule, opinion: CATALOGUE_OPINION, detail: p.detail}));
 }
 
-/** Roadmap items that link no issue. */
-export function roadmapFindings(projectRoot: string): Finding[] {
+/** Roadmap items that link no issue, or only closed ones (when the tracker can say). */
+export function roadmapFindings(projectRoot: string, lookup: (tickets: number[]) => TicketFacts | null = () => null): Finding[] {
   const path = join(projectRoot, ROADMAP_PATH);
   if (!existsSync(path)) return [];
-  return checkRoadmap(readFileSync(path, 'utf-8')).map(p => ({file: ROADMAP_PATH, line: p.line, rule: p.rule, opinion: ROADMAP_OPINION, detail: p.detail}));
+  const text = readFileSync(path, 'utf-8');
+  const facts = lookup([...new Set(issuesOf(text))]);
+  const closed = new Set<number>([...(facts ?? [])].filter(([, f]) => f.closed).map(([n]) => n));
+  return checkRoadmap(text, closed).map(p => ({file: ROADMAP_PATH, line: p.line, rule: p.rule, opinion: ROADMAP_OPINION, detail: p.detail}));
+}
+
+/** Pages that are history or generated, not a statement of what the engine does now. */
+const NOT_CURRENT = [/^docs\/adr\//, /^docs\/plan-/, /(^|\/)fixtures\//, /(^|\/)CHANGELOG\.md$/];
+
+/** The command and config key statements of the pages, compared with the help text and the config type. */
+export function referenceFindings(projectRoot: string, files: string[], help: CommandHelp | undefined): Finding[] {
+  const out: Finding[] = [];
+  for (const file of files) {
+    const path = join(projectRoot, file);
+    if (!file.endsWith('.md') || NOT_CURRENT.some(r => r.test(file)) || !existsSync(path)) continue;
+    const text = readFileSync(path, 'utf-8');
+    if (help) out.push(...checkCommandMentions(file, text, help));
+    if (file === CONFIG_PAGE) out.push(...checkConfigKeys(file, text, CONFIG_KEYS));
+  }
+  return out;
 }
 
 export function runDocsCheck(
   projectRoot: string,
   run: CommandRunner,
   packs: string[] = installedPackIds(projectRoot),
-  lookup?: (tickets: number[]) => TicketFacts | null
+  lookup?: (tickets: number[]) => TicketFacts | null,
+  help?: CommandHelp
 ): Finding[] {
   const denyFile = join(projectRoot, '.forger-denylist');
   const terms = existsSync(denyFile) ? parseDenylist(readFileSync(denyFile, 'utf-8')) : [];
@@ -124,6 +145,6 @@ export function runDocsCheck(
     if (slots && COMMAND_FILE.test(file)) out.push(...checkCommandSlots(file, text, slots));
   }
   out.push(...readmeFindings(projectRoot, run, packs).filter(f => f.severity === 'fail'));
-  if (packs.includes('docs')) out.push(...catalogueFindings(projectRoot, run, lookup), ...roadmapFindings(projectRoot));
+  if (packs.includes('docs')) out.push(...catalogueFindings(projectRoot, run, lookup), ...roadmapFindings(projectRoot, lookup), ...referenceFindings(projectRoot, files, help));
   return out;
 }
