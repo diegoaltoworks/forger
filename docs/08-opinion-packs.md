@@ -72,10 +72,21 @@ The `docs` pack holds the docs habits: Markdown in the repository, a diagram and
 | `docs.images-resolve` | an image link that points at no file in the repository |
 | `docs.diagrams-parse` | a mermaid block with an unknown type, unbalanced brackets or quotes, an arrow with a missing end, or an unclosed subgraph |
 | `docs.glossary-terms` | a word from a glossary `_Avoid_:` list, used in prose |
+| `docs.examples-run` | a fenced block marked `sh run` that exits non-zero, runs past the time limit, or prints other than the `output` block that follows it |
 | `docs.readme-purpose-first` | a README whose first paragraph after the H1 is missing or longer than two sentences |
 | `docs.readme-short-sentences` | a README step over 20 words, a sentence over 25, or a paragraph over 6 sentences |
 | `docs.readme-active-voice` | a passive construction in a README; a warning on stderr, never a failure |
 | `docs.readme-no-transient` | a count of things, a date, "currently", "recently", "new" or a version number in README prose |
+
+To mark an example that runs, give its fence the info string `sh run`. `check docs` runs it from the repository root with `sh`, ends it after a time limit, and fails on a non-zero exit, with the exit code. When the next fenced block has the info string `output`, the example must print that text, ignoring trailing spaces; the finding shows the first line that differs. An unmarked block is never run. Marking is by choice, and a marked example must only read: never mark a command that writes, deletes, changes state or reaches another machine, because `check docs` runs it on every check, on every machine that runs it. A marked example looks like this, and the page you are reading is checked by it:
+
+```sh run
+grep -c docs.examples-run plugins/forger/packs/docs/pack.json
+```
+
+```output
+1
+```
 
 Read the table as a list of ways docs rot quietly. Code spans and fences are never prose, so quoting an avoided word in backticks is fine. A word that is only wrong in one sense carries a parenthetical in the glossary, such as `user (when meaning the owner)`, and is not enforced because a pattern cannot tell the senses apart. The README rules are the measurable part of ASD-STE100 Simplified Technical English (ADR 0017). Code, tables and quotes are skipped, and READMEs under `node_modules` and `fixtures` are not checked. Diagram parsing is structural rather than a full mermaid parse: it needs no browser or extra dependency and covers the mistakes that break a render, but it does not validate the grammar of every diagram type.
 
@@ -124,14 +135,15 @@ The two path lists, the optional `sensitive_paths`, the optional `lockfile_chang
 
 ## The journeys pack
 
-The `journeys` pack is opt-in (nothing detects it). Units and screens can pass while the app cannot do what it is for, so `.forger/journeys.json` names the few things a person must be able to do, each as `{name, command, paths}`: `command` exercises the journey against a running build and exits non-zero when it fails, and `paths` are the globs of the code it runs through. An optional `start` brings the app up for the whole run, `ready` exits 0 once it is up (polled for up to `ready_seconds`), and the app is stopped afterwards even when a journey fails. `check journeys` enforces two opinions:
+The `journeys` pack is opt-in (nothing detects it). Units and screens can pass while the app cannot do what it is for, so `.forger/journeys.json` names the few things a person must be able to do, each as `{name, command, paths}`: `command` exercises the journey against a running build and exits non-zero when it fails, and `paths` are the globs of the code it runs through. An optional `start` brings the app up for the whole run, `ready` exits 0 once it is up (polled for up to `ready_seconds`), and the app is stopped afterwards even when a journey fails. `check journeys` enforces three opinions:
 
 | Opinion | What the check flags |
 |---|---|
 | `journeys.named` | no journey is named; a gap, so the check reads `unmeasured`, never a pass |
 | `journeys.pass` | a journey's command exits non-zero or cannot start, or the app cannot start or is not ready; the finding names the journey and the end of its output |
+| `journeys.timed` | a journey took more than `time_tolerance` (a share of its recorded time, one half by default) longer than its record in `.forger/journeys-baseline.json`; the finding gives both numbers. A journey with no recorded time is a gap that says how to record it |
 
-An entry missing its name, command or paths is a config error that names the entry. `facts --guards <path>...` lists the journeys whose paths match, so the planner names them under Guards.
+Each journey runs once for each run of the check. `check journeys --json` prints the findings, the gaps and each journey's seconds. `check journeys --update` records a new or a faster time and refuses a slower one unless `--slower` is given, which says in its output that the record was loosened; the baseline is a guard file, so `check guards` fails a diff that raises a recorded time. An entry missing its name, command or paths is a config error that names the entry. `facts --guards <path>...` lists the journeys whose paths match, so the planner names them under Guards.
 
 ## The delivery pack
 

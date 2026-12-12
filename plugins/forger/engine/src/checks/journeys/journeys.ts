@@ -10,6 +10,7 @@ export const JOURNEYS_PATH = '.forger/journeys.json';
 export const NAMED_OPINION = 'journeys.named';
 export const PASS_OPINION = 'journeys.pass';
 export const DEFAULT_READY_SECONDS = 30;
+export const DEFAULT_TIME_TOLERANCE = 0.5;
 
 export interface Journey {
   name: string;
@@ -26,6 +27,8 @@ export interface JourneysConfig {
   /** Exits 0 once the app is up. */
   ready?: string;
   ready_seconds: number;
+  /** The share of a journey's recorded time it may exceed before it is a finding. */
+  time_tolerance: number;
 }
 
 export class JourneysConfigError extends Error {
@@ -66,6 +69,10 @@ export function parseJourneysConfig(text: string): JourneysConfig {
   if (seconds !== undefined && (typeof seconds !== 'number' || !Number.isInteger(seconds) || seconds < 1)) {
     throw new JourneysConfigError('"ready_seconds" must be a whole number of seconds, 1 or more');
   }
+  const tolerance = obj.time_tolerance;
+  if (tolerance !== undefined && (typeof tolerance !== 'number' || !Number.isFinite(tolerance) || tolerance < 0)) {
+    throw new JourneysConfigError('"time_tolerance" must be a share of the recorded time, 0 or more');
+  }
   const journeys = obj.journeys.map(parseJourney);
   const dup = journeys.find((j, i) => journeys.findIndex(o => o.name === j.name) !== i);
   if (dup) throw new JourneysConfigError(`two journeys are named "${dup.name}"`);
@@ -74,6 +81,7 @@ export function parseJourneysConfig(text: string): JourneysConfig {
     ...(isText(obj.start) ? {start: obj.start.trim()} : {}),
     ...(isText(obj.ready) ? {ready: obj.ready.trim()} : {}),
     ready_seconds: typeof seconds === 'number' ? seconds : DEFAULT_READY_SECONDS,
+    time_tolerance: typeof tolerance === 'number' ? tolerance : DEFAULT_TIME_TOLERANCE,
   };
 }
 

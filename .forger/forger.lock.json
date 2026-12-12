@@ -30,7 +30,7 @@
         },
         {
           "path": ".forger/templates/ticket.md",
-          "sha256": "83b5d27d9f6dd79db3e1543cb36067d3ad6f4a965c64f291f62712dc29079db3"
+          "sha256": "0fa7f18c28821256d0623fc16dd5a7f9e55239a42b7ec86fbf914d0f810cfeaa"
         },
         {
           "path": ".forger/templates/work-order.md",
@@ -40,11 +40,11 @@
     },
     {
       "id": "docs",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "files": [
         {
           "path": ".forger/opinions/docs.md",
-          "sha256": "497922415427f2ce3f869e5575bd81fe58687bbf56d1c4ed0c6e196403bb5e3e"
+          "sha256": "db498eb030cb6edcfa7021470faa5cba665bbfd35be49209d0219b2c07ead800"
         }
       ]
     },
@@ -104,7 +104,7 @@
       "files": [
         {
           "path": ".forger/opinions/structure.md",
-          "sha256": "a670e23e392848037ca3f4e924b930f2fe14a2e24d731dace2228f7a8155903f"
+          "sha256": "5b76c9528f35f062d629828b76285d8e4ed5f8d2025de67ee9502d7fd8915a61"
         },
         {
           "path": ".forger/structure.json",
@@ -112,13 +112,13 @@
         },
         {
           "path": ".forger/templates/structure-review.md",
-          "sha256": "b68cc294414c25a43d4fc49ef956b175d012609e41da0ed0d2244a1a5278ad0f"
+          "sha256": "620919e92f886bca1b93ff9071dd531fa1a81db3a32678cef527f5ce6729e6db"
         }
       ]
     },
     {
       "id": "journeys",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "files": [
         {
           "path": ".forger/journeys.json",
@@ -126,7 +126,7 @@
         },
         {
           "path": ".forger/opinions/journeys.md",
-          "sha256": "2c87397bdfd4963b1d48e3c80eee61e1c0912ce81317f45d766d36da2db904e4"
+          "sha256": "eef019cc3291c6e2ba2cfafae22a8b016b1ffa92d5194c239b939b119a2ffabb"
         }
       ]
     }
