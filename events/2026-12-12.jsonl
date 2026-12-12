@@ -7,3 +7,4 @@
 {"event":"merged","at":"2026-12-12T02:53:51.933Z","iteration":345,"ticket":"issue-691","reason":null}
 {"event":"blocked_on_owner","at":"2026-12-12T02:54:04.591Z","iteration":345,"ticket":null,"reason":"issue-693 blocked by issue-692 (owner_review); issue-694 blocked by issue-693 (not_started); issue-695 blocked by issue-694 (not_started); issue-696 blocked by issue-695 (not_started); issue-697 blocked by issue-696 (not_started)"}
 {"event":"owner_merged","at":"2026-12-12T02:58:46.534Z","iteration":0,"ticket":"issue-692","reason":"PR #700"}
+{"event":"engine_started","at":"2026-12-12T02:59:30.163Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
