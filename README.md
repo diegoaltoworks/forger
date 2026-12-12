@@ -124,6 +124,7 @@ What each step prints, and what to do on a halt: [Getting started](docs/getting-
 |---|---|
 | [About forger](ABOUT.md) | The ideas, the diagrams and the opinion packs |
 | [Getting started](docs/getting-started.md) | From nothing to a running loop |
+| [A worked example](docs/worked-example.md) | One ticket, from the owner's request to the merge, with what each step prints |
 | [Principles](docs/01-principles.md) to [Opinion packs](docs/08-opinion-packs.md) | The process, in reading order |
 | [Configuration reference](docs/reference/configuration.md) | Every config field |
 | [Commands reference](docs/reference/commands.md) | Every command |
