@@ -62,3 +62,4 @@
 {"event":"completed","at":"2026-12-12T15:44:54.926Z","iteration":355,"ticket":null,"reason":null}
 {"event":"owner_told","at":"2026-12-12T15:45:09.700Z","iteration":0,"ticket":"issue-704","reason":"PR #711 feat: README shows one picture of the path from a request to a merge, with the owner's decision points: https://github.com/diegoaltoworks/forger/pull/711","item":"owner_review"}
 {"event":"engine_started","at":"2026-12-12T15:55:10.483Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-12T15:55:37.778Z","iteration":356,"ticket":"issue-720","reason":null,"commands":"engine"}
