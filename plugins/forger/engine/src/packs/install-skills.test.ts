@@ -38,4 +38,11 @@ describe('what npx skills add offers', () => {
     const tags = new Set(text.match(/\bv\d+\.\d+\.\d+\b/g));
     expect([...tags]).toEqual([`v${version}`]);
   });
+
+  test('the forger skill says what to do when the tagged engine has no link command', () => {
+    const text = readFileSync(join(REPO_ROOT, 'skills/forger/SKILL.md'), 'utf-8');
+    expect(text).toMatch(/does not know `link`/);
+    expect(text).toMatch(/later release/);
+    expect(text).toMatch(/work\.ts setup --harness/);
+  });
 });
