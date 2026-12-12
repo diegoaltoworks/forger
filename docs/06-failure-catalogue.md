@@ -5,7 +5,7 @@ is still fixing it, **Fixed** once every issue in its row is closed by a merged
 PR. The issue holds the detail of the cause and the fix, and git history holds
 what this file used to say about each failure.
 
-`work catalogue --update` asks the tracker and moves each row to the table it
+`forger catalogue --update` asks the tracker and moves each row to the table it
 belongs in, naming the merged PRs. `check docs` fails on an Open row with no
 open issue, on a row that disagrees with the tracker, and on an entry section
 (a `###` heading).
@@ -13,14 +13,14 @@ open issue, on a row that disagrees with the tracker, and on an entry section
 A PR that fixes a failure moves its row to Fixed itself, naming the PR. That
 holds for a row the PR adds for its own issue as much as for one it found in
 Open: once the branch has an open PR, `check docs` fails on an Open row whose
-only open issue is the branch's ticket, and `work catalogue --update` moves it. Its
+only open issue is the branch's ticket, and `forger catalogue --update` moves it. Its
 issue closes only when the PR merges, so on the branch `feat/issue-<n>` the
 check treats issue `<n>` as closed by the PR its Fixed row names; any other
 open issue in a Fixed row still fails.
 
 To add a failure, open an issue for it, then add a row to the Open table linking
 that issue. A failure seen again gets its new open issue added to its Fixed row;
-the next `work catalogue --update` moves the row back to Open.
+the next `forger catalogue --update` moves the row back to Open.
 
 ## Open
 

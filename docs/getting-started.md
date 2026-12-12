@@ -274,8 +274,8 @@ already running. The supervisor is a process with no AI: it starts the engine an
 keeps the loop running after the session closes.
 
 To have it survive a restart of the machine, run
-`bun <forger>/bin/work.ts supervise --unit --repos <repository>`, where
-`<forger>` is the plugin folder. It prints a service definition and installs
+`bun <plugin>/bin/work.ts supervise --unit --repos <repository>`, where
+`<plugin>` is the plugin folder. It prints a service definition and installs
 nothing; see [How to keep it alive](04-supervising.md#how-to-keep-it-alive).
 
 <details>
@@ -297,7 +297,7 @@ engine.
 ## 👀 6. Watch it
 
 The engine CLI answers the same questions from a shell. Link the launcher once,
-with `bun <forger>/bin/work.ts link`, where `<forger>` is the plugin folder
+with `bun <plugin>/bin/work.ts link`, where `<plugin>` is the plugin folder
 (`plugins/forger` in a checkout of this repository). It puts `forger` in
 `~/.local/bin` and says if that folder is not on your path. See
 [using forger directly](using-forger-directly.md).
