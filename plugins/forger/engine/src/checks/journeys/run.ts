@@ -4,7 +4,7 @@
  * when a journey fails. Every command goes through the injected runner.
  */
 
-import {existsSync, readFileSync} from 'fs';
+import {existsSync, readFileSync, writeFileSync} from 'fs';
 
 import {forgerPath} from '../../config';
 import type {CommandRunner} from '../../ports';
@@ -24,6 +24,20 @@ import {
   waitShellCommand,
   type JourneysConfig,
 } from './journeys';
+import {
+  JOURNEYS_BASELINE_PATH,
+  judgeTime,
+  parseJourneyTimes,
+  renderJourneyTimes,
+  roundSeconds,
+  updateTimes,
+  type JourneyTimes,
+  type JourneyTiming,
+  type TimesUpdate,
+} from './timing';
+
+/** Milliseconds from any fixed point; a test replaces it. */
+export type Clock = () => number;
 
 export function loadJourneysConfig(projectRoot: string): JourneysConfig {
   const file = forgerPath(projectRoot, JOURNEYS_PATH);
@@ -36,25 +50,65 @@ export function journeysOf(projectRoot: string): JourneysConfig['journeys'] {
   return existsSync(forgerPath(projectRoot, JOURNEYS_PATH)) ? loadJourneysConfig(projectRoot).journeys : [];
 }
 
-function runJourneys(config: JourneysConfig, run: CommandRunner): Finding[] {
+function loadTimes(projectRoot: string): JourneyTimes {
+  const file = forgerPath(projectRoot, JOURNEYS_BASELINE_PATH);
+  return existsSync(file) ? parseJourneyTimes(readFileSync(file, 'utf-8')) : {};
+}
+
+interface Run {
+  findings: Finding[];
+  /** One entry per journey that was run; null seconds when it did not exit 0. */
+  timings: JourneyTiming[];
+}
+
+function runJourneys(config: JourneysConfig, run: CommandRunner, clock: Clock): Run {
   let pid: number | null = null;
   try {
     if (config.start !== undefined) {
       pid = parsePid(run(startShellCommand(config.start)));
-      if (pid === null) return judgeStart(config);
+      if (pid === null) return {findings: judgeStart(config), timings: []};
     }
     if (config.ready !== undefined) {
       const notReady = judgeReady(config, run(waitShellCommand(config.ready, config.ready_seconds)));
-      if (notReady.length > 0) return notReady;
+      if (notReady.length > 0) return {findings: notReady, timings: []};
     }
-    return config.journeys.flatMap(j => judgeJourney(j, run(exitShellCommand(j.command))));
+    const out: Run = {findings: [], timings: []};
+    for (const j of config.journeys) {
+      const began = clock();
+      const verdict = judgeJourney(j, run(exitShellCommand(j.command)));
+      const seconds = roundSeconds(clock() - began);
+      out.findings.push(...verdict);
+      out.timings.push({name: j.name, seconds: verdict.length === 0 ? seconds : null});
+    }
+    return out;
   } finally {
     if (pid !== null) run(stopShellCommand(pid));
   }
 }
 
-export function runJourneysCheck(projectRoot: string, run: CommandRunner): {findings: Finding[]; gaps: Gap[]} {
+export interface JourneysOutput {
+  findings: Finding[];
+  gaps: Gap[];
+  timings: JourneyTiming[];
+}
+
+export function runJourneysCheck(projectRoot: string, run: CommandRunner, clock: Clock = Date.now): JourneysOutput {
   const config = loadJourneysConfig(projectRoot);
-  if (config.journeys.length === 0) return {findings: [], gaps: namedGaps(config)};
-  return {findings: runJourneys(config, run), gaps: []};
+  if (config.journeys.length === 0) return {findings: [], gaps: namedGaps(config), timings: []};
+  const record = loadTimes(projectRoot);
+  const {findings, timings} = runJourneys(config, run, clock);
+  const verdicts = timings.flatMap(t => {
+    const journey = config.journeys.find(j => j.name === t.name);
+    return journey && t.seconds !== null ? [judgeTime(journey, t.seconds, record[t.name], config.time_tolerance)] : [];
+  });
+  return {findings: [...findings, ...verdicts.flatMap(v => v.findings)], gaps: verdicts.flatMap(v => v.gaps), timings};
+}
+
+/** Records new and faster times; a slower one only when `slower` is given. */
+export function updateJourneyTimes(projectRoot: string, run: CommandRunner, slower: boolean, clock: Clock = Date.now): TimesUpdate & {findings: Finding[]} {
+  const config = loadJourneysConfig(projectRoot);
+  const {findings, timings} = config.journeys.length === 0 ? {findings: [], timings: []} : runJourneys(config, run, clock);
+  const update = updateTimes(timings, loadTimes(projectRoot), slower);
+  if (update.moved.length > 0) writeFileSync(forgerPath(projectRoot, JOURNEYS_BASELINE_PATH), renderJourneyTimes(update.times));
+  return {...update, findings};
 }

@@ -14,8 +14,10 @@ import type {CommandRunner, Tracker} from '../../ports';
 import {BASELINE_MANIFEST} from '../../ui';
 import {mergeBase, parseNameStatus} from '../decisions';
 import type {Finding} from '../waivers';
+import {JOURNEYS_PATH} from '../journeys/journeys';
+import {JOURNEYS_BASELINE_PATH} from '../journeys/timing';
 import {BUDGETS_BASELINE_PATH, BUDGETS_PATH, directionsOf, parseBudgets} from '../budgets/budgets';
-import {addedLines, decisionsText, deletedFile, loosened, loosenedBudgets, matches, skipsIn, withoutDecided} from './guards';
+import {addedLines, decisionsText, deletedFile, loosened, loosenedBudgets, loosenedTimes, matches, skipsIn, withoutDecided} from './guards';
 
 function jsonOf(projectRoot: string, rel: string): Record<string, unknown> | null {
   const file = forgerPath(projectRoot, rel);
@@ -34,6 +36,7 @@ function guardGlobs(projectRoot: string): string[] {
   const baseline = jsonOf(projectRoot, '.forger/testing.json')?.coverage_baseline;
   const out: string[] = typeof baseline === 'string' ? [baseline] : [];
   if (existsSync(forgerPath(projectRoot, BUDGETS_PATH))) out.push(BUDGETS_BASELINE_PATH);
+  if (existsSync(forgerPath(projectRoot, JOURNEYS_PATH))) out.push(JOURNEYS_BASELINE_PATH);
   if (jsonOf(projectRoot, '.forger/ui.json') !== null) out.push(BASELINE_MANIFEST);
   return out;
 }
@@ -91,7 +94,7 @@ export function runGuardsCheck(projectRoot: string, run: CommandRunner, tracker?
     if (!existsSync(disk)) continue;
     if (isGuard && c.status === 'modified') {
       const [before, after] = [run(`git show ${mb}:${c.path}`), readFileSync(disk, 'utf-8')];
-      findings.push(...(c.path === BUDGETS_BASELINE_PATH ? loosenedBudgets(c.path, before, after, budgetDirections(projectRoot, run, mb)) : loosened(c.path, before, after)));
+      findings.push(...(c.path === BUDGETS_BASELINE_PATH ? loosenedBudgets(c.path, before, after, budgetDirections(projectRoot, run, mb)) : c.path === JOURNEYS_BASELINE_PATH ? loosenedTimes(c.path, before, after) : loosened(c.path, before, after)));
     }
     if (isTest) {
       const lines =

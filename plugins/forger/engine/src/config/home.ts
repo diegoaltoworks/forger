@@ -26,6 +26,7 @@ export const HOMES: Readonly<Record<string, Home>> = {
   'coverage-baseline.json': 'main',
   'budgets.json': 'main',
   'budgets-baseline.json': 'main',
+  'journeys-baseline.json': 'main',
   'forger.lock.json': 'main',
   'human.md': 'main',
   inbox: 'main',
