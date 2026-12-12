@@ -26,6 +26,9 @@
         "key": "version"
       }
     ],
+    "pins": [
+      "skills/forger/SKILL.md"
+    ],
     "changelog": "CHANGELOG.md"
   }
 }

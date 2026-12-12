@@ -47,13 +47,45 @@ export function writeVersions(files: ReleaseFile[], version: string, fs: FilePor
   }
 }
 
-/** What differs from `version`: each file that holds another, and the changelog when its first entry is for another. */
-export function checkVersions(files: ReleaseFile[], changelog: string, version: string, fs: FilePort): string[] {
+const TAG = /v\d+\.\d+\.\d+/g;
+
+/** The text with every `v<from>` replaced by `v<to>`; null when it names no `v<from>`. */
+export function withTag(text: string, from: string, to: string): string | null {
+  const tag = `v${from}`;
+  const pattern = new RegExp(`${tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\d.]*\\d)`, 'g');
+  return pattern.test(text) ? text.replace(pattern, `v${to}`) : null;
+}
+
+/** Rewrites the tag in each pinned file and returns the paths it wrote; a file that names no `v<from>` is an error. */
+export function writePins(pins: string[], from: string, to: string, fs: FilePort): string[] {
+  const written: string[] = [];
+  for (const path of pins) {
+    const text = fs.read(path);
+    if (text === null) throw new Error(`${path} does not exist`);
+    const next = withTag(text, from, to);
+    if (next === null) throw new Error(`${path} names no v${from} to replace`);
+    if (next !== text) fs.write(path, next);
+    written.push(path);
+  }
+  return written;
+}
+
+/** What differs from `version`: each file that holds another, the changelog when its first entry is for another, and each pinned file that names another version's tag. */
+export function checkVersions(files: ReleaseFile[], changelog: string, version: string, fs: FilePort, pins: string[] = []): string[] {
   const out: string[] = [];
   for (const f of files) {
     const text = fs.read(f.path);
     const held = text === null ? null : versionIn(text, f.key);
     if (held !== version) out.push(`${f.path} holds ${held ?? 'no version'}, not ${version}`);
+  }
+  for (const path of pins) {
+    const text = fs.read(path);
+    if (text === null) {
+      out.push(`${path} does not exist`);
+      continue;
+    }
+    const other = [...new Set(text.match(TAG) ?? [])].filter(t => t !== `v${version}`);
+    if (other.length > 0) out.push(`${path} names ${other.join(', ')}, not v${version}`);
   }
   const first = firstEntryVersion(fs.read(changelog));
   if (first !== version) out.push(`${changelog} starts with ${first === null ? 'no entry' : first}, not ${version}`);
