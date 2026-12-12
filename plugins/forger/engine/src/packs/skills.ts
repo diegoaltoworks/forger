@@ -31,7 +31,7 @@ export const SLOTS: readonly SlotDefinition[] = [
   {slot: 'review', usedBy: 'auto-ticket', builtinFile: 'skills/review/SKILL.md', builtin: 'Review the diff against the base on standards and spec'},
   {slot: 'diagnose', usedBy: 'auto-ticket', builtinFile: 'skills/diagnose/SKILL.md', builtin: 'Reproduce the red gate, form one hypothesis, test it'},
   {slot: 'merge_conflicts', usedBy: 'auto-ticket', builtin: 'Resolve the conflict by hand and re-run the gates'},
-  {slot: 'risk', usedBy: 'auto-ticket', output: 'risk_report', builtin: 'List what the change touches beyond the diff and run the tests for it'},
+  {slot: 'risk', usedBy: 'auto-ticket', output: 'risk_report', builtinFile: 'skills/risk/SKILL.md', builtin: 'List what the change touches beyond the diff and run the tests for it'},
   {slot: 'pr_body', usedBy: 'auto-ticket', output: 'pr_body', builtin: 'Write the PR body by docs/03-tickets.md'},
   {slot: 'critique', usedBy: 'critique', output: 'critique', builtinFile: 'skills/critique/SKILL.md', builtin: 'Score the captures against the verbatim brief on feel, readability, feedback and fidelity; rank findings as proposed tickets'},
   {slot: 'triage', usedBy: 'plan', output: 'triage', builtinFile: 'skills/triage/SKILL.md', builtin: 'Confirm the report in the code, decide fix, already fixed, not a defect or needs more, and draft the tickets and the reply'},

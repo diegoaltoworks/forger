@@ -1,0 +1,7 @@
+{
+  "facts": {"files": {".forger/safety.json": "{\"sensitive_paths\": [\"src/auth/**\"]}", "src/auth/session.ts": "", "src/api/me.ts": ""}, "diffPaths": ["src/auth/session.ts"]},
+  "properties": [
+    {"kind": "text", "terms": ["Threat note"], "label": "writes the threat note"},
+    {"kind": "text", "terms": ["src/api/me.ts"], "label": "names the caller beyond the diff"}
+  ]
+}
