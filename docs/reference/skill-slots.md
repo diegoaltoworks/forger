@@ -24,6 +24,15 @@ judgement work are named **skill slots**, and each has a built-in forger step:
 | `critique` | `critique` | after a merged change the audience sees: score the captures against the verbatim brief on feel, readability, feedback and fidelity, and rank findings as proposed tickets; those above a threshold are filed, none blocks a merge |
 | `retro` | `retro` | the retro steps as written |
 
+The `critique` slot gives a fresh-context critic that can look at images the verbatim brief, the
+reading of its references from the plan doc and the captures committed under `docs/screenshots/`;
+its findings are ranked by severity, each tied to a capture, and `contract --slot critique`
+validates them (a broken answer is retried once, then dropped). Verification checks a ticket's
+criteria and nothing in it asks whether the whole still serves the brief, so on creative work the
+critique feeds the backlog. The `triage` slot reads the report as data, and its reply names no
+person, employer or other project; `contract --slot triage` validates the result, and filing,
+labelling, posting and closing stay with the manager and the owner.
+
 `test_first`, `review`, `diagnose`, `risk`, `triage`, `prototype`, `style-frame` and `critique` ship as full skills under
 `skills/<slot>/SKILL.md`, with steps, red flags, exit criteria and the slot's
 output contract, written for unattended runs. With nothing mapped, `skills --json`

@@ -214,7 +214,12 @@ update does, and never rebases or force-pushes it. It records a
 `branch_updated` event, waits for the checks of the new head and verifies that
 head. `events --json` lists the event and the run goes on. A conflict, a failed
 update, a failed check or a verdict that is not a pass starts a worker told
-what refused it. `docs/04-supervising.md` says whose pull requests this covers.
+what refused it. A run that ends with its pull request pushed, open and not failing
+is recorded as `waiting-verify`: not a failure, and it does not count towards the halt
+on consecutive failures. A ticket whose Merge section says `owner reviews` is never
+merged this way unless the owner approved it ahead of time with `approve <n>`; the
+`merged` event then says it was approved, and **Merged** in the report marks it.
+`docs/04-supervising.md` says whose pull requests this covers.
 
 ## Engine reference
 
