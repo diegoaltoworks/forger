@@ -2,7 +2,7 @@
 
 This page follows one small ticket through the loop, from the owner's words to the merge. Each section says what happens and who does it, gives the command that shows it, and a shortened sample of what the command prints. For the rules behind each step and the diagrams of the whole path, read [The loop](02-the-loop.md).
 
-The samples are illustrative: written by hand and shortened, with no date, no count that will drift and no machine path. Your own output has more lines and different values. In the commands, `<forger>` is the plugin folder, as in [Getting started](getting-started.md#-6-watch-it).
+The samples are illustrations: written by hand and shortened, with no date, no count that will drift and no machine path. Your own output has more lines and different values. The one exception is the pipeline sample in section 3, which `check docs` runs and compares with what the command prints. In the commands, `<forger>` is the plugin folder, as in [Getting started](getting-started.md#-6-watch-it).
 
 The ticket is the third request of the sample product of [ADR 0012](adr/0012-a-sample-product-repository-proves-forger-off-itself.md), a link stash: reject a link that is already saved, and say which one.
 
@@ -52,17 +52,44 @@ The engine, a process with no model, reads the backlog, skips what is blocked or
 
 ```
 bun <forger>/bin/work.ts backlog
-bun <forger>/bin/work.ts pipeline --ticket 3
 ```
 
 ```
 next: issue-3  Reject a link already saved, saying which one
+```
 
-stages
-  build     test_first -> gates
-  review    review     -> gates
-  verify    verifier
-  merge     checks, verdict
+`pipeline --issue 3` reads the ticket's labels from the tracker, so it is an illustration too:
+
+```
+bun <forger>/bin/work.ts pipeline --issue 3
+```
+
+```
+flavour default@1
+intake (plan) -> gate: check docs
+plan (auto-plan) -> gate: backlog --json
+build (auto-ticket) -> gate: gates
+...
+```
+
+Without `--issue` the command needs no tracker and resolves the stages for a ticket with no labels. That form is run by `check docs` from the repository root, with the slots under each stage left out:
+
+```sh run
+bun plugins/forger/bin/work.ts pipeline | grep -v '^  '
+```
+
+```output
+flavour default@1
+intake (plan) -> gate: check docs
+plan (auto-plan) -> gate: backlog --json
+build (auto-ticket) -> gate: gates
+review (auto-ticket) -> gate: contract review_findings
+risk (auto-ticket) -> gate: contract risk_report
+pr (auto-ticket) -> gate: rebase
+verify (verify) -> gate: verify --json
+merge (auto-ticket) -> gate: merge --json
+critique (critique) -> gate: contract critique
+retro (retro) -> gate: check
 ```
 
 ## 4. The worker's build and its gates
