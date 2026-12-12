@@ -48,6 +48,18 @@ is open, so until then the label is the one reason that passes. In CI the ticket
 is read only when the job gives the tracker a token; the body is also read from
 the pull request's event.
 
+## A sensitive path has a threat note
+
+`sensitive_paths` in `.forger/safety.json` is a list of globs for the paths that
+handle a person's account or data. When the branch's diff touches one, `check
+safety` (opinion `safety.threat-note`) reads the pull request body for a `##
+Threat note` section holding at least one list item `what can go wrong: what the
+change does about it`. It fails on a missing section, a section with only its
+heading, and an item with nothing said about what is done, and names the
+sensitive paths touched. With no `sensitive_paths` it finds nothing. The body is
+read as for the lockfile reason. The check holds that the note exists and has its
+parts; whether it is right is for the verifier and the owner.
+
 Three layers keep versions in hand:
 
 - The dependency pass (`deps`) adopts new versions once they are older than

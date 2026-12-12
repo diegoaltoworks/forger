@@ -1,5 +1,6 @@
 {
   "migration_paths": ["**/migrations/**", "**/schema/**", "**/*.sql"],
   "data_test_paths": ["**/*.test.*", "**/*.spec.*", "**/tests/**", "**/test/**"],
+  "sensitive_paths": ["plugins/forger/engine/src/hooks/**", "plugins/forger/engine/src/supervisor/supervisor.ts", "plugins/forger/engine/src/adapters/git-state-store.ts"],
   "audit_command": "cd plugins/forger/engine && bun audit --audit-level=high"
 }

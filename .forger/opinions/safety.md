@@ -46,6 +46,20 @@ with `Lockfile:` and says why. It warns by default; set `"lockfile_change":
 pull request exists there is no body to read, so with `fail` only the label
 passes the check until the pull request is open.
 
+## A change on a sensitive path has a threat note (check: safety.threat-note)
+
+Analysers are weak on broken access control and on an unsafe design, so the
+change says what can go wrong. List the paths that handle a person's account or
+data as `"sensitive_paths"` in `.forger/safety.json`; with none the opinion finds
+nothing. When the diff touches one, the pull request body needs a `## Threat
+note` section with a list item for each thing that can go wrong, in the form
+`- what can go wrong: what the change does about it`. The section answers the
+four questions of threat modelling in short: what are we changing, what can go
+wrong, what do we do about it, did it work. A missing section, a section with
+only its heading, and an item with nothing after the colon are findings, and a
+finding names the sensitive paths the diff touched. The check holds that the note
+exists and has its parts; whether it is right is for the verifier and the owner.
+
 ## Access is reviewed (template: safety.access-reviewed)
 
 No check can decide who may read or change whose data; it takes a reviewer who
