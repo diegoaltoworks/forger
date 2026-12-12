@@ -2,8 +2,6 @@
 
 The one place that names the harnesses and models forger runs with.
 
-## Adapters
-
 Forger's decisions live in tools, so the model and the harness are adapters (see
 principle 0a in [`docs/01-principles.md`](../01-principles.md)). Today
 there is one model mapping and several harnesses, named here and nowhere else in the prose:

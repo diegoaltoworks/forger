@@ -231,12 +231,14 @@ which of the four it used, and a config that exists keeps its base branch.
 The copy is a tested command:
 
 ```
-bun "$CLAUDE_PLUGIN_ROOT/bin/work.ts" setup --json [--gates CMD] [--base-branch B] [--tracker KIND] [--jira-site URL --jira-project KEY] [--flavour NAME] [--packs A,B] [--harness H] [--starter NAME | --no-starter]
+bun "$CLAUDE_PLUGIN_ROOT/bin/work.ts" setup --json [--gates CMD] [--base-branch B] [--tracker KIND] [--jira-site URL --jira-project KEY] [--flavour NAME] [--packs A,B] [--harness H] [--sandbox S] [--credential KIND] [--starter NAME | --no-starter]
 ```
 
 In a repository with no source file it first copies the starter from
 `plugins/forger/starters/` (Bun and TypeScript by default), without
 overwriting, and uses the starter's gates and packs.
+
+`--sandbox` sets where workers run, `host` or `docker`; `docker` also checks that the Docker API is reachable. `--credential` sets whether the harness's model credential is an `api_key` or a subscription token, and says how to make a subscription token for headless use.
 
 </details>
 

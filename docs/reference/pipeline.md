@@ -80,7 +80,7 @@ flowchart TD
   s3_k0 --> s3_g
   s4["risk (auto-ticket)"]
   s3_g --> s4
-  s4_k0("risk: builtin")
+  s4_k0("risk: SKILL.md")
   s4 --> s4_k0
   s4_g{{"gate: contract risk_report"}}
   s4_k0 --> s4_g

@@ -15,7 +15,7 @@ A command written `forger x` is the engine's command line, typed in a terminal. 
 
 The commands split on one axis - **who invokes them** - and the naming encodes
 it. Commands without the infix are human entry points and carry
-`disable-model-invocation`, so only a person can fire them . The `-auto-` infix marks self-regulating commands the
+`disable-model-invocation`, so only a person can fire them. The `-auto-` infix marks self-regulating commands the
 loop drives with no human in the turn. All share the `forger:` prefix, so
 typing `/forger` in the harness surfaces the set.
 
@@ -27,6 +27,9 @@ typing `/forger` in the harness surfaces the set.
 | `/forger:plan` | **Interactive planner** - grounds itself in the repo, scopes the session, interviews you in rounds, then crystallises a plan doc, tracker issues and queued tickets. Needs a human to answer. |
 | `/forger:work` | **Manager** - start (or attach to) the loop, watch it, report on completion or halt. Idempotent: "start it, or show me where it's at." Never implements. |
 | `/forger:desk` | **Desk** - walk the owner through everything that waits for them, one item at a time with its evidence and a recommendation, and record each answer with the command the item names. Needs the owner; never answers for them. |
+| `/forger:retro` | **Refinement** - captures a signal verbatim, finds the cause from `measure`, writes a rule record or edits the project's own process by PR, and drafts an upstream issue for a lesson that holds everywhere. |
+| `/forger:verify` | **Verifier** - judges a pull request against its ticket's acceptance criteria in a fresh context and records a verdict per criterion. The `verify` engine command starts it. |
+| `/forger:critique` | **Critic** - judges the captures of a change the audience sees against the owner's verbatim brief in a fresh context. The `critique` engine command starts it. |
 | `/forger:update` | **Updater** - carry a set-up repository through an update of forger: upgrade the install, settle conflicts with you, land the files by pull request and see `check` pass. Refuses while an engine is alive; never starts the loop. |
 
 ### Machine-internal
@@ -34,7 +37,6 @@ typing `/forger` in the harness surfaces the set.
 | Command | Role |
 |---|---|
 | `/forger:auto-ticket` | **Worker** - implements exactly one ticket end to end (claim, code, tests, gates, review, PR, merge) and signals the engine. The engine spawns the configured harness running this each iteration. |
-| `/forger:retro` | **Refinement** - captures a signal verbatim, finds the cause from `measure`, writes a rule record or edits the project's own process by PR, and drafts an upstream issue for a lesson that holds everywhere. |
 | `/forger:auto-plan` | **Autonomous planner** - turns a spec, phase doc, resolved wayfinder map, or `ready-for-agent` issues into tickets with no questions, so the loop can plan the next chunk unattended. |
 
 `/forger:work` never implements - it manages. The implementing is done by

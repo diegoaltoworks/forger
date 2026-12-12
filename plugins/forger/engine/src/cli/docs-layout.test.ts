@@ -86,6 +86,21 @@ describe('docs/reference/commands.md', () => {
   });
 });
 
+describe('the commands page slash commands', () => {
+  test('the commands page lists a command file that disables model invocation as a human entry point', () => {
+    const text = read('docs/reference/commands.md');
+    const human = text.slice(text.indexOf('### Human entry points'), text.indexOf('### Machine-internal'));
+    const machine = text.slice(text.indexOf('### Machine-internal'), text.indexOf('## The engine CLI'));
+    const dir = join(REPO, 'plugins/forger/commands');
+    for (const file of readdirSync(dir).filter(f => f.endsWith('.md'))) {
+      const name = file.replace(/\.md$/, '');
+      const disabled = /^disable-model-invocation: true$/m.test(readFileSync(join(dir, file), 'utf8'));
+      const row = `| \`/forger:${name}\` |`;
+      expect({name, human: human.includes(row), machine: machine.includes(row)}).toEqual({name, human: disabled, machine: !disabled});
+    }
+  });
+});
+
 describe('the commands page picture', () => {
   test('is a light and dark picture directly under the opening sentence, before the command surface', () => {
     const text = read('docs/reference/commands.md');
