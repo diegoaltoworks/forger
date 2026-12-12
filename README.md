@@ -13,7 +13,7 @@ Forger runs an unattended development loop that builds your backlog one ticket a
 [![Latest release](https://img.shields.io/github/v/release/diegoaltoworks/forger)](https://github.com/diegoaltoworks/forger/releases/latest)
 [![Licence](https://img.shields.io/github/license/diegoaltoworks/forger)](LICENSE)
 
-[Install](#-install) | [The path of a request](#-the-path-of-a-request) | [What you say](#-what-you-say) | [Why](#-why) | [When not to use forger](#-when-not-to-use-forger) | [Learn more](#-learn-more) | [Licence](#-licence)
+[Install](#-install) | [How forger forges ahead](#-how-forger-forges-ahead) | [What you say](#-what-you-say) | [Why](#-why) | [When not to use forger](#-when-not-to-use-forger) | [Learn more](#-learn-more) | [Licence](#-licence)
 
 ## 📦 Install
 
@@ -81,24 +81,18 @@ To update, with no engine alive, pull the clone and run the same setup line agai
 
 Setup installs the same guards in every harness. Full steps for each harness: [Getting started](docs/getting-started.md). What each harness adapter does: [Adapters](docs/reference/adapters.md).
 
-## 🧭 The path of a request
+## 🧭 How forger forges ahead
 
-```mermaid
-flowchart LR
-    A([owner: request]):::owner --> B[manager: tickets in the backlog]
-    B --> C[engine: picks the next ticket]
-    C --> D[worker: builds it]
-    D --> E{{gates}}
-    E --> F[verifier: verdict]
-    F --> G[engine: squash merge]
-    D -. question .-> Q([owner: answers]):::owner
-    Q -.-> D
-    F -. review the ticket asks for .-> R([owner: reviews]):::owner
-    E -. halt .-> H([owner: clears the halt]):::owner
-    classDef owner fill:#fff3bf,stroke:#b8860b,stroke-width:3px,color:#000
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/forger-overview-dark.svg">
+    <img alt="The path of a request from the owner through the manager's tickets and the unattended loop to a merge, with the points where the loop asks the owner." src="assets/diagrams/forger-overview-light.svg">
+  </picture>
+</p>
 
-Highlighted rounded nodes are the points where the owner decides. The owner makes a request, the manager turns it into tickets, and the engine hands one at a time to a worker. The gates and the verifier's verdict decide the merge, and the owner steps in only where a question, a requested review or a halt waits. The steps in detail: [The loop](docs/02-the-loop.md).
+The owner says what to build and the manager writes tickets. The loop then runs unattended. The engine picks a ticket and a worker builds it.
+
+The project's gates and CI check it, and the verifier judges it by the ticket. The merge refuses red or unverified work, and the engine reads the outcome from facts before the next pick. Red gates and an unmet verdict go back to the worker. The loop asks the owner only for a question, a review the ticket asks for, or a halt. The steps in detail: [The loop](docs/02-the-loop.md).
 
 ## 💬 What you say
 
