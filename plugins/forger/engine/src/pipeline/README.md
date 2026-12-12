@@ -26,13 +26,14 @@ what a given ticket gets for each slot and why.
 - `eval.ts` - scores one result of a slot's skill against an eval case. The
   score uses the slot's contract validator and the case's properties. It also
   holds the prompt a case runs with. Pure.
+- `mermaid.ts` - the resolved pipeline as a mermaid flowchart. Pure.
 - `load.ts` - reads `plugins/forger/pipeline/default.json`, the project's
   `.forger/pipeline.json` and the flavours (the project's, then the plugin's).
   Reads files.
 
 ## Entry point
 
-`index.ts`. The commands are `pipeline --json` in `cli/pipeline.ts` and `contract --slot` in
+`index.ts`. The commands are `pipeline [--json|--mermaid]` in `cli/pipeline.ts` and `contract --slot` in
 `cli/contract.ts`.
 
 ## May import

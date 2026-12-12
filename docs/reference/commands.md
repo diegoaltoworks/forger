@@ -115,7 +115,7 @@ $ bun ${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts status --json
 | `packs` | Lists the available packs and which are installed; `--detect` suggests packs. |
 | `opinions` | Lists each installed opinion with its pack, rung and enforcing check. |
 | `skills` | Resolves each skill slot to its skill or the built-in fallback. |
-| `pipeline` | Resolves the pipeline for a ticket: each stage, its slots and the gate after it. |
+| `pipeline` | Resolves the pipeline for a ticket: each stage, its slots and the gate after it; `--mermaid` prints it as a flowchart (not with `--json`). |
 
 ### UI
 

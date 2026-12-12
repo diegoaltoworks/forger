@@ -13,6 +13,7 @@ export const FLAGS = {
   once: {type: 'boolean', default: false},
   unit: {type: 'boolean', default: false},
   json: {type: 'boolean', default: false},
+  mermaid: {type: 'boolean', default: false},
   update: {type: 'boolean', default: false},
   states: {type: 'boolean', default: false},
   baseline: {type: 'boolean', default: false},

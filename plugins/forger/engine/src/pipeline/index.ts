@@ -4,6 +4,7 @@ export * from './contract-suffix';
 export * from './eval';
 export * from './flavour';
 export * from './load';
+export * from './mermaid';
 export * from './overlay';
 export * from './resolve';
 export * from './types';
