@@ -32,3 +32,4 @@
 {"event":"blocked_on_owner","at":"2026-12-12T10:22:25.095Z","iteration":349,"ticket":null,"reason":"issue-694 blocked by issue-693 (owner_review); issue-695 blocked by issue-694 (not_started); issue-696 blocked by issue-695 (not_started); issue-697 blocked by issue-696 (not_started)"}
 {"event":"owner_merged","at":"2026-12-12T10:26:35.635Z","iteration":0,"ticket":"spike-686-lightweight-decisions","reason":"PR #688"}
 {"event":"owner_merged","at":"2026-12-12T10:30:19.961Z","iteration":0,"ticket":"issue-693","reason":"PR #702"}
+{"event":"engine_started","at":"2026-12-12T10:32:43.450Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
