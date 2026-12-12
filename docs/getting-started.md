@@ -29,13 +29,25 @@ copilot --version    # Copilot
 
 ## 📦 2. Install forger
 
+In every harness, run this once, anywhere:
+
+```
+npx skills add diegoaltoworks/forger
+```
+
+Then ask the session to run the `forger` skill. It writes the engine into a
+folder in your home, makes one link to it, and runs `setup` in the repository,
+printing every file it wrote. The skills tool reports installs by default; set
+`DISABLE_TELEMETRY=1` to turn that off.
+
 Open the block for the harness you use. Forger decides the same things in each;
-only the way you install it and the way you start a step differ.
+only the way you start a step differs. Claude Code can also install forger as a
+plugin, an equal route for that harness.
 
 <details>
 <summary><b>Claude Code</b></summary>
 
-Add the forger repository as a marketplace once, then install the plugin. To
+The skills command above works here too. As a plugin, add the forger repository as a marketplace once, then install it. To
 install from a local checkout instead, see the
 [Install reference](reference/install.md#install-and-update).
 
@@ -53,17 +65,12 @@ later, see [Install reference](reference/install.md#install-and-update).
 <details>
 <summary><b>OpenCode</b></summary>
 
-Not yet proven by a real run, and there is no forger plugin. Clone the
-repository once, anywhere on the machine. The engine needs no install step.
+Not yet proven by a real run, and there is no forger plugin. The skill above
+fetches the engine; the engine needs no install step. To run setup by hand, in
+the repository you want the loop to work on:
 
 ```
-git clone https://github.com/diegoaltoworks/forger ~/forger
-```
-
-Then, in the repository you want the loop to work on, run setup:
-
-```
-bun ~/forger/plugins/forger/bin/work.ts setup --harness opencode
+bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness opencode
 ```
 
 It writes the forger commands to `.opencode/commands/`, where OpenCode reads them. It
@@ -72,7 +79,7 @@ branch, as a plugin.
 
 It prints every file as `written` or `kept` and records the harness in
 `.forger/workloop.config.json`, so the engine starts its workers with it. To
-update later, pull the clone and run the same setup line again: it rewrites the
+update later, run the `forger` skill again, then run the same setup line: it rewrites the
 commands that changed.
 
 </details>
@@ -80,17 +87,12 @@ commands that changed.
 <details>
 <summary><b>Codex</b></summary>
 
-Not yet proven by a real run, and there is no forger plugin. Clone the
-repository once, anywhere on the machine. The engine needs no install step.
+Not yet proven by a real run, and there is no forger plugin. The skill above
+fetches the engine; the engine needs no install step. To run setup by hand, in
+the repository you want the loop to work on:
 
 ```
-git clone https://github.com/diegoaltoworks/forger ~/forger
-```
-
-Then, in the repository you want the loop to work on, run setup:
-
-```
-bun ~/forger/plugins/forger/bin/work.ts setup --harness codex
+bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness codex
 ```
 
 It writes the forger commands to `.agents/skills/`, where Codex reads them. It
@@ -100,7 +102,7 @@ project and review the hook with `/hooks`.
 
 It prints every file as `written` or `kept` and records the harness in
 `.forger/workloop.config.json`, so the engine starts its workers with it. To
-update later, pull the clone and run the same setup line again: it rewrites the
+update later, run the `forger` skill again, then run the same setup line: it rewrites the
 commands that changed.
 
 </details>
@@ -108,17 +110,12 @@ commands that changed.
 <details>
 <summary><b>Copilot</b></summary>
 
-Not yet proven by a real run, and there is no forger plugin. Clone the
-repository once, anywhere on the machine. The engine needs no install step.
+Not yet proven by a real run, and there is no forger plugin. The skill above
+fetches the engine; the engine needs no install step. To run setup by hand, in
+the repository you want the loop to work on:
 
 ```
-git clone https://github.com/diegoaltoworks/forger ~/forger
-```
-
-Then, in the repository you want the loop to work on, run setup:
-
-```
-bun ~/forger/plugins/forger/bin/work.ts setup --harness copilot
+bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness copilot
 ```
 
 It writes the forger commands to `.github/skills/`, where Copilot reads them. It
@@ -127,7 +124,7 @@ branch, as a hook file.
 
 It prints every file as `written` or `kept` and records the harness in
 `.forger/workloop.config.json`, so the engine starts its workers with it. To
-update later, pull the clone and run the same setup line again: it rewrites the
+update later, run the `forger` skill again, then run the same setup line: it rewrites the
 commands that changed.
 
 </details>

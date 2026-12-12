@@ -10,7 +10,7 @@ const REPO = join(import.meta.dir, '..', '..', '..', '..', '..');
 const read = (path: string) => readFileSync(join(REPO, path), 'utf8');
 
 /** The tools a reader installs before forger; the install path cannot avoid them. */
-const PREREQUISITES = ['bun', 'gh', 'git', ...HARNESSES.map(h => h.id)];
+const PREREQUISITES = ['bun', 'npx', 'gh', 'git', ...HARNESSES.map(h => h.id)];
 
 const SLASH_COMMANDS = readdirSync(join(REPO, 'plugins/forger/commands'))
   .filter(f => f.endsWith('.md'))
@@ -127,7 +127,8 @@ describe('the root README', () => {
   test('install and start commands exist', () => {
     const text = read('README.md');
     const open = fencedCommands(outsideDetails(section(text, 'Install')));
-    expect(open).toContain('claude plugin install forger@forger');
+    expect(open[0]).toBe('npx skills add diegoaltoworks/forger');
+    expect(fencedCommands(section(text, 'Install'))).toContain('claude plugin install forger@forger');
     const said = fencedCommands(section(text, 'What you say')).filter(l => l.startsWith('You:')).map(l => l.replace(/^You:\s+/, ''));
     expect(said).toEqual(STEPS_SHOWN.map(step => `${START_PREFIX.claude}${step}`));
     const inline = inlineCode(section(text, 'Install')).filter(c => /^(claude |[/$]forger)/.test(c));
@@ -136,12 +137,18 @@ describe('the root README', () => {
 
   test('root README names every supported harness', () => {
     const blocks = detailsBlocks(section(read('README.md'), 'Install'));
-    expect(blocks.map(b => b.name)).toEqual(FOLDED.map(h => HARNESS_NAMES[h.id]));
-    FOLDED.forEach((h, i) => expect(fencedCommands(blocks[i].body).join('\n')).toContain(`setup --harness ${h.id}`));
+    expect(blocks.map(b => b.name)).toEqual(HARNESSES.map(h => HARNESS_NAMES[h.id]));
+    expect(fencedCommands(blocks[0].body)).toContain('claude plugin install forger@forger');
+    FOLDED.forEach((h, i) => expect(fencedCommands(blocks[i + 1].body).join('\n')).toContain(`setup --harness ${h.id}`));
+  });
+
+  test("the README's first install command is the skills command", () => {
+    expect(fencedCommands(section(read('README.md'), 'Install'))[0]).toBe('npx skills add diegoaltoworks/forger');
+    expect(read('README.md')).toContain('DISABLE_TELEMETRY=1');
   });
 
   test('each harness block holds status, commands, command names and how to update, in order', () => {
-    const blocks = detailsBlocks(read('README.md'));
+    const blocks = detailsBlocks(read('README.md')).slice(1);
     FOLDED.forEach((h, i) => {
       const body = blocks[i]?.body ?? '';
       const at = ['Status:', '```', 'Commands:', 'To update'].map(mark => body.indexOf(mark));
@@ -156,7 +163,7 @@ describe('the root README', () => {
     const text = read('README.md');
     const unproven = /not yet proven/g;
     const inBlocks = detailsBlocks(text).map(b => b.body.match(unproven)?.length ?? 0);
-    expect(inBlocks).toEqual(FOLDED.map(() => 1));
+    expect(inBlocks).toEqual([0, ...FOLDED.map(() => 1)]);
     expect(section(text, 'When not to use forger').match(unproven)?.length).toBe(1);
     expect(text.match(unproven)?.length).toBe(FOLDED.length + 1);
   });

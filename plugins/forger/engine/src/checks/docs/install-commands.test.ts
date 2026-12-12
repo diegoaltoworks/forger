@@ -16,25 +16,27 @@ const commands = (text: string) =>
     .map(l => l.replace(/\s+#.*$/, '').trim());
 
 function installCommands(text: string, harness: string): string[] {
-  const wanted = harness === 'claude' ? /^claude plugin (marketplace add|install) / : new RegExp(`^git clone |setup --harness ${harness}$`);
+  const wanted = harness === 'claude' ? /^claude plugin (marketplace add|install) / : new RegExp(`setup --harness ${harness}$`);
   return [...new Set(commands(text).filter(l => wanted.test(l)))];
 }
 
 const block = (text: string, name: string) => text.split(`<summary><b>${name}</b></summary>`)[1]?.split('</details>')[0];
 
 describe('install commands', () => {
+  test('every page names the skills command', () => {
+    for (const page of PAGES) expect(read(page)).toContain('npx skills add diegoaltoworks/forger');
+  });
+
   test('the install commands in the README, the install reference and getting started are the same for each harness', () => {
     const named = PAGES.flatMap(p => [...read(p).matchAll(/setup --harness ([a-z]+)/g)].map(m => m[1]));
     expect([...new Set([...named, 'claude'])].sort()).toEqual(Object.keys(NAMES).sort());
 
     for (const [harness, name] of Object.entries(NAMES)) {
       const expected = installCommands(read(PAGES[0]), harness);
-      expect(expected).toHaveLength(2);
+      expect(expected).toHaveLength(harness === 'claude' ? 2 : 1);
       for (const page of PAGES) {
         const text = read(page);
         expect({page, harness, commands: installCommands(text, harness)}).toEqual({page, harness, commands: expected});
-        // The README keeps its default harness in the open.
-        if (page === PAGES[0] && harness === 'claude') continue;
         const folded = block(text, name) ?? '';
         expect({page, harness, folded: installCommands(folded, harness)}).toEqual({page, harness, folded: expected});
       }
