@@ -341,7 +341,10 @@
       "ticket": "issue-741",
       "pid": null,
       "session_id": "33ad896c-212b-46ed-b591-b91b1d1f0a4c",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-12T21:22:08.063Z",
       "plan": {
         "stages": [
