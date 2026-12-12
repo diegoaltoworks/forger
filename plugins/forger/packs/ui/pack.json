@@ -1,6 +1,6 @@
 {
   "id": "ui",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "A UI change is reviewable only when it can be seen: screenshots come from a command, a branch that changes UI files updates them, and accessibility and design tokens are checked.",
   "detect": ["dep:react", "dep:vue", "dep:svelte", "dep:next", "dep:@angular/core", "file:index.html"],
   "files": [
@@ -15,7 +15,7 @@
     {"id": "ui.baselines", "rung": "check", "summary": "A capture the owner approved as a baseline stays within the tolerance of it; a visual change needs the owner to re-approve it with ui approve.", "check": "ui"},
     {"id": "ui.a11y", "rung": "check", "summary": "check runs axe-core on every route at every viewport and theme; serious and critical violations fail, and an audit that cannot run is a gap.", "check": "a11y"},
     {"id": "ui.assertions", "rung": "tool", "summary": "A named state declares mechanical assertions in ui.json; screenshot and check ui --states fail on a console error, a blank or cropped region, a wrong shown or hidden element, or an off-hue region.", "check": null},
-    {"id": "ui.keyboard", "rung": "rule", "summary": "Every interactive element is reachable and operable by keyboard.", "check": null},
+    {"id": "ui.keyboard", "rung": "check", "summary": "check presses Tab through every route at every viewport; a focus trap, a control the Tab key never reaches and a focused element with no visible change fail, and a walk that cannot run is a gap.", "check": "a11y"},
     {"id": "ui.contrast", "rung": "rule", "summary": "Text contrast meets WCAG AA.", "check": null},
     {"id": "ui.responsive", "rung": "rule", "summary": "Layouts hold at phone width.", "check": null},
     {"id": "ui.screenshots-in-pr", "rung": "template", "summary": "The PR body links the updated screenshots at the head commit.", "check": null},

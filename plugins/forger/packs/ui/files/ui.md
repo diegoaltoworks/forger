@@ -211,6 +211,13 @@ gap that says how to fix it: the audit did not run, which is not a pass.
 `check a11y` by name exits 2 in that case, an environment problem rather than a
 failure of the change. Run it in CI where a browser is available.
 
+The same run presses Tab from the top of each page, at every route and
+viewport, until the focus returns or comes back to an element it already
+visited, and fails on a focus trap, on a control a pointer can use that the Tab
+key never reaches, and on a focused element that looks the same as when it is
+not focused (ui.keyboard). A clean walk shows the keyboard can reach the page,
+not that the page is operable or conformant.
+
 ## An absolute rule is measured first (tool: ui.measure)
 
 A design rule such as "never shrinks", "always one line" or "same size

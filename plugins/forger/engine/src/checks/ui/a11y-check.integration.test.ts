@@ -45,6 +45,7 @@ const auditor: AccessibilityAuditor = {
       })
     );
   },
+  keyboard: async () => [],
 };
 
 describe('check a11y against a fixture site', () => {
