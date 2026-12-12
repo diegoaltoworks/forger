@@ -190,6 +190,17 @@ export function deskBaselines(facts: BaselineFact[]): DeskItem[] {
   });
 }
 
+const BLOCKS_MOST: readonly DeskKind[] = ['halt', 'review', 'question'];
+
+/** The items that block the most work first; the rest keep the order they came in. */
+export function deskOrder(items: DeskItem[]): DeskItem[] {
+  const rank = (i: DeskItem): number => {
+    const at = BLOCKS_MOST.indexOf(i.kind);
+    return at < 0 ? BLOCKS_MOST.length : at;
+  };
+  return [...items].sort((a, b) => rank(a) - rank(b));
+}
+
 export function formatDesk(items: DeskItem[]): string {
   if (items.length === 0) return 'Nothing waits for you.';
   return items

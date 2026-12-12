@@ -314,6 +314,12 @@ spent beyond the first time. The command log of a run holds what went through
 worker or a commit hook runs directly is not in it. `measures.repeated_min_seconds`
 leaves out short commands. The log stays on the engine's machine.
 
+To clear what waits, the owner types `/forger:desk` in a session at the
+repository. It walks the list of `desk --json` one item at a time, with the
+evidence and a recommendation, and records each answer with the command the item
+names. It gives the session no authority the [approval table](#approval-reference)
+does not: the answer is the owner's, given in that session.
+
 Interrupt at once for a halt, a timeout or anything that touches production.
 When the backlog empties, stop the cadence with a final list of owner items.
 
