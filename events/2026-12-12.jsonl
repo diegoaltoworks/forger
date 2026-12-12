@@ -54,3 +54,4 @@
 {"event":"structure_review_filed","at":"2026-12-12T11:03:09.652Z","iteration":354,"ticket":null,"reason":"25 tickets merged since the last review (every_merged 25)"}
 {"event":"completed","at":"2026-12-12T11:03:18.089Z","iteration":354,"ticket":null,"reason":null}
 {"event":"sent_back","at":"2026-12-12T15:26:04.836Z","iteration":0,"ticket":"issue-704","reason":"PR #711: The owner replaced the mermaid chart with a drawn diagram. The two files are on this branch under assets/diagrams and must not be edited. Put them in the README under the heading 'How forger forges ahead' with a picture element for light and dark, remove the mermaid chart, and follow the updated ticket #704 for the text under the picture and the acceptance criteria.","head":"2b3f6e84e71a6b2ac93e5fa1a25c64a28676fc9f"}
+{"event":"engine_started","at":"2026-12-12T15:29:07.642Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
