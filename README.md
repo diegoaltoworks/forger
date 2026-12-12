@@ -86,7 +86,7 @@ Setup installs the same guards in every harness. Full steps for each harness: [G
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/forger-overview-dark.svg">
-    <img alt="The path of a request from the owner through the manager's tickets and the unattended loop to a merge, with the points where the loop asks the owner." src="assets/diagrams/forger-overview-light.svg">
+    <img alt="The route of a request from the owner through the manager's tickets and the unattended loop to a merge, with the points where the loop asks the owner." src="assets/diagrams/forger-overview-light.svg">
   </picture>
 </p>
 
