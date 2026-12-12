@@ -150,3 +150,4 @@
 {"event":"merged","at":"2026-12-12T21:11:06.761Z","iteration":373,"ticket":"issue-738","reason":null}
 {"event":"picked","at":"2026-12-12T21:11:24.482Z","iteration":374,"ticket":"issue-739","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-12T21:13:46.660Z","iteration":374,"ticket":"issue-739","reason":"merge: bun plugins/forger/bin/work.ts rebase --ticket issue-739 --json; gh pr merge 754 --squash --delete-branch 2>&1 | tail -3; gh pr view 754 --json state -q .state"}
+{"event":"worker_denied","at":"2026-12-12T21:13:53.252Z","iteration":374,"ticket":"issue-739","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-739/plugins/forger"}
