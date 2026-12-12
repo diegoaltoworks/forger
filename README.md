@@ -13,7 +13,7 @@ Forger runs an unattended development loop that builds your backlog one ticket a
 [![Latest release](https://img.shields.io/github/v/release/diegoaltoworks/forger)](https://github.com/diegoaltoworks/forger/releases/latest)
 [![Licence](https://img.shields.io/github/license/diegoaltoworks/forger)](LICENSE)
 
-[Install](#-install) | [How forger forges ahead](#-how-forger-forges-ahead) | [What you say](#-what-you-say) | [Why](#-why) | [When not to use forger](#-when-not-to-use-forger) | [Learn more](#-learn-more) | [Licence](#-licence)
+[Install](#-install) | [Forger Commands](#-forger-commands) | [Forger Events](#-forger-events) | [What you say](#-what-you-say) | [Why](#-why) | [When not to use forger](#-when-not-to-use-forger) | [Learn more](#-learn-more) | [Licence](#-licence)
 
 ## 📦 Install
 
@@ -81,18 +81,27 @@ To update, with no engine alive, pull the clone and run the same setup line agai
 
 Setup installs the same guards in every harness. Full steps for each harness: [Getting started](docs/getting-started.md). What each harness adapter does: [Adapters](docs/reference/adapters.md).
 
-## 🧭 How forger forges ahead
+## 🧭 Forger Commands
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/forger-overview-dark.svg">
-    <img alt="The route of a request from the owner through the manager's tickets and the unattended loop to a merge, with the points where the loop asks the owner." src="assets/diagrams/forger-overview-light.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/forger-commands-dark.svg">
+    <img alt="Forger Commands: the loop's steps, each with the forger command that runs it, around the backlog and the event log." src="assets/diagrams/forger-commands-light.svg">
   </picture>
 </p>
 
-The owner says what to build and the manager writes tickets. The loop then runs unattended. The engine picks a ticket and a worker builds it.
+The owner says what to build and the manager writes tickets into the backlog. The loop runs unattended: the engine picks a ticket and a worker builds it. The project's gates and CI check it, and the verifier judges it by the ticket. The merge refuses red or unverified work, and the engine reads the outcome from facts before the next pick. Red gates and an unmet verdict go back to the worker. Read [The loop](docs/02-the-loop.md) and [Commands](docs/reference/commands.md).
 
-The project's gates and CI check it, and the verifier judges it by the ticket. The merge refuses red or unverified work, and the engine reads the outcome from facts before the next pick. Red gates and an unmet verdict go back to the worker. The loop asks the owner only for a question, a review the ticket asks for, or a halt. The steps in detail: [The loop](docs/02-the-loop.md).
+## 📡 Forger Events
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/forger-events-dark.svg">
+    <img alt="Forger Events: the loop writes each step to an append-only event log that the supervisor and the manager read." src="assets/diagrams/forger-events-light.svg">
+  </picture>
+</p>
+
+The loop writes each step to an append-only event log, and the supervisor and the manager read it. The supervisor restarts the loop and tells the owner when it needs input, and the owner's answers reach the log through the manager. More: [Managing the loop](docs/04-supervising.md).
 
 ## 💬 What you say
 
