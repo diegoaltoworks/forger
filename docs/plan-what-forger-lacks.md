@@ -15,7 +15,7 @@ Forger builds and ships a defined ticket. The owner still does most of the work 
 ## Decisions the owner made
 
 - **A role is authority, authority needs a sign-off, and a mechanism holds both.** A role exists only where a column of the approval table differs. Each row is held by a hook rule or a command that refuses, and each sign-off is a record the engine reads before it acts. Design, accessibility, security and performance are not roles. They are packs, checks, skill slots and rounds.
-- **A lead proposes and the owner bets.** One new role sets direction. It gathers evidence and writes proposals. Nothing is built until the owner accepts one. The draft is [ADR 0025](adr/0025-a-lead-proposes-and-the-owner-bets.md).
+- **A lead proposes and the owner bets.** One new role sets direction. It gathers evidence and writes proposals. Nothing is built until the owner accepts one. The record is [ADR 0025](adr/0025-a-lead-proposes-and-the-owner-bets.md).
 - **Signals come in, and forger still operates nothing.** Forger does not deploy or run a product. What happens after a merge reaches the loop as tickets. The sources come in this order: runtime errors, then failed checks after delivery, then feedback from users.
 - **The supervisor starts a round and reports.** It files none of a round's tickets alone.
 - **Scheduled workflows.** `setup` offers a scheduled workflow for the audits, and a guide tells a project how to turn it on.
