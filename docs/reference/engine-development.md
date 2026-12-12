@@ -2,8 +2,6 @@
 
 How to build and test the engine itself.
 
-## Engine development
-
 The engine is a real, tested project under `plugins/forger/engine/`:
 
 ```
