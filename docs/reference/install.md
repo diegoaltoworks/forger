@@ -49,7 +49,7 @@ The plugin carries the commands. In the repository, `setup` installs the loop's 
 <details>
 <summary><b>OpenCode</b></summary>
 
-OpenCode needs no plugin. Run the skills command once and then setup from the
+OpenCode needs no plugin. Run the skills command once, then the install skill once, then setup from the
 repository you want the loop to work on. The engine has no runtime
 dependencies, so there is no install step.
 
@@ -58,10 +58,11 @@ npx skills add diegoaltoworks/forger
 bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness opencode
 ```
 
-Ask the session to run the `forger` skill between the two lines: it fetches the engine
-and runs setup itself, so the setup line is only for running setup again by hand.
+In a session, ask for the `forger-install` skill once on the machine: it fetches the
+engine and writes nothing into a repository. Then ask for the `forger-setup` skill in
+each project: it runs setup itself, so the setup line is only for running setup again by hand.
 
-Running the `forger` skill again updates nothing: it keeps `~/.forger/engine` when it is
+Running the `forger-install` skill again updates nothing: it keeps `~/.forger/engine` when it is
 at its pinned tag and stops on any other tag. To update, with no engine alive, move that
 clone to the new tag (`git -C ~/.forger/engine fetch --depth 1 origin tag <tag>`, then
 `git -C ~/.forger/engine checkout <tag>`) and run the same setup line again: it rewrites
@@ -80,7 +81,7 @@ plugin and records the harness in the config.
 <details>
 <summary><b>Codex</b></summary>
 
-Codex needs no plugin. Run the skills command once and then setup from the
+Codex needs no plugin. Run the skills command once, then the install skill once, then setup from the
 repository you want the loop to work on. The engine has no runtime
 dependencies, so there is no install step.
 
@@ -89,10 +90,11 @@ npx skills add diegoaltoworks/forger
 bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness codex
 ```
 
-Ask the session to run the `forger` skill between the two lines: it fetches the engine
-and runs setup itself, so the setup line is only for running setup again by hand.
+In a session, ask for the `forger-install` skill once on the machine: it fetches the
+engine and writes nothing into a repository. Then ask for the `forger-setup` skill in
+each project: it runs setup itself, so the setup line is only for running setup again by hand.
 
-Running the `forger` skill again updates nothing: it keeps `~/.forger/engine` when it is
+Running the `forger-install` skill again updates nothing: it keeps `~/.forger/engine` when it is
 at its pinned tag and stops on any other tag. To update, with no engine alive, move that
 clone to the new tag (`git -C ~/.forger/engine fetch --depth 1 origin tag <tag>`, then
 `git -C ~/.forger/engine checkout <tag>`) and run the same setup line again: it rewrites
@@ -112,7 +114,7 @@ records the harness in the config. Trust the project and review the hook with
 <details>
 <summary><b>Copilot</b></summary>
 
-Copilot needs no plugin. Run the skills command once and then setup from the
+Copilot needs no plugin. Run the skills command once, then the install skill once, then setup from the
 repository you want the loop to work on. The engine has no runtime
 dependencies, so there is no install step.
 
@@ -121,10 +123,11 @@ npx skills add diegoaltoworks/forger
 bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness copilot
 ```
 
-Ask the session to run the `forger` skill between the two lines: it fetches the engine
-and runs setup itself, so the setup line is only for running setup again by hand.
+In a session, ask for the `forger-install` skill once on the machine: it fetches the
+engine and writes nothing into a repository. Then ask for the `forger-setup` skill in
+each project: it runs setup itself, so the setup line is only for running setup again by hand.
 
-Running the `forger` skill again updates nothing: it keeps `~/.forger/engine` when it is
+Running the `forger-install` skill again updates nothing: it keeps `~/.forger/engine` when it is
 at its pinned tag and stops on any other tag. To update, with no engine alive, move that
 clone to the new tag (`git -C ~/.forger/engine fetch --depth 1 origin tag <tag>`, then
 `git -C ~/.forger/engine checkout <tag>`) and run the same setup line again: it rewrites

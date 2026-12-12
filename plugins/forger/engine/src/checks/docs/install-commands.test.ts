@@ -58,8 +58,8 @@ describe('the skill and the update', () => {
   test('no page says that running the skill again updates forger', () => {
     for (const page of PAGES) {
       const flat = read(page).replace(/\s+/g, ' ');
-      expect({page, found: /run the `forger` skill again,? (and )?(then|to update)/i.test(flat)}).toEqual({page, found: false});
-      expect({page, found: /To update,[^.]*run the `forger` skill again/i.test(flat)}).toEqual({page, found: false});
+      expect({page, found: /run the `forger(-install|-setup)?` skill again,? (and )?(then|to update)/i.test(flat)}).toEqual({page, found: false});
+      expect({page, found: /To update,[^.]*run the `forger(-install|-setup)?` skill again/i.test(flat)}).toEqual({page, found: false});
       expect(flat).toContain('updates nothing');
     }
   });
@@ -67,16 +67,16 @@ describe('the skill and the update', () => {
   test('the getting started table gives every other harness a row and says once that setup is run by hand', () => {
     const text = read(TABLE_PAGE);
     for (const name of ['OpenCode', 'Codex', 'Copilot']) expect(block(text, name, TABLE_PAGE)).toBeDefined();
-    expect(text.replace(/\s+/g, ' ')).toMatch(/run the `forger` skill|runs setup itself/);
+    expect(text.replace(/\s+/g, ' ')).toMatch(/`forger-setup` skill/);
     expect(text).toContain('by\nhand');
   });
 
-  test('each folded block says the session runs the skill between the two lines and setup is for running again by hand', () => {
+  test('each folded block says the install skill is run once and the setup skill in each project and setup is for running again by hand', () => {
     for (const [harness, name] of Object.entries(NAMES)) {
       if (harness === 'claude') continue;
       for (const page of PAGES.filter(p => p !== TABLE_PAGE)) {
         const flat = (block(read(page), name) ?? '').replace(/\s+/g, ' ');
-        expect({page, harness, ok: /run the `?forger`? skill/i.test(flat) && /by hand/.test(flat)}).toEqual({page, harness, ok: true});
+        expect({page, harness, ok: /forger-install/.test(flat) && /forger-setup/.test(flat) && /by hand/.test(flat)}).toEqual({page, harness, ok: true});
       }
     }
   });

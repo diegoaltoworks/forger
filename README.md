@@ -23,7 +23,14 @@ You need [Bun](https://bun.sh), `gh` and one supported harness. In every harness
 npx skills add diegoaltoworks/forger
 ```
 
-Then ask the session to run the `forger` skill. It writes the engine into a folder in your home, makes one link to it, and prints what `setup` wrote into your repository. The skills tool reports installs by default; set `DISABLE_TELEMETRY=1` to turn that off.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/forger-install-dark.svg">
+    <img alt="The three install steps: add the skills in a terminal, install forger once in a session, set up each project in a session" src="assets/diagrams/forger-install-light.svg">
+  </picture>
+</p>
+
+That is step one of three. Step two, once on the machine, in a session: ask for the `forger-install` skill. It writes the engine into a folder in your home and writes nothing into a repository. Step three, in a session in each project: ask for the `forger-setup` skill, which prints what `setup` wrote. The skills tool reports installs by default; set `DISABLE_TELEMETRY=1` to turn that off.
 
 Claude Code also installs forger as a plugin, an equal route for that harness. Open the blocks for the plugin commands and for each other harness.
 
@@ -46,14 +53,14 @@ Status: not yet proven by a real run.
 
 ```
 npx skills add diegoaltoworks/forger
-# then ask the session to run the forger skill, which fetches the engine and runs setup
+# then ask the session for the forger-install skill once, and the forger-setup skill in each project
 # the line below is only for running setup again by hand, in your repository
 bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness opencode
 ```
 
 Commands: `/forger-setup`, `/forger-plan` and `/forger-work`.
 
-The `forger` skill keeps the engine folder at its pinned tag, so running it again updates nothing. To update, follow the update steps in [Install](docs/reference/install.md).
+The `forger-install` skill keeps the engine folder at its pinned tag, so running it again updates nothing. To update, follow the update steps in [Install](docs/reference/install.md).
 
 </details>
 
@@ -64,14 +71,14 @@ Status: not yet proven by a real run.
 
 ```
 npx skills add diegoaltoworks/forger
-# then ask the session to run the forger skill, which fetches the engine and runs setup
+# then ask the session for the forger-install skill once, and the forger-setup skill in each project
 # the line below is only for running setup again by hand, in your repository
 bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness codex
 ```
 
 Commands: `$forger-setup`, `$forger-plan` and `$forger-work`.
 
-The `forger` skill keeps the engine folder at its pinned tag, so running it again updates nothing. To update, follow the update steps in [Install](docs/reference/install.md).
+The `forger-install` skill keeps the engine folder at its pinned tag, so running it again updates nothing. To update, follow the update steps in [Install](docs/reference/install.md).
 
 </details>
 
@@ -82,14 +89,14 @@ Status: not yet proven by a real run.
 
 ```
 npx skills add diegoaltoworks/forger
-# then ask the session to run the forger skill, which fetches the engine and runs setup
+# then ask the session for the forger-install skill once, and the forger-setup skill in each project
 # the line below is only for running setup again by hand, in your repository
 bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness copilot
 ```
 
 Commands: `/forger-setup`, `/forger-plan` and `/forger-work`.
 
-The `forger` skill keeps the engine folder at its pinned tag, so running it again updates nothing. To update, follow the update steps in [Install](docs/reference/install.md).
+The `forger-install` skill keeps the engine folder at its pinned tag, so running it again updates nothing. To update, follow the update steps in [Install](docs/reference/install.md).
 
 </details>
 

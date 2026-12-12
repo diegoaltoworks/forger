@@ -260,7 +260,7 @@ describe('the install skill', () => {
   test('the install skill pins the version in the plugin manifest', () => {
     const root = join(import.meta.dir, '../../../../../..');
     const version = (JSON.parse(readFileSync(join(root, 'plugins/forger/.claude-plugin/plugin.json'), 'utf-8')) as {version: string}).version;
-    const tags = readFileSync(join(root, 'skills/forger/SKILL.md'), 'utf-8').match(/v\d+\.\d+\.\d+/g) ?? [];
+    const tags = readFileSync(join(root, 'skills/forger-install/SKILL.md'), 'utf-8').match(/v\d+\.\d+\.\d+/g) ?? [];
     expect(tags.length).toBeGreaterThan(0);
     expect([...new Set(tags)]).toEqual([`v${version}`]);
   });

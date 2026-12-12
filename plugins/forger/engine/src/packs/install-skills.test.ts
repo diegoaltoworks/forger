@@ -23,26 +23,42 @@ describe('what npx skills add offers', () => {
     for (const f of files) expect(frontmatter(readFileSync(f, 'utf-8'))).toMatch(/^metadata:\n {2}internal: true$/m);
   });
 
-  test('the root skills folder holds exactly the forger skill, with a name and a description', () => {
+  test('the root skills folder holds exactly the install skill and the setup skill', () => {
     const dir = join(REPO_ROOT, 'skills');
-    expect(readdirSync(dir)).toEqual(['forger']);
-    const fm = frontmatter(readFileSync(join(dir, 'forger', 'SKILL.md'), 'utf-8'));
-    expect(fm).toMatch(/^name: forger$/m);
-    expect(fm).toMatch(/^description: \S.+$/m);
-    expect(fm).not.toContain('internal');
+    expect(readdirSync(dir).sort()).toEqual(['forger-install', 'forger-setup']);
+    for (const name of ['forger-install', 'forger-setup']) {
+      const fm = frontmatter(readFileSync(join(dir, name, 'SKILL.md'), 'utf-8'));
+      expect(fm).toMatch(new RegExp(`^name: ${name}$`, 'm'));
+      expect(fm).toMatch(/^description: \S.+$/m);
+      expect(fm).not.toContain('internal');
+    }
   });
 
-  test("the forger skill names the tag of the plugin's version", () => {
+  test('the install skill writes nothing into a repository and the setup skill fetches nothing', () => {
+    const install = readFileSync(join(REPO_ROOT, 'skills/forger-install/SKILL.md'), 'utf-8');
+    const setup = readFileSync(join(REPO_ROOT, 'skills/forger-setup/SKILL.md'), 'utf-8');
+    expect(install).not.toMatch(/work\.ts setup|forger setup/);
+    expect(install).toMatch(/Nothing is written into a repository/);
+    expect(setup).not.toMatch(/git clone|git fetch|\blink\b/);
+    expect(setup).toMatch(/work\.ts setup --harness/);
+  });
+
+  test('the setup skill stops and names the install skill when the engine is missing', () => {
+    const setup = readFileSync(join(REPO_ROOT, 'skills/forger-setup/SKILL.md'), 'utf-8');
+    expect(setup).toMatch(/When it does not, say that forger is not installed on this machine, name the `forger-install` skill, and stop/);
+  });
+
+  test('every public skill that names a release tag names the plugin\'s version', () => {
     const version = JSON.parse(readFileSync(join(PLUGIN_ROOT, '.claude-plugin/plugin.json'), 'utf-8')).version;
-    const text = readFileSync(join(REPO_ROOT, 'skills/forger/SKILL.md'), 'utf-8');
-    const tags = new Set(text.match(/\bv\d+\.\d+\.\d+\b/g));
-    expect([...tags]).toEqual([`v${version}`]);
+    for (const name of readdirSync(join(REPO_ROOT, 'skills'))) {
+      const tags = new Set(readFileSync(join(REPO_ROOT, 'skills', name, 'SKILL.md'), 'utf-8').match(/\bv\d+\.\d+\.\d+\b/g));
+      if (tags.size > 0) expect([...tags]).toEqual([`v${version}`]);
+    }
   });
 
-  test('the forger skill says what to do when the tagged engine has no link command', () => {
-    const text = readFileSync(join(REPO_ROOT, 'skills/forger/SKILL.md'), 'utf-8');
+  test('the install skill says what to do when the tagged engine has no link command', () => {
+    const text = readFileSync(join(REPO_ROOT, 'skills/forger-install/SKILL.md'), 'utf-8');
     expect(text).toMatch(/does not know `link`/);
     expect(text).toMatch(/later release/);
-    expect(text).toMatch(/work\.ts setup --harness/);
   });
 });
