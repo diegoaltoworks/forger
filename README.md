@@ -17,7 +17,18 @@ Forger runs an unattended development loop that builds your backlog one ticket a
 
 ## 📦 Install
 
-You need [Bun](https://bun.sh), `gh` and one supported harness. In Claude Code, run:
+You need [Bun](https://bun.sh), `gh` and one supported harness. In every harness, run:
+
+```
+npx skills add diegoaltoworks/forger
+```
+
+Then ask the session to run the `forger` skill. It writes the engine into a folder in your home, makes one link to it, and prints what `setup` wrote into your repository. The skills tool reports installs by default; set `DISABLE_TELEMETRY=1` to turn that off.
+
+Claude Code also installs forger as a plugin, an equal route for that harness. Open the blocks for the plugin commands and for each other harness.
+
+<details>
+<summary><b>Claude Code</b></summary>
 
 ```
 claude plugin marketplace add diegoaltoworks/forger
@@ -26,7 +37,7 @@ claude plugin install forger@forger
 
 To update, with no engine alive, run `claude plugin marketplace update forger` and `claude plugin update forger@forger`, then restart Claude Code.
 
-For another harness, open its block.
+</details>
 
 <details>
 <summary><b>OpenCode</b></summary>
@@ -34,14 +45,15 @@ For another harness, open its block.
 Status: not yet proven by a real run.
 
 ```
-git clone https://github.com/diegoaltoworks/forger ~/forger
-# then, in your repository
-bun ~/forger/plugins/forger/bin/work.ts setup --harness opencode
+npx skills add diegoaltoworks/forger
+# then ask the session to run the forger skill, which fetches the engine and runs setup
+# the line below is only for running setup again by hand, in your repository
+bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness opencode
 ```
 
 Commands: `/forger-setup`, `/forger-plan` and `/forger-work`.
 
-To update, with no engine alive, pull the clone and run the same setup line again.
+The `forger` skill keeps the engine folder at its pinned tag, so running it again updates nothing. To update, follow the update steps in [Install](docs/reference/install.md).
 
 </details>
 
@@ -51,14 +63,15 @@ To update, with no engine alive, pull the clone and run the same setup line agai
 Status: not yet proven by a real run.
 
 ```
-git clone https://github.com/diegoaltoworks/forger ~/forger
-# then, in your repository
-bun ~/forger/plugins/forger/bin/work.ts setup --harness codex
+npx skills add diegoaltoworks/forger
+# then ask the session to run the forger skill, which fetches the engine and runs setup
+# the line below is only for running setup again by hand, in your repository
+bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness codex
 ```
 
 Commands: `$forger-setup`, `$forger-plan` and `$forger-work`.
 
-To update, with no engine alive, pull the clone and run the same setup line again.
+The `forger` skill keeps the engine folder at its pinned tag, so running it again updates nothing. To update, follow the update steps in [Install](docs/reference/install.md).
 
 </details>
 
@@ -68,14 +81,15 @@ To update, with no engine alive, pull the clone and run the same setup line agai
 Status: not yet proven by a real run.
 
 ```
-git clone https://github.com/diegoaltoworks/forger ~/forger
-# then, in your repository
-bun ~/forger/plugins/forger/bin/work.ts setup --harness copilot
+npx skills add diegoaltoworks/forger
+# then ask the session to run the forger skill, which fetches the engine and runs setup
+# the line below is only for running setup again by hand, in your repository
+bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness copilot
 ```
 
 Commands: `/forger-setup`, `/forger-plan` and `/forger-work`.
 
-To update, with no engine alive, pull the clone and run the same setup line again.
+The `forger` skill keeps the engine folder at its pinned tag, so running it again updates nothing. To update, follow the update steps in [Install](docs/reference/install.md).
 
 </details>
 
