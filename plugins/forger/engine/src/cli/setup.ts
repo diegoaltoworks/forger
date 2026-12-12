@@ -10,6 +10,7 @@ import {specProvider} from './spec-provider';
 import {ownSessionNote, commandFilePaths, coverageAdvice, formatCoverageAdvice, formatSetup, failingChecksOf, formatUpgrade, formatUpgradeChecks, upgradeChangedFiles, type UpgradeChecks, readRepoFacts, type CoverageAdvice, loadPresets, offerPresets, parsePackList, runSetup, runUpgrade, trackedRuntimeFiles, formatTrackedRuntime, botAdvice, formatBotAdvice, chooseStarter, hasSourceFile, loadStarters, withStarterPacks, type StarterManifest} from '../packs';
 import {existsSync, readFileSync} from 'fs';
 import {join} from 'path';
+import {launcherOnPath} from './launcher';
 import {formatCredentialSetup, formatSandboxSetup, setupCredential, setupSandbox, type CredentialSetup, type SandboxSetup} from './setup-sandbox';
 import {formatUnread, unreadChecks, type UnreadCheck} from './language-reach';
 import type {Command, CommandContext} from './command';
@@ -234,6 +235,7 @@ export const setup: Command = {
           ...(coverage ? [formatCoverageAdvice(coverage)] : []),
           ...(delivery ? [`! ${delivery}`] : []),
           ...formatBotAdvice(bots),
+          ...(launcherOnPath((ctx.deps.env ?? process.env).PATH) ? [] : ['Run forger link to put the forger command on your path (it edits no shell profile).']),
         ].join('\n')
       );
   },

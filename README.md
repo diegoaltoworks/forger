@@ -128,6 +128,7 @@ What each step prints, and what to do on a halt: [Getting started](docs/getting-
 | [Principles](docs/01-principles.md) to [Opinion packs](docs/08-opinion-packs.md) | The process, in reading order |
 | [Configuration reference](docs/reference/configuration.md) | Every config field |
 | [Commands reference](docs/reference/commands.md) | Every command |
+| [Using forger directly](docs/using-forger-directly.md) | The `forger` launcher and the engine's commands, for looking at a loop without a session |
 | [Reference index](docs/reference/README.md) | The tracker, skill slots, pipeline, adapters and engine |
 | [Structure decays between tickets](docs/09-structure.md) | Why gates per ticket miss structure, and what prevents it |
 | [Failure catalogue](docs/06-failure-catalogue.md) | Failures seen in real runs, and their fixes |

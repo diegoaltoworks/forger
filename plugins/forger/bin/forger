@@ -1,0 +1,16 @@
+#!/bin/sh
+# The engine's command line under one name. It follows links to its own real
+# location, so `forger` works from any folder a link to it sits in.
+self=$0
+while [ -L "$self" ]; do
+  dir=$(cd "$(dirname "$self")" && pwd)
+  target=$(readlink "$self")
+  case $target in
+    /*) self=$target ;;
+    *) self=$dir/$target ;;
+  esac
+done
+here=$(cd "$(dirname "$self")" && pwd)
+# A worker keeps running the engine that started it.
+root=${FORGER_PLUGIN_ROOT:-$(dirname "$here")}
+exec bun "$root/bin/work.ts" "$@"
