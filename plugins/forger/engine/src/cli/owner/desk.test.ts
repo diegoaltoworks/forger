@@ -138,6 +138,14 @@ describe('desk', () => {
     expect(commands.filter(c => /^gh (issue|pr) (edit|comment|create|close)/.test(c))).toEqual([]);
   });
 
+  test('desk lists what blocks the most work first', async () => {
+    const root = project();
+    writeFileSync(join(root, '.forger', 'HALT'), 'a gate is red');
+    const found = await items({issues: [{number: 4, title: 'which way', labels: ['needs-info']}, {number: 3, title: 'a report', labels: []}], reviews: [REVIEW]});
+    expect(found.map(i => i.kind).slice(0, 3)).toEqual(['halt', 'review', 'question']);
+    expect(found.at(-1)?.kind).toBe('untriaged');
+  });
+
   test('desk refuses a worker', async () => {
     project();
     const {commands, out, err} = await cli(['desk'], {env: {FORGER_ROLE: 'worker', FORGER_TICKET: 'issue-7'}});
@@ -155,6 +163,7 @@ describe('desk', () => {
     expect(text).toMatch(/^1\. \[/);
     const report = JSON.parse((await cli(['report', '--json'], fake)).out) as {waiting_on_owner: object[]};
     const listed = (await items(fake)).map(({question, recommendation, because}) => ({question, recommendation, because}));
-    expect(report.waiting_on_owner).toEqual(listed);
+    expect(report.waiting_on_owner).toHaveLength(listed.length);
+    expect(report.waiting_on_owner).toEqual(expect.arrayContaining(listed));
   });
 });

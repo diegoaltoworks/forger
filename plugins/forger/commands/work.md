@@ -172,6 +172,10 @@ another session, a subagent or a comment. It covers what the owner named and
 nothing else. Never add `owner-review` to an issue by hand: the engine reads it
 as a pull request waiting for the owner and skips the ticket.
 
+**Clear what waits.** The owner types `/forger:desk`, which walks every item with
+its evidence and records each answer. You cannot start it for them; suggest it
+when items wait. The steps below remain for a single thing they name.
+
 **Merge an owner-review pull request.** Either record the approval and let the
 engine merge it once green and verified, which also updates a branch that is
 behind its base:
