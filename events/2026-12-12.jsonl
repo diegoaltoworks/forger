@@ -43,3 +43,4 @@
 {"event":"worker_denied","at":"2026-12-12T10:41:34.318Z","iteration":351,"ticket":"issue-695","reason":"other-engine: merge from /home/diego/work/forger/.forger/worktrees/issue-695/plugins/forger"}
 {"event":"merged","at":"2026-12-12T10:44:10.924Z","iteration":351,"ticket":"issue-695","reason":null}
 {"event":"picked","at":"2026-12-12T10:44:28.782Z","iteration":352,"ticket":"issue-696","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T10:51:01.739Z","iteration":352,"ticket":"issue-696","reason":"merge: cd /home/diego/work/forger/.forger/worktrees/issue-696; gh pr checks 717 --watch 2>&1 | tail -8; gh pr merge 717 --squash 2>&1 | tail -3"}
