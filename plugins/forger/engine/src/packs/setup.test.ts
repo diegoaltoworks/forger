@@ -316,7 +316,7 @@ describe('the desk command', () => {
 });
 
 describe('setup --harness', () => {
-  const START = ['setup', 'plan', 'work'];
+  const START = ['plan', 'work'];
   for (const harness of [claudeHarness, opencodeHarness, codexHarness, copilotHarness]) {
     test(`setup --harness writes the start commands for each harness: ${harness.id}`, () => {
       const root = emptyProject();
@@ -331,6 +331,8 @@ describe('setup --harness', () => {
         expect(result.files.find(f => f.path === rel)?.action).toBe('written');
         expect(existsSync(join(root, rel))).toBe(true);
       }
+      const setupRel = harness.commandPath('setup');
+      if (setupRel !== null) expect(existsSync(join(root, setupRel))).toBe(false);
     });
   }
 });

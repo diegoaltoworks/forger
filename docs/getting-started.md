@@ -34,10 +34,12 @@ In every harness, run this once, anywhere:
 npx skills add diegoaltoworks/forger
 ```
 
-Then ask the session to run the `forger` skill. It writes the engine into a
-folder in your home, makes one link to it, and runs `setup` in the repository,
-printing every file it wrote. The skills tool reports installs by default; set
-`DISABLE_TELEMETRY=1` to turn that off.
+Then, in a session, ask for the `forger-install` skill, once on the machine. It
+writes the engine into a folder in your home and makes one link to it, and writes
+nothing into a repository. Last, in a session in each project, ask for the
+`forger-setup` skill. It runs `setup` in the repository, printing every file it
+wrote. The skills tool reports installs by default; set `DISABLE_TELEMETRY=1` to
+turn that off.
 
 Forger decides the same things in each harness; only the way you start a step
 differs. Only Claude Code is proven by a real run; the other three are not yet proven.
@@ -49,7 +51,7 @@ differs. Only Claude Code is proven by a real run; the other three are not yet p
 | Codex | `.agents/skills/` | `$forger-<step>` | `bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness codex` |
 | Copilot | `.github/skills/` | `/forger-<step>` | `bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness copilot` |
 
-The session runs setup itself; the setup line is only for running it again by
+The `forger-setup` skill runs setup itself; the setup line is only for running it again by
 hand, in the repository you want the loop to work on. It prints every file as
 `written` or `kept`, installs the guard that refuses a worker's hand merge and
 push to the base branch, and records the harness in `.forger/workloop.config.json`.
@@ -66,7 +68,7 @@ claude plugin install forger@forger
 The second command confirms the install. Restart the harness, then type
 `/forger` in a session: the forger commands appear in the list. To update
 later, see [Install reference](reference/install.md#install-and-update);
-running the `forger` skill again updates nothing, as it keeps the engine folder
+running the `forger-install` skill again updates nothing, as it keeps the engine folder
 at its pinned tag.
 
 Each worker can also run in a container: see [Run sandboxed](run-sandboxed.md).

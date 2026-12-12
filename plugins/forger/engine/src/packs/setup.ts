@@ -159,6 +159,8 @@ function commandFiles(pluginRoot: string, harness: Harness): {rel: string; conte
   const dir = join(pluginRoot, 'commands');
   const names = existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith('.md')).map(f => f.slice(0, -3)).sort() : [];
   return names.flatMap(name => {
+    // The public forger-setup skill is the setup command in a harness without a session plugin; a second copy would differ.
+    if (name === 'setup' && !harness.sessionPlugin) return [];
     const rel = harness.commandPath(name);
     if (rel === null) return [];
     return [{rel, content: harness.packageCommand(readFileSync(join(dir, `${name}.md`), 'utf-8'), name)}];
