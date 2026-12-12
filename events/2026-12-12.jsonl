@@ -78,3 +78,4 @@
 {"event":"engine_started","at":"2026-12-12T16:55:26.080Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
 {"event":"picked","at":"2026-12-12T16:56:03.073Z","iteration":358,"ticket":"issue-704","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-12T16:56:21.646Z","iteration":358,"ticket":"issue-704","reason":"leave-worktree: cd ../; pwd; grep -n \"diagrams\" README.md docs/reference/commands.md docs/04-supervising.md; sed -n 1,22p docs/reference/commands.md; echo ----; sed -n 1,16p docs/04-supervising.md"}
+{"event":"worker_denied","at":"2026-12-12T16:58:39.726Z","iteration":358,"ticket":"issue-704","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-704/plugins/forger"}
