@@ -72,10 +72,21 @@ The `docs` pack holds the docs habits: Markdown in the repository, a diagram and
 | `docs.images-resolve` | an image link that points at no file in the repository |
 | `docs.diagrams-parse` | a mermaid block with an unknown type, unbalanced brackets or quotes, an arrow with a missing end, or an unclosed subgraph |
 | `docs.glossary-terms` | a word from a glossary `_Avoid_:` list, used in prose |
+| `docs.examples-run` | a fenced block marked `sh run` that exits non-zero, runs past the time limit, or prints other than the `output` block that follows it |
 | `docs.readme-purpose-first` | a README whose first paragraph after the H1 is missing or longer than two sentences |
 | `docs.readme-short-sentences` | a README step over 20 words, a sentence over 25, or a paragraph over 6 sentences |
 | `docs.readme-active-voice` | a passive construction in a README; a warning on stderr, never a failure |
 | `docs.readme-no-transient` | a count of things, a date, "currently", "recently", "new" or a version number in README prose |
+
+To mark an example that runs, give its fence the info string `sh run`. `check docs` runs it from the repository root with `sh`, ends it after a time limit, and fails on a non-zero exit, with the exit code. When the next fenced block has the info string `output`, the example must print that text, ignoring trailing spaces; the finding shows the first line that differs. An unmarked block is never run. Marking is by choice, and a marked example must only read: never mark a command that writes, deletes, changes state or reaches another machine, because `check docs` runs it on every check, on every machine that runs it. A marked example looks like this, and the page you are reading is checked by it:
+
+```sh run
+grep -c docs.examples-run plugins/forger/packs/docs/pack.json
+```
+
+```output
+1
+```
 
 Read the table as a list of ways docs rot quietly. Code spans and fences are never prose, so quoting an avoided word in backticks is fine. A word that is only wrong in one sense carries a parenthetical in the glossary, such as `user (when meaning the owner)`, and is not enforced because a pattern cannot tell the senses apart. The README rules are the measurable part of ASD-STE100 Simplified Technical English (ADR 0017). Code, tables and quotes are skipped, and READMEs under `node_modules` and `fixtures` are not checked. Diagram parsing is structural rather than a full mermaid parse: it needs no browser or extra dependency and covers the mistakes that break a render, but it does not validate the grammar of every diagram type.
 

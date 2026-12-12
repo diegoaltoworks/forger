@@ -1,6 +1,6 @@
 {
   "id": "docs",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Docs as Markdown in the repo: every concept drawn, the glossary as the vocabulary, links and diagrams that cannot quietly rot.",
   "detect": ["file:README.md", "dir:docs"],
   "files": [
@@ -15,6 +15,7 @@
     {"id": "docs.images-resolve", "rung": "check", "summary": "Image links point at files in the repository.", "check": "docs"},
     {"id": "docs.diagrams-parse", "rung": "check", "summary": "Every mermaid block is a well-formed diagram.", "check": "docs"},
     {"id": "docs.glossary-terms", "rung": "check", "summary": "Terms the glossary says to avoid stay out of prose; code spans and fences are exempt.", "check": "docs"},
+    {"id": "docs.examples-run", "rung": "check", "summary": "A fenced block marked `sh run` exits zero within the time limit, and prints the `output` block that follows it when there is one.", "check": "docs"},
     {"id": "docs.catalogue-status", "rung": "check", "summary": "A failure catalogue is an Open table and a Fixed table whose rows agree with the tracker: every Open row links an open issue, and there are no per-entry sections.", "check": "docs"},
     {"id": "docs.roadmap-issues", "rung": "check", "summary": "Every roadmap item, a list item under a numbered section, links the issue that tracks it.", "check": "docs"},
     {"id": "docs.readme-purpose-first", "rung": "check", "summary": "A README opens with a purpose paragraph of at most two sentences under the H1.", "check": "docs"},

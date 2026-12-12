@@ -8,6 +8,7 @@
 import {existsSync, readFileSync} from 'fs';
 import {join} from 'path';
 
+import {checkExamples, shellExecutor} from './examples';
 import {checkAvoidedTerms, checkDiagrams, checkLinks, parseGlossaryAvoid, type AvoidedTerm, type LinkWorld} from './docs-content';
 import {branchPr, branchTicket, CATALOGUE_OPINION, CATALOGUE_PATH, checkCatalogue, ticketsOf, type TicketFacts} from '../../catalogue';
 import {loadConfig} from '../../config';
@@ -41,14 +42,16 @@ function shippedSlots(projectRoot: string): Record<string, string[]> | null {
   return slotsByCommand(JSON.parse(readFileSync(path, 'utf-8')) as DefinitionShape);
 }
 
-function contentRules(projectRoot: string, avoided: AvoidedTerm[]): (file: string, text: string) => Finding[] {
+function contentRules(projectRoot: string, run: CommandRunner, avoided: AvoidedTerm[]): (file: string, text: string) => Finding[] {
   const world: LinkWorld = {
     exists: p => existsSync(join(projectRoot, p)),
     read: p => (existsSync(join(projectRoot, p)) ? readFileSync(join(projectRoot, p), 'utf-8') : null),
   };
+  const execute = shellExecutor(run, projectRoot);
   return (file, text) => [
     ...checkLinks(file, text, world),
     ...checkDiagrams(file, text),
+    ...checkExamples(file, text, execute),
     ...(file === GLOSSARY ? [] : checkAvoidedTerms(file, text, avoided)),
   ];
 }
@@ -105,7 +108,7 @@ export function runDocsCheck(
   const glossary = join(projectRoot, GLOSSARY);
   const content =
     packs.includes('docs')
-      ? contentRules(projectRoot, existsSync(glossary) ? parseGlossaryAvoid(readFileSync(glossary, 'utf-8')) : [])
+      ? contentRules(projectRoot, run, existsSync(glossary) ? parseGlossaryAvoid(readFileSync(glossary, 'utf-8')) : [])
       : null;
 
   const slots = shippedSlots(projectRoot);
