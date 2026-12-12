@@ -19,9 +19,9 @@ served app, by name and in the umbrella `check`.
 - `ui-check.ts` - reads `.forger/ui.json`, the branch's diff against its
   merge-base and the UI files. Touches the world.
 - `a11y-check.ts` - serves the app and stops it. It audits every route x
-  viewport x theme and walks the keyboard through every route x viewport,
-  through the `AppServer` and `AccessibilityAuditor` ports. In the umbrella
-  `check` an unavailable environment becomes a gap.
+  viewport x theme. It also walks the keyboard through every route x
+  viewport. Both go through the `AppServer` and `AccessibilityAuditor`
+  ports. In the umbrella `check` an unavailable environment becomes a gap.
 
 ## Entry point
 
