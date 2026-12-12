@@ -10,7 +10,7 @@ import {join} from 'path';
 import {runArchCheckOutput} from './arch';
 import {runBudgetsCheck} from './budgets';
 import {runDecisionsCheck} from './decisions';
-import {runDocsCheck} from './docs';
+import {runDocsCheck, type CommandHelp} from './docs';
 import {runGuardsCheck} from './guards';
 import {runCommandsCheck} from './commands';
 import {runHooksCheck} from './hooks';
@@ -70,6 +70,8 @@ export interface CheckContext {
   pluginRoot?: string;
   /** What serves and audits the app for `a11y`; absent means the audit cannot run. */
   browser?: A11yPorts;
+  /** The help text per engine command, which `check docs` compares the commands and flags a page names with; absent means they are not compared. */
+  help?: CommandHelp;
 }
 
 /** A check's output: findings, and what it could not measure. */
@@ -94,7 +96,7 @@ export function ticketLookup(tracker: Tracker | undefined): ((tickets: number[])
 
 /** Every check forger can run; a pack's manifest names these by id. */
 export const CHECKS: Record<string, (ctx: CheckContext) => Finding[] | CheckOutput | Promise<CheckOutput>> = {
-  docs: ctx => runDocsCheck(ctx.projectRoot, ctx.run, undefined, ticketLookup(ctx.tracker)),
+  docs: ctx => runDocsCheck(ctx.projectRoot, ctx.run, undefined, ticketLookup(ctx.tracker), ctx.help),
   arch: ctx => runArchCheckOutput(ctx.projectRoot, ctx.run),
   decisions: ctx => runDecisionsCheck(ctx.projectRoot, ctx.run),
   guards: ctx => runGuardsCheck(ctx.projectRoot, ctx.run, ctx.tracker),
@@ -175,14 +177,14 @@ export function formatReport(report: CheckReport): string {
   return lines.join('\n');
 }
 
-export async function runChecks(projectRoot: string, pluginRoot: string, run: CommandRunner, spec?: SpecProvider, harness?: Harness, tracker?: Tracker, browser?: A11yPorts): Promise<CheckReport> {
+export async function runChecks(projectRoot: string, pluginRoot: string, run: CommandRunner, spec?: SpecProvider, harness?: Harness, tracker?: Tracker, browser?: A11yPorts, help?: CommandHelp): Promise<CheckReport> {
   const lockPath = forgerPath(projectRoot, LOCK_PATH);
   if (!existsSync(lockPath)) throw new Error(`${LOCK_PATH} not found; run setup to install packs`);
   const lock = parseLock(readFileSync(lockPath, 'utf-8'));
   const available = loadPacks(pluginRoot);
   const ids = checksToRun(available, lock);
   const waivers = loadWaivers(projectRoot);
-  const ctx: CheckContext = {projectRoot, run, spec, harness, pluginRoot, tracker, browser};
+  const ctx: CheckContext = {projectRoot, run, spec, harness, pluginRoot, tracker, browser, help};
   const outputs = [];
   // One at a time: a check may serve the app, and the order of the report is the order of the lock.
   for (const check of ids) {

@@ -22,7 +22,7 @@ import {FLAGS} from './flags';
 import {releaseArgs} from '../supervisor';
 import {openBacklog} from './open-backlog';
 import {storedPlanFor} from './pipeline';
-import {findCommand, renderHelp} from './registry';
+import {COMMANDS, findCommand, renderHelp} from './registry';
 import {openPrPorts} from './recover';
 
 /** The git top-level of a directory, or null when it is not inside a repository. */
@@ -71,6 +71,7 @@ export function contextFor(base: Pick<CommandContext, 'values' | 'positionals' |
     run: () => base.deps.run ?? execRunner(ctx.projectRoot),
     capture: () => (base.deps.run ? capturing(base.deps.run) : execCapture(ctx.projectRoot)),
     at: path => contextFor(base, path),
+    commandHelp: () => Object.fromEntries(COMMANDS.map(c => [c.name, c.help])),
     tracker: () => openTracker(ctx.config, ctx.run(), ctx.capture()),
     get projectRoot() {
       return (root ??= findProjectRoot());

@@ -18,3 +18,13 @@ describe('checkRoadmap', () => {
     expect(checkRoadmap('## Settled\n\n- a thing\n')).toEqual([]);
   });
 });
+
+describe('checkRoadmap with closed issues', () => {
+  test('check docs fails a roadmap item whose issue is closed', () => {
+    const found = checkRoadmap(`## 1. A\n\n- one ${I}\n- two [#8](https://github.com/o/r/issues/8)\n`, new Set([9]));
+    expect(found.map(p => [p.line, p.rule])).toEqual([[3, 'roadmap-item-closed']]);
+  });
+  test('an item with one open issue among its links stays', () => {
+    expect(checkRoadmap(`## 1. A\n\n- one ${I} and [#8](https://github.com/o/r/issues/8)\n`, new Set([9]))).toEqual([]);
+  });
+});

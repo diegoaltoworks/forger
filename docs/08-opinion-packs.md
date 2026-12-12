@@ -74,7 +74,9 @@ The `docs` pack holds the docs habits: Markdown in the repository, a diagram and
 | `docs.glossary-terms` | a word from a glossary `_Avoid_:` list, used in prose |
 | `docs.examples-run` | a fenced block marked `sh run` that exits non-zero, runs past the time limit, or prints other than the `output` block that follows it |
 | `docs.catalogue-status` | a failure catalogue that is not an Open table and a Fixed table, an Open row that links no open issue, a row the tracker disagrees with, or a per-entry section |
-| `docs.roadmap-issues` | a roadmap item, a list item under a numbered section, that links no issue |
+| `docs.roadmap-issues` | a roadmap item, a list item under a numbered section, that links no issue, or whose linked issues are all closed |
+| `docs.commands-exist` | an engine command a page names in backticks after `forger` or `work.ts` that the help text does not list, or a flag after it that the help of that command does not list; decision records, plans and changelogs are not read |
+| `docs.config-keys` | a key of the config type with no row in the table of `docs/reference/configuration.md`, or a row for a key the config type lacks |
 | `docs.readme-purpose-first` | a README whose first paragraph after the H1 is missing or longer than two sentences |
 | `docs.readme-short-sentences` | a README step over 20 words, a sentence over 25, or a paragraph over 6 sentences |
 | `docs.readme-active-voice` | a passive construction in a README; a warning on stderr, never a failure |

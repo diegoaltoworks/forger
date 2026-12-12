@@ -246,6 +246,15 @@ export interface WorkloopConfigInput {
   model_names?: string[];
 }
 
+/** Every key a config file may hold; the compiler refuses a key of the input type that is missing here. */
+export const CONFIG_KEYS: readonly string[] = Object.keys({
+  repo: 0, worker_command: 0, gates: 0, base_branch: 0, models: 0, model_by_priority: 0, model_prices: 0,
+  effort_multiplier: 0, verifier: 0, verify: 0, harness: 0, allow_unguarded: 0, sandbox: 0, sandbox_image: 0,
+  sandbox_engine_image: 0, sandbox_limits: 0, credentials: 0, parallelism: 0, limits: 0, paths: 0, tracker: 0,
+  release: 0, deps: 0, supervise: 0, measures: 0, criteria: 0, guards: 0, state: 0, local_only: 0, skills: 0,
+  flavour: 0, model_names: 0,
+} satisfies Record<keyof WorkloopConfigInput, 0>);
+
 /** The model a role stands for; a name that is not a role is already a model id. Pure. */
 export function resolveModel(role: string, models: Record<string, string>): string {
   return Object.prototype.hasOwnProperty.call(models, role) ? models[role] : role;

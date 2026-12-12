@@ -64,6 +64,8 @@ export interface CommandContext {
   /** Where the state record and events are read from: files beside the engine, or with `--from branch` the state branch of a clone. */
   readonly stateStore: StateStore;
   readonly backlog: Backlog;
+  /** Each engine command with its lines of the usage text. */
+  commandHelp(): Record<string, string>;
   readonly runner: AutomationRunner;
 }
 

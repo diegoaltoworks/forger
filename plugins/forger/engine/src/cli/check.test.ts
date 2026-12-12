@@ -33,7 +33,7 @@ function ctx(root: string, positionals: string[], body: string | Error, json = f
     }
     return body;
   };
-  return {values: {json}, positionals: ['check', ...positionals], projectRoot: root, pluginRoot: root, run: () => run, capture: () => capturing(run), tracker: () => githubTracker(run, capturing(run))} as unknown as CommandContext;
+  return {values: {json}, positionals: ['check', ...positionals], projectRoot: root, pluginRoot: root, run: () => run, capture: () => capturing(run), tracker: () => githubTracker(run, capturing(run)), commandHelp: () => ({})} as unknown as CommandContext;
 }
 
 async function capture(c: CommandContext): Promise<{out: string; err: string; code: number}> {
