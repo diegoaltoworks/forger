@@ -129,3 +129,4 @@
 {"event":"picked","at":"2026-12-12T20:27:32.204Z","iteration":368,"ticket":"issue-733","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-12T20:29:40.762Z","iteration":368,"ticket":"issue-733","reason":"merge: gh pr merge 748 --squash --delete-branch 2>&1 | tail -3; gh pr view 748 --json state -q .state"}
 {"event":"worker_denied","at":"2026-12-12T20:29:44.376Z","iteration":368,"ticket":"issue-733","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-733/plugins/forger"}
+{"event":"worker_denied","at":"2026-12-12T20:29:46.515Z","iteration":368,"ticket":"issue-733","reason":"other-engine: merge from /home/diego/work/forger/.forger/worktrees/issue-733/plugins/forger"}
