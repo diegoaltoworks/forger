@@ -18,6 +18,7 @@ import {checkRoadmap, issuesOf, ROADMAP_OPINION, ROADMAP_PATH} from './docs-road
 import {checkCommandMentions, checkConfigKeys, CONFIG_PAGE, type CommandHelp} from './reference';
 import {checkCommandRows, checkPackTables, checkSkillsNamed, COMMANDS_PAGE, PACKS_PAGE, SKILLS_PAGE, type PackFacts} from './tables';
 import {checkCommandSlots, slotsByCommand, type DefinitionShape} from './docs-slots';
+import {checkDurablePage, checkRepeated, isComparedPage} from './durable';
 import {checkReadme, isCheckedReadme, type ReadmeFinding} from './docs-readme';
 import {checkText, parseDenylist} from './docs-rules';
 import {LOCK_PATH, parseLock} from '../../packs';
@@ -139,6 +140,15 @@ export function tableFindings(projectRoot: string): Finding[] {
   return out;
 }
 
+/** The transient-text rules of the numbered and reference pages, and paragraphs that two pages share. */
+export function durableFindings(projectRoot: string, files: string[]): Finding[] {
+  const pages = files
+    .filter(f => f.endsWith('.md') && existsSync(join(projectRoot, f)))
+    .filter(f => isComparedPage(f) || /^docs\/(?:\d{2}-[^/]+|reference\/[^/]+)\.md$/.test(f))
+    .map(file => ({file, text: readFileSync(join(projectRoot, file), 'utf-8')}));
+  return [...pages.flatMap(p => checkDurablePage(p.file, p.text)), ...checkRepeated(pages)];
+}
+
 export function runDocsCheck(
   projectRoot: string,
   run: CommandRunner,
@@ -170,6 +180,6 @@ export function runDocsCheck(
     if (slots && COMMAND_FILE.test(file)) out.push(...checkCommandSlots(file, text, slots));
   }
   out.push(...readmeFindings(projectRoot, run, packs).filter(f => f.severity === 'fail'));
-  if (packs.includes('docs')) out.push(...catalogueFindings(projectRoot, run, lookup), ...roadmapFindings(projectRoot, lookup), ...referenceFindings(projectRoot, files, help), ...tableFindings(projectRoot));
+  if (packs.includes('docs')) out.push(...catalogueFindings(projectRoot, run, lookup), ...roadmapFindings(projectRoot, lookup), ...referenceFindings(projectRoot, files, help), ...tableFindings(projectRoot), ...durableFindings(projectRoot, files));
   return out;
 }

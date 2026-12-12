@@ -167,7 +167,7 @@ For each owner message:
 1. Investigate: read the code, find the likely cause, check logs and the deploy.
 2. File the issue by the template, labelled.
 3. If the request implies a standing rule ("from now on every ticket..."), it is
-   two things: the ticket, and a process change (step 8).
+   both a ticket and a process change (step 8).
 4. Answer the owner with the issue link and the defaults chosen, and ask only
    the questions that change the work, each with a recommendation.
 

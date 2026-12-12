@@ -165,7 +165,7 @@ counts.
 
 `verify` does not wait for the head's checks before it starts the verifier, so
 it can be run as soon as the PR is open. Every criterion that does not need the
-checks is judged at once. The two kinds that do, "Gates green" and the commands
+checks is judged at once. The kinds that do, "Gates green" and the commands
 of `verify.ci_proves`, are decided at the end: the engine waits for unfinished
 checks there, up to `--timeout`. A criterion whose checks are still unfinished
 at that limit is `cannot_tell` with `missing: pending`, so the verdict is no

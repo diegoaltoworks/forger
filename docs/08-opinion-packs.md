@@ -83,7 +83,8 @@ Files: [`plugins/forger/packs/docs/`](../plugins/forger/packs/docs/files/docs.md
 | `docs.readme-purpose-first` | a README whose first paragraph after the H1 is missing or longer than two sentences |
 | `docs.readme-short-sentences` | a README step over 20 words, a sentence over 25, or a paragraph over 6 sentences |
 | `docs.readme-active-voice` | a passive construction in a README; a warning on stderr, never a failure |
-| `docs.readme-no-transient` | a count of things, a date, "currently", "recently", "new" or a version number in README prose |
+| `docs.readme-no-transient` | a count of things, a date, "currently", "recently", "new" or a version number in README prose; in a numbered or reference page, a count word before a noun of a list ("three layers") and a status of the work such as "not yet proven" |
+| `docs.no-repeated-paragraphs` | a paragraph of 20 words or more that two pages under `docs/` share word for word |
 
 To mark an example that runs, give its fence the info string `sh run`. `check docs` runs it from the repository root with `sh`, ends it after a time limit, and fails on a non-zero exit, with the exit code. When the next fenced block has the info string `output`, the example must print that text, ignoring trailing spaces; the finding shows the first line that differs. An unmarked block is never run. Marking is by choice, and a marked example must only read: never mark a command that writes, deletes, changes state or reaches another machine, because `check docs` runs it on every check, on every machine that runs it. A marked example looks like this, and the page you are reading is checked by it:
 

@@ -33,7 +33,7 @@ ticket is written to be implemented without guessing and without asking.
 ## Criteria that can be checked
 
 A criterion nobody can check gets disputed by the verifier or blocks correct
-work. Each acceptance criterion takes one of four forms:
+work. Each acceptance criterion takes one of these forms:
 
 | Form | Example |
 |---|---|

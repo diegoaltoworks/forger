@@ -69,7 +69,7 @@ given kind itself, and a test in it holds that. Selection stays with the
 
 ## Adding a kind
 
-A new kind is added in three places, and the type checker lists them: the
+A new kind is added in these places, and the type checker lists them: the
 config's type for the kind, `openTracker`, and the functions in
 `plugins/forger/engine/src/config/tracker-questions.ts` that answer for a kind
 (where the Backlog is, whether the verify status is published on the code host,
