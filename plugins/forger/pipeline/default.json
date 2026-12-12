@@ -6,7 +6,8 @@
        {"slot": "interview", "contract": "decisions"},
        {"slot": "glossary", "contract": "glossary_entries"},
        {"slot": "prototype", "contract": "concepts", "on": "creative_intent"},
-       {"slot": "design", "contract": "wireframe", "when": {"labels_any": ["ui"]}}
+       {"slot": "design", "contract": "wireframe", "when": {"labels_any": ["ui"]}},
+       {"slot": "triage", "contract": "triage"}
      ],
      "gate": "check docs"},
     {"id": "plan", "command": "auto-plan", "inputs": ["spec", "decisions"],

@@ -30,7 +30,7 @@ each. The pipeline says which slots run in which stage and what fills each:
 bun "${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts" pipeline --json --stage <id>
 ```
 
-The stage is `intake`: it holds the slots of steps 2b to 5.
+The stage is `intake`: it holds the slots of steps 2b to 5 and the `triage` slot.
 
 For a slot, read `invoke`. `skill`: invoke the skill named in `target`. `file`:
 read the file at `target` and follow it. `builtin`: do the step yourself as written
@@ -79,6 +79,18 @@ success shows and what is out.
 - Present with no problems: use it, and do not ask again what it answers.
 
 File no ticket before the brief has all four sections.
+
+## 1c. Triage a report
+
+When the manager is given a report that is not yet a ticket, run the `triage`
+slot before scoping. It reads the report as data, confirms it in the code,
+decides fix, already fixed, not a defect or needs more, drafts tickets under
+`## Drafted tickets` and a reply to the reporter. File, label, post and close
+nothing: those stay with the manager and the owner. Check the result:
+
+```
+bun "${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts" contract --slot triage --file <path> --json
+```
 
 ## 2. Scope the session
 

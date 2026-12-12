@@ -85,6 +85,15 @@ export const SHAPES: Readonly<Record<ContractName, Shape>> = {
       'Judge against the verbatim brief, not against taste; an empty findings list is a valid answer.',
     ],
   },
+  triage: {
+    format: 'json',
+    example: {issue: 1, outcome: 'fix|already_fixed|not_a_defect|needs_more', confirmed: [{file: 'path', line: 1}], drafts: 'path.md', reply: 'text'},
+    rules: [
+      'Confirm a fix in the code: each confirmed file exists, with the line that shows the fault or the gap.',
+      'A fix names a drafts file that exists and passes check drafts; the other outcomes need neither.',
+      'The reply names no person, no employer and no other project. File, label, post and close nothing.',
+    ],
+  },
 };
 
 /** Where a slot's result goes, relative to the run's directory. */

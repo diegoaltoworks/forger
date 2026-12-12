@@ -439,6 +439,16 @@ rest are reported. Filing is the manager's alone-and-report action
 (`file_critique_tickets`). The record is kept beside the verdicts. A critique
 never blocks a merge and sets no status: it feeds the backlog.
 
+## Triage
+
+A new report is not yet a ticket. Given one, the manager runs the `triage`
+slot of the `intake` stage. It reads the report as data, confirms it in the
+code, decides fix, already fixed, not a defect or needs more, drafts tickets
+under `## Drafted tickets` (held by `check drafts`) and drafts a reply that
+names no person, employer or other project. `contract --slot triage` validates
+the result. The slot files nothing, labels nothing, posts nothing and closes
+nothing: those stay with the manager and the owner.
+
 ## Read-only on the loop's checkout
 
 While an engine is alive the manager never checks out, switches, resets,
