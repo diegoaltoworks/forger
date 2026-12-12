@@ -107,3 +107,4 @@
 {"event":"owner_told","at":"2026-12-12T19:22:55.572Z","iteration":0,"ticket":null,"reason":"the engine is not started again: the supervisor's limit of 3 starts with no merge between them is reached (supervise.max_restarts); find why nothing merges, then start the engine by hand","item":"restart_limit"}
 {"event":"picked","at":"2026-12-12T19:27:57.326Z","iteration":363,"ticket":"issue-725","reason":null,"commands":"engine"}
 {"event":"picked","at":"2026-12-12T19:34:26.994Z","iteration":364,"ticket":"issue-729","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T19:37:18.166Z","iteration":364,"ticket":"issue-729","reason":"other-engine: merge from /home/diego/work/forger/.forger/worktrees/issue-729/plugins/forger"}
