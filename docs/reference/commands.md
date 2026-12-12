@@ -9,7 +9,7 @@ The slash commands a person or the loop runs, and the engine CLI behind them.
   </picture>
 </p>
 
-A command written `forger x` is the engine's command line, typed in a terminal. A command written `/forger:x` is typed in a session. A command written `/forger:auto-x` is started by the loop. Typing the engine's commands is covered in [Getting started](../getting-started.md).
+A command written `forger x` is the engine's command line, typed in a terminal. A command written `/forger:x` is typed in a session. A command written `/forger:auto-x` is started by the loop. Typing the engine's commands is covered in [Using forger directly](../using-forger-directly.md).
 
 ## Command surface
 
