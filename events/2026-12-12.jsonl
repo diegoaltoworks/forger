@@ -4,3 +4,4 @@
 {"event":"worker_denied","at":"2026-12-12T02:52:45.351Z","iteration":345,"ticket":"issue-691","reason":"merge: cd /home/diego/work/forger/.forger/worktrees/issue-691; bun plugins/forger/bin/work.ts rebase --ticket issue-691 --json 2>&1 | tail -1; gh pr merge 701 --squash --delete-branch 2>&1 | tail -3; gh pr view 701 --json state --jq .state"}
 {"event":"worker_denied","at":"2026-12-12T02:52:48.939Z","iteration":345,"ticket":"issue-691","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-691/plugins/forger"}
 {"event":"worker_denied","at":"2026-12-12T02:52:51.005Z","iteration":345,"ticket":"issue-691","reason":"other-engine: merge from /home/diego/work/forger/.forger/worktrees/issue-691/plugins/forger"}
+{"event":"merged","at":"2026-12-12T02:53:51.933Z","iteration":345,"ticket":"issue-691","reason":null}
