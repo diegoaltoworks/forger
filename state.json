@@ -344,7 +344,10 @@
       "ticket": "issue-744",
       "pid": null,
       "session_id": "63efaa31-47c0-42bc-9cd0-b11af0825c0a",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-12T21:39:29.306Z",
       "plan": {
         "stages": [
