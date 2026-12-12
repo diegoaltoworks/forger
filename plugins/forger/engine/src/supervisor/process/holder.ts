@@ -23,3 +23,16 @@ export function managerStep(s: SupervisorHolder | null): 'start_supervisor' | nu
 export function supervisorLine(s: SupervisorHolder): string {
   return `supervisor: holds this loop, pid ${s.pid ?? 'unknown'} on ${s.host}; it starts the engine itself`;
 }
+
+/** The engine a running supervisor loaded, as it recorded it at start. */
+export interface SupervisorEngine {
+  pid: number;
+  version: string;
+}
+
+/** Says so when the supervisor holding a loop runs another engine than the checkout's. Changes nothing. */
+export function supervisorEngineAnomaly(holder: SupervisorHolder | null, recorded: SupervisorEngine | null, checkout: string | null): string | null {
+  if (holder === null || holder.pid === null || recorded === null || checkout === null) return null;
+  if (recorded.pid !== holder.pid || recorded.version === checkout) return null;
+  return `the supervisor (pid ${holder.pid}) runs engine ${recorded.version}, the checkout is at ${checkout}: restart the supervisor (stop it, then \`supervise --detach\`) to run the checkout's engine`;
+}

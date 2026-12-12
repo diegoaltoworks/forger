@@ -1,10 +1,11 @@
+import {existsSync, readFileSync, writeFileSync} from 'fs';
 import {hostname} from 'os';
 import {join} from 'path';
 
 import {gitStateStore, localStateStore} from '../../adapters';
 import {pidAlive, viewLease} from '../../loop';
 import type {StateStore} from '../../ports';
-import {supervisorHolder, type SupervisorHolder} from '../../supervisor';
+import {supervisorEngineAnomaly, supervisorHolder, type SupervisorEngine, type SupervisorHolder} from '../../supervisor';
 import type {CommandContext} from '../command';
 
 const LEASE_FILE = 'supervisor-lease.json';
@@ -20,4 +21,34 @@ export function supervisorLeaseStore(ctx: CommandContext): StateStore {
 export function readSupervisor(ctx: CommandContext): SupervisorHolder | null {
   const view = viewLease(supervisorLeaseStore(ctx).readLease(), new Date(ctx.deps.now?.() ?? Date.now()), {host: hostname(), isAlive: pidAlive});
   return supervisorHolder(view);
+}
+
+const ENGINE_FILE = 'supervisor-engine.json';
+
+/** The checkout's engine version: the commit its plugin copy is at, null when that cannot be read. */
+export function checkoutEngine(ctx: CommandContext): string | null {
+  const r = ctx.capture()(`git -C '${ctx.pluginRoot.replace(/'/g, `'\\''`)}' rev-parse --short HEAD`);
+  return r.exitCode === 0 && r.stdout.trim() !== '' ? r.stdout.trim() : null;
+}
+
+/** Written by the supervisor as it starts: which engine this process loaded. */
+export function recordSupervisorEngine(ctx: CommandContext, pid: number): void {
+  const version = checkoutEngine(ctx);
+  if (version === null) return;
+  writeFileSync(join(ctx.projectRoot, ctx.config.paths.tmp, ENGINE_FILE), JSON.stringify({pid, version}) + '\n');
+}
+
+export function readSupervisorEngine(ctx: CommandContext): SupervisorEngine | null {
+  const file = join(ctx.projectRoot, ctx.config.paths.tmp, ENGINE_FILE);
+  if (!existsSync(file)) return null;
+  try {
+    const v = JSON.parse(readFileSync(file, 'utf-8')) as Partial<SupervisorEngine>;
+    return typeof v.pid === 'number' && typeof v.version === 'string' ? {pid: v.pid, version: v.version} : null;
+  } catch {
+    return null;
+  }
+}
+
+export function supervisorEngineLine(ctx: CommandContext, holder: SupervisorHolder | null): string | null {
+  return supervisorEngineAnomaly(holder, readSupervisorEngine(ctx), checkoutEngine(ctx));
 }

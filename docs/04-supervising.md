@@ -48,10 +48,16 @@ a second supervisor names the holder and leaves that loop out. It releases its
 leases as it ends, and writes each step to the loop's log.
 
 It also guards against an engine that is started over and over. Past
-`supervise.max_restarts` starts with no merge between them it queues
-`restart_limit` and starts that loop's engine no more. A merge resets the count
-(the engine's own, or one an `owner_merged` event records),
-so start the engine by hand once the cause is dealt with.
+`supervise.max_restarts` starts with no progress between them it queues
+`restart_limit` and starts that loop's engine no more. Progress is a merge (the
+engine's own, or one an `owner_merged` event records) or a pull request left
+open for the owner to merge: either resets the count, since a loop that waits
+for a person is not a loop that builds nothing. The item names each start it
+counted, with its time and how its run ended. Start the engine by hand once the
+cause is dealt with.
+
+`status` lists as an anomaly a supervisor whose engine is not the checkout's,
+naming both versions; restart the supervisor to run the checkout's engine.
 
 `send-back --pr N "<why>"` returns an owner-review pull request to a worker. It
 records a `sent_back` event, which wakes the supervisor, and withdraws an
