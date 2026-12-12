@@ -109,3 +109,4 @@
 {"event":"picked","at":"2026-12-12T19:34:26.994Z","iteration":364,"ticket":"issue-729","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-12T19:37:18.166Z","iteration":364,"ticket":"issue-729","reason":"other-engine: merge from /home/diego/work/forger/.forger/worktrees/issue-729/plugins/forger"}
 {"event":"merged","at":"2026-12-12T19:40:13.924Z","iteration":364,"ticket":"issue-729","reason":null}
+{"event":"picked","at":"2026-12-12T19:40:32.939Z","iteration":365,"ticket":"issue-725","reason":null,"commands":"engine"}
