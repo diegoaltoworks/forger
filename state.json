@@ -340,7 +340,10 @@
       "ticket": "issue-740",
       "pid": null,
       "session_id": "adf88741-c70c-4328-9905-925e6717d2bc",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-12T21:16:40.165Z",
       "plan": {
         "stages": [
