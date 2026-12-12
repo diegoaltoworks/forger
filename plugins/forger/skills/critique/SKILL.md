@@ -1,6 +1,8 @@
 ---
 name: critique
 description: Forger's own critique step. Score the captures of a visual change against the owner's verbatim brief on feel, readability, feedback and fidelity, and rank the gaps as proposed tickets. Ends in the critique contract.
+metadata:
+  internal: true
 ---
 
 # Critique

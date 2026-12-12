@@ -1,6 +1,8 @@
 ---
 name: risk
 description: Forger's own risk step. List what the change touches beyond the diff, run the tests for it, and write the threat note when the diff is on a sensitive path. Ends in the risk_report contract.
+metadata:
+  internal: true
 ---
 
 # Risk

@@ -1,6 +1,8 @@
 ---
 name: review
 description: Forger's own review step. Review the diff against the base on standards and spec, fix what is real, decline what is not. Ends in the review_findings contract.
+metadata:
+  internal: true
 ---
 
 # Review
