@@ -328,7 +328,10 @@
       "ticket": "issue-724",
       "pid": null,
       "session_id": "d0738d7c-adc9-4f57-96c5-7675aa45206e",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-12T19:02:25.397Z",
       "plan": {
         "stages": [
