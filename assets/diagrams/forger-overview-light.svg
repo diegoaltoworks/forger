@@ -1,0 +1,100 @@
+<svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="loop-path-title loop-path-desc">
+<title id="loop-path-title">How forger forges ahead</title>
+<desc id="loop-path-desc">The owner says what to build, the manager writes tickets, and a loop of tested code and model sessions builds, checks, judges and merges each ticket unattended, stopping for the owner only when something waits.</desc>
+<defs>
+<marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#566573"/></marker>
+<marker id="arrow-start" markerWidth="8" markerHeight="6" refX="1" refY="3" orient="auto"><polygon points="8 0, 0 3, 8 6" fill="#566573"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<rect x="40" y="176" width="880" height="328" rx="8" fill="#fff5f1" stroke="#ff5722" stroke-width="1.5"/>
+<text x="196" y="202" fill="#b83a0e" font-size="10" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" letter-spacing="0.14em">THE LOOP RUNS UNATTENDED</text>
+<path d="M 272 64 L 380 64" fill="none" stroke="#566573" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 380 88 L 272 88" fill="none" stroke="#566573" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 480 104 L 480 132 Q 480 140 472 140 L 180 140 Q 172 140 172 148 L 172 248" fill="none" stroke="#566573" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 120 176 L 120 104" fill="none" stroke="#566573" stroke-width="1.2" stroke-dasharray="5,4" marker-start="url(#arrow-start)" marker-end="url(#arrow)"/>
+<path d="M 272 280 L 380 280" fill="none" stroke="#566573" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 580 280 L 688 280" fill="none" stroke="#566573" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 820 312 L 820 408" fill="none" stroke="#566573" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 756 248 L 756 228 Q 756 220 748 220 L 488 220 Q 480 220 480 228 L 480 248" fill="none" stroke="#566573" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 756 408 L 756 368 Q 756 360 748 360 L 548 360 Q 540 360 540 352 L 540 312" fill="none" stroke="#566573" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 688 440 L 580 440" fill="none" stroke="#566573" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 380 440 L 272 440" fill="none" stroke="#566573" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 172 408 L 172 312" fill="none" stroke="#566573" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="285" y="46" width="82" height="12" rx="2" fill="#ffffff"/>
+<text x="326" y="55" fill="#566573" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">WHAT TO BUILD</text>
+<rect x="304" y="96" width="44" height="12" rx="2" fill="#ffffff"/>
+<text x="326" y="105" fill="#566573" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">REPORT</text>
+<rect x="212" y="122" width="48" height="12" rx="2" fill="#ffffff"/>
+<text x="236" y="131" fill="#566573" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">TICKETS</text>
+<rect x="24" y="135" width="86" height="12" rx="2" fill="#ffffff"/>
+<text x="105" y="144" fill="#566573" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="end" letter-spacing="0.06em">INPUT REQUIRED</text>
+<rect x="605" y="202" width="26" height="12" rx="2" fill="#fff5f1"/>
+<text x="618" y="211" fill="#566573" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">RED</text>
+<rect x="830" y="355" width="38" height="12" rx="2" fill="#fff5f1"/>
+<text x="835" y="364" fill="#566573" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="start" letter-spacing="0.06em">GREEN</text>
+<rect x="624" y="342" width="48" height="12" rx="2" fill="#fff5f1"/>
+<text x="648" y="351" fill="#566573" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">NOT MET</text>
+<rect x="621" y="422" width="26" height="12" rx="2" fill="#fff5f1"/>
+<text x="634" y="431" fill="#566573" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">MET</text>
+<rect x="182" y="355" width="70" height="12" rx="2" fill="#fff5f1"/>
+<text x="187" y="364" fill="#566573" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="start" letter-spacing="0.06em">NEXT TICKET</text>
+<rect x="72" y="48" width="200" height="56" rx="28" fill="#ffffff"/>
+<rect x="72" y="48" width="200" height="56" rx="28" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+<text x="172" y="75" fill="#1e1e1e" font-size="13" font-weight="600" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">The owner</text>
+<text x="172" y="90" fill="#566573" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">sets the direction</text>
+<rect x="380" y="48" width="200" height="56" rx="10" fill="#ffffff"/>
+<rect x="380" y="48" width="200" height="56" rx="10" fill="#eef1f4" stroke="#708090" stroke-width="1"/>
+<rect x="392" y="56" width="36" height="12" rx="2" fill="none" stroke="#566573" stroke-opacity="0.6" stroke-width="0.8"/>
+<text x="410" y="65" fill="#566573" font-size="7" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">MODEL</text>
+<text x="480" y="81" fill="#1e1e1e" font-size="13" font-weight="600" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Manager</text>
+<text x="480" y="96" fill="#566573" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">writes the tickets</text>
+<rect x="72" y="248" width="200" height="64" rx="0" fill="#ffffff"/>
+<rect x="72" y="248" width="200" height="64" rx="0" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6"/>
+<rect x="72" y="248" width="4" height="64" fill="#1e1e1e"/>
+<rect x="84" y="256" width="32" height="12" rx="2" fill="none" stroke="#566573" stroke-opacity="0.6" stroke-width="0.8"/>
+<text x="100" y="265" fill="#566573" font-size="7" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">CODE</text>
+<text x="172" y="285" fill="#1e1e1e" font-size="13" font-weight="600" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Pick the next ticket</text>
+<text x="172" y="300" fill="#566573" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">engine</text>
+<rect x="380" y="248" width="200" height="64" rx="10" fill="#ffffff"/>
+<rect x="380" y="248" width="200" height="64" rx="10" fill="#eef1f4" stroke="#708090" stroke-width="1"/>
+<rect x="392" y="256" width="36" height="12" rx="2" fill="none" stroke="#566573" stroke-opacity="0.6" stroke-width="0.8"/>
+<text x="410" y="265" fill="#566573" font-size="7" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">MODEL</text>
+<text x="480" y="285" fill="#1e1e1e" font-size="13" font-weight="600" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Build the ticket</text>
+<text x="480" y="300" fill="#566573" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">worker</text>
+<rect x="688" y="248" width="200" height="64" rx="0" fill="#ffffff"/>
+<rect x="688" y="248" width="200" height="64" rx="0" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6"/>
+<rect x="688" y="248" width="4" height="64" fill="#1e1e1e"/>
+<rect x="700" y="256" width="32" height="12" rx="2" fill="none" stroke="#566573" stroke-opacity="0.6" stroke-width="0.8"/>
+<text x="716" y="265" fill="#566573" font-size="7" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">CODE</text>
+<text x="788" y="285" fill="#1e1e1e" font-size="13" font-weight="600" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Gates and CI</text>
+<text x="788" y="300" fill="#566573" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">the project's commands</text>
+<rect x="688" y="408" width="200" height="64" rx="10" fill="#ffffff"/>
+<rect x="688" y="408" width="200" height="64" rx="10" fill="#eef1f4" stroke="#708090" stroke-width="1"/>
+<rect x="700" y="416" width="36" height="12" rx="2" fill="none" stroke="#566573" stroke-opacity="0.6" stroke-width="0.8"/>
+<text x="718" y="425" fill="#566573" font-size="7" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">MODEL</text>
+<text x="788" y="445" fill="#1e1e1e" font-size="13" font-weight="600" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Judge it by the ticket</text>
+<text x="788" y="460" fill="#566573" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">verifier</text>
+<rect x="380" y="408" width="200" height="64" rx="0" fill="#ffffff"/>
+<rect x="380" y="408" width="200" height="64" rx="0" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6"/>
+<rect x="380" y="408" width="4" height="64" fill="#1e1e1e"/>
+<rect x="392" y="416" width="32" height="12" rx="2" fill="none" stroke="#566573" stroke-opacity="0.6" stroke-width="0.8"/>
+<text x="408" y="425" fill="#566573" font-size="7" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">CODE</text>
+<text x="480" y="445" fill="#1e1e1e" font-size="13" font-weight="600" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Merge</text>
+<text x="480" y="460" fill="#566573" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">refuses red or unverified</text>
+<rect x="72" y="408" width="200" height="64" rx="0" fill="#ffffff"/>
+<rect x="72" y="408" width="200" height="64" rx="0" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6"/>
+<rect x="72" y="408" width="4" height="64" fill="#1e1e1e"/>
+<rect x="84" y="416" width="32" height="12" rx="2" fill="none" stroke="#566573" stroke-opacity="0.6" stroke-width="0.8"/>
+<text x="100" y="425" fill="#566573" font-size="7" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">CODE</text>
+<text x="172" y="445" fill="#1e1e1e" font-size="13" font-weight="600" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Read the outcome</text>
+<text x="172" y="460" fill="#566573" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">engine, from facts</text>
+<line x1="40" y1="536" x2="920" y2="536" stroke="#d5dade" stroke-width="0.8"/>
+<rect x="40" y="548" width="20" height="14" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.6"/><rect x="40" y="548" width="4" height="14" fill="#1e1e1e"/>
+<text x="68" y="559" fill="#566573" font-size="10" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Deterministic process</text>
+<rect x="232" y="548" width="20" height="14" rx="4" fill="#eef1f4" stroke="#708090" stroke-width="1"/>
+<text x="260" y="559" fill="#566573" font-size="10" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Model inference</text>
+<rect x="392" y="548" width="24" height="14" rx="7" fill="#ffffff" stroke="#1e1e1e" stroke-width="1.2"/>
+<text x="424" y="559" fill="#566573" font-size="10" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Human</text>
+<line x1="508" y1="555" x2="536" y2="555" stroke="#566573" stroke-width="1.2" stroke-dasharray="5,4"/>
+<text x="544" y="559" fill="#566573" font-size="10" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Input required</text>
+</svg>
