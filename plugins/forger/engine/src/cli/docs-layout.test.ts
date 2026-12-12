@@ -64,7 +64,7 @@ function fencedCommands(text: string): string[] {
 
 /** Why a command line is not one a reader can run, or null when it is. */
 function unknownCommand(line: string): string | null {
-  const engine = /work\.ts\s+([a-z-]+)/.exec(line);
+  const engine = /(?:work\.ts|^forger)\s+([a-z-]+)/.exec(line);
   if (engine) return CLI.includes(engine[1]) ? null : `engine command "${engine[1]}" is not in the usage`;
   const slash = /^\/forger:[a-z-]+/.exec(line);
   if (slash) return SLASH_COMMANDS.includes(slash[0]) ? null : `slash command "${slash[0]}" is not a plugin command`;

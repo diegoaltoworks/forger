@@ -296,13 +296,15 @@ engine.
 
 ## 👀 6. Watch it
 
-The engine CLI answers the same questions from a shell. In the commands below,
-`<forger>` is the plugin folder (`plugins/forger` in a checkout of this
-repository).
+The engine CLI answers the same questions from a shell. Link the launcher once,
+with `bun <forger>/bin/work.ts link`, where `<forger>` is the plugin folder
+(`plugins/forger` in a checkout of this repository). It puts `forger` in
+`~/.local/bin` and says if that folder is not on your path. See
+[using forger directly](using-forger-directly.md).
 
 ```
-bun <forger>/bin/work.ts status
-bun <forger>/bin/work.ts backlog --json
+forger status
+forger backlog --json
 ```
 
 <details>
@@ -323,8 +325,8 @@ fixes or tracks the cause, or, for something that was not a defect such as a
 transient outage, the reason:
 
 ```
-bun <forger>/bin/work.ts resume --cause <issue>
-bun <forger>/bin/work.ts resume --not-a-defect "<why>"
+forger resume --cause <issue>
+forger resume --not-a-defect "<why>"
 ```
 
 Then run the work command for your harness, from the table in

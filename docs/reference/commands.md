@@ -34,13 +34,15 @@ the harness processes the engine spawns, each running
 
 ## The engine CLI
 
-Run every command from the repository root, so the engine finds `.forger/`. Inside a harness a command file names every engine call as `${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts`: a worker an engine started runs that engine (the engine exports its own root as `FORGER_PLUGIN_ROOT`), any other session runs the plugin's own at `${CLAUDE_PLUGIN_ROOT}/bin/work.ts`; from a clone it is at `<clone>/plugins/forger/bin/work.ts`. Most commands take `--json` for machine-readable output.
+There are two forms. A slash command is typed in a harness session: `/forger:work`. An engine command is typed in a terminal: `forger <command>`, once `forger link` has put the launcher on your path. [Using forger directly](../using-forger-directly.md) says which a person types and why most never do.
 
 ```
-$ bun ${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts status --json
+$ forger status --json
 ```
 
-`work.ts --help` lists every command with its flags. The tables name each command and its main argument only.
+The launcher runs the long path, `bun <plugin>/bin/work.ts <command>`, and exits with its exit code. Run every command from the repository root, so the engine finds `.forger/`. Inside a harness a command file names every engine call by the long path, as `${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts`: a worker an engine started runs that engine (the engine exports its own root as `FORGER_PLUGIN_ROOT`, and the launcher honours it), any other session runs the plugin's own at `${CLAUDE_PLUGIN_ROOT}/bin/work.ts`; from a clone it is at `<clone>/plugins/forger/bin/work.ts`. Most commands take `--json` for machine-readable output.
+
+`forger --help` lists every command with its flags. The tables name each command and its main argument only.
 
 ```sh run
 bun plugins/forger/bin/work.ts --help | grep -m1 'work loop'
@@ -120,6 +122,8 @@ work loop runner
 |---|---|
 | `setup` | Installs the chosen packs into `.forger/` without overwriting, and records them in the lock file. Prints each model id of the config that is not in the form the harness takes, without changing the config. Lists each command file it wrote that git ignores or does not track, and each runtime file git still tracks, with the `git rm --cached` command that stops tracking it; it runs none itself. With `--tracker jira`, `--jira-site` and `--jira-project` are written to the config and no label is made. |
 | `migrate` | Moves forger's files from the legacy layout to `.forger/`, or the state to the state branch. |
+| `link` | `link [--dir DIR] [--json]` puts a link named `forger` to the launcher in `DIR` (default `~/.local/bin`). It makes that link only, never edits a shell profile, refuses to replace anything that is not a link to a forger launcher, says whether `DIR` is on `PATH` and prints the line to add when it is not. A second run changes nothing. |
+| `unlink` | `unlink [--dir DIR]` removes that link when it points at a forger launcher, and refuses otherwise. |
 | `packs` | Lists the available packs and which are installed; `--detect` suggests packs. |
 | `opinions` | Lists each installed opinion with its pack, rung and enforcing check. |
 | `skills` | Resolves each skill slot to its skill or the built-in fallback. |

@@ -20,6 +20,7 @@ import {halt, reset, resume, run, status, watch} from './loop';
 import {handover} from './handover';
 import {hook} from './hook';
 import {intent} from './intent';
+import {link, unlink} from './launcher';
 import {measure} from './measure';
 import {merge} from './merge';
 import {migrate} from './migrate';
@@ -49,6 +50,8 @@ export const COMMANDS: Command[] = [
   run,
   status,
   setup,
+  link,
+  unlink,
   migrate,
   packs,
   opinions,
@@ -119,7 +122,11 @@ export function renderHelp(commands: Command[] = COMMANDS): string {
   return `
 work loop runner
 
-Usage (run from the consumer repo root):
+Usage: forger <command> [flags], run from the consumer repo root.
+The launcher is plugins/forger/bin/forger; forger link puts it on your path.
+The long path, which every command file calls, is: bun <plugin>/bin/work.ts <command>
+
+Commands:
 ${commands.map(c => c.help).join('\n')}
 
 ${FOOTER}
