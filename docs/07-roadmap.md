@@ -6,7 +6,6 @@ is not listed; open failures are in the Open table of
 
 ## 1. Prove forger off itself
 
-- Run the first replay of the owner requests on the sample repository and record the report: [#109](https://github.com/diegoaltoworks/forger/issues/109).
 - Prove the loop in OpenCode, Codex and Copilot, one merged ticket each: [#275](https://github.com/diegoaltoworks/forger/issues/275).
 
 ## 2. The spec pack
