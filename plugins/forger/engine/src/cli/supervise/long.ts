@@ -6,7 +6,7 @@ import {DEFAULT_LEASE_TTL_SECONDS, Logger, pidAlive} from '../../loop';
 import {formatTick, repoNames, superviseLoops, type LoopTick, type SupervisedLoop} from '../../supervisor';
 import type {CommandContext} from '../command';
 import {followedRepo, reposOf} from '../multi';
-import {supervisorLeaseStore} from './lease';
+import {recordSupervisorEngine, supervisorLeaseStore} from './lease';
 import {scrubber} from './tell';
 
 function onSignals(handler: (signal: string) => void): void {
@@ -38,6 +38,7 @@ export async function superviseRepos(ctx: CommandContext, tick: (loop: CommandCo
       const {config} = loop;
       mkdirSync(join(path, config.paths.tmp), {recursive: true});
       const lease = supervisorLeaseStore(loop);
+      recordSupervisorEngine(loop, process.pid);
       const followed = followedRepo(name, path);
       loggers.set(name, new Logger(join(path, config.paths.log), print));
       return [{

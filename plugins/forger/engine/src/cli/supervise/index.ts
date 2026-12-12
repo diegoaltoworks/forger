@@ -2,7 +2,7 @@ import {resolve} from 'path';
 
 import {jiraSettingsOf} from '../../config';
 import {eventLine, mergedPrOf, parseAllEvents, setAsideReasons, standingHalt, terminalEvent, waitingOnOwner} from '../../loop';
-import {failedStepItem, formatTick, limitRestarts, planTick, startsSinceMerge, repoNames, setAsideItems, tickSucceeded, waitingItems, type EngineStepName, type TickFacts, type LoopTick, type QueuedItem, type ReviewPr} from '../../supervisor';
+import {failedStepItem, formatTick, limitRestarts, planTick, repoNames, setAsideItems, tickSucceeded, waitingItems, type EngineStepName, type TickFacts, type LoopTick, type QueuedItem, type ReviewPr} from '../../supervisor';
 import {jiraTicketLabel} from '../../tracker';
 import type {Command, CommandContext} from '../command';
 import {reposOf} from '../multi';
@@ -72,7 +72,7 @@ function tick(ctx: CommandContext, repo: string, guarded = false): LoopTick {
     out.error = error;
     const engine = ctx.deps.engine ?? spawnEngine(ctx.pluginRoot);
     const planned = planTick(facts);
-    const steps = guarded ? limitRestarts(planned, startsSinceMerge(parseAllEvents(ctx.stateStore.readEvents())), ctx.config.supervise.max_restarts) : planned;
+    const steps = guarded ? limitRestarts(planned, parseAllEvents(ctx.stateStore.readEvents()), ctx.config.supervise.max_restarts) : planned;
     for (const s of steps) {
       if (s.step === 'queue') {
         out.queued.push(s.item);

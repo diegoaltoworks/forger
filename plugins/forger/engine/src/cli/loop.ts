@@ -10,7 +10,7 @@ import {cancelledReleaseLine, cancelledReleases, supervisorLine} from '../superv
 import {gitignoreLines} from '../packs';
 import {detachEngine, engineStartLine, readEngineStart} from './detach';
 import type {Command} from './command';
-import {readSupervisor} from './supervise/lease';
+import {readSupervisor, supervisorEngineLine} from './supervise/lease';
 
 /** The marker keeps the child from restarting itself again: one restart only. */
 function restartSelf(): number {
@@ -95,11 +95,13 @@ export const status: Command = {
     const {values, runner, config} = ctx;
     const releases = cancelledReleases(ctx.run(), config.release, config.base_branch);
     const supervisor = readSupervisor(ctx);
-    if (values.json) console.log(JSON.stringify({...runner.statusReport(), engine_start: readEngineStart(ctx), supervisor, cancelled_releases: releases}));
+    const anomaly = supervisorEngineLine(ctx, supervisor);
+    if (values.json) console.log(JSON.stringify({...runner.statusReport(), engine_start: readEngineStart(ctx), supervisor, anomalies: anomaly ? [anomaly] : [], cancelled_releases: releases}));
     else {
       runner.showStatus();
       console.log(engineStartLine(ctx));
       if (supervisor) console.log(supervisorLine(supervisor));
+      if (anomaly) console.log(`! ${anomaly}`);
       for (const r of releases ?? []) console.log(`! ${cancelledReleaseLine(r)}`);
       if (releases === null) console.log('Release checks: unknown, the open pull requests could not be read');
     }
