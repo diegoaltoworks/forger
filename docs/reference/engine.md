@@ -369,3 +369,31 @@ warning and never changes the exit code. A worker may not write the file itself.
 **What `report` shows the owner.** Cost per merged ticket (the mean over tickets whose cost is known, with how many are unknown), the rework rate, escaped defects and owner interventions, all from `measure`. `report --json` carries them under `measures`; an unreadable tracker reports them as null, not zero. Owner interventions are unknown, with the reason, when the events file has no record of any kind for a run in the period; the comparison report then carries a null total with the reason, and `measure --diff` gives no delta for it.
 
 **Workers side by side.** With workers side by side (ADR 0011) `measure` reports, from the iteration logs and the scheduling decisions the parallel loop records, never from a worker's account: merges per hour of wall time, split by the parallelism setting in force, with overlapping workers counted once; the conflict rate (conflicted runs over merged-or-conflicted runs) and the pairs of tickets that overlapped a conflicted run, which is evidence the rule paired tickets it should not have; rework, meaning tickets re-run after a conflict; and the rule's verdict mix, by reason, so a rule that answers `serial` almost always is seen as one that buys nothing. Keep parallelism above 1 while merges per hour rise and the conflict rate stays low; otherwise set it back to 1 in the config.
+
+## Engine development
+
+How to build and test the engine itself.
+
+The engine is a real, tested project under `plugins/forger/engine/`:
+
+```
+cd plugins/forger/engine
+bun install
+bun test          # unit tests for config merge, ticket selection, tiering,
+                  # prompt building, merge verification, run outcomes, and
+                  # stall detection
+bun run typecheck # tsc --noEmit
+```
+
+Layout - the source is one folder per domain, and the layer is in the path:
+the pure core, `adapters/` for the side effects the core is handed, and `cli/`
+which wires them together. `check arch` enforces the dependency rule through
+`.forger/architecture.json`. Start at [`engine/src/README.md`](../../plugins/forger/engine/src/README.md)
+for the folder map; each folder's README says what it owns, which files are
+pure, and what it may import. `plugins/forger/bin/work.ts` is the stable entry the plugin
+commands call.
+
+Forger runs its own packs. A change to a pack runs `bun plugins/forger/bin/work.ts setup --upgrade`
+in this repository in the same PR, and resolves every conflict it reports by hand. A test fails
+when the lock falls behind a pack's version or an `.upstream` file is left under `.forger/`.
+

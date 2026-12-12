@@ -14,5 +14,4 @@ This folder holds the reference pages for forger users and contributors. Read
 | [`pipeline.md`](pipeline.md) | The stages, the pipeline as data and the output contracts |
 | [`adapters.md`](adapters.md) | The harnesses and models forger runs with |
 | [`engine.md`](engine.md) | How the engine decides outcomes, recovers and stops |
-| [`engine-development.md`](engine-development.md) | How to build and test the engine |
 | [`safety.md`](safety.md) | What keeps an unattended worker within bounds |
