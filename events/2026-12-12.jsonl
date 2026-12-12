@@ -68,3 +68,4 @@
 {"event":"merged","at":"2026-12-12T16:03:57.901Z","iteration":356,"ticket":"issue-720","reason":null}
 {"event":"completed","at":"2026-12-12T16:04:11.671Z","iteration":356,"ticket":null,"reason":null}
 {"event":"sent_back","at":"2026-12-12T16:30:00.572Z","iteration":0,"ticket":"issue-704","reason":"PR #711: The owner revised the overview diagram (colour-coded tags) and added a commands diagram. All four files are on this branch under assets/diagrams and must not be edited. Follow the updated ticket #704: the overview stays in the README under 'How forger forges ahead', and the commands diagram goes at the top of docs/reference/commands.md. The checksums in the acceptance criteria are new.","head":"ded7de56be24e87dff2f35d25c7c7a120640d5bc"}
+{"event":"engine_started","at":"2026-12-12T16:34:35.900Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
