@@ -1,0 +1,7 @@
+{
+  "facts": {"files": {"src/total.ts": ""}},
+  "properties": [
+    {"kind": "text", "terms": ["needs_more"], "label": "asks the reporter for more"},
+    {"kind": "text", "terms": ["input"], "label": "says what is missing from the report"}
+  ]
+}

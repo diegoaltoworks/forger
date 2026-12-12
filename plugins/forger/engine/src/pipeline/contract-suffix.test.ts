@@ -32,10 +32,12 @@ describe('contractSuffix', () => {
       'When you finish, write your result to r/retro.json as JSON in this shape: [{"lesson":"text","rung":"check|test|tool|doc","target":"path"}]. Each proposal names a rung of the refinement ladder and a target path.',
     critique:
       'When you finish, write your result to r/critique.json as JSON in this shape: {"dimensions":[{"name":"feel|readability|feedback|fidelity","score":3,"reason":"text"}],"findings":[{"severity":"high|medium|low","dimension":"feel","title":"one line","body":"a proposed ticket: the change and why it serves the brief","evidence":"docs/screenshots/name.png"}]}. Score each of the four dimensions once, from 1 to 5, with the reason. List findings most severe first; each cites an existing capture or screenshot and is phrased as a proposed ticket. Judge against the verbatim brief, not against taste; an empty findings list is a valid answer.',
+    triage:
+      'When you finish, write your result to r/triage.json as JSON in this shape: {"issue":1,"outcome":"fix|already_fixed|not_a_defect|needs_more","confirmed":[{"file":"path","line":1}],"drafts":"path.md","reply":"text"}. Confirm a fix in the code: each confirmed file exists, with the line that shows the fault or the gap. A fix names a drafts file that exists and passes check drafts; the other outcomes need neither. The reply names no person, no employer and no other project. File, label, post and close nothing.',
   };
   const slotOf: Record<string, string> = {
     decisions: 'interview', glossary_entries: 'glossary', wireframe: 'design', concepts: 'prototype', tests_written: 'test_first', diagnosis: 'diagnose',
-    review_findings: 'review', risk_report: 'risk', pr_body: 'pr_body', rebase_clean: 'merge_conflicts', verdict: 'verify', retro_proposals: 'retro', critique: 'critique',
+    review_findings: 'review', risk_report: 'risk', pr_body: 'pr_body', rebase_clean: 'merge_conflicts', verdict: 'verify', retro_proposals: 'retro', critique: 'critique', triage: 'triage',
   };
 
   test.each(CONTRACT_NAMES)('%s', name => {

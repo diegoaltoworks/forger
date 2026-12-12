@@ -14,6 +14,7 @@ judgement work are named **skill slots**, and each has a built-in forger step:
 | `glossary` | `plan` | terms into `GLOSSARY.md`, decisions into `docs/adr/` |
 | `prototype` | `plan` | creative intent only: two or three throwaway single-file HTML concepts that differ on the axis the brief leaves open; the owner's pick is recorded in the plan doc and the chosen one archived under `docs/progress/` |
 | `design` | `plan` | a grey-box HTML wireframe under `docs/design/<ticket>/`, captured by `screenshot --wireframe` (with the ui pack); the `creative` flavour draws a finished style frame instead (with the creative pack) |
+| `triage` | `plan` | the manager is given a report that is not yet a ticket: confirm it in the code, decide fix, already fixed, not a defect or needs more, draft tickets under `## Drafted tickets` and a reply to the reporter; nothing is filed, labelled, posted or closed |
 | `test_first` | `auto-ticket` | failing test, then pass, then refactor |
 | `review` | `auto-ticket` | the diff against the base, on standards and spec |
 | `diagnose` | `auto-ticket` | reproduce the red gate, one hypothesis, test it |
@@ -23,7 +24,7 @@ judgement work are named **skill slots**, and each has a built-in forger step:
 | `critique` | `critique` | after a merged change the audience sees: score the captures against the verbatim brief on feel, readability, feedback and fidelity, and rank findings as proposed tickets; those above a threshold are filed, none blocks a merge |
 | `retro` | `retro` | the retro steps as written |
 
-`test_first`, `review` and `diagnose` ship as full skills under
+`test_first`, `review`, `diagnose`, `triage`, `prototype` and `critique` ship as full skills under
 `skills/<slot>/SKILL.md`, with steps, red flags, exit criteria and the slot's
 output contract, written for unattended runs. With nothing mapped, `skills --json`
 and `pipeline --json` report them as `invoke: file`; if the file is missing the
