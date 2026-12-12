@@ -122,3 +122,4 @@
 {"event":"owner_merged","at":"2026-12-12T19:54:55.286Z","iteration":0,"ticket":"issue-725","reason":"PR #730"}
 {"event":"engine_started","at":"2026-12-12T20:21:19.934Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
 {"event":"picked","at":"2026-12-12T20:21:50.844Z","iteration":367,"ticket":"issue-732","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T20:26:12.448Z","iteration":367,"ticket":"issue-732","reason":"merge: gh pr merge 747 --squash --delete-branch 2>&1 | tail -2; gh pr view 747 --json state -q .state"}
