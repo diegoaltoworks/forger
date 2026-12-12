@@ -26,7 +26,8 @@
     {"id": "docs.readme-purpose-first", "rung": "check", "summary": "A README opens with a purpose paragraph of at most two sentences under the H1.", "check": "docs"},
     {"id": "docs.readme-short-sentences", "rung": "check", "summary": "README steps are at most 20 words, descriptive sentences at most 25, paragraphs at most 6 sentences.", "check": "docs"},
     {"id": "docs.readme-active-voice", "rung": "check", "summary": "README prose uses the active voice; a passive construction warns and never fails.", "check": "docs"},
-    {"id": "docs.readme-no-transient", "rung": "check", "summary": "README prose holds no counts, dates, time-bound words or version numbers.", "check": "docs"}
+    {"id": "docs.readme-no-transient", "rung": "check", "summary": "README prose holds no counts, dates, time-bound words or version numbers; numbered and reference pages hold no count word before a noun of a list and no status of the work.", "check": "docs"},
+    {"id": "docs.no-repeated-paragraphs", "rung": "check", "summary": "No paragraph of 20 words or more appears word for word in two pages under docs/.", "check": "docs"}
   ],
   "checks": ["docs"],
   "slots": []

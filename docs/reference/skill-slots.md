@@ -1,7 +1,7 @@
 # Skill slots
 
 The points of judgement in the loop, how a project maps a skill onto each, and
-how to compare two skills on one slot.
+how to compare skills on one slot.
 
 ## Bring your own skills
 
@@ -80,7 +80,7 @@ work.ts eval --slot review --skill path/to/SKILL.md --json
 every case through the project's harness; each result is scored by the slot's
 contract validator plus the case's properties, and the scores are printed and
 written to the output directory as a generated report. The exit code is 1 unless
-every case passes. Run two skills on the same slot to compare them on the same
+every case passes. Run more than one skill on the same slot to compare them on the same
 cases.
 
 Every `skill` or `file` invocation starts with the engine-owned `preamble`: the

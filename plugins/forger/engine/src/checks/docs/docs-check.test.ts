@@ -7,6 +7,7 @@ import {CATALOGUE_OPINION, type TicketFacts} from '../../catalogue';
 import {DOCS_OPINIONS} from './docs-content';
 import {README_OPINIONS} from './docs-readme';
 import {installedPackIds, runDocsCheck, runDocsWarnings} from './docs-check';
+import {REPEATED_OPINION} from './durable';
 import {ROADMAP_OPINION} from './docs-roadmap';
 import {COMMANDS_OPINION, CONFIG_KEYS_OPINION} from './reference';
 import {COMMAND_ROWS_OPINION, PACK_TABLE_OPINION, SKILLS_NAMED_OPINION} from './tables';
@@ -142,7 +143,7 @@ describe('the shipped docs pack', () => {
   test('declares an opinion for every rule id the content rules emit', () => {
     const pack = loadPacks(join(import.meta.dir, '..', '..', '..', '..')).find(p => p.manifest.id === 'docs');
     const declared = pack!.manifest.opinions.filter(o => o.check === 'docs').map(o => o.id);
-    expect(declared.sort()).toEqual([...new Set([...Object.values(DOCS_OPINIONS), ...Object.values(README_OPINIONS), CATALOGUE_OPINION, ROADMAP_OPINION, COMMANDS_OPINION, CONFIG_KEYS_OPINION, PACK_TABLE_OPINION, COMMAND_ROWS_OPINION, SKILLS_NAMED_OPINION])].sort());
+    expect(declared.sort()).toEqual([...new Set([...Object.values(DOCS_OPINIONS), ...Object.values(README_OPINIONS), CATALOGUE_OPINION, ROADMAP_OPINION, COMMANDS_OPINION, CONFIG_KEYS_OPINION, PACK_TABLE_OPINION, COMMAND_ROWS_OPINION, SKILLS_NAMED_OPINION, REPEATED_OPINION])].sort());
   });
 });
 

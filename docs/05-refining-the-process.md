@@ -71,7 +71,7 @@ after being written down earns a template section or a check.
 
 ## Two loops
 
-A lesson lands in one of two places, and the difference is who else needs it.
+A lesson lands in the project or upstream, and the difference is who else needs it.
 
 ```mermaid
 flowchart TD

@@ -47,7 +47,7 @@ Set in the environment that starts the run ([ADR 0019](../adr/0019-workers-run-i
 
 Where a worker runs and under what limits is the `Sandbox` seam ([ADR 0019](../adr/0019-workers-run-in-a-sandbox-behind-an-adapter.md)). The `Harness` decides what command runs; the sandbox decides where. The engine and the verifier start workers only through it. Set `sandbox` in the config to pick the backend (see [configuration](configuration.md)).
 
-A sandbox does four things:
+A sandbox does these:
 
 - **prepare** a workspace for a ticket and return its path, or say why it could not;
 - **start** the harness command in a workspace with its environment, input and limits (the timeout, its grace period and the spend limit), and return the worker's output and exit;

@@ -124,7 +124,7 @@ sensitive paths touched. With no `sensitive_paths` it finds nothing. The body is
 read as for the lockfile reason. The check holds that the note exists and has its
 parts; whether it is right is for the verifier and the owner.
 
-Three layers keep versions in hand:
+These layers keep versions in hand:
 
 - The dependency pass (`deps`) adopts new versions once they are older than
   `deps.cooldown_days`.

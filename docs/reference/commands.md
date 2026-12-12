@@ -45,7 +45,7 @@ the harness processes the engine spawns, each running
 
 ## The engine CLI
 
-There are two forms. A slash command is typed in a harness session: `/forger:work`. An engine command is typed in a terminal: `forger <command>`, once `forger link` has put the launcher on your path. [Using forger directly](../using-forger-directly.md) says which a person types and why most never do.
+Commands come as slash commands and engine commands. A slash command is typed in a harness session: `/forger:work`. An engine command is typed in a terminal: `forger <command>`, once `forger link` has put the launcher on your path. [Using forger directly](../using-forger-directly.md) says which a person types and why most never do.
 
 ```
 $ forger status --json
@@ -153,7 +153,7 @@ work loop runner
 
 ### check arch and check decisions
 
-`check arch` fails an import that crosses an edge the layer map of `.forger/architecture.json` forbids. A missing or malformed layer map is an error, never a pass. `check decisions` reads the working tree and branch against the merge-base with the configured base branch: a dependency added to a manifest, or any change to the layer map, needs a new or changed Markdown file under `docs/adr/` in the same diff, and two files there that start with the same number are one finding that names both. A version bump or a removed dependency needs no ADR. A base branch that cannot be resolved is an error.
+`check arch` fails an import that crosses an edge the layer map of `.forger/architecture.json` forbids. A missing or malformed layer map is an error, never a pass. `check decisions` reads the working tree and branch against the merge-base with the configured base branch: a dependency added to a manifest, or any change to the layer map, needs a new or changed Markdown file under `docs/adr/` in the same diff, and files there that start with the same number are one finding that names both. A version bump or a removed dependency needs no ADR. A base branch that cannot be resolved is an error.
 
 ### check structure
 
