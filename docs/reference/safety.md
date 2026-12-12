@@ -63,6 +63,13 @@ while an engine holds the lock, may not run a state-changing git command
 and the like) in the loop's checkout. Read-only git, and a worktree's own
 checkout, are allowed.
 
+The rule judges the repository a command acts on, read from `-C`, `--git-dir`,
+`--work-tree` and a leading `cd`. A commit in another repository passes; a path
+the hook cannot resolve (a variable, `~`) is treated as the loop's checkout and
+refused. Heredoc bodies are data, so a git command quoted in one is not judged.
+The manager reads `facts --json` instead, because a changed HEAD can move the
+worker off its branch.
+
 `verify` and `merge` also refuse to run from a changed engine checkout, or from another engine than the one that started the worker; that is told in [`engine.md`](engine.md#verifying-a-pr).
 
 ## The tracker's site is not the worker's

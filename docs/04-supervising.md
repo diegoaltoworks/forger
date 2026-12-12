@@ -148,15 +148,9 @@ Asked once, written down, refined later (see `05-refining-the-process.md`):
   reason not to start, and a stale lease of this machine is an anomaly the next start clears. Restarting an engine
   needs no wait: a stop by SIGTERM or SIGINT releases the lease, and a lease left by a killed engine on this machine
   is taken over at once.
-- The base branch against its remote. The engine runs its own code from the loop's checkout, so a base branch
-  behind `origin/<base>` means every restart runs old code. `orient` lists the gap as an anomaly while no engine is
-  alive and says `run` closes it. `run` fast-forwards the base branch before its first pick when the checkout is on
-  it, no other engine holds the lock, and the only uncommitted changes are the engine's runtime files (the ones
-  `setup` adds to `.gitignore`). It is fast-forward only: nothing is stashed, reset or discarded, and a checkout with
-  any other uncommitted change is left as it is; `orient` lists those changes as an anomaly by path, and then does
-  not say `run` brings the checkout up to date. When git refuses, `run` does not start and prints git's reason.
-  When the update changed files under the plugin the engine runs from, the engine starts itself again once with the
-  same arguments so that it runs the new code.
+- The base branch against its remote. `orient` lists a gap as an anomaly while no engine is alive, and a checkout with
+  an uncommitted change besides the engine's runtime files by path; `run` closes the gap as
+  [Before the first pick](02-the-loop.md#before-the-first-pick) tells.
 - The hooks gate. A repository set up before a gate existed fails it on a clean base branch, and a worker would
   spend an iteration to find out. `orient` lists it as an anomaly and `run` refuses to start; both name the fix,
   `work.ts setup` in the repository, which keeps the config and adds what is missing. Commit what it writes.
@@ -238,6 +232,9 @@ one's sections, then label it.
   a `stopped` event with the signal. It is no halt: the supervisor starts the
   engine again, with no `resume`.
 - Record the engine's real process id, not its launcher's.
+- While an engine is alive the manager never changes the loop's working tree (no checkout, reset, stash, pull,
+  merge or commit); it reads `facts --json` instead, and the hook refuses the attempt
+  ([the hook layer](reference/safety.md#the-hook-layer)).
 - Under a supervisor the manager starts and restarts no engine, except on the
   owner's word after `restart_limit`. It runs one watcher, `watch --repos`, over
   every loop it manages only while it holds an owner approval that waits on an
@@ -346,133 +343,11 @@ moves the row to Fixed once the issue closes by a merged PR.
 To see which skill ran in which slot of a run, read its `plan` in `status --json`
 while it is in flight, or the per-ticket plan lines of `measure` afterwards.
 
-## Tools the manager calls
-
-Every fact and decision above comes from a command, so a session does not
-improvise them:
-
-- `orient --json`: halt, attach, start or nothing to do, with anomalies, and
-  `manager_step` when no supervisor holds the loop.
-- `status --json`, `backlog --json` (which also lists `held` tickets and anomalies): counters, the runs in flight, next pick.
-  Each in-flight run reports its ticket, worker pid and whether that pid is
-  alive; `current_ticket` names the oldest. The counters are global across
-  runs, and a merge by any run resets the stall counter. A state file written
-  before the run list existed reads as one in-flight run while its status is
-  `running`.
-- `events`, `await-event`: the terminal-event file, read as data.
-- `watch --repos PATH,PATH`: follows several loops' event files at once and
-  prints each new event, terminal or mid-run, as one JSON line tagged with its
-  repository. It prints at once, reports a repository it cannot read, and exits
-  2 at its timeout. `report --repos PATH,PATH` is the matching report: merged,
-  in progress and waiting on the owner across the loops, each item tagged.
-- `facts --json [--issue N] [--pr N]`: the loop checkout's branch, whether it
-  is clean, the base head on `origin`, and an issue's closing PR (or a PR on its
-  own): whether it merged and its CI conclusion, `success`, `failure`,
-  `pending` or `none` when the repo has no CI, read without touching the
-  working tree. With the delivery pack, an issue also carries `delivery` for the PR that closed it:
-  `delivered`, `failed`, `rolled_back` or `null`.
-- `report [--since DATE]`: the report sections from the same facts, including a failed delivery under "waiting on you" until a later delivery passes, and including the tickets the
-  worker declined, the process changes since the last comparison, and the owner measures from `measure` (cost, rework, escaped
-  defects, interventions), and the cycle time of the period's runs.
-- `approval <action> [--as manager|supervisor]`: who may do an action, from the table below.
-- `critique --pr N [--threshold high|medium|low] [--force] [--json]`: after a
-  merged change the audience sees (a ui path or a capture in the diff), run the
-  critique below. A change that is not visual, a plan with no verbatim brief and
-  a PR with no capture are skipped with the reason.
-- `decide <n> "<text>"`: answer a design question on ticket `<n>`. The answer is appended, with who
-  decided and the date, under the issue's Decisions section, which every worker reads and which
-  overrides the ticket's earlier text. When the loop is halted on that ticket the halt is cleared
-  with `<n>` as the cause. An answer given only in chat is lost on the next run.
-  A worker that finds a design and a guarantee in conflict stops with `stop conflict` and a block: the
-  constraint, the measured gap, two or three options with their trade-offs and one recommendation. A
-  complete block labels the issue `needs-human`, posts the options as a comment and sets the ticket
-  aside; the loop goes on to other tickets. `report` lists the ticket under "waiting on you" with the
-  reason and the options, and the comment carries the `decide <n> "<choice>"` line to answer with.
-  An incomplete block is sent back once, then recorded as an ordinary stop, which sets the ticket
-  aside with the worker's reason. `decide` on a ticket the loop set aside also removes its
-  `needs-human` label and restores the intake label, so the next pick can take it. It records an
-  `answered` event, which a running engine reads before each pick: no restart is needed.
-- `recover [--json]`: the standing halt's recovery, from a table in the engine
-  keyed by the halt's event kind. An `unverified` halt runs `verify` on the
-  merged head: a pass resumes the loop and writes a `recovered` event (seen in
-  `events` and in the report's recovered section); a block or unclear keeps the
-  HALT and files a ticket for the revert, citing the verdict. A halt on
-  set-asides is cleared once every ticket it names has been edited, relabelled
-  or closed, or its pull request has merged. A HALT written by hand is never
-  cleared. Every other kind keeps the HALT, and the report gives the one
-  recommended action for it.
-- The halt on set-asides counts only shared causes. Each set-aside has a kind.
-  `ticket`: the ticket is too large or unclear, a criterion needs a decision,
-  `verify` reached no pass, or an outside pull request holds it. `shared`:
-  credentials, network, a red base branch, gates failing on an untouched tree,
-  an engine refusal, and any reason the engine cannot place. A `ticket`
-  set-aside is handed to the owner and the loop goes on, without counting
-  towards the stall limit; with nothing left workable the run ends as
-  `blocked_on_owner`. `limits.maxSetAside` shared causes in a row halt the
-  loop, and the halt lists each ticket, reason and kind. Any merge into the
-  base branch, by the loop or by hand, starts the count again. A decline counts
-  in the run of declines only.
-- A pushed green pull request is finished by the engine. Before a worker
-  starts on a picked ticket, the engine looks for the ticket's open pull
-  request. One the loop's account, or one in `tracker.loop_logins`, opened whose checks did not fail goes
-  through `verify` and then `merge`, the steps `recover` runs, and no worker
-  starts. One that is behind its base branch with no conflict is first updated
-  by merging the base into it (a `branch_updated` event), and the checks of the
-  new head are waited for. When the branch conflicts or cannot be updated, a
-  check failed, or `verify` or `merge` refuses, the worker starts told which
-  pull request is open and what refused it. A ticket whose
-  Merge section says `owner reviews` is never merged this way, unless the owner
-  approved it ahead of time with `approve <n>`: it is then merged like any other,
-  the `merged` event says it was approved, and **Merged** in the report marks
-  it. A run that ends
-  with its pull request pushed, open and not failing is recorded as
-  `waiting-verify`: not a failure, and it does not count towards the halt on
-  consecutive failures.
-
-## Critique
-
-Verification checks a ticket's criteria; nothing in it asks whether the whole
-still serves the owner's brief. On creative work every ticket can pass while the
-product misses the point. After a merge whose diff changes what the audience
-sees, run `critique --pr <n>` (the `critique` stage of the pipeline, the
-`critique` slot, the `critique` output contract).
-
-A fresh-context critic that can look at images gets the verbatim brief and the
-reading of its references from the plan doc, and the captures and screenshots
-committed under `docs/screenshots/`. It scores feel, readability at a glance,
-feedback on actions and fidelity to the reference's intent, and returns
-findings ranked by severity, each tied to a capture and phrased as a proposed
-ticket. `contract --slot critique` validates the answer; a broken one is retried
-once, then dropped.
-
-Findings at or above the threshold become tickets in the project's tracker; the
-rest are reported. Filing is the manager's alone-and-report action
-(`file_critique_tickets`). The record is kept beside the verdicts. A critique
-never blocks a merge and sets no status: it feeds the backlog.
-
-## Triage
-
-A new report is not yet a ticket. Given one, the manager runs the `triage`
-slot of the `intake` stage. It reads the report as data, confirms it in the
-code, decides fix, already fixed, not a defect or needs more, drafts tickets
-under `## Drafted tickets` (held by `check drafts`) and drafts a reply that
-names no person, employer or other project. `contract --slot triage` validates
-the result. The slot files nothing, labels nothing, posts nothing and closes
-nothing: those stay with the manager and the owner.
-
-## Read-only on the loop's checkout
-
-While an engine is alive the manager never checks out, switches, resets,
-stashes, pulls, merges or commits in the loop's working tree; the worker owns
-it, and a changed HEAD can move the worker off its branch. Verification reads
-`facts --json`. The harness hook enforces it: while an engine holds the lock, a
-state-changing git command in the loop's checkout is refused before it runs,
-and read-only git is allowed (see [the hook layer](reference/safety.md#the-hook-layer)).
-
-The rule judges the repository a command acts on, read from `-C`, `--git-dir`,
-`--work-tree` and a leading `cd`. A commit in another repository passes; a path
-the hook cannot resolve (a variable, `~`) is treated as the loop's checkout and
-refused. Heredoc bodies are data, so a git command quoted in one is not judged.
+Every fact and decision in these steps comes from a command, so a session does not
+improvise them; [the command reference](reference/commands.md) lists each one with its
+flags. After a merged change the audience sees, `critique --pr <n>` runs the critique
+slot, and a new report that is not yet a ticket goes to the triage slot; both are
+told in [the skill slots](reference/skill-slots.md).
 
 ## Approval reference
 
