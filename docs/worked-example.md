@@ -58,10 +58,24 @@ bun <forger>/bin/work.ts backlog
 next: issue-3  Reject a link already saved, saying which one
 ```
 
-The stage list is the pipeline this repository resolves for issue 3, with the slots under each stage left out. Run from the repository root, the example is checked on every `check docs`.
+`pipeline --issue 3` reads the ticket's labels from the tracker, so it is an illustration too:
+
+```
+bun <forger>/bin/work.ts pipeline --issue 3
+```
+
+```
+flavour default@1
+intake (plan) -> gate: check docs
+plan (auto-plan) -> gate: backlog --json
+build (auto-ticket) -> gate: gates
+...
+```
+
+Without `--issue` the command needs no tracker and resolves the stages for a ticket with no labels. That form is run by `check docs` from the repository root, with the slots under each stage left out:
 
 ```sh run
-bun plugins/forger/bin/work.ts pipeline --issue 3 | grep -v '^  '
+bun plugins/forger/bin/work.ts pipeline | grep -v '^  '
 ```
 
 ```output
