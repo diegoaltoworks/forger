@@ -87,3 +87,4 @@
 {"event":"worker_denied","at":"2026-12-12T17:10:58.221Z","iteration":359,"ticket":"issue-704","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-704/plugins/forger"}
 {"event":"owner_review","at":"2026-12-12T17:13:55.873Z","iteration":359,"ticket":"issue-704","reason":"PR #711"}
 {"event":"completed","at":"2026-12-12T17:14:14.204Z","iteration":359,"ticket":null,"reason":null}
+{"event":"owner_merged","at":"2026-12-12T17:14:14.774Z","iteration":0,"ticket":"spike-722","reason":"PR #723"}
