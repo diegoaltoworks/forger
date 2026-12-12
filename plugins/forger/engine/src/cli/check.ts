@@ -96,7 +96,7 @@ export const check: Command = {
   check structure [--json] [--baseline | --update] Fail on a new folder over the size limit, prefix cluster, name that repeats its folder, file in a frozen folder, re-export shim, server file without its guard import, client file importing a server module, import across a declared boundary or import cycle; recorded ones in .forger/structure-baseline.json warn; --baseline writes the record once, --update drops entries that no longer hold
   check tracker [--json] On a Jira tracker, say per line whether the credential variables are set, the site accepts the credential, the project exists and each configured status is one the project has; one passing line for the other kinds; never prints a credential
   check arch [--json] Fail on an import that crosses a forbidden edge of .forger/architecture.json
-  check docs [--json] Fail on non-ASCII punctuation, emails, home paths, denylist terms and, with the docs pack, README writing rules, commands, flags and config keys a page names that the code lacks, and closed roadmap issues; passive voice warns on stderr`,
+  check docs [--json] Fail on non-ASCII punctuation, emails, home paths, denylist terms and, with the docs pack, README writing rules, commands, flags and config keys a page names that the code lacks, closed roadmap issues, and pack opinions, command files and skills the reference pages leave out; passive voice warns on stderr`,
   async run(ctx) {
     const {values, positionals, projectRoot, pluginRoot} = ctx;
     if (positionals[1] === 'ui' && values.states) {

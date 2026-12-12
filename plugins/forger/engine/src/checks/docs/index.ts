@@ -5,3 +5,4 @@ export * from './docs-slots';
 export * from './docs-readme';
 export * from './examples';
 export * from './reference';
+export * from './tables';

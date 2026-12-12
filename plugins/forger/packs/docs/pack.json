@@ -1,6 +1,6 @@
 {
   "id": "docs",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Docs as Markdown in the repo: every concept drawn, the glossary as the vocabulary, links and diagrams that cannot quietly rot.",
   "detect": ["file:README.md", "dir:docs"],
   "files": [
@@ -20,6 +20,9 @@
     {"id": "docs.roadmap-issues", "rung": "check", "summary": "Every roadmap item, a list item under a numbered section, links the issue that tracks it.", "check": "docs"},
     {"id": "docs.commands-exist", "rung": "check", "summary": "An engine command a page names in backticks after `forger` or `work.ts`, and each flag after it, is one the help text lists.", "check": "docs"},
     {"id": "docs.config-keys", "rung": "check", "summary": "The keys of the configuration page's table are the keys of the config type, none missing and none extra.", "check": "docs"},
+    {"id": "docs.pack-opinions-listed", "rung": "check", "summary": "Every check opinion of a pack that has a section on the packs page has a row in that section's table.", "check": "docs"},
+    {"id": "docs.command-rows", "rung": "check", "summary": "Every command file the plugin ships has a row in a table of the commands page.", "check": "docs"},
+    {"id": "docs.skills-named", "rung": "check", "summary": "Every skill folder the plugin ships is named on the skill slots page.", "check": "docs"},
     {"id": "docs.readme-purpose-first", "rung": "check", "summary": "A README opens with a purpose paragraph of at most two sentences under the H1.", "check": "docs"},
     {"id": "docs.readme-short-sentences", "rung": "check", "summary": "README steps are at most 20 words, descriptive sentences at most 25, paragraphs at most 6 sentences.", "check": "docs"},
     {"id": "docs.readme-active-voice", "rung": "check", "summary": "README prose uses the active voice; a passive construction warns and never fails.", "check": "docs"},

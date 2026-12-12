@@ -77,6 +77,9 @@ The `docs` pack holds the docs habits: Markdown in the repository, a diagram and
 | `docs.roadmap-issues` | a roadmap item, a list item under a numbered section, that links no issue, or whose linked issues are all closed |
 | `docs.commands-exist` | an engine command a page names in backticks after `forger` or `work.ts` that the help text does not list, or a flag after it that the help of that command does not list; decision records, plans and changelogs are not read |
 | `docs.config-keys` | a key of the config type with no row in the table of `docs/reference/configuration.md`, or a row for a key the config type lacks |
+| `docs.pack-opinions-listed` | a check opinion of a pack with no row in that pack's table on this page; a pack with no section here is not read |
+| `docs.command-rows` | a command file under `plugins/forger/commands/` whose `/forger:<name>` heads no row of `docs/reference/commands.md` |
+| `docs.skills-named` | a skill folder under `plugins/forger/skills/` that `docs/reference/skill-slots.md` does not name |
 | `docs.readme-purpose-first` | a README whose first paragraph after the H1 is missing or longer than two sentences |
 | `docs.readme-short-sentences` | a README step over 20 words, a sentence over 25, or a paragraph over 6 sentences |
 | `docs.readme-active-voice` | a passive construction in a README; a warning on stderr, never a failure |
@@ -96,7 +99,15 @@ Read the table as a list of ways docs rot quietly. Code spans and fences are nev
 
 ## The architecture pack
 
-The `architecture` pack holds the architecture forger is built on: pure decisions with I/O at the edges, every external system behind a port, parse at the boundary, fail loud, one source of truth per fact, and deep modules. Three of its opinions are enforced: `architecture.dependency-rule` by `check arch`, and `architecture.decisions-recorded` and `architecture.decision-numbers-unique` by `check decisions`.
+The `architecture` pack holds the architecture forger is built on: pure decisions with I/O at the edges, every external system behind a port, parse at the boundary, fail loud, one source of truth per fact, and deep modules. Its check opinions are enforced by `check arch` and `check decisions`:
+
+| Opinion | Check | What fails |
+|---|---|---|
+| `architecture.dependency-rule` | `check arch` | an import that crosses an edge the layer map forbids |
+| `architecture.module-readme` | `check arch` | a folder declared as a unit in `.forger/architecture.json` with no `README.md` |
+| `architecture.public-entry` | `check arch` | an import from outside a unit that reaches an internal file instead of its entry file |
+| `architecture.decisions-recorded` | `check decisions` | a new dependency or a change to the layer map with no ADR under `docs/adr/` in the same diff |
+| `architecture.decision-numbers-unique` | `check decisions` | two files under `docs/adr/` that start with the same number |
 
 ```mermaid
 flowchart LR
@@ -121,7 +132,19 @@ The decision to use packs is [ADR 0003](adr/0003-opinion-packs.md).
 
 ## The structure pack
 
-The `structure` pack keeps the shape of the source tree: small folders, prefixes that become folders, names that do not repeat their folder, frozen folders and no re-export shims. `check structure` enforces all of it from `.forger/structure.json`. A baseline, `.forger/structure-baseline.json`, records what a repository already has so it warns and only new findings fail; it is written once with `check structure --baseline` and only shrinks with `--update`. A branch that grows it fails unless the ticket's Decisions name the file. Each rule is waivable by path in `.forger/waivers.json`. [Structure decays between tickets](09-structure.md) says why the pack exists and the patterns it answers.
+The `structure` pack keeps the shape of the source tree: small folders, prefixes that become folders, names that do not repeat their folder, frozen folders and no re-export shims. `check structure` enforces all of it from `.forger/structure.json`. 
+
+| Opinion | What fails |
+|---|---|
+| `structure.folder-size` | a folder with more source files at its top level than `folder_limit` |
+| `structure.prefix-cluster` | files in one folder that share a first word, `prefix_cluster` or more of them |
+| `structure.name-repeats-folder` | a file name that starts with the name of its folder |
+| `structure.frozen-folder` | a new top-level file in a folder listed as frozen |
+| `structure.shim` | a file that only re-exports from another file and is not an entry file |
+| `structure.baseline-ratchet` | a baseline that grows, with no decision of the owner naming the file |
+| `structure.file-length` | a file over its length indicator; a warning, never a failure |
+
+A baseline, `.forger/structure-baseline.json`, records what a repository already has so it warns and only new findings fail; it is written once with `check structure --baseline` and only shrinks with `--update`. A branch that grows it fails unless the ticket's Decisions name the file. Each rule is waivable by path in `.forger/waivers.json`. [Structure decays between tickets](09-structure.md) says why the pack exists and the patterns it answers.
 
 ## The safety pack
 
@@ -189,6 +212,8 @@ The `ui` pack makes a UI change reviewable by showing it. Evidence, colour token
 | `ui.evidence` | check (`check ui`) | a branch that changes a file matching `paths` also adds or updates a file under `docs/screenshots/` |
 | `ui.tokens` | check (`check ui`) | files under `paths` hold no raw colour literal (hex, `rgb()`, `hsl()`) outside the files named by `tokens`; comments are ignored |
 | `ui.baselines` | check (`check ui`) | a capture the owner approved with `ui approve` stays within the configured tolerance of its baseline; a difference fails and writes a side-by-side diff image next to the capture |
+| `ui.narrowest-viewport` | check (`check ui`) | the capture matrix includes the narrowest supported width; a warning when no viewport in `ui.json` is 360 px wide or less |
+| `ui.screenshots-branch` | check (`check ui`) | with `screenshots_branch` set in `ui.json`, a PR body that links images on that branch counts as evidence, as well as files under `docs/screenshots/` |
 | `ui.assertions` | tool (`check ui --states`, `screenshot`) | a named state declares assertions (console errors, blank, in viewport, shown, hidden, dominant hue); a failure names the state, viewport, theme and assertion |
 | `ui.a11y` | check (`check a11y`) | axe-core runs on every route at every viewport and theme; serious and critical violations fail, and an audit that cannot run is a gap |
 | `ui.keyboard` | check (`check a11y`) | a Tab walk of every route at every viewport finds no focus trap, no control the Tab key never reaches and no focused element without a visible change; a walk that cannot run is a gap |
