@@ -102,3 +102,4 @@
 {"event":"worker_denied","at":"2026-12-12T19:04:44.551Z","iteration":362,"ticket":"issue-724","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-724/plugins/forger"}
 {"event":"owner_review","at":"2026-12-12T19:17:16.629Z","iteration":362,"ticket":"issue-724","reason":"PR #727"}
 {"event":"blocked_on_owner","at":"2026-12-12T19:17:34.932Z","iteration":362,"ticket":null,"reason":"issue-725 blocked by issue-724 (owner_review)"}
+{"event":"owner_told","at":"2026-12-12T19:17:54.582Z","iteration":0,"ticket":"issue-724","reason":"PR #727 feat: npx skills add offers one forger skill that installs a working forger: https://github.com/diegoaltoworks/forger/pull/727","item":"owner_review"}
