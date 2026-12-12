@@ -323,7 +323,10 @@
       "ticket": "issue-695",
       "pid": null,
       "session_id": "a2a5a495-db08-4fda-a64d-49e0fd33c0b1",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-12T10:39:33.827Z",
       "plan": {
         "stages": [
