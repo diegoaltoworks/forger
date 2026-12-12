@@ -185,8 +185,8 @@ chain.
 | Label | Means |
 |---|---|
 | `ready-for-agent` | build it |
-| `needs-triage` | a spike's output, waiting for the owner's review |
-| `ready-for-human` | only a person can do it (accounts, dashboards, decisions) |
+| `needs-triage` | a follow-up nobody has decided to build yet |
+| `needs-human` | only a person can do it (accounts, dashboards, decisions) |
 | `needs-info` | waiting on an answer |
 
 ## The PR

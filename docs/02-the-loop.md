@@ -80,6 +80,7 @@ said to build straight after.
 | `completed` | merged |
 | `deferred` | parked on purpose |
 | `needs_human` | only a person can do it; dependents wait |
+| `merged_open` | open, though a merged PR of the loop's names it; not picked, and not done |
 
 ```mermaid
 stateDiagram-v2
@@ -396,7 +397,8 @@ slots cover the stages around it, each with a named output:
 - `retro` (output `retro_proposals`) is used by the `retro` command.
 
 An unmapped slot runs its built-in step, so nothing changes until a project maps one.
-For `test_first`, `review` and `diagnose` that step is a skill file forger ships
+For `critique`, `diagnose`, `prototype`, `review`, `risk`, `style-frame`,
+`test_first` and `triage` that step is a skill file forger ships
 (steps, red flags, exit criteria, then the slot's contract); the one-line step
 runs only if the file is missing.
 
