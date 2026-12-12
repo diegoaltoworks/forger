@@ -86,6 +86,16 @@ describe('docs/reference/commands.md', () => {
   });
 });
 
+describe('the commands page picture', () => {
+  test('is a light and dark picture directly under the opening sentence, before the command surface', () => {
+    const text = read('docs/reference/commands.md');
+    const head = text.slice(0, text.indexOf('## Command surface'));
+    expect(head).toContain('../../assets/diagrams/forger-commands-light.svg');
+    expect(head).toContain('../../assets/diagrams/forger-commands-dark.svg');
+    expect(head).toContain('prefers-color-scheme: dark');
+  });
+});
+
 describe('the root README', () => {
   test('root README heading order', () => {
     const text = read('README.md');

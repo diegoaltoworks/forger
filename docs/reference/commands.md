@@ -2,6 +2,15 @@
 
 The slash commands a person or the loop runs, and the engine CLI behind them.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../assets/diagrams/forger-commands-dark.svg">
+    <img alt="The loop's steps, each with the forger command that runs it." src="../../assets/diagrams/forger-commands-light.svg">
+  </picture>
+</p>
+
+A command written `forger x` is the engine's command line, typed in a terminal. A command written `/forger:x` is typed in a session. A command written `/forger:auto-x` is started by the loop. Typing the engine's commands is covered in [Getting started](../getting-started.md).
+
 ## Command surface
 
 The commands split on one axis - **who invokes them** - and the naming encodes
