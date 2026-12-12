@@ -137,8 +137,29 @@ export interface AuditedPage {
   results: AxeResults;
 }
 
+/** One element that took the focus during a keyboard walk. */
+export interface FocusStop {
+  /** A selector path that names the element. `body` is the focus leaving the page's controls. */
+  element: string;
+  /** The element looks different focused than unfocused: an outline, a shadow, a border, a colour or an underline. */
+  showsFocus: boolean;
+}
+
+/** What pressing Tab from the top of a page did. */
+export interface KeyboardWalk {
+  request: AuditRequest;
+  /** In the order the focus visited them; the walk ends when an element repeats, the focus leaves the controls or the press limit is reached. */
+  stops: FocusStop[];
+  /** Every visible, enabled control a pointer can use that Tab is not taken out of (no negative tabindex). */
+  controls: string[];
+  /** The most presses the walk was allowed. */
+  limit: number;
+}
+
 export interface AccessibilityAuditor {
   audit(pages: AuditRequest[]): Promise<AuditedPage[]>;
+  /** Presses Tab from the top of each page and records what took the focus. */
+  keyboard(pages: AuditRequest[], limit: number): Promise<KeyboardWalk[]>;
 }
 
 /**

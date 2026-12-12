@@ -11,7 +11,7 @@ import {tmpdir} from 'os';
 import {dirname, join} from 'path';
 
 import {decodePng, samplePixels} from '../ui';
-import {UiInfrastructureError, type AccessibilityAuditor, type AuditRequest, type AuditedPage, type AxeResults, type Box, type CaptureStep, type ElementFit, type ElementModel, type FitRequest, type GifEncoder, type PageModel, type Probe, type Recorder, type RecordRequest, type Screenshotter, type ShotRequest} from '../ports';
+import {UiInfrastructureError, type AccessibilityAuditor, type AuditRequest, type AuditedPage, type AxeResults, type Box, type CaptureStep, type ElementFit, type ElementModel, type FitRequest, type GifEncoder, type KeyboardWalk, type FocusStop, type PageModel, type Probe, type Recorder, type RecordRequest, type Screenshotter, type ShotRequest} from '../ports';
 
 export const PLAYWRIGHT_HINT = 'Playwright is not installed in this project; add it with `bun add -d playwright && bunx playwright install chromium`';
 
@@ -75,6 +75,9 @@ async function launch(chromium: PlaywrightModule['chromium']): Promise<Playwrigh
   }
 }
 
+/** Stops the page's transitions so a focus look is read at rest rather than mid-fade. */
+const FREEZE_MOTION = `(() => { const s = document.createElement('style'); s.textContent = '*, *::before, *::after { transition: none !important; animation: none !important; }'; document.head.appendChild(s); })()`;
+
 export function playwrightAuditor(
   projectRoot: string,
   load: (root: string) => PlaywrightModule = loadPlaywright,
@@ -103,8 +106,88 @@ export function playwrightAuditor(
       }
       return audited;
     },
+    async keyboard(requests: AuditRequest[], limit: number): Promise<KeyboardWalk[]> {
+      const {chromium} = load(projectRoot);
+      const browser = await launch(chromium);
+      const walks: KeyboardWalk[] = [];
+      try {
+        for (const request of requests) {
+          const context = await browser.newContext({viewport: {width: request.width, height: request.height}, colorScheme: request.theme});
+          try {
+            const page = (await context.newPage()) as RecordingPage;
+            await page.goto(request.url, {waitUntil: 'networkidle'});
+            await page.evaluate(FREEZE_MOTION);
+            const controls = (await page.evaluate(`(${READ_CONTROLS})(${PATH_FN})`)) as string[];
+            const stops: FocusStop[] = [];
+            const seen = new Set<string>();
+            for (let i = 0; i < limit; i++) {
+              await page.keyboard.press('Tab');
+              const read = (await page.evaluate(`(${READ_FOCUS})(${PATH_FN})`)) as {path: string; prevPath: string | null; prevShows: boolean | null};
+              const last = stops[stops.length - 1];
+              if (last !== undefined && read.prevPath === last.element && read.prevShows !== null) last.showsFocus = read.prevShows;
+              const repeat = seen.has(read.path);
+              stops.push({element: read.path, showsFocus: true});
+              if (repeat || read.path === 'body') break;
+              seen.add(read.path);
+            }
+            walks.push({request, stops, controls, limit});
+          } finally {
+            await context.close();
+          }
+        }
+      } finally {
+        await browser.close();
+      }
+      return walks;
+    },
   };
 }
+
+/** Evaluated in the page: a stable selector path for an element. */
+const PATH_FN = `function(e) {
+  if (e === document.body || e === document.documentElement || !e) return 'body';
+  const parts = [];
+  for (let n = e; n && n !== document.body; n = n.parentElement) {
+    let part = n.tagName.toLowerCase();
+    if (n.id) { parts.unshift(part + '#' + n.id); break; }
+    const same = n.parentElement ? Array.from(n.parentElement.children).filter(c => c.tagName === n.tagName) : [];
+    if (same.length > 1) part += ':nth-of-type(' + (same.indexOf(n) + 1) + ')';
+    parts.unshift(part);
+  }
+  return parts.join(' > ');
+}`;
+
+/** The controls a pointer can use, and what the Tab key can reach. */
+const READ_CONTROLS = `(pathOf) => {
+  const sel = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=tab], [role=menuitem], [tabindex], [contenteditable=true]';
+  return Array.from(document.querySelectorAll(sel)).filter(e => {
+    if (e.disabled || e.getAttribute('aria-disabled') === 'true' || e.closest('[inert]')) return false;
+    if (e.tabIndex < 0) return false;
+    const r = e.getBoundingClientRect();
+    const cs = getComputedStyle(e);
+    return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none';
+  }).map(pathOf);
+}`;
+
+/**
+ * Reads the focused element and, now that it has let go, the look of the one
+ * that held the focus before. Transitions are off so a look is read at rest.
+ */
+const READ_FOCUS = `(pathOf) => {
+  const look = e => {
+    const cs = getComputedStyle(e);
+    return JSON.stringify([cs.outlineStyle === 'none' ? 'none' : cs.outlineWidth + cs.outlineColor, cs.boxShadow, cs.borderTopColor, cs.borderTopWidth, cs.backgroundColor, cs.color, cs.textDecorationLine, cs.transform, cs.filter]);
+  };
+  const e = document.activeElement;
+  const on = e && e !== document.body && e !== document.documentElement;
+  const path = on ? pathOf(e) : 'body';
+  const prev = window.__forgerFocus || null;
+  const moved = prev !== null && prev.path !== path && prev.el.isConnected;
+  const prevShows = moved ? prev.look !== look(prev.el) : null;
+  const prevPath = prev === null ? null : prev.path;
+  window.__forgerFocus = on ? {el: e, path, look: look(e)} : null;
+  return {path, prevPath, prevShows};
+}`;
 
 /** Evaluated in the page: the box and visibility of each selector, null when nothing matches. */
 const READ_BOXES = `(selectors) => selectors.map(sel => {

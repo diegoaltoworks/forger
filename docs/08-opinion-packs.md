@@ -174,7 +174,8 @@ The `ui` pack makes a UI change reviewable by showing it. Evidence, colour token
 | `ui.baselines` | check (`check ui`) | a capture the owner approved with `ui approve` stays within the configured tolerance of its baseline; a difference fails and writes a side-by-side diff image next to the capture |
 | `ui.assertions` | tool (`check ui --states`, `screenshot`) | a named state declares assertions (console errors, blank, in viewport, shown, hidden, dominant hue); a failure names the state, viewport, theme and assertion |
 | `ui.a11y` | check (`check a11y`) | axe-core runs on every route at every viewport and theme; serious and critical violations fail, and an audit that cannot run is a gap |
-| `ui.keyboard`, `ui.contrast`, `ui.responsive` | rule | interactive elements work by keyboard, text contrast meets WCAG AA, layouts hold at phone width |
+| `ui.keyboard` | check (`check a11y`) | a Tab walk of every route at every viewport finds no focus trap, no control the Tab key never reaches and no focused element without a visible change; a walk that cannot run is a gap |
+| `ui.contrast`, `ui.responsive` | rule | text contrast meets WCAG AA, layouts hold at phone width |
 | `ui.wireframe` | template | a ticket that changes a screen gets a wireframe under `docs/design/<ticket>/` first, and the build ticket waits for the owner to approve it |
 | `ui.screenshots-in-pr` | template | the PR body's Screenshots section links the updated files at the head commit |
 | `ui.captures-in-pr` | template | interactive or animated work is recorded by `screenshot --capture <name>` and the PR body's Captures section links the updated videos at the head commit |

@@ -229,7 +229,7 @@ describe('the accessibility audit in the umbrella check', () => {
       calls,
       ports: {
         server: {start: async () => void calls.push('start'), waitReady: ready, stop: async () => void calls.push('stop')},
-        auditor: {audit},
+        auditor: {audit, keyboard: async () => []},
       },
     };
   }
@@ -244,7 +244,7 @@ describe('the accessibility audit in the umbrella check', () => {
     const b = browser(violating('minor'));
     const r = await umbrella(project(['ui']), b);
     expect(r.results.map(x => x.check)).toEqual(['ui', 'a11y']);
-    expect(a11y(r)).toMatchObject({status: 'passed', opinions: ['ui.a11y']});
+    expect(a11y(r)).toMatchObject({status: 'passed', opinions: ['ui.a11y', 'ui.keyboard']});
     expect(b.calls).toEqual(['start', 'stop']);
   });
 

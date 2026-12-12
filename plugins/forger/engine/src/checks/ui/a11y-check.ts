@@ -12,6 +12,7 @@ import {UI_PATH, parseUiConfig, planCaptures, type UiConfig} from '../../ui';
 import type {Gap} from '../gaps';
 import type {Finding} from '../waivers';
 import {A11Y_OPINION, axeFindings, unauditedDetail} from './a11y';
+import {KEYBOARD_OPINION, TAB_LIMIT, keyboardFindings, walkPages} from './keyboard';
 import {forgerPath} from '../../config';
 
 export async function runA11y(config: UiConfig, server: AppServer, auditor: AccessibilityAuditor): Promise<Finding[]> {
@@ -19,7 +20,8 @@ export async function runA11y(config: UiConfig, server: AppServer, auditor: Acce
   try {
     await server.start(config.start);
     await server.waitReady(config.url, config.ready_timeout * 1000);
-    return axeFindings(await auditor.audit(pages), config.url);
+    const audited = axeFindings(await auditor.audit(pages), config.url);
+    return [...audited, ...keyboardFindings(await auditor.keyboard(walkPages(pages), TAB_LIMIT), config.url)];
   } finally {
     await server.stop();
   }
@@ -31,7 +33,7 @@ export interface A11yPorts {
 }
 
 export async function runA11yCheckOutput(projectRoot: string, ports?: A11yPorts): Promise<{findings: Finding[]; gaps: Gap[]; unmeasured?: string[]}> {
-  const unaudited = (why: string) => ({findings: [], gaps: [{file: UI_PATH, opinion: A11Y_OPINION, modality: 'SHOULD' as const, detail: why}], unmeasured: [A11Y_OPINION]});
+  const unaudited = (why: string) => ({findings: [], gaps: [{file: UI_PATH, opinion: A11Y_OPINION, modality: 'SHOULD' as const, detail: why}], unmeasured: [A11Y_OPINION, KEYBOARD_OPINION]});
   if (!ports) return unaudited('no browser is available to this run; run `check a11y`');
   const config = loadUiConfig(projectRoot);
   try {
