@@ -1,5 +1,5 @@
 <svg viewBox="0 0 960 648" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="loop-events-dark-title loop-events-dark-desc">
-<title id="loop-events-dark-title">The events that drive forger</title>
+<title id="loop-events-dark-title">Forger Events</title>
 <desc id="loop-events-dark-desc">The manager writes tickets to the backlog and records the owner's answers; the loop picks tickets and records every step in one event log; the manager and the supervisor read it, and the supervisor restarts the engine and tells the owner what waits, and the owner talks with the manager.</desc>
 <defs><marker id="arrow-start" markerWidth="8" markerHeight="6" refX="1" refY="3" orient="auto"><polygon points="8 0, 0 3, 8 6" fill="#aab4be"/></marker><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#aab4be"/></marker></defs>
 <rect width="100%" height="100%" fill="#1e1e1e"/>

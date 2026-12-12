@@ -1,5 +1,5 @@
 <svg viewBox="0 -16 960 760" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="loop-commands-dark-title loop-commands-dark-desc">
-<title id="loop-commands-dark-title">The commands behind the loop</title>
+<title id="loop-commands-dark-title">Forger Commands</title>
 <desc id="loop-commands-dark-desc">The owner runs plan and work, the manager writes tickets, and a loop of tested code and model sessions builds, checks, judges and merges each ticket unattended, stopping for the owner only when something waits.</desc>
 <defs>
 <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#aab4be"/></marker>
