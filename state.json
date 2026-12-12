@@ -332,7 +332,10 @@
       "ticket": "issue-732",
       "pid": null,
       "session_id": "ff6c299b-43dd-4f76-930d-ab3f21d720a8",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-12T20:21:46.599Z",
       "plan": {
         "stages": [
