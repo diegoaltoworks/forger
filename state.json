@@ -319,7 +319,10 @@
       "ticket": "issue-704",
       "pid": null,
       "session_id": "342765e5-e15a-4c5e-b122-95a363d01a2c",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-12T10:04:30.662Z",
       "plan": {
         "stages": [
