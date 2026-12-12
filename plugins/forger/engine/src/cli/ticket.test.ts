@@ -140,4 +140,11 @@ describe('a ticket read through the configured tracker', () => {
     expect(plan.err).toBe('');
     expect(asked(pipeline)).toEqual({jira: true, github: false});
   });
+
+  test('pipeline refuses --mermaid with --json', async () => {
+    project(site);
+    const r = await quietly(['pipeline', '--mermaid', '--json'], trackers([]));
+    expect(r.err).toContain('--mermaid and --json');
+    expect(r.out).toBe('');
+  });
 });

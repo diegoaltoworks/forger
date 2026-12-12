@@ -3,7 +3,7 @@ import {existsSync, readFileSync} from 'fs';
 import {parseFootprint} from '../backlog';
 import {forgerPath} from '../config';
 import {LOCK_PATH, loadPresets, parseLock} from '../packs';
-import {loadDefinition, loadFlavour, loadOverlay, issueOfTicket, NO_TICKET, resolvePipeline, storedPlan, type PipelinePlan, type StoredPlan, type TicketFacts} from '../pipeline';
+import {loadDefinition, loadFlavour, loadOverlay, issueOfTicket, NO_TICKET, resolvePipeline, storedPlan, renderMermaid, type PipelinePlan, type StoredPlan, type TicketFacts} from '../pipeline';
 import type {Command, CommandContext} from './command';
 
 function ticketFacts(ctx: CommandContext, issue: number): TicketFacts {
@@ -56,14 +56,16 @@ export function formatPlan(plan: PipelinePlan): string {
 export const pipeline: Command = {
   name: 'pipeline',
   needs: 'config',
-  flags: ['json', 'issue', 'stage'],
-  help: `  pipeline [--issue N] [--stage ID] [--json]
+  flags: ['json', 'issue', 'stage', 'mermaid'],
+  help: `  pipeline [--issue N] [--stage ID] [--json | --mermaid]
                    Resolve the pipeline for a ticket: each stage, the slots it runs, the skill,
                    file or built-in step chosen for each and why, and the gate after it;
-                   without --issue the ticket has no labels and no paths`,
+                   without --issue the ticket has no labels and no paths;
+                   --mermaid prints the resolved pipeline as a flowchart`,
   run(ctx) {
     const {values} = ctx;
     try {
+      if (values.mermaid && values.json) throw new Error('--mermaid and --json cannot be used together');
       const issueArg = values.issue as string | undefined;
       const issue = issueArg === undefined ? null : Number(issueArg);
       if (issue !== null && !Number.isInteger(issue)) throw new Error(`--issue must be an issue number, got "${issueArg}"`);
@@ -73,7 +75,7 @@ export const pipeline: Command = {
         if (!plan.stages.some(s => s.id === stage)) throw new Error(`no stage "${stage}" in the pipeline: ${plan.stages.map(s => s.id).join(', ')}`);
         plan.stages = plan.stages.filter(s => s.id === stage);
       }
-      console.log(values.json ? JSON.stringify(plan) : formatPlan(plan));
+      console.log(values.json ? JSON.stringify(plan) : values.mermaid ? renderMermaid(plan) : formatPlan(plan));
       if (plan.problems.length > 0) process.exitCode = 1;
     } catch (e) {
       console.error(`pipeline: ${(e as Error).message}`);
