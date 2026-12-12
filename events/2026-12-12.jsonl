@@ -52,3 +52,4 @@
 {"event":"picked","at":"2026-12-12T11:01:25.782Z","iteration":354,"ticket":"issue-697","reason":null,"commands":"engine"}
 {"event":"merged","at":"2026-12-12T11:03:02.631Z","iteration":354,"ticket":"issue-697","reason":null}
 {"event":"structure_review_filed","at":"2026-12-12T11:03:09.652Z","iteration":354,"ticket":null,"reason":"25 tickets merged since the last review (every_merged 25)"}
+{"event":"completed","at":"2026-12-12T11:03:18.089Z","iteration":354,"ticket":null,"reason":null}
