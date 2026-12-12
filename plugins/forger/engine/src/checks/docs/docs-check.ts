@@ -5,7 +5,7 @@
  * diagrams, glossary terms) run on Markdown files only when that pack is installed.
  */
 
-import {existsSync, readFileSync} from 'fs';
+import {existsSync, readdirSync, readFileSync} from 'fs';
 import {join} from 'path';
 
 import {checkExamples, shellExecutor} from './examples';
@@ -16,6 +16,7 @@ import type {CommandRunner} from '../../ports';
 import {projectFiles} from '../files';
 import {checkRoadmap, issuesOf, ROADMAP_OPINION, ROADMAP_PATH} from './docs-roadmap';
 import {checkCommandMentions, checkConfigKeys, CONFIG_PAGE, type CommandHelp} from './reference';
+import {checkCommandRows, checkPackTables, checkSkillsNamed, COMMANDS_PAGE, PACKS_PAGE, SKILLS_PAGE, type PackFacts} from './tables';
 import {checkCommandSlots, slotsByCommand, type DefinitionShape} from './docs-slots';
 import {checkReadme, isCheckedReadme, type ReadmeFinding} from './docs-readme';
 import {checkText, parseDenylist} from './docs-rules';
@@ -114,6 +115,30 @@ export function referenceFindings(projectRoot: string, files: string[], help: Co
   return out;
 }
 
+const PLUGIN = 'plugins/forger';
+
+const namesIn = (dir: string, keep: (name: string, full: string) => string | null): string[] =>
+  existsSync(dir) ? readdirSync(dir).sort().flatMap(n => keep(n, join(dir, n)) ?? []) : [];
+
+/** The tables of the packs, commands and skill slots pages against the pack manifests, command files and skill folders the plugin ships; nothing in a project that does not carry the plugin. */
+export function tableFindings(projectRoot: string): Finding[] {
+  const out: Finding[] = [];
+  const read = (page: string): string | null => (existsSync(join(projectRoot, page)) ? readFileSync(join(projectRoot, page), 'utf-8') : null);
+  const packsText = read(PACKS_PAGE);
+  const packs: PackFacts[] = namesIn(join(projectRoot, PLUGIN, 'packs'), (_, full) => (existsSync(join(full, 'pack.json')) ? full : null)).map(full => {
+    const manifest = JSON.parse(readFileSync(join(full, 'pack.json'), 'utf-8')) as {id: string; opinions?: Array<{id: string; rung: string}>};
+    return {id: manifest.id, checks: (manifest.opinions ?? []).filter(o => o.rung === 'check').map(o => o.id)};
+  });
+  if (packsText !== null) out.push(...checkPackTables(PACKS_PAGE, packsText, packs));
+  const commandsText = read(COMMANDS_PAGE);
+  const commands = namesIn(join(projectRoot, PLUGIN, 'commands'), n => (n.endsWith('.md') ? n.slice(0, -3) : null));
+  if (commandsText !== null) out.push(...checkCommandRows(COMMANDS_PAGE, commandsText, commands));
+  const skillsText = read(SKILLS_PAGE);
+  const skills = namesIn(join(projectRoot, PLUGIN, 'skills'), (n, full) => (existsSync(join(full, 'SKILL.md')) ? n : null));
+  if (skillsText !== null) out.push(...checkSkillsNamed(SKILLS_PAGE, skillsText, skills));
+  return out;
+}
+
 export function runDocsCheck(
   projectRoot: string,
   run: CommandRunner,
@@ -145,6 +170,6 @@ export function runDocsCheck(
     if (slots && COMMAND_FILE.test(file)) out.push(...checkCommandSlots(file, text, slots));
   }
   out.push(...readmeFindings(projectRoot, run, packs).filter(f => f.severity === 'fail'));
-  if (packs.includes('docs')) out.push(...catalogueFindings(projectRoot, run, lookup), ...roadmapFindings(projectRoot, lookup), ...referenceFindings(projectRoot, files, help));
+  if (packs.includes('docs')) out.push(...catalogueFindings(projectRoot, run, lookup), ...roadmapFindings(projectRoot, lookup), ...referenceFindings(projectRoot, files, help), ...tableFindings(projectRoot));
   return out;
 }
