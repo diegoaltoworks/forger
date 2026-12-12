@@ -113,3 +113,4 @@
 {"event":"worker_denied","at":"2026-12-12T19:42:08.642Z","iteration":365,"ticket":"issue-725","reason":"merge: git push --force-with-lease origin feat/issue-725 2>&1 | tail -2; gh pr merge 730 --squash --delete-branch 2>&1 | tail -3; gh pr view 730 --json state"}
 {"event":"worker_denied","at":"2026-12-12T19:42:15.666Z","iteration":365,"ticket":"issue-725","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-725/plugins/forger"}
 {"event":"owner_review","at":"2026-12-12T19:44:54.079Z","iteration":365,"ticket":"issue-725","reason":"PR #730"}
+{"event":"completed","at":"2026-12-12T19:45:13.073Z","iteration":365,"ticket":null,"reason":null}
