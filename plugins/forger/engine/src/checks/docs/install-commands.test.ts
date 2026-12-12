@@ -20,7 +20,13 @@ function installCommands(text: string, harness: string): string[] {
   return [...new Set(commands(text).filter(l => wanted.test(l)))];
 }
 
-const block = (text: string, name: string) => text.split(`<summary><b>${name}</b></summary>`)[1]?.split('</details>')[0];
+const TABLE_PAGE = 'docs/getting-started.md';
+
+// The page holds the harnesses in one table row each; the other pages fold a block per harness.
+const block = (text: string, name: string, page = ''): string | undefined =>
+  page === TABLE_PAGE ? text.split('\n').find(l => l.startsWith(`| ${name} |`)) : text.split(`<summary><b>${name}</b></summary>`)[1]?.split('</details>')[0];
+
+const tableCommands = (row: string, harness: string) => [...new Set([...row.matchAll(/`([^`]+)`/g)].map(m => m[1]).filter(c => new RegExp(`setup --harness ${harness}$`).test(c)))];
 
 describe('install commands', () => {
   test('every page names the skills command', () => {
@@ -36,7 +42,11 @@ describe('install commands', () => {
       expect(expected).toHaveLength(harness === 'claude' ? 2 : 1);
       for (const page of PAGES) {
         const text = read(page);
-        expect({page, harness, commands: installCommands(text, harness)}).toEqual({page, harness, commands: expected});
+        if (page !== TABLE_PAGE || harness === 'claude') expect({page, harness, commands: installCommands(text, harness)}).toEqual({page, harness, commands: expected});
+        if (page === TABLE_PAGE) {
+          if (harness !== 'claude') expect({page, harness, row: tableCommands(block(text, name, page) ?? '', harness)}).toEqual({page, harness, row: expected});
+          continue;
+        }
         const folded = block(text, name) ?? '';
         expect({page, harness, folded: installCommands(folded, harness)}).toEqual({page, harness, folded: expected});
       }
@@ -54,10 +64,17 @@ describe('the skill and the update', () => {
     }
   });
 
+  test('the getting started table gives every other harness a row and says once that setup is run by hand', () => {
+    const text = read(TABLE_PAGE);
+    for (const name of ['OpenCode', 'Codex', 'Copilot']) expect(block(text, name, TABLE_PAGE)).toBeDefined();
+    expect(text.replace(/\s+/g, ' ')).toMatch(/run the `forger` skill|runs setup itself/);
+    expect(text).toContain('by\nhand');
+  });
+
   test('each folded block says the session runs the skill between the two lines and setup is for running again by hand', () => {
     for (const [harness, name] of Object.entries(NAMES)) {
       if (harness === 'claude') continue;
-      for (const page of PAGES) {
+      for (const page of PAGES.filter(p => p !== TABLE_PAGE)) {
         const flat = (block(read(page), name) ?? '').replace(/\s+/g, ' ');
         expect({page, harness, ok: /run the `?forger`? skill/i.test(flat) && /by hand/.test(flat)}).toEqual({page, harness, ok: true});
       }

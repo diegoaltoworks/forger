@@ -8,9 +8,8 @@ step is in [Install reference](reference/install.md).
 
 You need [Bun](https://bun.sh), one supported harness and, for a GitHub
 tracker, an authenticated `gh`. The harness is Claude Code (`claude`),
-OpenCode (`opencode`), Codex (`codex`) or Copilot (`copilot`). Only Claude Code
-is proven by a real run; the other three are not yet proven (see
-[Adapters](reference/adapters.md)).
+OpenCode (`opencode`), Codex (`codex`) or Copilot (`copilot`). The harnesses
+differ in how far they are proven (see [Adapters](reference/adapters.md)).
 
 ```
 bun --version
@@ -40,16 +39,24 @@ folder in your home, makes one link to it, and runs `setup` in the repository,
 printing every file it wrote. The skills tool reports installs by default; set
 `DISABLE_TELEMETRY=1` to turn that off.
 
-Open the block for the harness you use. Forger decides the same things in each;
-only the way you start a step differs. Claude Code can also install forger as a
-plugin, an equal route for that harness.
+Forger decides the same things in each harness; only the way you start a step
+differs. Only Claude Code is proven by a real run; the other three are not yet proven.
 
-<details>
-<summary><b>Claude Code</b></summary>
+| Harness | Commands are written to | A step is started with | Setup by hand |
+|---|---|---|---|
+| Claude Code | the plugin | `/forger:<step>` | `/forger:setup` |
+| OpenCode | `.opencode/commands/` | `/forger-<step>` | `bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness opencode` |
+| Codex | `.agents/skills/` | `$forger-<step>` | `bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness codex` |
+| Copilot | `.github/skills/` | `/forger-<step>` | `bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness copilot` |
 
-The skills command above works here too. As a plugin, add the forger repository as a marketplace once, then install it. To
-install from a local checkout instead, see the
-[Install reference](reference/install.md#install-and-update).
+The session runs setup itself; the setup line is only for running it again by
+hand, in the repository you want the loop to work on. It prints every file as
+`written` or `kept`, installs the guard that refuses a worker's hand merge and
+push to the base branch, and records the harness in `.forger/workloop.config.json`.
+On Codex, trust the project and review the guard's hook with `/hooks`.
+
+Claude Code can also install forger as a plugin, an equal route for that
+harness. Add the forger repository as a marketplace once, then install it:
 
 ```
 claude plugin marketplace add diegoaltoworks/forger
@@ -58,79 +65,11 @@ claude plugin install forger@forger
 
 The second command confirms the install. Restart the harness, then type
 `/forger` in a session: the forger commands appear in the list. To update
-later, see [Install reference](reference/install.md#install-and-update).
+later, see [Install reference](reference/install.md#install-and-update);
+running the `forger` skill again updates nothing, as it keeps the engine folder
+at its pinned tag.
 
-</details>
-
-<details>
-<summary><b>OpenCode</b></summary>
-
-Not yet proven by a real run, and there is no forger plugin. The skill above
-fetches the engine; the engine needs no install step. Ask the session to run the `forger` skill: it fetches the
-engine and runs setup itself. The line below is only for running setup again by hand,
-in the repository you want the loop to work on:
-
-```
-bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness opencode
-```
-
-It writes the forger commands to `.opencode/commands/`, where OpenCode reads them. It
-also installs the guard that refuses a worker's hand merge and push to the base
-branch, as a plugin.
-
-It prints every file as `written` or `kept` and records the harness in
-`.forger/workloop.config.json`, so the engine starts its workers with it. To
-update later, see the update steps in [Install](reference/install.md); running the
-`forger` skill again updates nothing, as it keeps the engine folder at its pinned tag.
-
-</details>
-
-<details>
-<summary><b>Codex</b></summary>
-
-Not yet proven by a real run, and there is no forger plugin. The skill above
-fetches the engine; the engine needs no install step. Ask the session to run the `forger` skill: it fetches the
-engine and runs setup itself. The line below is only for running setup again by hand,
-in the repository you want the loop to work on:
-
-```
-bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness codex
-```
-
-It writes the forger commands to `.agents/skills/`, where Codex reads them. It
-also installs the guard that refuses a worker's hand merge and push to the base
-branch, as a hook file. Trust the
-project and review the hook with `/hooks`.
-
-It prints every file as `written` or `kept` and records the harness in
-`.forger/workloop.config.json`, so the engine starts its workers with it. To
-update later, see the update steps in [Install](reference/install.md); running the
-`forger` skill again updates nothing, as it keeps the engine folder at its pinned tag.
-
-</details>
-
-<details>
-<summary><b>Copilot</b></summary>
-
-Not yet proven by a real run, and there is no forger plugin. The skill above
-fetches the engine; the engine needs no install step. Ask the session to run the `forger` skill: it fetches the
-engine and runs setup itself. The line below is only for running setup again by hand,
-in the repository you want the loop to work on:
-
-```
-bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness copilot
-```
-
-It writes the forger commands to `.github/skills/`, where Copilot reads them. It
-also installs the guard that refuses a worker's hand merge and push to the base
-branch, as a hook file.
-
-It prints every file as `written` or `kept` and records the harness in
-`.forger/workloop.config.json`, so the engine starts its workers with it. To
-update later, see the update steps in [Install](reference/install.md); running the
-`forger` skill again updates nothing, as it keeps the engine folder at its pinned tag.
-
-</details>
+Each worker can also run in a container: see [Run sandboxed](run-sandboxed.md).
 
 <details>
 <summary><b>If setup says git tracks a runtime file</b></summary>
@@ -138,27 +77,6 @@ update later, see the update steps in [Install](reference/install.md); running t
 If git already tracks one of the engine's runtime files, setup (and `setup --upgrade`)
 names it with the `git rm --cached` command that stops tracking it and keeps the
 file. Setup never runs that command.
-
-</details>
-
-<details>
-<summary><b>Can each worker run in a container?</b></summary>
-
-Workers run on this machine unless you say otherwise. To run each worker in
-its own container instead, add `--sandbox docker` to the setup line. The image
-is yours: forger ships none, so name one in `.devcontainer/` or as
-`sandbox_image` in the config, and test it with `check sandbox`. Setup records
-the choice and checks that the Docker API is reachable, saying how to fix it
-when it is not, rootless mode included. The [Run sandboxed](run-sandboxed.md)
-guide walks through it.
-
-Choose how the worker pays for the model with `--credential api_key` or
-`--credential subscription`; for a subscription, setup says how to make a token
-for headless use. Put the token in the environment that starts the run. A run
-pushes with one GitHub token scoped to the repository, read from a variable or
-minted per run from a GitHub App. The
-[adapters reference](reference/adapters.md#credentials-in-a-sandbox) lists the
-variables per harness.
 
 </details>
 
