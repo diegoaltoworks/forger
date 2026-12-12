@@ -1,6 +1,6 @@
 {
   "id": "ui",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "A UI change is reviewable only when it can be seen: screenshots come from a command, a branch that changes UI files updates them, and accessibility and design tokens are checked.",
   "detect": ["dep:react", "dep:vue", "dep:svelte", "dep:next", "dep:@angular/core", "file:index.html"],
   "files": [
@@ -13,7 +13,7 @@
     {"id": "ui.evidence", "rung": "check", "summary": "A branch that changes files matching ui.paths also updates files under docs/screenshots/.", "check": "ui"},
     {"id": "ui.tokens", "rung": "check", "summary": "Files under ui.paths use design tokens; raw colour literals (hex, rgb, hsl) appear only in the files named by ui.tokens.", "check": "ui"},
     {"id": "ui.baselines", "rung": "check", "summary": "A capture the owner approved as a baseline stays within the tolerance of it; a visual change needs the owner to re-approve it with ui approve.", "check": "ui"},
-    {"id": "ui.a11y", "rung": "tool", "summary": "check a11y runs axe-core on every route at every viewport and theme; serious and critical violations fail.", "check": null},
+    {"id": "ui.a11y", "rung": "check", "summary": "check runs axe-core on every route at every viewport and theme; serious and critical violations fail, and an audit that cannot run is a gap.", "check": "a11y"},
     {"id": "ui.assertions", "rung": "tool", "summary": "A named state declares mechanical assertions in ui.json; screenshot and check ui --states fail on a console error, a blank or cropped region, a wrong shown or hidden element, or an off-hue region.", "check": null},
     {"id": "ui.keyboard", "rung": "rule", "summary": "Every interactive element is reachable and operable by keyboard.", "check": null},
     {"id": "ui.contrast", "rung": "rule", "summary": "Text contrast meets WCAG AA.", "check": null},
@@ -28,6 +28,6 @@
     {"id": "ui.type-floors", "rung": "rule", "summary": "Text inputs stay at 16 px or larger, and a locale whose script reads worse small keeps the larger sizes when the type scale shrinks.", "check": null},
     {"id": "ui.wireframe", "rung": "template", "summary": "A ticket that changes a screen gets a wireframe under docs/design/<ticket>/ first, captured with screenshot --wireframe and approved by the owner before the build ticket starts.", "check": null}
   ],
-  "checks": ["ui"],
+  "checks": ["ui", "a11y"],
   "slots": ["design"]
 }
