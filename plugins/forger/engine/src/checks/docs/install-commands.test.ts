@@ -43,3 +43,24 @@ describe('install commands', () => {
     }
   });
 });
+
+describe('the skill and the update', () => {
+  test('no page says that running the skill again updates forger', () => {
+    for (const page of PAGES) {
+      const flat = read(page).replace(/\s+/g, ' ');
+      expect({page, found: /run the `forger` skill again,? (and )?(then|to update)/i.test(flat)}).toEqual({page, found: false});
+      expect({page, found: /To update,[^.]*run the `forger` skill again/i.test(flat)}).toEqual({page, found: false});
+      expect(flat).toContain('updates nothing');
+    }
+  });
+
+  test('each folded block says the session runs the skill between the two lines and setup is for running again by hand', () => {
+    for (const [harness, name] of Object.entries(NAMES)) {
+      if (harness === 'claude') continue;
+      for (const page of PAGES) {
+        const flat = (block(read(page), name) ?? '').replace(/\s+/g, ' ');
+        expect({page, harness, ok: /run the `?forger`? skill/i.test(flat) && /by hand/.test(flat)}).toEqual({page, harness, ok: true});
+      }
+    }
+  });
+});

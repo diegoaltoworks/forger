@@ -58,8 +58,14 @@ npx skills add diegoaltoworks/forger
 bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness opencode
 ```
 
-To update, run the `forger` skill again and then the same setup line: it rewrites the
-commands that changed and keeps everything else. Then, in each repository that
+Ask the session to run the `forger` skill between the two lines: it fetches the engine
+and runs setup itself, so the setup line is only for running setup again by hand.
+
+Running the `forger` skill again updates nothing: it keeps `~/.forger/engine` when it is
+at its pinned tag and stops on any other tag. To update, with no engine alive, move that
+clone to the new tag (`git -C ~/.forger/engine fetch --depth 1 origin tag <tag>`, then
+`git -C ~/.forger/engine checkout <tag>`) and run the same setup line again: it rewrites
+the commands that changed and keeps everything else. Then, in each repository that
 is set up, with no engine alive there, run `forger-update`. It upgrades the
 install on a branch and lands it by pull request.
 
@@ -83,8 +89,14 @@ npx skills add diegoaltoworks/forger
 bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness codex
 ```
 
-To update, run the `forger` skill again and then the same setup line: it rewrites the
-commands that changed and keeps everything else. Then, in each repository that
+Ask the session to run the `forger` skill between the two lines: it fetches the engine
+and runs setup itself, so the setup line is only for running setup again by hand.
+
+Running the `forger` skill again updates nothing: it keeps `~/.forger/engine` when it is
+at its pinned tag and stops on any other tag. To update, with no engine alive, move that
+clone to the new tag (`git -C ~/.forger/engine fetch --depth 1 origin tag <tag>`, then
+`git -C ~/.forger/engine checkout <tag>`) and run the same setup line again: it rewrites
+the commands that changed and keeps everything else. Then, in each repository that
 is set up, with no engine alive there, run `forger-update`. It upgrades the
 install on a branch and lands it by pull request.
 
@@ -109,8 +121,14 @@ npx skills add diegoaltoworks/forger
 bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness copilot
 ```
 
-To update, run the `forger` skill again and then the same setup line: it rewrites the
-commands that changed and keeps everything else. Then, in each repository that
+Ask the session to run the `forger` skill between the two lines: it fetches the engine
+and runs setup itself, so the setup line is only for running setup again by hand.
+
+Running the `forger` skill again updates nothing: it keeps `~/.forger/engine` when it is
+at its pinned tag and stops on any other tag. To update, with no engine alive, move that
+clone to the new tag (`git -C ~/.forger/engine fetch --depth 1 origin tag <tag>`, then
+`git -C ~/.forger/engine checkout <tag>`) and run the same setup line again: it rewrites
+the commands that changed and keeps everything else. Then, in each repository that
 is set up, with no engine alive there, run `forger-update`. It upgrades the
 install on a branch and lands it by pull request.
 

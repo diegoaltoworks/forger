@@ -66,8 +66,9 @@ later, see [Install reference](reference/install.md#install-and-update).
 <summary><b>OpenCode</b></summary>
 
 Not yet proven by a real run, and there is no forger plugin. The skill above
-fetches the engine; the engine needs no install step. To run setup by hand, in
-the repository you want the loop to work on:
+fetches the engine; the engine needs no install step. Ask the session to run the `forger` skill: it fetches the
+engine and runs setup itself. The line below is only for running setup again by hand,
+in the repository you want the loop to work on:
 
 ```
 bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness opencode
@@ -79,8 +80,8 @@ branch, as a plugin.
 
 It prints every file as `written` or `kept` and records the harness in
 `.forger/workloop.config.json`, so the engine starts its workers with it. To
-update later, run the `forger` skill again, then run the same setup line: it rewrites the
-commands that changed.
+update later, see the update steps in [Install](reference/install.md); running the
+`forger` skill again updates nothing, as it keeps the engine folder at its pinned tag.
 
 </details>
 
@@ -88,8 +89,9 @@ commands that changed.
 <summary><b>Codex</b></summary>
 
 Not yet proven by a real run, and there is no forger plugin. The skill above
-fetches the engine; the engine needs no install step. To run setup by hand, in
-the repository you want the loop to work on:
+fetches the engine; the engine needs no install step. Ask the session to run the `forger` skill: it fetches the
+engine and runs setup itself. The line below is only for running setup again by hand,
+in the repository you want the loop to work on:
 
 ```
 bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness codex
@@ -102,8 +104,8 @@ project and review the hook with `/hooks`.
 
 It prints every file as `written` or `kept` and records the harness in
 `.forger/workloop.config.json`, so the engine starts its workers with it. To
-update later, run the `forger` skill again, then run the same setup line: it rewrites the
-commands that changed.
+update later, see the update steps in [Install](reference/install.md); running the
+`forger` skill again updates nothing, as it keeps the engine folder at its pinned tag.
 
 </details>
 
@@ -111,8 +113,9 @@ commands that changed.
 <summary><b>Copilot</b></summary>
 
 Not yet proven by a real run, and there is no forger plugin. The skill above
-fetches the engine; the engine needs no install step. To run setup by hand, in
-the repository you want the loop to work on:
+fetches the engine; the engine needs no install step. Ask the session to run the `forger` skill: it fetches the
+engine and runs setup itself. The line below is only for running setup again by hand,
+in the repository you want the loop to work on:
 
 ```
 bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness copilot
@@ -124,8 +127,8 @@ branch, as a hook file.
 
 It prints every file as `written` or `kept` and records the harness in
 `.forger/workloop.config.json`, so the engine starts its workers with it. To
-update later, run the `forger` skill again, then run the same setup line: it rewrites the
-commands that changed.
+update later, see the update steps in [Install](reference/install.md); running the
+`forger` skill again updates nothing, as it keeps the engine folder at its pinned tag.
 
 </details>
 

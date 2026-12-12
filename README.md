@@ -46,13 +46,14 @@ Status: not yet proven by a real run.
 
 ```
 npx skills add diegoaltoworks/forger
-# then, in your repository
+# then ask the session to run the forger skill, which fetches the engine and runs setup
+# the line below is only for running setup again by hand, in your repository
 bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness opencode
 ```
 
 Commands: `/forger-setup`, `/forger-plan` and `/forger-work`.
 
-To update, with no engine alive, run the `forger` skill again, then run the same setup line.
+The `forger` skill keeps the engine folder at its pinned tag, so running it again updates nothing. To update, follow the update steps in [Install](docs/reference/install.md).
 
 </details>
 
@@ -63,13 +64,14 @@ Status: not yet proven by a real run.
 
 ```
 npx skills add diegoaltoworks/forger
-# then, in your repository
+# then ask the session to run the forger skill, which fetches the engine and runs setup
+# the line below is only for running setup again by hand, in your repository
 bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness codex
 ```
 
 Commands: `$forger-setup`, `$forger-plan` and `$forger-work`.
 
-To update, with no engine alive, run the `forger` skill again, then run the same setup line.
+The `forger` skill keeps the engine folder at its pinned tag, so running it again updates nothing. To update, follow the update steps in [Install](docs/reference/install.md).
 
 </details>
 
@@ -80,13 +82,14 @@ Status: not yet proven by a real run.
 
 ```
 npx skills add diegoaltoworks/forger
-# then, in your repository
+# then ask the session to run the forger skill, which fetches the engine and runs setup
+# the line below is only for running setup again by hand, in your repository
 bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness copilot
 ```
 
 Commands: `/forger-setup`, `/forger-plan` and `/forger-work`.
 
-To update, with no engine alive, run the `forger` skill again, then run the same setup line.
+The `forger` skill keeps the engine folder at its pinned tag, so running it again updates nothing. To update, follow the update steps in [Install](docs/reference/install.md).
 
 </details>
 
