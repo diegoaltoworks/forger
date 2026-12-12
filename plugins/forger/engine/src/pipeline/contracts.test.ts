@@ -12,7 +12,7 @@ const facts: ContractFacts = {
     {id: 'c2', text: 'it is documented'},
   ],
   gateCommand: 'bun run check && bun test',
-  fileExists: p => ['w/index.html', 'w/index.png', 'docs/progress/a.html', 'docs/progress/b.html', 'docs/progress/c.html', 'docs/progress/d.html', 'docs/screenshots/home.png', 'docs/screenshots/play.webm', 'docs/notes.md'].includes(p),
+  fileExists: p => ['w/index.html', 'w/index.png', 'docs/progress/a.html', 'docs/progress/b.html', 'docs/progress/c.html', 'docs/progress/d.html', 'docs/screenshots/home.png', 'docs/screenshots/play.webm', 'docs/notes.md', 'src/total.ts', 'drafts.md'].includes(p),
   fileContains: (p, term) => p === 'GLOSSARY.md' && term === 'Slot',
   isTestFile: p => p.endsWith('.test.ts'),
 };
@@ -240,6 +240,44 @@ const critiqueCases: Case[] = [
   },
 ];
 cases.push(...critiqueCases);
+
+const triaged = (over: Record<string, unknown> = {}) => ({issue: 41, outcome: 'fix', confirmed: [{file: 'src/total.ts', line: 3}], drafts: 'drafts.md', reply: 'Thanks, the fault is confirmed.', ...over});
+
+cases.push({name: 'triage good', contract: 'triage', value: triaged(), problems: []}, {name: 'triage not an object', contract: 'triage', value: 'x', problems: ['triage must be an object with an issue, an outcome and a reply']});
+
+describe('triage contract', () => {
+  const check = (value: unknown) => validateContract('triage', value, facts);
+
+  test('triage accepts a fix and each other outcome', () => {
+    expect(check(triaged()).problems).toEqual([]);
+    for (const outcome of ['already_fixed', 'not_a_defect', 'needs_more']) expect(check(triaged({outcome, confirmed: [], drafts: undefined})).problems).toEqual([]);
+    expect(check(triaged({outcome: 'needs_more', confirmed: undefined, drafts: undefined})).problems).toEqual([]);
+  });
+
+  test('triage refuses a fix with no file confirmed in the code', () => {
+    expect(check(triaged({confirmed: []})).problems).toEqual(['triage is a fix but confirms no file in the code']);
+    expect(check(triaged({confirmed: undefined})).problems).toEqual(['triage.confirmed must be an array']);
+    expect(check(triaged({confirmed: [{file: 'src/gone.ts', line: 0}]})).problems).toEqual(['triage.confirmed[0] file src/gone.ts does not exist', 'triage.confirmed[0] has no line']);
+  });
+
+  test('triage refuses a fix with no drafts file', () => {
+    expect(check(triaged({drafts: undefined})).problems).toEqual(['triage is a fix but names no drafts file']);
+    expect(check(triaged({drafts: 'gone.md'})).problems).toEqual(['triage drafts gone.md does not exist']);
+  });
+
+  test('triage refuses an outcome outside the four', () => {
+    expect(check(triaged({outcome: 'wontfix'})).problems).toEqual(['triage outcome must be one of fix, already_fixed, not_a_defect, needs_more']);
+  });
+
+  test('triage refuses an empty reply', () => {
+    expect(check(triaged({reply: '  '})).problems).toEqual(['triage has no reply draft']);
+  });
+
+  test('triage refuses a result with no issue number or that is not an object', () => {
+    expect(check(triaged({issue: 0})).problems).toEqual(['triage has no issue number']);
+    expect(check([]).problems).toEqual(['triage must be an object with an issue, an outcome and a reply']);
+  });
+});
 
 describe('validateContract', () => {
   test.each(cases)('$name', ({contract, value, problems}) => {

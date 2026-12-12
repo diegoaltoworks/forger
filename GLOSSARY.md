@@ -32,6 +32,10 @@ _Avoid_: agent (when meaning the worker), coder
 One vertical slice of work, sized to one worker, with acceptance criteria.
 _Avoid_: feature (when meaning a ticket), PRD feature, task (when meaning a ticket), story
 
+**Triage**:
+Reading a new report against the code and turning it into drafted tickets and a drafted reply.
+_Avoid_: filing (triage drafts and files nothing)
+
 **Backlog**:
 The set of tickets and their statuses that the engine selects from.
 _Avoid_: PRD, queue
