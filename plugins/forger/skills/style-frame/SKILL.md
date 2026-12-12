@@ -1,6 +1,8 @@
 ---
 name: style-frame
 description: Forger's own style-frame step for creative work. Draw one finished frame in the real palette, with real sprites or imagery and the frame around the screen, render it by command and get the owner's approval before screens are built on it. Ends in the wireframe contract.
+metadata:
+  internal: true
 ---
 
 # Style frame

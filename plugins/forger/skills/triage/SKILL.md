@@ -1,6 +1,8 @@
 ---
 name: triage
 description: Forger's own triage step. Read one new report against the code, decide fix, already fixed, not a defect or needs more, draft tickets and a reply, and file nothing. Ends in the triage contract.
+metadata:
+  internal: true
 ---
 
 # Triage

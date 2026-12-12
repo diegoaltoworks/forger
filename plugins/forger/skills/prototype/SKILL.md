@@ -1,6 +1,8 @@
 ---
 name: prototype
 description: Forger's own prototype step. Build two or three throwaway single-file concepts that differ on the axis the brief leaves open, so the owner reacts to something real before tickets. Ends in the concepts contract.
+metadata:
+  internal: true
 ---
 
 # Prototype

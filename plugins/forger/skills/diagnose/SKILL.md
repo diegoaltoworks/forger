@@ -1,6 +1,8 @@
 ---
 name: diagnose
 description: Forger's own diagnosis step. Reproduce the red gate, form one hypothesis, test it. Ends in the diagnosis contract.
+metadata:
+  internal: true
 ---
 
 # Diagnose

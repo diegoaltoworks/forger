@@ -1,6 +1,8 @@
 ---
 name: test_first
 description: Forger's own test-first step. Write the failing test for each acceptance criterion, make it pass, then refactor. Ends in the tests_written contract.
+metadata:
+  internal: true
 ---
 
 # Test first
