@@ -36,3 +36,4 @@
 {"event":"picked","at":"2026-12-12T10:33:15.068Z","iteration":350,"ticket":"issue-694","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-12T10:38:07.859Z","iteration":350,"ticket":"issue-694","reason":"merge: gh pr checks 714 2>&1 | grep -vc pass; bun plugins/forger/bin/work.ts rebase --ticket issue-694 --json | tail -1; gh pr merge 714 --squash --delete-branch 2>&1 | tail -2; gh issue view 694 --json state --jq .state"}
 {"event":"worker_denied","at":"2026-12-12T10:38:11.745Z","iteration":350,"ticket":"issue-694","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-694/plugins/forger"}
+{"event":"worker_denied","at":"2026-12-12T10:38:15.186Z","iteration":350,"ticket":"issue-694","reason":"other-engine: merge from /home/diego/work/forger/.forger/worktrees/issue-694/plugins/forger"}
