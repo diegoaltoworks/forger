@@ -1,10 +1,10 @@
 import {afterEach, describe, expect, test} from 'bun:test';
-import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'fs';
+import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
 
 import type {CommandRunner} from '../../ports';
-import {journeysOf, runJourneysCheck} from './run';
+import {journeysOf, runJourneysCheck, updateJourneyTimes} from './run';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -46,7 +46,8 @@ describe('runJourneysCheck', () => {
 
   test('every journey passing is no finding', () => {
     const root = repo({journeys: [j('a', 'run-a'), j('b', 'run-b')]});
-    expect(runJourneysCheck(root, shell({}))).toEqual({findings: [], gaps: []});
+    writeFileSync(join(root, '.forger', 'journeys-baseline.json'), JSON.stringify({a: 60, b: 60}));
+    expect(runJourneysCheck(root, shell({}))).toMatchObject({findings: [], gaps: []});
   });
 
   test('an entry with no command is a config error that names the entry', () => {
@@ -117,5 +118,85 @@ describe('journeysOf', () => {
   test('is empty without the pack and lists the named journeys with it', () => {
     expect(journeysOf(repo(null))).toEqual([]);
     expect(journeysOf(repo({journeys: [j('a', 'x')]})).map(x => x.name)).toEqual(['a']);
+  });
+});
+
+describe('journey timing', () => {
+  const withTimes = (config: object, times: object | null): string => {
+    const root = repo(config);
+    if (times !== null) writeFileSync(join(root, '.forger', 'journeys-baseline.json'), JSON.stringify(times));
+    return root;
+  };
+  /** A clock that moves by the next step on every reading: a journey reads it twice. */
+  const clockOf = (...seconds: number[]) => {
+    let now = 0;
+    let reads = 0;
+    return () => {
+      if (reads++ % 2 === 1) now += (seconds[Math.floor(reads / 2) - 1] ?? 0) * 1000;
+      return now;
+    };
+  };
+
+  test("a journey's duration is measured with the injected clock", () => {
+    const root = withTimes({journeys: [j('a', 'run-a'), j('b', 'run-b')]}, {a: 5, b: 5});
+    const out = runJourneysCheck(root, shell({}), clockOf(4.25, 7));
+    expect(out.timings).toEqual([{name: 'a', seconds: 4.25}, {name: 'b', seconds: 7}]);
+  });
+
+  test('a journey slower than its record by more than the tolerance is a finding with both numbers', () => {
+    const root = withTimes({journeys: [j('sign up', 'run-a')]}, {'sign up': 10});
+    const {findings} = runJourneysCheck(root, shell({}), clockOf(15.5));
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({opinion: 'journeys.timed', rule: 'journey-slower'});
+    expect(findings[0].detail).toContain('"sign up"');
+    expect(findings[0].detail).toContain('15.5s');
+    expect(findings[0].detail).toContain('10s');
+  });
+
+  test('a journey within the tolerance has no finding', () => {
+    const root = withTimes({journeys: [j('a', 'run-a')]}, {a: 10});
+    expect(runJourneysCheck(root, shell({}), clockOf(15))).toMatchObject({findings: [], gaps: []});
+    const tight = withTimes({journeys: [j('a', 'run-a')], time_tolerance: 0.1}, {a: 10});
+    expect(runJourneysCheck(tight, shell({}), clockOf(11.5)).findings).toHaveLength(1);
+  });
+
+  test('a journey with no recorded time is a gap', () => {
+    const root = withTimes({journeys: [j('a', 'run-a')]}, null);
+    const out = runJourneysCheck(root, shell({}), clockOf(3));
+    expect(out.findings).toEqual([]);
+    expect(out.gaps).toHaveLength(1);
+    expect(out.gaps[0]).toMatchObject({opinion: 'journeys.timed', modality: 'SHOULD'});
+    expect(out.gaps[0].detail).toContain('check journeys --update');
+  });
+
+  test('a failing journey is a finding and has no time verdict', () => {
+    const root = withTimes({journeys: [j('a', 'run-a')]}, {a: 1});
+    const out = runJourneysCheck(root, shell({'run-a': 2}), clockOf(99));
+    expect(out.findings.map(f => f.rule)).toEqual(['journey-failed']);
+    expect(out.timings).toEqual([{name: 'a', seconds: null}]);
+  });
+
+  test('update refuses a slower time without --slower', () => {
+    const root = withTimes({journeys: [j('a', 'run-a')]}, {a: 2});
+    const refused = updateJourneyTimes(root, shell({}), false, clockOf(9));
+    expect(refused.moved).toEqual([]);
+    expect(refused.refused[0]).toContain('--slower');
+    expect(JSON.parse(readFileSync(join(root, '.forger', 'journeys-baseline.json'), 'utf-8'))).toEqual({a: 2});
+    const loosened = updateJourneyTimes(root, shell({}), true, clockOf(9));
+    expect(loosened.loosened).toEqual(['a']);
+    expect(JSON.parse(readFileSync(join(root, '.forger', 'journeys-baseline.json'), 'utf-8'))).toEqual({a: 9});
+  });
+
+  test('update records a new and a faster time', () => {
+    const root = withTimes({journeys: [j('a', 'run-a'), j('b', 'run-b')]}, {a: 8});
+    const out = updateJourneyTimes(root, shell({}), false, clockOf(3, 4));
+    expect(out.moved).toEqual(['a', 'b']);
+    expect(JSON.parse(readFileSync(join(root, '.forger', 'journeys-baseline.json'), 'utf-8'))).toEqual({a: 3, b: 4});
+  });
+
+  test('each journey runs once for a run of the check', () => {
+    const calls: string[] = [];
+    runJourneysCheck(withTimes({journeys: [j('a', 'run-a')]}, {a: 1}), shell({}, calls), clockOf(1));
+    expect(calls.filter(c => c.includes('run-a'))).toHaveLength(1);
   });
 });

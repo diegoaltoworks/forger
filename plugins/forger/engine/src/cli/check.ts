@@ -20,6 +20,7 @@ import {
   runDeliveryCheckOutput,
   classifyGaps,
   runJourneysCheck,
+  updateJourneyTimes,
   updateBudgetsBaseline,
   runSafetyCheckOutput,
   runSpecDecision,
@@ -59,7 +60,7 @@ function checkWorker(env: Record<string, string | undefined>): {ticket: string; 
   return ticket ? {ticket, iteration: Number.isInteger(n) && n >= 0 ? n : 0} : null;
 }
 
-const SINGLE = {hooks: (root: string) => runHooksCheck(root, harnessOfRoot(root)), docs: (root: string, run: CommandRunner, tracker: () => Tracker) => runDocsCheck(root, run, undefined, ticketLookup(tracker())), arch: runArchCheck, decisions: runDecisionsCheck, guards: (root: string, run: CommandRunner, tracker: () => Tracker) => runGuardsCheck(root, run, tracker()), journeys: (root: string, run: CommandRunner) => runJourneysCheck(root, run).findings, budgets: (root: string, run: CommandRunner) => runBudgetsCheck(root, run).findings, tests: runTestsCheck, coverage: runCoverageCheck, ui: runUiCheck};
+const SINGLE = {hooks: (root: string) => runHooksCheck(root, harnessOfRoot(root)), docs: (root: string, run: CommandRunner, tracker: () => Tracker) => runDocsCheck(root, run, undefined, ticketLookup(tracker())), arch: runArchCheck, decisions: runDecisionsCheck, guards: (root: string, run: CommandRunner, tracker: () => Tracker) => runGuardsCheck(root, run, tracker()), budgets: (root: string, run: CommandRunner) => runBudgetsCheck(root, run).findings, tests: runTestsCheck, coverage: runCoverageCheck, ui: runUiCheck};
 
 function commandPathsOf(pluginRoot: string, harness: Harness | undefined): string[] {
   return harness ? commandFilePaths(pluginRoot, harness) : [];
@@ -68,7 +69,7 @@ function commandPathsOf(pluginRoot: string, harness: Harness | undefined): strin
 export const check: Command = {
   name: 'check',
   needs: 'root',
-  flags: ['json', 'summary', 'update', 'states', 'baseline'],
+  flags: ['json', 'summary', 'update', 'states', 'baseline', 'slower'],
   help: `  check [--json | --summary]
                    Run every check the installed packs declare, apply .forger/waivers.json,
                    exit non-zero on any unwaived violation; --summary prints the CI job
@@ -81,7 +82,7 @@ export const check: Command = {
   check models [--json] Fail when a model the config can pick is not in the form the harness takes (a harness that says nothing is not checked); reads no catalogue (run does)
   check safety [--json] Fail on an added secret or a stored-shape change with no test; a lockfile change with no reason warns on stderr, and fails when .forger/safety.json sets "lockfile_change": "fail"
   check delivery [--json] Validate .forger/deliver.json (check required, commands non-empty, timeouts positive); runs none of the commands; the pack's placeholder check is not configured: a gap, not a pass (with --json on stderr)
-  check journeys [--json] Start the app, run each journey in .forger/journeys.json and fail on one that exits non-zero; no journey named is a gap, not a pass
+  check journeys [--json] [--update [--slower]] Start the app, run each journey in .forger/journeys.json and fail on one that exits non-zero or is slower than its record in .forger/journeys-baseline.json by more than time_tolerance; no journey named, or none recorded, is a gap; --json adds each journey's seconds; --update records new and faster times and refuses a slower one unless --slower
   check budgets [--json] [--update] Run each command in .forger/budgets.json and fail on a number worse than its recorded one, an output that is not a number or a failing command; a budget with no record is a gap; --update records new and better numbers and refuses a worse one
   check tests [--json] Fail on a fix with no test, or a unit test that imports a network or process module
   check coverage [--json] [--update] Fail when line coverage drops below the baseline; --update raises it
@@ -265,7 +266,7 @@ export const check: Command = {
       }
       return;
     }
-    if (!(positionals[1] in SINGLE) && !['commands', 'models', 'delivery', 'safety'].includes(positionals[1])) {
+    if (!(positionals[1] in SINGLE) && !['commands', 'models', 'delivery', 'safety', 'journeys'].includes(positionals[1])) {
       console.error('Usage: check [--json | --summary] | check drafts|docs|arch|structure|decisions|guards|hooks|commands|models|safety|delivery|journeys|budgets|tests|coverage|ui|spec|a11y|sandbox [--json] | check coverage --update');
       process.exitCode = 1;
       return;
@@ -275,6 +276,31 @@ export const check: Command = {
         const next = updateCoverageBaseline(projectRoot);
         const out = {updated: next !== null, line_coverage: next === null ? null : next / 100};
         console.log(values.json ? JSON.stringify(out) : next === null ? 'coverage baseline: unchanged' : `coverage baseline: raised to ${(next / 100).toFixed(2)}%`);
+      } catch (e) {
+        console.error((e as Error).message);
+        process.exitCode = 1;
+      }
+      return;
+    }
+    if (positionals[1] === 'journeys') {
+      try {
+        const run = ctx.run();
+        const waivers = loadWaivers(projectRoot);
+        if (values.update) {
+          const update = updateJourneyTimes(projectRoot, run, values.slower === true);
+          const violations = applyWaivers(update.findings, waivers).violations;
+          const lines = [...update.moved.map(n => `journey "${n}": recorded ${update.times[n]}s${update.loosened.includes(n) ? ' (loosened with --slower: the record is now slower)' : ''}`), ...update.refused, ...(violations.length > 0 ? [formatViolations(violations, 'journeys')] : []), ...(update.moved.length + update.refused.length + violations.length === 0 ? ['journeys baseline: unchanged'] : [])];
+          console.log(values.json ? JSON.stringify({moved: update.moved, refused: update.refused, loosened: update.loosened, times: update.times, findings: violations}) : lines.join('\n'));
+          if (update.refused.length > 0 || violations.length > 0) process.exitCode = 1;
+          return;
+        }
+        const {findings, gaps, timings} = runJourneysCheck(projectRoot, run);
+        const {violations} = applyWaivers(findings, waivers);
+        const open = classifyGaps(gaps, waivers).filter(g => !g.waiver);
+        const lines = open.map(g => `gap (${g.severity}) ${g.file}: ${g.opinion}: ${g.detail}`);
+        if (values.json) console.log(JSON.stringify({findings: violations, gaps: open, journeys: timings}));
+        else console.log([formatViolations(violations, 'journeys'), ...timings.map(t => `journey "${t.name}": ${t.seconds === null ? 'failed' : `${t.seconds}s`}`), ...lines].join('\n'));
+        if (violations.length > 0) process.exitCode = 1;
       } catch (e) {
         console.error((e as Error).message);
         process.exitCode = 1;

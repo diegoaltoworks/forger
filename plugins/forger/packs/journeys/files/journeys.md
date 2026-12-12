@@ -19,6 +19,17 @@ it fails. The finding names the journey and the end of its output. The optional
 up (polled for up to `ready_seconds`), and the app is stopped afterwards even
 when a journey fails.
 
+## Journeys are timed (check: journeys.timed)
+
+A journey that still works but takes far longer has got worse. `check journeys`
+measures the seconds each journey takes, once for each run. `check journeys
+--update` records the times in `.forger/journeys-baseline.json`; it writes a new
+or a faster time and refuses a slower one unless `--slower` is given, which
+says so in its output. A journey slower than its record by more than
+`time_tolerance` in `.forger/journeys.json` (a share of the recorded time, one
+half by default) is a finding with both numbers. A journey with no recorded
+time is a gap until it is recorded. The baseline is a guard file.
+
 ## Guards
 
 A ticket that touches a journey's `paths` names the journey under Guards.

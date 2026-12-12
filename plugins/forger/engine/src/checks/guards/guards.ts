@@ -94,6 +94,28 @@ export function loosenedBudgets(file: string, before: string, after: string, dir
   return findings;
 }
 
+/** A journey's recorded seconds, read as JSON because a name holds spaces: a time that rose, or a removed one, loosens. */
+export function loosenedTimes(file: string, before: string, after: string): Finding[] {
+  const read = (text: string): Record<string, unknown> => {
+    try {
+      const parsed: unknown = JSON.parse(text);
+      return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
+    } catch {
+      return {};
+    }
+  };
+  const [was, now] = [read(before), read(after)];
+  const findings: Finding[] = [];
+  for (const [name, old] of Object.entries(was)) {
+    const value = now[name];
+    if (typeof old !== 'number' || value === old) continue;
+    if (typeof value === 'number' && value < old) continue;
+    const to = typeof value === 'number' ? `${value}s (a smaller time is better and it went up)` : 'removed';
+    findings.push({file, line: 1, rule: 'guard-loosened', opinion: GUARDS_OPINION, detail: `journey "${name}" changed from ${old}s to ${to}; ${PROCEED}`});
+  }
+  return findings;
+}
+
 export function deletedFile(file: string, kind: 'guard' | 'test'): Finding {
   return {file, line: 1, rule: `${kind}-deleted`, opinion: GUARDS_OPINION, detail: `the ${kind} file is deleted; ${PROCEED}`};
 }

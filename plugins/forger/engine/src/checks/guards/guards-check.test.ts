@@ -103,4 +103,15 @@ describe('runGuardsCheck', () => {
       expect(at('{"bundle": 100}')).toHaveLength(1);
     });
   });
+
+  describe('the journeys baseline', () => {
+    const JB = '.forger/journeys-baseline.json';
+    const base = {[JB]: '{"sign up": 10}'};
+    const at = (now: string) => runGuardsCheck(repo({[JB]: now, '.forger/journeys.json': '{"journeys": []}'}), git({diff: `M\t${JB}`, base}));
+
+    test('a slower recorded time is a loosened guard, a faster one passes', () => {
+      expect(at('{"sign up": 12}').map(f => f.file)).toEqual([JB]);
+      expect(at('{"sign up": 8}')).toEqual([]);
+    });
+  });
 });
