@@ -88,3 +88,4 @@
 {"event":"owner_review","at":"2026-12-12T17:13:55.873Z","iteration":359,"ticket":"issue-704","reason":"PR #711"}
 {"event":"completed","at":"2026-12-12T17:14:14.204Z","iteration":359,"ticket":null,"reason":null}
 {"event":"owner_merged","at":"2026-12-12T17:14:14.774Z","iteration":0,"ticket":"spike-722","reason":"PR #723"}
+{"event":"owner_told","at":"2026-12-12T17:19:37.872Z","iteration":0,"ticket":null,"reason":"the engine is not started again: the supervisor's limit of 3 starts with no merge between them is reached (supervise.max_restarts); find why nothing merges, then start the engine by hand","item":"restart_limit"}
