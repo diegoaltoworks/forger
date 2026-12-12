@@ -336,7 +336,10 @@
       "ticket": "issue-736",
       "pid": null,
       "session_id": "90c29eaf-ac67-4959-be2f-c7cf09f9e805",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-12T20:46:36.041Z",
       "plan": {
         "stages": [
