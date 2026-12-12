@@ -50,7 +50,7 @@ reason; `report` lists each uncaused clear under waiting on you.
 
 The engine records at each pick where the worker's commands come from, in the `commands` field of the `picked` event: `engine` when the harness loads the plugin from the engine's root for the session, or every command file `setup` installs for it is in the project and equal to what this engine's `setup` would write; `other` when one is missing or differs. An event written by an earlier engine has no field. `measure --json` reports `worker_commands` as `{from_engine, other_tickets, not_recorded}`, the last being runs with no `picked` event or one without `commands`; the readable output prints one line for it. `measure --report` prints no report and exits 1, naming the tickets, when a run in the period had `other`; otherwise the report carries `worker_commands` as `{from_engine, not_recorded}`. A run with no record is never counted under `from_engine`.
 
-`verify` and `merge` refuse a worker running them from another engine than the one that started it, and record `worker_denied` under the rule `other-engine`; they also refuse, and record `engine_changed`, when the engine's own source still has uncommitted changes after waiting `limits.engineChangedWaitSeconds`. The loop halts on that event and sets no ticket aside.
+`verify` and `merge` refuse a worker running them from another engine than the one that started it, and refuse a changed engine checkout; see [Verifying a PR](#verifying-a-pr). The loop halts on `engine_changed` and sets no ticket aside.
 
 A failed gate is run once more on the same head by `verify`; a pass records a
 `flaky_gate` event (the check and the failed tests in `reason`) and files one
@@ -117,6 +117,223 @@ The loop stops when the backlog empties, a HALT file appears, it stalls (nothing
 merged for `maxStallIterations` runs in a row), or it hits
 `maxConsecutiveFailures`.
 
+
+## Verifying a PR
+
+`verify` and `merge` look at the engine they were loaded from before anything else. When its source is in a git
+work tree and has an uncommitted change (a changed tracked file, or a new file git does not ignore), they look again every few seconds while it has
+one, up to `limits.engineChangedWaitSeconds`, and go on as if they had found none when the changes go within the wait.
+When the changes outlast it they refuse with
+exit 1: no verdict, no status, no merge, and an `engine_changed` event naming the paths. A verdict or a merge from a
+changed engine does not count. The cause is the engine's checkout, not the ticket: an iteration whose ticket has an `engine_changed` event halts the
+loop with the command and the paths in the reason, counts no failure, stall or decline, sets no ticket aside and drops
+any decline the worker recorded. The ticket keeps its label and its open PR, and the run after the resume picks it
+again. An engine outside a git work tree, as an installed plugin is, is not checked.
+
+Before that look, `verify` and `merge` check which engine they run from. A worker whose `FORGER_PLUGIN_ROOT` names another engine than the one running the command (links resolved) is refused with exit 1: no verdict, no status, no merge and no tracker call. The refusal prints the same command through the engine that started the worker, and is recorded as a `worker_denied` event under the rule `other-engine`. It halts nothing and declines nothing: the worker runs the printed command. A session with no worker role is never refused by it.
+
+`verify --pr <n> --json` runs an independent check of a PR against its ticket
+(ADR 0010). It builds the verifier's input from the ticket's acceptance
+criteria, the diff against the base and the gate result for the PR head, and
+nothing else: never the worker's transcript, the PR body or the commit
+messages. The verifier runs through the same agent seam as a worker, in a
+writable, throwaway copy of the head, on the `verifier` tier of the config.
+Before the model starts, the engine installs dependencies in that copy: the
+`verify.setup` command if the config has one, otherwise the install step of
+`gates`, otherwise the frozen install for the lockfile at the root of the copy; an
+empty `verify.setup` turns setup off, and the verdict record names the command that ran
+and where it came from. When none of the three gives a command, no setup
+runs: the prompt says the copy has no dependencies, and `verify` warns on stderr.
+The model can then run the tests and the gates itself. A setup that
+fails is reported as an infrastructure error and records no verdict, so it is
+never mistaken for `cannot_tell` on a criterion. The engine never pushes or
+changes the PR from the verifier, and the copy is removed afterwards. That tier
+defaults to one other than the default worker tier where `model_by_priority`
+has one, so the verifier does not share the worker's blind spots.
+
+Wherever the engine reads a PR's checks, a check that ran more than once on the
+head counts by the run that started last, so a superseded cancelled run fails
+nothing. A check is a job of one workflow, and a run with no start time always
+counts.
+
+`verify` does not wait for the head's checks before it starts the verifier, so
+it can be run as soon as the PR is open. Every criterion that does not need the
+checks is judged at once. The two kinds that do, "Gates green" and the commands
+of `verify.ci_proves`, are decided at the end: the engine waits for unfinished
+checks there, up to `--timeout`. A criterion whose checks are still unfinished
+at that limit is `cannot_tell` with `missing: pending`, so the verdict is no
+pass. The verdict is for the head `verify` started on. Once the PR has moved to
+another head, the new head's checks decide nothing in it.
+
+The criterion "Gates green" is not put to the model. The engine decides it from
+the CI checks on the head, leaving out `forger/verify`, the verdict's own
+status: every check successful is `met` with `ci` evidence naming the checks,
+and a failure is `not_met` naming the failing checks. Trailing words such as "including the e2e job" name checks
+that must be among the successes. A repository with no CI runs the configured
+`gates` command in the verifier's copy and decides from its exit code. The
+verifier's input lists the criterion as decided by the engine.
+
+A failed check is run once more on the same head, with no change, to name the
+cause. The engine starts the failed jobs again, waits as it waits for pending
+checks and decides from the result. A pass is a flaky gate: the criterion is
+`met` by the passing run, a `flaky_gate` event names the check and the failed
+tests the job's log names, and one ticket is filed to make the test
+deterministic (a later sighting of the same check comments on the open ticket).
+A second failure, a rerun that cannot be started, or a head whose failed check
+was already rerun leaves the criterion `not_met`. A red check is never waved
+through, and a repository with no CI reruns a failing `gates` command once in
+the verifier's copy under the same rules.
+
+A project can say which of its CI checks prove a command, in
+`verify.ci_proves`. A criterion that only says such a command succeeds is
+recorded `met` from the checks of the exact head when every named check
+succeeded, with `ci` evidence naming them, and the verifier is told not to run
+it. The verdict record lists each one under `fromChecks`, and the printed
+verdict and a hand-over comment name the checks. While a named check can still
+succeed, because it is running or has yet to report on an unfinished head, the
+criterion waits for it with "Gates green". When a named check is missing from
+finished checks, skipped or failed, the criterion is run in the copy as any
+other command. `--timeout 0` waits for nothing and runs it at once. Nothing is
+inferred from a check's name.
+
+When the PR changes images under `docs/screenshots/`, the verifier opens each
+one and checks it against the ticket's "UI states" section and any criterion
+about what is visible. Each state is an entry in the verdict, judged from the
+image and cited as evidence of kind `screenshot`. A state the ticket names while
+the PR changes no screenshot is recorded `cannot_tell` without asking the
+verifier, and a `met` on a state with no resolving screenshot is demoted to
+`cannot_tell`, so a defect the image shows (a banner with no filter active) is
+`not_met` and blocks the merge.
+
+The engine does not take a `met` on the verifier's word. The verifier runs the
+commands it cites through `run-logged`, which appends each command with its exit
+code and output to a log the engine owns. It clears the variables under which a
+test tool prints failures only, so a passed test shows in the log. Output past the log's limit is cut, but every test result line is kept and the record says `truncated`; a demoted test citation says so when a run it cites was cut, or, when it names no
+run, when any record was cut. Every
+citation is then checked against what the engine recorded in the copy: a `file`
+exists and the line is within it, a `test` appears in a recorded run and passed
+(the run's result lines are read in these forms: bun's `(pass) name`, TAP's `ok N - name`, a vitest line per test and a Playwright `list` line, colour codes removed; a vitest file line names no test, and a skipped test never counts; cited as the run reported it, or as `describe > test` with the enclosing
+describes in order and the last part the test's own name), a `command` is in the
+log with exit 0 (matched on the folder it ran in and its shell words, so a leading
+`cd <folder> &&`, a `sh -c` or `bash -c` wrapper and the style of quoting do not
+matter; `run-logged` records the folder relative to the copy, a `cd` into the copy
+by its absolute path is read the same way, and one that leads outside the copy matches nothing), a `screenshot` exists under `docs/screenshots/`. A `met` with a
+citation that does not check out becomes `cannot_tell`, and the verifier is asked
+once more about those criteria with the failed citations named. Every
+`cannot_tell` carries `missing`, one of `no_state`, `no_test`, `no_data`,
+`infra`, `ambiguous_criterion` (the engine itself also uses `pending`); an answer without it is rejected. The handover
+comment and the manager's report name it, so the owner sees what to supply.
+
+The output is validated by the verdict validator. Valid output is recorded as
+judged, an unconfirmed `met` demoted to `cannot_tell`; output that cannot be
+read, or breaks the validator's rules, is recorded `cannot_tell` for every
+criterion. The record sits in `verdicts/` keyed by the PR and its head commit,
+so a later push leaves it stale. The command exits 1 unless every criterion is met.
+
+An attempt can end without a verdict, at its time limit for example. The
+verifier therefore reports each judgement as it reaches it, with
+`verify-note --criterion <id> --result met|not_met|cannot_tell --evidence <kind>:<ref>`.
+The judgement is held to the rules above at that moment, so a cited command
+that was not run is not kept. Kept judgements sit in `verdicts/` for the head
+being verified. The next attempt on that head lists them with their results and
+evidence, asks the verifier only for the rest, and builds the verdict from both.
+A `cannot_tell` for `infra` and a criterion whose text changed are judged again.
+A new head starts with none, and an attempt that gives a usable verdict drops
+them. Only the verifier's session can add one: `verify` names the run in its
+environment, `verify-note` refuses without it, the worker's hook refuses the
+call from any other session, and `run-logged` keeps the name away from the code
+under test.
+
+On a GitHub tracker `verify` also publishes the verdict as the commit status
+`forger/verify` on the PR head: `success` for a pass, `failure` for a block or
+an unclear verdict, with the decision as its description. The verifier's own
+gate input leaves that status out, so it never judges its previous verdict. A
+status is bound to the commit, so a push after a pass leaves the new head
+without one until `verify` runs again. `setup` adds `forger/verify` to the base
+branch's required checks: a branch with other required checks keeps them, and an
+unprotected one gets a protection that requires only this check and applies to
+administrators, since a worker usually holds the owner's token. GitHub then
+refuses a merge that skipped `verify`, rather than the engine finding it after
+the code reached the base branch. When the token cannot change the protection,
+`setup` says so and the owner adds the check by hand; `orient` reports a base
+branch that does not require it.
+
+## Bounding the verify loop
+
+`handover --pr <n> --json` reads the PR's verdict records and says the next move.
+A round is one record. A passing latest record means merge. Otherwise the worker
+fixes and verifies again while rounds remain (`limits.maxVerifyRounds`). Once they
+are spent the command labels the issue `needs-human`, takes it out of the backlog,
+comments each unmet or unclear criterion, and exits 1; the run ends as a recorded
+failure. A criterion judged `cannot_tell` in more than one round is called out in
+the comment as one to reword or make mechanical. `handover --list` reports the
+tickets handed over, with the criteria at fault.
+
+## Where a worker puts code
+
+A worker reads `## Structure` in the project's process file before it adds a file: it finds the feature folder, creates one when there is none, never grows a folder `check structure` reports over its limit or frozen, and runs `check structure` before it commits. A new finding is fixed by moving the file, not by waiving it; only the owner waives. The plan command writes the section on a repo that has none.
+
+## A worktree per worker
+
+For workers that run side by side (ADR 0011) each ticket gets its own git
+worktree and branch, so no worker moves the main checkout.
+`worktree --ticket <id> --json` fetches the base branch, creates
+`feat/<id>` from the remote base in a worktree beside the engine's state, and
+prints its path; `worktree --ticket <id> --remove` removes the tree and keeps
+the branch. `rebase --ticket <id> --json` fetches the base and rebases the
+branch inside its worktree, and reports `clean`, `conflict` (with the files; the
+rebase is left in progress there for the worker to resolve and continue) or
+`error`. Both exit 1 unless they succeeded. The git calls sit behind the
+injected command port, so the decisions are tested with a fake one.
+
+## Running workers side by side
+
+`parallelism` in the workloop config is the number of workers the loop runs at
+once. It defaults to 1, which is the single-worker loop in the main checkout,
+unchanged. It must be a positive integer; zero, a fraction or a string is
+refused when the config is read.
+
+Above 1 the engine keeps one lock, one HALT and one state, and starts
+workers with the scheduling rule: the candidates in the engine's order, each
+taken only if it may run together with every running ticket (a ticket declared
+`serial`, an unknown footprint, a shared path or folder, or a dependency keep
+it waiting). Each worker builds in its own worktree and branch, is told to stay
+current with `rebase --ticket`, and keeps its own timeout.
+
+Facts are read per worker, from its worktree. A run merged only when its own PR
+merged or a commit it made is on the base branch; the base moving is no evidence,
+since other tickets merge too. If the branch is pushed and unmerged when the worker ends, the engine
+rebases it once more: a branch that still conflicts ends the run as `conflict`.
+That is a failure that counts once, never a halt; the branch is dropped locally
+and on the remote, the ticket stays open, and a later run takes it again.
+
+A HALT stops new starts. Workers still running get `limits.killGraceSeconds`,
+then their process groups are ended. Infrastructure errors trip HALT as before.
+
+A fetch the remote does not answer when a worker is placed is no such error: the
+worker waits with the backoff of an unreachable tracker, while the others run on.
+A continuous run waits for as long as it takes; a bounded one gives up at the
+bound and ends as `unreachable` once its other workers have finished. A fetch
+that fails for another reason, such as a missing remote or branch, still halts.
+Every git command that talks to a remote runs under
+`limits.networkGitTimeoutSeconds`.
+
+## State on a branch and the lease
+
+With `state.home` set to `branch` the state record, the event log and a lease
+live on the state branch of the remote (ADR 0015), and `status`, `orient` and
+`measure` read them from there. Before anything else `run` claims the lease. If
+another engine holds a live lease, the run refuses and starts nothing. The
+holder renews it at the top of every iteration and on a timer inside a long
+one, and releases it when the loop ends. A lease nobody renews expires after its
+TTL; the next engine takes it over and records a `lease_takeover` event naming
+the previous holder. An engine that cannot renew, because the branch could not be
+written or another engine took over, stops starting work, and leaves HALT alone,
+since the loop itself is not at fault.
+
+The same setting serves a CI job: check out the repository, set `state.home` to
+`branch`, and run. The lease is the guard between runs on different machines;
+a CI concurrency group stays useful as a cheap first filter.
 
 ## Check records
 

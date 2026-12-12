@@ -274,11 +274,7 @@ the ticket, the rule and the command. It is a mid-run event: `events --json`
 lists it, and `await-event` and `watch` wake on it, but the run goes on. Report it; denials
 repeated on one ticket mean the ticket or the process tells the worker to do
 something it may not. `measure` counts them by rule and by ticket (`worker_denials`).
-`verify` and `merge` refuse when the engine they run from has uncommitted changes, and record `engine_changed`
-(a mid-run event, like `worker_denied`) with the ticket and the paths. They wait `limits.engineChangedWaitSeconds` for the changes to go first. The worker stops without declining, and
-the loop halts naming the command and the paths; the ticket is not set aside. Commit or discard the changes in the
-engine's checkout, then resume.
-`verify` and `merge` also refuse a worker that runs them from another engine than the one that started it (for example the copy inside its own worktree), and record that as a `worker_denied` event under the rule `other-engine`. The loop goes on: the refusal prints the command to run through the starting engine. `measure` counts it with the hook's denials.
+`verify` and `merge` refuse a changed engine checkout (an `engine_changed` event that halts the loop) and a worker running them from another engine (a `worker_denied` event under `other-engine`); `measure` counts the denials. The rules are in [`reference/engine.md`](reference/engine.md#verifying-a-pr).
 `verify` finds a PR's ticket from a `Closes #n` line in its body, then from a
 `feat/issue-<n>` branch (on a local tracker, `feat/<ticket-id>`). A PR the
 manager opens for itself carries `Closes #n` or an `## Acceptance` section of
@@ -471,7 +467,7 @@ stashes, pulls, merges or commits in the loop's working tree; the worker owns
 it, and a changed HEAD can move the worker off its branch. Verification reads
 `facts --json`. The harness hook enforces it: while an engine holds the lock, a
 state-changing git command in the loop's checkout is refused before it runs,
-and read-only git is allowed (see the hook layer in `02-the-loop.md`).
+and read-only git is allowed (see [the hook layer](reference/safety.md#the-hook-layer)).
 
 The rule judges the repository a command acts on, read from `-C`, `--git-dir`,
 `--work-tree` and a leading `cd`. A commit in another repository passes; a path

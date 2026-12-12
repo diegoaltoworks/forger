@@ -6,6 +6,65 @@ The worker runs headless with `--dangerously-skip-permissions`. Keep the repo's
 data-safety and write-scope rules in `.forger/process.md` explicit and enforced
 by tests, not convention - the loop will do exactly what the backlog tells it to.
 
+## The hook layer
+
+Layers hold a worker to its boundaries, earliest first: a harness hook
+refuses the call before it runs, the engine reads the facts after the run, and
+GitHub's branch protection refuses a merge without the `forger/verify` status.
+The hook is the one that stops a mistake before it lands.
+
+`setup` installs `forger hook` as a PreToolUse hook in the harness's project
+settings (`.claude/settings.json` for the default harness, which every worktree
+checks out with the code). The command it writes names `$FORGER_PLUGIN_ROOT`, which the engine exports to the worker,
+so the committed file holds no machine path. The engine names the worker's role, ticket and iteration in
+the worker's environment; the hook reads them and judges each shell and edit
+call against `.forger/hooks.json`. The decision is a pure function of the
+policy and the call, and it reads through chains (`&&`, `;`, pipes), wrappers
+(`env`, `sudo`, `bash -c`, `eval`) and subshells. The default rules:
+
+- `merge`: `gh pr merge`, and the merge endpoint or mutation reached through
+  `gh api` or curl. The worker merges only through `forger merge --pr <n>`.
+- `push-base`: a push to the base branch (`HEAD:main`, `--delete main`,
+  `--all`, `--mirror`, a bare push while on it) and a forced push (`-f`,
+  `--force`, a `+` refspec). `--force-with-lease` to the worker's own branch is
+  allowed, since a rebased branch needs it.
+- `status-write`: writing commit statuses or check runs, so only the engine sets
+  `forger/verify`.
+- `state-edit`: editing or removing the engine's state under `.forger/` (state,
+  events, verdicts, checks, HALT, lock, lease), by an editor tool or a shell write.
+- `leave-worktree`: for a worker the engine started in a worktree of its own
+  (the engine names it in the worker's environment), an editor tool call, a
+  `cd` or a shell write on a path in the loop's checkout outside that
+  worktree. Another worker's worktree counts as outside. Reading the loop's
+  checkout by path, and running the engine from it, stay allowed.
+
+- `tracker-site`: with the tracker kind `jira`, a command that names the
+  configured site's host or the vendor's gateway host. It is always on for a
+  worker and no policy file drops it.
+- `verify-note`: a call of `verify-note` from a session that is not the
+  verifier of a running `verify`. It is always on, and no policy file drops it.
+
+A refusal tells the worker what to do instead, and is appended to the event
+file as `worker_denied`, with the ticket, the rule and the refused command. A
+project adds rules of its own in `deny` (an id, a regular expression over each
+simple command, and the message). The defaults ship on: a policy may drop one,
+but `check hooks` fails until a waiver on `base.worker-hooks` records who
+approved it, and it fails too when the harness's settings do not run the hook, or run it through a line that lets a call go
+through when the hook cannot run (`hook-fails-open`, fixed by `setup --upgrade`).
+
+A hook that cannot run is not a hook that allows. The line `setup` installs passes the hook's exit status 0 and 2 through, and
+for any other status (a wrong engine path, no `bun`, a kill) refuses the call when the session is a worker, and says the
+session is not guarded and lets the call through otherwise. A payload the hook cannot read as JSON is refused for a worker
+too. A session the engine did not start is guarded only when its environment sets `FORGER_PLUGIN_ROOT` to the engine.
+
+The same hook guards the manager: a call made without the worker role,
+while an engine holds the lock, may not run a state-changing git command
+(`checkout`, `switch`, `reset`, `stash`, `pull`, `merge`, `commit`, `rebase`
+and the like) in the loop's checkout. Read-only git, and a worktree's own
+checkout, are allowed.
+
+`verify` and `merge` also refuse to run from a changed engine checkout, or from another engine than the one that started the worker; that is told in [`engine.md`](engine.md#verifying-a-pr).
+
 ## The tracker's site is not the worker's
 
 With the tracker kind `jira`, the worker's hook has one more rule, `tracker-site`.
