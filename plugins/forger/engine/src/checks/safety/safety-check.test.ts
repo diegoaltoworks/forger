@@ -191,3 +191,52 @@ describe('a lockfile change', () => {
     expect(() => check(lockfileRun(), labelled(), JSON.stringify({...JSON.parse(CONFIG), lockfile_change: 'off'}))).toThrow('lockfile_change');
   });
 });
+
+/** Canned git and forge for a branch that changes the given paths. */
+function threatRun(paths: string[], body: string): CommandRunner {
+  const base = git({status: paths.map(p => `M\t${p}`).join('\n')});
+  return cmd => {
+    if (cmd.startsWith('git rev-parse')) return 'feat/issue-7';
+    if (cmd.startsWith('gh pr view')) return body;
+    return base(cmd);
+  };
+}
+
+describe('a threat note', () => {
+  const sensitiveConfig = JSON.stringify({...JSON.parse(CONFIG), sensitive_paths: ['src/auth/**']});
+  const check = (paths: string[], body: string, config = sensitiveConfig) => runSafetyCheckOutput(repo({}, config), threatRun(paths, body), undefined, {}).findings.filter(f => f.opinion === 'safety.threat-note');
+
+  test('a diff on a sensitive path with no threat note is a finding that names the path', () => {
+    const out = check(['src/auth/login.ts', 'README.md'], 'Adds a login');
+    expect(out.map(f => [f.file, f.rule])).toEqual([['src/auth/login.ts', 'threat-note-missing']]);
+    expect(out[0].detail).toContain('src/auth/login.ts');
+  });
+
+  test('a threat note with only its heading is no note', () => {
+    expect(check(['src/auth/login.ts'], 'x\n\n## Threat note\n\n## Screenshots\nnone').map(f => f.rule)).toEqual(['threat-note-empty']);
+    expect(check(['src/auth/login.ts'], '## Threat note\n<!-- needed on a sensitive path -->\n<What can go wrong>').map(f => f.rule)).toEqual(['threat-note-empty']);
+  });
+
+  test('a thing that can go wrong with nothing done about it is a finding', () => {
+    const body = '## Threat note\n\n- a stolen session: the token is rotated on login\n- a guessed password\n- a replayed link:\n';
+    const out = check(['src/auth/login.ts'], body);
+    expect(out.map(f => f.rule)).toEqual(['threat-without-mitigation', 'threat-without-mitigation']);
+    expect(out[0].detail).toContain('a guessed password');
+  });
+
+  test('a note whose things that can go wrong all say what is done passes', () => {
+    expect(check(['src/auth/login.ts'], '## Threat note\n\n- a stolen session: the token is rotated on login\n')).toEqual([]);
+  });
+
+  test('no sensitive_paths configured is no finding', () => {
+    expect(check(['src/auth/login.ts'], 'Adds a login', CONFIG)).toEqual([]);
+  });
+
+  test('a diff that touches no sensitive path needs no note', () => {
+    expect(check(['src/ui/button.ts'], 'Adds a button')).toEqual([]);
+  });
+
+  test('sensitive_paths must be a list of globs', () => {
+    expect(() => check(['a.ts'], '', JSON.stringify({...JSON.parse(CONFIG), sensitive_paths: 'src'}))).toThrow('sensitive_paths');
+  });
+});

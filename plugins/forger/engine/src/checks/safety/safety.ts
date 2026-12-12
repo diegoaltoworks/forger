@@ -23,6 +23,8 @@ export interface SafetyConfig {
   audit_command?: string;
   /** Whether a lockfile change with no reason warns (the default) or fails. */
   lockfile_change?: 'warn' | 'fail';
+  /** Globs of the paths that handle a person's account or data; a diff on one needs a threat note. */
+  sensitive_paths?: string[];
   /** The periodic access review; absent or 0 is off. */
   access_review?: {every_merged: number};
 }
@@ -58,6 +60,7 @@ export function parseSafetyConfig(text: string): SafetyConfig {
   if (lockfile !== undefined && lockfile !== 'warn' && lockfile !== 'fail') {
     throw new SafetyConfigError('"lockfile_change" must be "warn" or "fail"');
   }
+  const sensitive = obj.sensitive_paths === undefined ? undefined : globs(obj.sensitive_paths, 'sensitive_paths');
   const review = obj.access_review;
   let accessReview: SafetyConfig['access_review'];
   if (review !== undefined) {
@@ -70,6 +73,7 @@ export function parseSafetyConfig(text: string): SafetyConfig {
     data_test_paths: globs(obj.data_test_paths, 'data_test_paths'),
     ...(audit === undefined ? {} : {audit_command: audit.trim()}),
     ...(lockfile === undefined ? {} : {lockfile_change: lockfile}),
+    ...(sensitive === undefined ? {} : {sensitive_paths: sensitive}),
     ...(accessReview === undefined ? {} : {access_review: accessReview}),
   };
 }

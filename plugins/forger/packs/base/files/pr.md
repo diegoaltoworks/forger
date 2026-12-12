@@ -19,3 +19,7 @@ Closes #<n>
 ## Languages to review
 
 <The languages and the wording changed, or "none".>
+
+## Threat note
+
+<Needed only when the diff touches a sensitive path from .forger/safety.json, otherwise "none". What are we changing, what can go wrong, what do we do about it, did it work. One list item per thing that can go wrong: "- what can go wrong: what the change does about it".>

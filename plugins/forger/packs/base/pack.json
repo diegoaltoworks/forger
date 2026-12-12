@@ -1,6 +1,6 @@
 {
   "id": "base",
-  "version": "1.11.1",
+  "version": "1.12.0",
   "description": "The process every forger project starts from: the work-loop config, the process doc, the backlog and the ticket, PR, report and retro shapes.",
   "detect": [],
   "files": [

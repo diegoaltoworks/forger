@@ -12,6 +12,7 @@ import {join} from 'path';
 import {loadConfig} from '../../config';
 import {parseNameStatus} from '../decisions';
 import type {CommandRunner, Tracker} from '../../ports';
+import {checkThreatNote} from './threat-note';
 import {checkLockfiles, lockfilesIn, type LockfileReason} from './lockfile';
 import {SAFETY_PATH, auditGaps, auditShellCommand, checkDataForward, checkSecrets, isEnvFile, parseAddedLines, judgeAudit, parseSafetyConfig, type AddedLine, type SafetyConfig} from './safety';
 import type {Gap} from '../gaps';
@@ -45,10 +46,20 @@ function eventBody(env: CiEnv): string {
   }
 }
 
-/** The forge's body first: the event's is the one from before any later edit. */
-function lockfileReason(run: CommandRunner, tracker: Tracker | undefined, env: CiEnv): LockfileReason {
+function branchName(run: CommandRunner, env: CiEnv): string {
   const head = run('git rev-parse --abbrev-ref HEAD').trim();
-  const branch = head === 'HEAD' ? (env.GITHUB_HEAD_REF ?? '') : head;
+  return head === 'HEAD' ? (env.GITHUB_HEAD_REF ?? '') : head;
+}
+
+/** The forge's body first: the event's is the one from before any later edit. */
+function pullRequestBody(run: CommandRunner, env: CiEnv): string {
+  const branch = branchName(run, env);
+  const body = branch === '' ? '' : run(`gh pr view '${branch.replace(/'/g, "'\\''")}' --json body --jq .body 2>/dev/null`);
+  return body || eventBody(env);
+}
+
+function lockfileReason(run: CommandRunner, tracker: Tracker | undefined, env: CiEnv): LockfileReason {
+  const branch = branchName(run, env);
   const issue = /^feat\/issue-(\d+)/.exec(branch)?.[1];
   let labels: string[] = [];
   try {
@@ -56,8 +67,7 @@ function lockfileReason(run: CommandRunner, tracker: Tracker | undefined, env: C
   } catch {
     // An unread ticket excuses nothing.
   }
-  const body = branch === '' ? '' : run(`gh pr view '${branch.replace(/'/g, "'\\''")}' --json body --jq .body 2>/dev/null`);
-  return {labels, body: body || eventBody(env)};
+  return {labels, body: pullRequestBody(run, env)};
 }
 
 export interface SafetyOutput {
@@ -84,9 +94,11 @@ export function runSafetyCheckOutput(projectRoot: string, run: CommandRunner, tr
   const audit = config.audit_command === undefined ? [] : judgeAudit(run(auditShellCommand(config.audit_command)), config.audit_command);
   const lockfiles = lockfilesIn([...new Set([...all.map(c => c.path), ...untracked])]);
   const drift = lockfiles.length === 0 ? [] : checkLockfiles(lockfiles, lockfileReason(run, tracker, env));
+  const sensitive = config.sensitive_paths ?? [];
+  const threats = sensitive.length === 0 ? [] : checkThreatNote(paths, sensitive, pullRequestBody(run, env));
   const fails = config.lockfile_change === 'fail';
   return {
-    findings: [...checkSecrets(added, paths.filter(isEnvFile)), ...checkDataForward(paths, config), ...audit, ...(fails ? drift : [])],
+    findings: [...checkSecrets(added, paths.filter(isEnvFile)), ...checkDataForward(paths, config), ...audit, ...threats, ...(fails ? drift : [])],
     warnings: fails ? [] : drift,
     gaps: auditGaps(config),
   };
