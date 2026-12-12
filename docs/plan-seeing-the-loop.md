@@ -29,6 +29,17 @@ Forger is hard to explain. Before a first run a reader has prose and a few diagr
 - **Live text of a worker's session is noise.** Tools that stream it report that owners stop reading it. What owners read is the stage, the gate that failed and the cost.
 - **A viewer of traces is a view for operating, not for understanding.** Tools that send traces to a viewer that exists get timing and cost for little work. Nobody learns what the tool is from a trace.
 
+### The tools compared
+
+| Tool | How it explains itself | What it shows during a run | How forger differs |
+|---|---|---|---|
+| [A self-hosted layer for tool-using sessions](https://github.com/turnstonelabs/turnstone) | A screenshot and a set of architecture diagrams | A browser page of parallel streams of work, with a risk verdict before each tool call | Forger judges the result of a ticket, not each call, and has no page |
+| [A workflow engine for coding sessions](https://github.com/coleam00/Archon) | A diagram of one sample workflow beside the text that defines it | A console of runs, events and cost; a paused step shows what, why, a recommendation and the choices | The desk holds the same typed question; forger does not draw it |
+| [A layer that runs many coding sessions side by side](https://github.com/ComposioHQ/agent-orchestrator) | Screenshots of each feature | A board with lanes, one of them for what needs the owner | Forger has the lane as `desk` and no board |
+| [A workflow tool with a graph view](https://github.com/microsoft/conductor) | Prose and examples of the workflow file | A graph of the workflow with the live step marked, and the cost of each step | Forger has the pipeline as data and no graph |
+| [An automation runtime for coding sessions](https://github.com/systeminit/swamp) | A banner, a list of claims and a manual | Traces in a viewer that exists | Forger keeps the events and exports nothing yet |
+| [A terminal tool over many sessions](https://github.com/steveyegge/gastown) | Mermaid diagrams of its architecture and states | A terminal feed and a page whose buttons run its commands | The same rule forger keeps: every action is a command first |
+
 ## Who looks, and what they need
 
 | Who | When | Needs to see | Form |
