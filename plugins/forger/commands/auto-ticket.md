@@ -154,7 +154,9 @@ Address anything at medium severity or above, or say explicitly why you are not.
 Also grep your diff for any of the hazard patterns `process.md` forbids.
 
 Then the `risk` slot. Built-in: list what the change touches beyond the diff
-(callers, consumers, docs, config) and run the tests for it. Its findings are
+(callers, consumers, docs, config) and run the tests for it. When the diff
+touches a sensitive path, the slot also writes the `## Threat note` section,
+and it goes into the pull request body. Its findings are
 input to you, to fix or to explain; the verifier, not this slot, decides the
 merge.
 
