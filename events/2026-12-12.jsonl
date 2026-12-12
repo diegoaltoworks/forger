@@ -34,3 +34,4 @@
 {"event":"owner_merged","at":"2026-12-12T10:30:19.961Z","iteration":0,"ticket":"issue-693","reason":"PR #702"}
 {"event":"engine_started","at":"2026-12-12T10:32:43.450Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
 {"event":"picked","at":"2026-12-12T10:33:15.068Z","iteration":350,"ticket":"issue-694","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T10:38:07.859Z","iteration":350,"ticket":"issue-694","reason":"merge: gh pr checks 714 2>&1 | grep -vc pass; bun plugins/forger/bin/work.ts rebase --ticket issue-694 --json | tail -1; gh pr merge 714 --squash --delete-branch 2>&1 | tail -2; gh issue view 694 --json state --jq .state"}
