@@ -183,3 +183,4 @@
 {"event":"worker_denied","at":"2026-12-12T21:53:28.173Z","iteration":381,"ticket":"issue-746","reason":"other-engine: merge from /home/diego/work/forger/.forger/worktrees/issue-746/plugins/forger"}
 {"event":"merged","at":"2026-12-12T21:56:19.298Z","iteration":381,"ticket":"issue-746","reason":null}
 {"event":"completed","at":"2026-12-12T21:56:31.423Z","iteration":381,"ticket":null,"reason":null}
+{"event":"engine_started","at":"2026-12-12T22:01:48.327Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
