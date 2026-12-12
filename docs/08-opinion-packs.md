@@ -64,7 +64,7 @@ The import rules of `check arch` and `check structure` read JavaScript and TypeS
 
 ## The docs pack
 
-The `docs` pack holds the docs habits: Markdown in the repository, a diagram and a reading sentence for every concept, a page that shows each feature, decisions as ADRs. Its check opinions are enforced by `check docs`, each under its own opinion id so a waiver can target one:
+Files: [`plugins/forger/packs/docs/`](../plugins/forger/packs/docs/files/docs.md). The pack holds the docs habits: Markdown in the repository, a diagram and a reading sentence for every concept, a page that shows each feature, decisions as ADRs. `check docs` enforces these opinions, each under its own id so a waiver can target one:
 
 | Opinion | What the check flags |
 |---|---|
@@ -99,7 +99,7 @@ Read the table as a list of ways docs rot quietly. Code spans and fences are nev
 
 ## The architecture pack
 
-The `architecture` pack holds the architecture forger is built on: pure decisions with I/O at the edges, every external system behind a port, parse at the boundary, fail loud, one source of truth per fact, and deep modules. Its check opinions are enforced by `check arch` and `check decisions`:
+Files: [`plugins/forger/packs/architecture/`](../plugins/forger/packs/architecture/files/architecture.md), with the layer map sample and the ADR template. The pack holds the architecture forger is built on: pure decisions with I/O at the edges, every external system behind a port, parse at the boundary, fail loud, one source of truth per fact, and deep modules. Forger installs the pack on itself and marks its pure modules as the core layer. The checks are [`check arch` and `check decisions`](reference/commands.md#check-arch-and-check-decisions).
 
 | Opinion | Check | What fails |
 |---|---|---|
@@ -120,19 +120,11 @@ flowchart LR
     K -->|yes| O[nothing reported]
 ```
 
-Read it left to right: the layer map names layers as path globs and says which layer may import which; the extractor lists each file's imports; any import whose edge the map forbids becomes a finding on the importing line.
-
-A layer may always import itself, and files outside every layer, packages and builtins are not constrained. Static, type-only, dynamic, `require` and re-export imports all count. TypeScript and JavaScript are read today; another language is another entry behind the import-extractor interface. A missing or malformed layer map is an error, never a pass. Forger installs the pack on itself and marks its pure modules as the core layer.
-
-### Decisions leave an ADR behind
-
-`check decisions` reads the working tree and branch against the merge-base with the configured base branch. A dependency added to a manifest (`package.json` today; another manifest is another entry behind the manifest-reader interface), or any change to `.forger/architecture.json`, needs a new or changed Markdown file under `docs/adr/` in the same diff. A version bump or a removed dependency is classified and needs no ADR. The pack ships an ADR template with context, decision, consequences and status; an accepted ADR is superseded by a new one, never edited. Like every opinion, it is waivable in `.forger/waivers.json`. A base branch that cannot be resolved is an error, never a pass. `architecture.decision-numbers-unique` reads the working tree, not the diff: two files under `docs/adr/` whose names start with the same number are one finding that names both, so a branch that holds both after it takes in the base fails.
-
-The decision to use packs is [ADR 0003](adr/0003-opinion-packs.md).
+Read it left to right: the layer map names layers as path globs and says which layer may import which; the extractor lists each file's imports; any import whose edge the map forbids becomes a finding on the importing line. A layer may always import itself, and files outside every layer, packages and builtins are not constrained. Static, type-only, dynamic, `require` and re-export imports all count. Another language is another entry behind the import-extractor interface. The pack ships an ADR template with context, decision, consequences and status; an accepted ADR is superseded by a new one, never edited. The decision to use packs is [ADR 0003](adr/0003-opinion-packs.md).
 
 ## The structure pack
 
-The `structure` pack keeps the shape of the source tree: small folders, prefixes that become folders, names that do not repeat their folder, frozen folders and no re-export shims. `check structure` enforces all of it from `.forger/structure.json`. 
+Files: [`plugins/forger/packs/structure/`](../plugins/forger/packs/structure/files/structure.md). The pack keeps the shape of the source tree, and `check structure` enforces it from `.forger/structure.json` (see [the check](reference/commands.md#check-structure)). [Structure decays between tickets](09-structure.md) says why the pack exists.
 
 | Opinion | What fails |
 |---|---|
@@ -144,11 +136,11 @@ The `structure` pack keeps the shape of the source tree: small folders, prefixes
 | `structure.baseline-ratchet` | a baseline that grows, with no decision of the owner naming the file |
 | `structure.file-length` | a file over its length indicator; a warning, never a failure |
 
-A baseline, `.forger/structure-baseline.json`, records what a repository already has so it warns and only new findings fail; it is written once with `check structure --baseline` and only shrinks with `--update`. A branch that grows it fails unless the ticket's Decisions name the file. Each rule is waivable by path in `.forger/waivers.json`. [Structure decays between tickets](09-structure.md) says why the pack exists and the patterns it answers.
+A baseline records what a repository already has, so it warns and only new findings fail. A branch that grows it fails unless the ticket's Decisions name the file. Each rule is waivable by path in `.forger/waivers.json`.
 
 ## The safety pack
 
-The `safety` pack holds principle 9 (data in production is sacred) and the never-commit-a-secret rule. These opinions are enforced by `check safety`, each under its own opinion id so a waiver can target one:
+Files: [`plugins/forger/packs/safety/`](../plugins/forger/packs/safety/files/safety.md), with the `safety.json` sample and the access review. The pack holds principle 9 (data in production is sacred) and the never-commit-a-secret rule. `check safety` enforces these opinions ([the check](reference/commands.md#check-safety)):
 
 | Opinion | What the check flags |
 |---|---|
@@ -158,11 +150,11 @@ The `safety` pack holds principle 9 (data in production is sacred) and the never
 | `safety.lockfile-change` | a lockfile changes with no `dependencies` label on the ticket and no `Lockfile:` line in the pull request body; a warning unless `lockfile_change` is `fail` |
 | `safety.threat-note` | a diff that touches a `sensitive_paths` glob while the pull request body has no `## Threat note` section, an empty one, or an item with nothing done about it |
 
-The two path lists, the optional `sensitive_paths`, the optional `lockfile_change` (`warn` by default, or `fail`), and the optional `audit_command` (the project's own audit, whose flags choose the severity it fails at), live in `.forger/safety.json`. The audit needs the network, so it runs in `check` and unit tests use recorded output. A finding names the file, line and pattern and never prints the match, so a report does not spread the secret it found. The other two opinions, frozen lockfiles in the gates and destructive commands listed in the process gotchas, are rules kept by judgement. Like `check decisions`, the check reads the working tree and branch against the merge-base with the configured base branch, and an unresolvable base is an error, never a pass.
+`.forger/safety.json` holds the two path lists, the optional `sensitive_paths`, the optional `lockfile_change` (`warn` by default, or `fail`) and the optional `audit_command`, the project's own audit, whose flags choose the severity it fails at. Frozen lockfiles in the gates and destructive commands listed in the process gotchas are rules kept by judgement.
 
 ## The journeys pack
 
-The `journeys` pack is opt-in (nothing detects it). Units and screens can pass while the app cannot do what it is for, so `.forger/journeys.json` names the few things a person must be able to do, each as `{name, command, paths}`: `command` exercises the journey against a running build and exits non-zero when it fails, and `paths` are the globs of the code it runs through. An optional `start` brings the app up for the whole run, `ready` exits 0 once it is up (polled for up to `ready_seconds`), and the app is stopped afterwards even when a journey fails. `check journeys` enforces three opinions:
+Files: [`plugins/forger/packs/journeys/`](../plugins/forger/packs/journeys/files/journeys.md). The pack is opt-in (nothing detects it). Units and screens can pass while the app cannot do what it is for, so `.forger/journeys.json` names the few things a person must be able to do, each as `{name, command, paths}`: `command` exercises the journey against a running build and exits non-zero when it fails, and `paths` are the globs of the code it runs through. An optional `start` brings the app up for the whole run, and `ready` exits 0 once it is up (polled for up to `ready_seconds`). [`check journeys`](reference/commands.md#check-journeys) enforces three opinions:
 
 | Opinion | What the check flags |
 |---|---|
@@ -170,27 +162,21 @@ The `journeys` pack is opt-in (nothing detects it). Units and screens can pass w
 | `journeys.pass` | a journey's command exits non-zero or cannot start, or the app cannot start or is not ready; the finding names the journey and the end of its output |
 | `journeys.timed` | a journey took more than `time_tolerance` (a share of its recorded time, one half by default) longer than its record in `.forger/journeys-baseline.json`; the finding gives both numbers. A journey with no recorded time is a gap that says how to record it |
 
-Each journey runs once for each run of the check. `check journeys --json` prints the findings, the gaps and each journey's seconds. `check journeys --update` records a new or a faster time and refuses a slower one unless `--slower` is given, which says in its output that the record was loosened; the baseline is a guard file, so `check guards` fails a diff that raises a recorded time. An entry missing its name, command or paths is a config error that names the entry. `facts --guards <path>...` lists the journeys whose paths match, so the planner names them under Guards.
+The app is stopped afterwards even when a journey fails. The baseline is a guard file, so `check guards` fails a diff that raises a recorded time. An entry missing its name, command or paths is a config error that names the entry. `facts --guards <path>...` lists the journeys whose paths match, so the planner names them under Guards.
 
 ## The delivery pack
 
-The `delivery` pack is opt-in (nothing detects it). A merge says the code is green, not that the delivered build works, so `.forger/deliver.json` names the project's own commands: a required `check` that exits 0 when the delivered build works (typically the journeys run against the delivered address), an optional `deploy` and an optional `rollback`, and `timeout_seconds`, an object keyed by step of positive numbers. Forger holds no deploy logic and no credentials, and nothing here runs before the merge (ADR 0022). `check delivery` validates the file and runs none of the commands:
+Files: [`plugins/forger/packs/delivery/`](../plugins/forger/packs/delivery/files/delivery.md), with the `deliver.json` sample and a worked smoke check. The pack is opt-in (nothing detects it). A merge says the code is green, not that the delivered build works, so `.forger/deliver.json` names the project's own commands: a required `check` that exits 0 when the delivered build works, an optional `deploy` and an optional `rollback`, and `timeout_seconds`, an object keyed by step of positive numbers. Forger holds no deploy logic and no credentials, and nothing here runs before the merge (ADR 0022). [`check delivery`](reference/commands.md#check-delivery) validates the file and runs none of the commands.
 
 | Opinion | What the check flags |
 |---|---|
 | `delivery.checked-after-merge` | the file has no `check` command, a command that is not a non-empty string, or a timeout that is not a positive number |
 
-`delivery.project-commands` is a rule kept by judgement: the commands are the project's own, and forger holds no deploy logic or credentials.
-
-The pack installs a placeholder `check`, and a file that still holds it is not configured rather than failed: `setup` says the check has to be written, `check delivery` reports a gap under `delivery.checked-after-merge`, and after a merge the engine runs no command, records no delivery event, files no ticket and logs a warning that names the file.
-
-A delivery plans as deploy then check; for a failed step the plan names the rollback when one is configured, else nothing follows.
-
-The pack's `delivery.md` carries a worked example of a smoke check: wait until the delivered address reports the merged commit, then request each public address and fail on a status outside 2xx.
+`delivery.project-commands` is a rule kept by judgement: the commands are the project's own. The pack installs a placeholder `check`, and a file that still holds it is not configured rather than failed: `setup` says the check has to be written, `check delivery` reports a gap, and after a merge the engine runs no command, records no delivery event, files no ticket and logs a warning that names the file. A delivery plans as deploy then check; for a failed step the plan names the rollback when one is configured, else nothing follows.
 
 ## The testing pack
 
-The `testing` pack holds the testing habits the engine itself relies on. Four of its opinions are enforced, each under its own opinion id so a waiver can target one:
+Files: [`plugins/forger/packs/testing/`](../plugins/forger/packs/testing/files/testing.md), with the `testing.json` and `budgets.json` samples. The pack holds the testing habits the engine itself relies on. Four opinions are enforced ([`check tests`, `coverage` and `budgets`](reference/commands.md#check-tests-coverage-and-budgets)):
 
 | Opinion | Check | What it flags |
 |---|---|---|
@@ -199,13 +185,11 @@ The `testing` pack holds the testing habits the engine itself relies on. Four of
 | `testing.coverage-ratchet` | `check coverage` | line coverage below the generated baseline, or no baseline yet |
 | `testing.budget-ratchet` | `check budgets` | a number printed by a budget command worse than its recorded one, output that is not a number, or a failing command; a budget with no recorded number is a gap |
 
-The globs and library list live in `.forger/testing.json`, with the path of the lcov report the project's test command writes and the path of the baseline. The baseline is a generated file: `check coverage --update` creates it or raises it, and never lowers it, so the number lives only there and a deliberate drop is a recorded waiver. A missing or empty coverage report is an error, never a pass. `.forger/budgets.json` lists `{name, command, direction}` for any other number a project wants held (`direction` is `down` when smaller is better, `up` otherwise); the sample is an empty list. `check budgets --update` records new and better numbers in `.forger/budgets-baseline.json` and refuses a worse one, and the baseline is a guard file, so `check guards` fails a diff that loosens it. The other opinions (tables for the pure core, fixtures for adapters, tests named for behaviour, and `testing.guard-finds-its-cases`: a regression guard scans the source for the pattern instead of naming today's files, and is shown failing before the fix) are rules kept by judgement. Like `check decisions`, `check tests` reads commits and the working tree against the merge-base with the configured base branch.
-
-Setup, detection and this pack's coverage advice are tested against the sample projects in `test/fixtures/`, which CI runs through `setup`, the gates and `check` (see its README).
+The globs and library list live in `.forger/testing.json`, with the path of the lcov report the project's test command writes and the path of the baseline. The baseline is a generated file, so the number lives only there and a deliberate drop is a recorded waiver. `.forger/budgets.json` lists `{name, command, direction}` for any other number a project wants held (`direction` is `down` when smaller is better, `up` otherwise); the sample is an empty list. The budget baseline is a guard file, so `check guards` fails a diff that loosens it. The other opinions (tables for the pure core, fixtures for adapters, tests named for behaviour, and `testing.guard-finds-its-cases`: a regression guard scans the source for the pattern instead of naming today's files, and is shown failing before the fix) are rules kept by judgement. Setup, detection and this pack's coverage advice are tested against the sample projects in `test/fixtures/`, which CI runs through `setup`, the gates and `check` (see its README).
 
 ## The ui pack
 
-The `ui` pack makes a UI change reviewable by showing it. Evidence, colour tokens and accessibility are enforced; the rest are templates and rules:
+Files: [`plugins/forger/packs/ui/`](../plugins/forger/packs/ui/files/ui.md), with the `ui.json` sample, the example page and `wireframe.css`. The pack makes a UI change reviewable by showing it. Evidence, colour tokens and accessibility are enforced; the rest are templates and rules. How the captures, baselines and the audit run is under [`check ui` and `check a11y`](reference/commands.md#check-ui-and-check-a11y).
 
 | Opinion | Rung | What it asks |
 |---|---|---|
@@ -224,11 +208,11 @@ The `ui` pack makes a UI change reviewable by showing it. Evidence, colour token
 | `ui.named-states` | template | a state that is not its own route is declared under `states` in `.forger/ui.json` (route plus steps) and `screenshot` captures it by name |
 | `ui.states` | template | the ticket's UI states section says what the screen shows when empty, loading, failed and full |
 
-`.forger/ui.json` holds `paths`, the `start` command that serves the app, its `url`, the `routes`, the `viewports` (a phone and a desktop by default) and the `themes` (light and dark). `screenshot` starts the app, waits for it, captures every route x viewport x theme with the project's own Playwright into `docs/screenshots/<route>-<viewport>-<theme>.png`, stops the app and reports the files. The matrix and the names are computed from the config, so a re-run overwrites the same files. When Playwright or the app is unavailable the command says so and exits 2, an environment problem apart from a bad config (exit 1). An optional `captures` list declares scripted interactions (a name, a route, a viewport, steps and a maximum length); `screenshot --capture <name>` records one with Playwright's video recording into `docs/screenshots/<name>.webm`, and a GIF beside it when `ffmpeg` is installed (exit 2 with how to add it when not, the video still written). `check ui` counts an updated capture as evidence like a still. Feature docs can embed the images, so they stay current with each UI change. The pack adds the `design` skill slot: its built-in step is a static grey-box wireframe in `docs/design/<ticket>/index.html` linking the shipped `wireframe.css`, captured by `screenshot --wireframe <ticket>`, which serves `docs/design/` itself and writes the images beside the page. Wireframes are for screens and diagrams for processes (the docs pack). `ui approve <state>` copies a state's committed captures under `.forger/ui-baselines/` and records who approved them in `approved.json`; from then on `check ui` compares each such capture with its baseline by a pure function of two images and the `tolerance` in `ui.json` (a per-channel `pixel` slack that absorbs anti-aliasing, and an `area` share of pixels that may exceed it), and the verifier is sent only the changed images that have no baseline on the base branch. Approving and re-approving are the owner's action (`approval ui_approve`). A named state may carry an `assert` object; `screenshot` and `check ui --states` evaluate it at every viewport and theme over a page model the browser adapter captures (console errors, boxes, visibility, sampled pixels), by pure functions, and a failure names the state, the viewport, the theme and the assertion. The umbrella `check` and `check a11y` serve the app the same way and audit each page with the project's own Playwright and `axe-core`. When the browser, the library or the app is unavailable, the umbrella reports a gap that names it and does not fail, and `check a11y` by name exits 2. Violations are mapped from axe's output by a pure function. Like `check decisions`, `check ui` reads the working tree and branch against the merge-base with the configured base branch.
+`.forger/ui.json` holds `paths`, the `start` command that serves the app, its `url`, the `routes`, the `viewports` (a phone and a desktop by default) and the `themes` (light and dark). The pack adds the `design` skill slot: its built-in step is a static grey-box wireframe in `docs/design/<ticket>/index.html` linking the shipped `wireframe.css`, captured by `screenshot --wireframe <ticket>`, which serves `docs/design/` itself and writes the images beside the page. Wireframes are for screens and diagrams for processes (the docs pack). Approving and re-approving are the owner's action (`approval ui_approve`). Feature docs can embed the images, so they stay current with each UI change.
 
 ## The creative pack
 
-The `creative` pack is for games, demos, animation and canvas-heavy projects, installed beside `ui`. It exists because the `ui` pack's grey wireframe carries no colour to argue about, so an owner approves a layout and never a look, and a tokens rule plus a test of pixel counts can lock a drab palette in. It is detected from a canvas, game-engine or animation dependency; `plan` also recommends it when `intent` classifies the request as creative. Its opinions are templates and rules; none has a mechanical check:
+Files: [`plugins/forger/packs/creative/`](../plugins/forger/packs/creative/files/creative.md), with the ticket template and an example style frame. The pack is for games, demos, animation and canvas-heavy projects, installed beside `ui`. The `ui` pack's grey wireframe carries no colour to argue about, so an owner approves a layout and never a look, and a tokens rule plus a test of pixel counts can lock a drab palette in. It is detected from a canvas, game-engine or animation dependency; `plan` also recommends it when `intent` classifies the request as creative. Its opinions are templates and rules; none has a mechanical check:
 
 | Opinion | Rung | What it holds |
 |---|---|---|
@@ -238,11 +222,11 @@ The `creative` pack is for games, demos, animation and canvas-heavy projects, in
 | `creative.reduced-motion` | rule | motion respects the reduced-motion setting |
 | `creative.original` | rule | nothing from an existing work is reproduced |
 
-The pack installs `.forger/templates/ticket-creative.md` (the base ticket with the brief-fit, juice and readable-at-a-glance sections), an example style frame under `docs/design/style-frame/` and the opinions doc, never overwriting. It adds no skill slot of its own: the `design` slot gains a second built-in step through the shipped `creative` flavour (`setup --flavour creative`), which resolves `design` to forger's style-frame skill; every other flavour keeps the grey wireframe. The style-frame step leaves the same `wireframe` contract. With the `ui` pack installed, `check ui` already fails raw colour literals outside the token files.
+The pack installs `.forger/templates/ticket-creative.md` (the base ticket with the brief-fit, juice and readable-at-a-glance sections), an example style frame under `docs/design/style-frame/` and the opinions doc, never overwriting. It adds no skill slot of its own: the `design` slot gains a second built-in step through the shipped `creative` flavour (`setup --flavour creative`), which resolves `design` to forger's style-frame skill; every other flavour keeps the grey wireframe. With the `ui` pack installed, `check ui` already fails raw colour literals outside the token files.
 
 ## The spec pack
 
-The `spec` pack keeps requirements checked after merge ([ADR 0007](adr/0007-spec-pack-requirements-that-stay-checked.md)). The spec holds the current state and the issue is the unit of change: a ticket carries a `Satisfies:` line naming requirement IDs, and the spec never names an issue. `check spec` joins the IDs the branch's issue names (`feat/issue-<n>`), the requirement report and the base branch's report, and decides purely from them. A ticket's acceptance criterion can also be bound to a requirement by writing `[spec:ID]` in its text: when the head's report shows that requirement satisfied, `verify` records the criterion `met` with the spec check as evidence and leaves it out of what the verifier judges ([ADR 0010](adr/0010-an-independent-verifier-checks-acceptance-before-merge.md)).
+Files: [`plugins/forger/packs/spec/`](../plugins/forger/packs/spec/files/spec.md). The pack keeps requirements checked after merge ([ADR 0007](adr/0007-spec-pack-requirements-that-stay-checked.md)). The spec holds the current state and the issue is the unit of change: a ticket carries a `Satisfies:` line naming requirement IDs, and the spec never names an issue. [`check spec`](reference/commands.md#check-spec) joins the IDs the branch's issue names (`feat/issue-<n>`), the requirement report and the base branch's report, and decides purely from them. A ticket's acceptance criterion can also be bound to a requirement by writing `[spec:ID]` in its text: when the head's report shows that requirement satisfied, `verify` records the criterion `met` with the spec check as evidence and leaves it out of what the verifier judges ([ADR 0010](adr/0010-an-independent-verifier-checks-acceptance-before-merge.md)).
 
 ```mermaid
 flowchart LR
@@ -263,5 +247,3 @@ Read it left to right: a provider behind a port yields the head and base reports
 | `spec.named-requirements-satisfied` | check | an unsatisfied named MUST is a violation; an unsatisfied SHOULD warns and a MAY informs; an unknown or missing named ID is a gap at its modality |
 | `spec.must-never-regresses` | check | a MUST satisfied on the base and not satisfied now is a violation, named or not |
 | `spec.validator-not-requirement` | rule | a failing validator never loosens a requirement; it changes only through intake |
-
-A missing provider, or a missing base report, is a coverage gap, never a pass. `check spec --json` also reports the requirement counts by state, so the share still unknown is read from the report. The first provider runs the `slcr` binary (`check --format json`, `query`, `slice`) and parses its output at the boundary into the normalized report; an output whose shape has changed is reported as a gap naming the field. Without the binary the check reports the gap. `slice <ID...>` prints the context for each requirement a ticket names, and the worker reads it before building.
