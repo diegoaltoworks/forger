@@ -6,7 +6,7 @@ document is the process for growing it.
 
 ## The signals
 
-Refinement starts from one of five signals. Each is captured the moment it
+Refinement starts from one of these signals. Each is captured the moment it
 happens, not at the end of a session.
 
 | Signal | Example | Captured as |
@@ -54,27 +54,20 @@ after being written down earns a template section or a check.
 
 ### Worked example: languages
 
-- The owner: "new features and updates require a language review."
-  -> a memory note, and a process ticket.
-- The process ticket added a "Languages" section to the process doc and the
-  ticket template.
-- The owner later: human review is a nice-to-have, never a gate.
-  -> the rule changed in one place, the decision recorded with its number.
-- Messages missing in a language now fail the message parity check, and help
-  articles out of date fail `help:stale`. The rule no longer depends on anyone.
-- The owner later: "every ticket includes instructions to update docs, examples,
-  help content, in every language."
-  -> a new ticket section, written into the process doc and the tracker guide
-  in one manager PR, applied at once to the open tickets, and recorded in
-  memory.
+- Signal: the owner's standing rule that every ticket carries instructions to
+  update docs, examples and help in every language.
+- Rung: a template section, because a rule a ticket author can forget needs a
+  visible empty slot ("Languages: none" is a decision; a missing section is a
+  gap). The parity and staleness checks then took the messages themselves up a
+  rung, so they no longer depend on anyone.
 
 ### Worked example: a run that timed out after merging
 
-- Signal: a worker merged its PR and was killed ten minutes later while writing
-  its summary; the engine counted a failure.
-- Timeline from the transcript: where the time went, phase by phase.
-- Two forms: a process rule ("push the moment the gates are green, before
-  anything slow") and an engine change (count a timed-out run by its outcome).
+- Signal: a worker merged its PR and was killed while writing its summary; the
+  engine counted a failure.
+- Rungs: a process rule ("push the moment the gates are green, before anything
+  slow") and an engine change (count a timed-out run by its outcome), because
+  the cause sat in both the worker's habit and the engine's counting.
 
 ## Two loops
 
@@ -151,106 +144,25 @@ the lesson is a test of the skill rather than a sentence in a prompt.
 
 ## Measuring the process
 
-The process is working when, over time:
+Each question has a command that answers it over the engine's state, the logs
+and CI, never a number written in a doc. What each command reports is in
+[the engine reference](reference/engine.md#what-measure-reports) and the
+`measure` row of [the commands](reference/commands.md).
 
-- fewer runs time out or fail, and a failure leaves enough behind to diagnose;
-- a ticket needs fewer CI rounds before it merges;
-- the owner corrects the same thing less often;
-- fewer runs build something other than the engine's pick, and fewer picks are
-  declined;
-- the per-ticket cost and time fall without the budget rising.
+| Question | Command |
+|---|---|
+| Do fewer runs time out or fail, and does a failure leave enough to diagnose? | `measure --json` |
+| Does a ticket need fewer CI rounds before it merges? | `measure --json` |
+| Do fewer runs build something other than the engine's pick? | `measure --json` |
+| Do per-ticket cost and time fall without the budget rising? | `measure --json`, `measure --report`, `measure --diff` |
+| Does the owner correct the same thing less often? | `report` |
+| Does a rule catch more than it costs? | `measure --opinions`, `retro demote --list` |
+| Did a process change help? | `measure --diff` between two saved reports |
+| Do workers side by side buy anything? | `measure --json` |
 
-Each of these comes from a command over the engine's state, the logs and CI, not
-from a number written in a doc. `measure --json` reports runs and failures by
-cause, the share of runs that were off-pick or declined, how often the verifier
-blocked a PR and how often a PR it passed later failed, the terminal events,
-and the time, budget cap (`budget_cap_usd`), cost (`cost_usd`) and CI rounds per ticket
-(a `feat/issue-<n>` branch attaches to ticket `issue-<n>`),
-over all runs or the last N. It also reports the merged tickets, the tickets
-that had to be redone and the events that stop the loop until a person acts.
-It reports the calls the worker's hook refused (`worker_denials`) by rule and by ticket, so a change to the worker's instructions shows in how often a refused call is tried.
-The cost is what the ticket's sessions spent: the work log names each worker's
-session id, the harness's transcript for that session holds the token usage per
-message, and a price table kept as data turns it into dollars. A project
-overrides or extends the default prices in `.forger/prices.json`, keyed by model
-name (a key matches any model id that contains it), each entry giving `input`,
-`output`, `cache_read` and `cache_write` in dollars per million tokens. A ticket
-whose session has no transcript, or whose model has no price, reports `cost_usd`
-as null: unknown, never zero and never the cap.
-
-The event log (`events.jsonl`) also records what the owner-intervention and
-pick-versus-built measures need: the engine's pick (`picked`, with the ticket),
-an approval asked (`approval_asked`, with the action and who may do it) and a
-halt a person cleared (`halt_cleared`, with the halt's reason) and a lease taken over from an engine that stopped renewing (`lease_takeover`, with the previous holder) and each attempt at a slot's output contract (`contract_attempt`, with the slot, the attempt and the problems) and each item the supervisor told the owner (`owner_told`, with its kind, ticket and text) and the dependency tickets filed by `deps --file` (`deps_filed`, with the tickets). They share the
-file with the terminal events but `events` and `await-event` skip them, so a
-watcher wakes only on a terminal event or a mid-run `worker_denied` (a call the
-worker's hook refused, with the rule and the command).
-
-`measure` also reports rework and escaped defects per merged PR (ADR 0013), read
-from the tracker and git history. A PR is reworked when a later merge within a
-window of merges (`--window N`, default the five after it) deletes or replaces
-lines it added, or is a revert that names it. Context lines around a change,
-docs, lockfiles and the loop's own bookkeeping files do not count, and neither
-does a later PR that names the earlier one or its issue, which builds on it on
-purpose. An escaped defect is a `bug` issue that
-names a merged PR. A pick-versus-built mismatch is a `picked` event whose ticket
-differs from the issue the iteration's PR closed. When the tracker cannot be
-read the section reports unknown rather than zero.
-
-`measure --opinions` reads the records `check` leaves in a worker and reports,
-for each installed opinion that has a check, the runs that failed, the tickets
-that failed and how each ended: fixed (the ticket's last run was clean and it
-merged), waived (the opinion's last record is a waiver) or still open. Opinions
-that never failed come last, which is where a rule that costs more than it
-catches shows up. It also counts, per section of the ticket template, the merged
-tickets that answered "none", so a section nobody uses is visible. With no
-records yet it says so and exits 0.
-
-`measure --report` folds these into the five-measure comparison report of
-ADR 0012, and `measure --diff A.json B.json` gives the per-measure delta between
-two saved reports. The report's cost per merged ticket is the session spend of
-every ticket in the period, merged or not, over the merged tickets; it is null
-when nothing merged or any ticket's cost is unknown, and `cost_unknown_tickets`
-counts those tickets. The budget cap is not part of it.
-
-The report also carries `worker_commands`, the runs by where the worker's commands came from, as `{from_engine, not_recorded}`. A report saved before it has none, and `measure --diff` does not compare it. A period in which a run took other commands than the engine's gets no report: it would measure two versions at once.
-
-A comparison of two replays is recorded in `.forger/comparisons.json`, a list,
-oldest first, of `{engine, baseline, at}`: the full commit of the engine the later
-replay ran on, the full commit the earlier one ran on, and the date. The
-manager adds an entry by PR after it has run `measure --diff`. `report` then
-lists the changes to the engine's `packs`, `templates` and `commands` folders
-merged since the `engine` of the last entry, and asks the owner for a replay; it
-says so when no comparison is recorded.
-
-`report` shows the owner four of these without the retro detail: cost per merged
-ticket (the mean over tickets whose cost is known, with how many are unknown),
-the rework rate, escaped defects and owner interventions, all from `measure`.
-`report --json` carries them under `measures`; an unreadable tracker reports
-them as null, not zero. Owner interventions are unknown, with the reason, when
-the events file has no record of any kind (picked, merged, a mid-run or a
-terminal event) for a run in the period; the comparison report then carries a
-null total with the reason, and `measure --diff` gives no delta for it. Cost finds a session's
-transcript from the full id in the work log, or from the shortened id older
-runs wrote.
-
-With workers side by side (ADR 0011) the same command reports what that bought
-and cost, from the iteration logs and the scheduling decisions the parallel loop
-records, never from a worker's account:
-
-- merges per hour of wall time, split by the parallelism setting in force, with
-  overlapping workers counted once;
-- the conflict rate (conflicted runs over merged-or-conflicted runs) and the
-  pairs of tickets that overlapped a conflicted run, which is evidence the rule
-  paired tickets it should not have;
-- rework: tickets re-run after a conflict;
-- the rule's verdict mix, by reason, so a rule that answers `serial` almost
-  always is seen as one that buys nothing.
-
-Keep parallelism above 1 while merges per hour rise and the conflict rate stays
-low; otherwise set it back to 1 in the config. `/forger:retro` runs it to find a cause, writes a
-rule record with `retro rule`, and drafts an upstream issue with the evidence
-using `retro upstream`.
+`/forger:retro` runs these to find a cause, writes a rule record with
+`retro rule`, and drafts an upstream issue with the evidence using
+`retro upstream`.
 
 ## The way down
 
