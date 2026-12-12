@@ -3,3 +3,4 @@ export * from './docs-content';
 export * from './docs-rules';
 export * from './docs-slots';
 export * from './docs-readme';
+export * from './examples';

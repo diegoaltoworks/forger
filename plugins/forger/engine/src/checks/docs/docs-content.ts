@@ -13,12 +13,13 @@ export const DOCS_OPINIONS = {
   image: 'docs.images-resolve',
   diagram: 'docs.diagrams-parse',
   term: 'docs.glossary-terms',
+  example: 'docs.examples-run',
 } as const;
 
-export type DocsRule = 'broken-link' | 'broken-anchor' | 'missing-image' | 'bad-diagram' | 'avoided-term';
+export type DocsRule = 'broken-link' | 'broken-anchor' | 'missing-image' | 'bad-diagram' | 'avoided-term' | 'example-failed' | 'example-timeout' | 'example-output';
 
 interface Fence {
-  /** Info string after the opening fence, e.g. `mermaid`. */
+  /** Info string after the opening fence, whole, e.g. `mermaid` or `sh run`. */
   info: string;
   /** 1-based line of the first line inside the fence. */
   start: number;
@@ -40,7 +41,7 @@ export function splitFences(text: string): {fences: Fence[]; prose: string[]} {
       } else open.body.push(line);
       prose.push('');
     } else if (m) {
-      open = {marker: m[1], info: m[2].trim().split(/\s+/)[0] ?? '', start: i + 2, body: []};
+      open = {marker: m[1], info: m[2].trim().replace(/\s+/g, ' '), start: i + 2, body: []};
       prose.push('');
     } else prose.push(line);
   });
@@ -253,7 +254,7 @@ export function mermaidProblem(code: string): string | null {
 /** Every mermaid block of a file that does not parse. */
 export function checkDiagrams(file: string, text: string): Finding[] {
   return splitFences(text)
-    .fences.filter(f => f.info === 'mermaid')
+    .fences.filter(f => f.info.split(' ')[0] === 'mermaid')
     .flatMap(f => {
       const problem = mermaidProblem(f.body);
       return problem ? [{file, line: f.start, rule: 'bad-diagram', opinion: DOCS_OPINIONS.diagram, detail: problem}] : [];

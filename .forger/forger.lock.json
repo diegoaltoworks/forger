@@ -40,11 +40,11 @@
     },
     {
       "id": "docs",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "files": [
         {
           "path": ".forger/opinions/docs.md",
-          "sha256": "497922415427f2ce3f869e5575bd81fe58687bbf56d1c4ed0c6e196403bb5e3e"
+          "sha256": "db498eb030cb6edcfa7021470faa5cba665bbfd35be49209d0219b2c07ead800"
         }
       ]
     },

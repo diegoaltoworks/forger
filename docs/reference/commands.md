@@ -42,6 +42,14 @@ $ bun ${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts status --json
 
 `work.ts --help` lists every command with its flags. The tables name each command and its main argument only.
 
+```sh run
+bun plugins/forger/bin/work.ts --help | grep -m1 'work loop'
+```
+
+```output
+work loop runner
+```
+
 ### Run the loop
 
 | Command | What it does |

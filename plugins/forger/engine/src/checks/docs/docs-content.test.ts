@@ -31,6 +31,9 @@ describe('splitFences', () => {
     expect(r.fences).toEqual([{info: 'mermaid', start: 3, body: 'graph TD'}]);
     expect(r.prose).toEqual(['a', '', '', '', 'b']);
   });
+  test('splitFences keeps the words after the language', () => {
+    expect(splitFences('```sh run\necho hi\n```').fences[0].info).toBe('sh run');
+  });
   test('a longer fence is not closed by a shorter one', () => {
     const r = splitFences('````\n```\nx\n````\ny');
     expect(r.fences[0].body).toBe('```\nx');

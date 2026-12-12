@@ -9,6 +9,7 @@ glossary terms). It reads every tracked text file.
 - `docs-rules.ts`, `docs-content.ts`, `docs-slots.ts` - the rules. Pure. `docs-slots.ts` fails a shipped command file that names a slot none of its pipeline stages has.
 - `docs-roadmap.ts` - the roadmap rule: every item under a numbered section links its issue. Pure.
 - `docs-readme.ts` - the README rule: purpose first, short sentences, active voice, no transient facts. Pure.
+- `examples.ts` - the runnable-example rule: the check runs a block marked `sh run` and compares its output with a following `output` block. Pure but for the injected command port.
 - `docs-check.ts` - reads the project files and the denylist. Touches the world.
 - `details-blocks.test.ts`, `install-commands.test.ts` - guard this repository's own pages: collapsible blocks render, and the install commands agree.
 

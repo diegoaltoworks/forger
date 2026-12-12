@@ -62,3 +62,13 @@ rules of ASD-STE100 (ADR 0017). The check enforces these:
 Code blocks, code spans and tables are skipped. A README that cannot meet a
 rule carries a waiver. The check cannot enforce the controlled dictionary or
 whether the purpose is a good one; the writer and the reviewer keep that.
+
+## Examples that run are checked
+
+A fenced block whose info string is `sh run` is an example that runs: the check
+runs it from the repository root and fails on a non-zero exit, on a run past
+the time limit, or on output that differs from the fenced block with the info
+string `output` that follows it (trailing spaces are ignored). An unmarked
+block is never run. Mark only an example that reads and writes nothing, such as
+a command that prints help. Never mark a command that writes, deletes, changes
+state or reaches another machine.
