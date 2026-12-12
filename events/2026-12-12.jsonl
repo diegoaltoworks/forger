@@ -50,3 +50,4 @@
 {"event":"picked","at":"2026-12-12T10:53:40.626Z","iteration":353,"ticket":"issue-697","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-12T11:00:46.699Z","iteration":353,"ticket":"issue-697","reason":"merge: cd /home/diego/work/forger/.forger/worktrees/issue-697; bun plugins/forger/bin/work.ts rebase --ticket issue-697 --json; gh pr merge 718 --squash --delete-branch 2>&1 | tail -3"}
 {"event":"picked","at":"2026-12-12T11:01:25.782Z","iteration":354,"ticket":"issue-697","reason":null,"commands":"engine"}
+{"event":"merged","at":"2026-12-12T11:03:02.631Z","iteration":354,"ticket":"issue-697","reason":null}
