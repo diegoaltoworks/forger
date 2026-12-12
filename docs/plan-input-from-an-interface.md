@@ -18,7 +18,7 @@ The owner answers the loop by typing commands. A board that shows what waits and
 - `desk --json` lists every item that waits. Each item carries its evidence and an `answer` list: the exact commands that record each possible answer.
 - Each answering command refuses a worker and writes a record. The approval table says what the supervisor may do alone.
 - Nothing identifies the owner beyond who runs the command and, on the tracker, the login. `tracker.loop_logins` names the logins the loop itself acts as.
-- [ADR 0025](adr/0025-a-lead-proposes-and-the-owner-bets.md), still proposed, says a sign-off is a record the engine reads before it acts.
+- [ADR 0025](adr/0025-a-lead-proposes-and-the-owner-bets.md) says a sign-off is a record the engine reads before it acts.
 
 ## What the survey found
 
@@ -99,7 +99,7 @@ The Model Context Protocol lets a tool answer "input needed" with a flat form th
 
 ## A decision record
 
-Reading the tracker for the owner's answer, and taking an answer through a local server, each change how the owner's word reaches the loop. Each needs a decision record and the owner's word before it is built. ADR 0025 should be settled first, since it defines the sign-off these build on.
+Reading the tracker for the owner's answer, and taking an answer through a local server, each change how the owner's word reaches the loop. Each needs a decision record and the owner's word before it is built.
 
 ## Build order
 
@@ -120,4 +120,3 @@ Step 1 is small, changes no authority, and is needed by every later step.
 
 - Which form an answer takes on the tracker: a review, a comment that starts with a fixed word, or a label. A review is the most standard; a question on a ticket has no review to give.
 - Whether a page may offer `approve` for a pull request whose ticket guards a principle or a blocking check, or whether those stay in the terminal with the halt.
-- ADR 0025 is still proposed.

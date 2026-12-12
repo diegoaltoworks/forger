@@ -1,8 +1,8 @@
 # A lead proposes and the owner bets
 
-Status: Proposed
+Status: Accepted
 
-A draft for the owner to accept or amend. It comes from the spike [#673](https://github.com/diegoaltoworks/forger/issues/673) and [the plan](../plan-what-forger-lacks.md).
+It comes from the spike [#673](https://github.com/diegoaltoworks/forger/issues/673) and [the plan](../plan-what-forger-lacks.md).
 
 ## Context
 
@@ -17,7 +17,7 @@ A role in forger is authority: a column of the approval table.
 ### The role
 
 - The lead is a session that the owner starts. It is never a process, and the supervisor never starts one.
-- The lead proposes. It builds nothing, merges nothing and adds nothing to the backlog outside a bet.
+- The lead proposes. It builds nothing, merges nothing and adds nothing to the backlog.
 - The approval table has a third column for the lead. An action not listed is the owner's.
 
 ### The pitch
@@ -36,8 +36,8 @@ A pitch is the lead's only product. It is an issue on the tracker with the label
 ### The bet
 
 - Only the owner bets. The owner accepts a pitch in a session, and names the option and the appetite. The manager records it on the pitch, as it records an approval. The lead never records a bet.
-- A bet lets the manager or the lead plan the chosen option into tickets, add them to the backlog and report. Each ticket names its pitch.
-- The appetite is a ceiling. When the tickets filed or the spend recorded would pass it, no more are added and the owner is asked. Nobody but the owner raises an appetite.
+- A bet lets the manager plan the chosen option into tickets, add them to the backlog and report. Each ticket names its pitch. The lead plans no ticket.
+- The appetite is a ceiling on both the number of tickets and the spend. When the tickets filed or the spend recorded would pass either, no more are added and the owner is asked. Nobody but the owner raises an appetite.
 - A bet changes no ticket's merge rule. A ticket that the owner reviews is still merged on the owner's word.
 
 ### What the lead may do
@@ -47,7 +47,7 @@ A pitch is the lead's only product. It is an issue on the tracker with the label
 | Read the tracker, the signals, the measures, the brief and the repository | `alone` |
 | File a pitch | `alone_and_report` |
 | Amend its own pitch before a bet | `alone` |
-| Plan tickets inside a bet and add them to the backlog, within its appetite | `alone_and_report` |
+| Plan tickets or add them to the backlog, inside a bet or outside one | `never` |
 | Record a bet, or raise an appetite | `never` |
 | Change the product brief, a principle, the approval table or a blocking check | `owner` |
 | Reply to a person outside the project, or publish outside the repository | `owner` |
@@ -60,7 +60,7 @@ Authority that only a prompt states is a request. Each limit here is held by a m
 
 - **A sign-off is a record.** A bet, a raised appetite and a declined pitch are written on the pitch by a command. Nothing acts on words in a session alone.
 - **The engine reads the record before it acts.** The pick refuses a ticket that names a pitch with no bet, and a ticket that would pass the appetite. It says which, and sets the ticket aside.
-- **The hook knows the lead.** A lead session carries its role, as a worker does. Its hook refuses a merge, a push to the base branch, the command that records a bet, the commands that record the owner's approval or decision, and the intake label on a ticket outside a bet.
+- **The hook knows the lead.** A lead session carries its role, as a worker does. Its hook refuses a merge, a push to the base branch, the command that records a bet, the commands that record the owner's approval or decision, and the intake label on any ticket.
 - **A bet names who made it.** Where the loop has its own account (`tracker.loop_logins`), a bet counts only when an account that is not the loop's made it on the tracker. Where the owner and the loop share one account, the tracker cannot tell them apart: `setup` says so, and the bet is the manager's record of the owner's word, as an approval is today.
 - **Every row names its mechanism.** The registry of roles holds, for each row of each column, the hook rule or the command that holds it. A test fails on a row with none.
 
@@ -82,7 +82,7 @@ Authority that only a prompt states is a request. Each limit here is held by a m
 
 ## Consequences
 
-- Accepting this record is the owner's word for the third column of the approval table.
+- This record is the owner's word for the third column of the approval table.
 - A registry of roles comes first, so that the hook, the approval table and the docs read one definition of a role.
 - The glossary gains lead, pitch, appetite and bet.
 - This answers the part of [#577](https://github.com/diegoaltoworks/forger/issues/577) that asks for a session for judgement. Deploys, and releases from a rule, stay open there.
