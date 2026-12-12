@@ -94,7 +94,15 @@ describe('the root README', () => {
     const purpose = prose.slice(h1 + 1).find(l => l.trim() !== '');
     expect(purpose).toBeDefined();
     expect(purpose).not.toMatch(/^\s*(#|\[!|!\[|<|```)/);
-    expect(headings(text).filter(h => prose.some(l => l.replace(/^(## )\p{Extended_Pictographic}\uFE0F?\s+/u, '$1') === `## ${h}`))).toEqual(['Install', 'What you say', 'Why', 'When not to use forger', 'Learn more', 'Licence']);
+    expect(headings(text).filter(h => prose.some(l => l.replace(/^(## )\p{Extended_Pictographic}\uFE0F?\s+/u, '$1') === `## ${h}`))).toEqual(['Install', 'The path of a request', 'What you say', 'Why', 'When not to use forger', 'Learn more', 'Licence']);
+  });
+
+  test('the path diagram is a mermaid chart that names the verifier and links the loop doc', () => {
+    const text = read('README.md');
+    const body = section(text, 'The path of a request');
+    expect(body).toContain('```mermaid');
+    expect(body).toMatch(/verifier/i);
+    expect(body).toContain('docs/02-the-loop.md');
   });
 
   test('install and start commands exist', () => {

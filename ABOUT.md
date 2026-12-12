@@ -25,7 +25,8 @@ flowchart LR
 ```
 
 Hexagons are tools: tested commands with machine-readable output that the model
-calls and cannot talk its way around. Rectangles are judgement.
+calls and cannot talk its way around. Rectangles are judgement. The path of one
+request and the owner's decision points are in the [README](README.md#-the-path-of-a-request).
 
 ## 🧩 Skills from the community
 
