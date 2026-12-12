@@ -1,5 +1,57 @@
 # Changelog
 
+## 0.4.0
+
+### Added
+
+- #665 feat: the engine updates a green pull request that is behind its base, then verifies and merges it (PR #678)
+- #666 feat: a merge run outside the engine records owner_merged, so the supervisor starts the loop again at once (PR #679)
+- #671 feat: a cli folder for the owner's commands, with decide moved into it (PR #680)
+- #667 feat: send-back returns an owner-review pull request to a worker, and orient flags a stranded owner-review label (PR #681)
+- #669 feat: /forger:work starts the supervisor, which keeps the loops running after the session closes (PR #677)
+- #668 feat: approve records the owner's approval of a ticket ahead of time, and the engine merges it once green and verified (PR #682)
+- #670 feat: a supervised manager watches only while it holds an owner approval, and /forger:work writes down the owner's-word steps (PR #683)
+- #673 docs: what forger lacks, and a draft record for a lead that proposes while the owner bets (PR #685)
+- #689 feat: desk lists everything that waits for the owner, with evidence and the commands that answer it (PR #698)
+- #690 feat: /forger:desk walks the owner through what waits and records each answer (PR #699)
+- #691 feat: a triage skill slot turns a new report into drafted tickets and a drafted reply (PR #701)
+- #692 feat: the umbrella check runs the accessibility audit when the ui pack is installed (PR #700)
+- #707 docs: seeing the loop, serving the loop and input from an interface (PR #710)
+- #705 feat: a worked example follows one ticket from the owner's request to the merge (PR #712)
+- #706 feat: pipeline --mermaid prints a project's resolved pipeline as a diagram (PR #713)
+- #686 docs: where a lightweight decision could speed up the loop (PR #688)
+- #693 feat: the accessibility check has a keyboard pass (PR #702)
+- #694 A change on a sensitive path needs a threat note in its pull request (PR #714)
+- #695 feat: a built-in risk skill writes the threat note (PR #715)
+- #696 feat: check journeys times each journey and fails one that got much slower (PR #717)
+- #697 An example marked in the docs runs, and its output is the one shown (PR #718)
+- #719 docs: accept ADR 0025, with the manager alone planning a bet's tickets (PR #716)
+- #720 feat: a forger launcher gives the engine's command line one name (PR #721)
+- #722 docs: what it takes for npx skills add to install a working forger (PR #723)
+- #704 feat: README shows one picture of the path from a request to a merge, with the owner's decision points (PR #711)
+- #726 An audit of the long docs says what is stale, repeated or contradicted, and proposes the clean-up (PR #728)
+- #724 feat: npx skills add offers one forger skill that installs a working forger (PR #727)
+- #725 feat: README and install guide lead with npx skills add (PR #730)
+- #732 feat: a release writes its version into the install skill, so the skill fetches the release it ships in (PR #747)
+- #737 feat: check docs compares the commands, flags, config keys and roadmap items a page names with the code (PR #752)
+- #738 feat: check docs compares the pack, command and skill tables with the shipped files (PR #753)
+- #746 feat: check docs flags transient and repeated text in the long pages (PR #761)
+
+### Fixed
+
+- #729 feat: the supervisor's restart limit counts starts with no progress (PR #731)
+- #733 feat: the numbered pages name the labels, skill files and statuses the code has (PR #748)
+- #734 feat: the reference pages list the commands, config keys, setup flags and pack opinions that ship (PR #749)
+- #735 feat: the worked example runs the pipeline command it shows (PR #750)
+- #736 feat: every page says the engine's command one way (PR #751)
+- #739 feat: getting started is one path, with one table for the harnesses (PR #754)
+- #740 feat: the loop page keeps the loop, and its engine parts move to the reference (PR #755)
+- #741 feat: the supervising page keeps the supervisor, the session and the approval table (PR #756)
+- #742 feat: the refining page asks the questions and the reference holds the measure detail (PR #757)
+- #743 feat: the packs page has one short section a pack, and the long command rows become sections (PR #758)
+- #744 feat: engine development is a section of the engine reference (PR #759)
+- #745 feat: finished plans move to an archive folder (PR #760)
+
 ## 0.3.0
 
 ### Added
