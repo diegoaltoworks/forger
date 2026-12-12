@@ -1,7 +1,7 @@
 import {describe, expect, test} from 'bun:test';
 
 import {terminalEvent} from '../loop';
-import {lastComparedCommit, processChangeItems, processChangeLine, processChangesFromLog, readComparisons, mergedInPeriod, ownerReviewPrs, proposedAdrs, recommendationFrom, reportPeriod, failedDeliveryItems, uncausedClearItems, waitingIssues} from './waiting';
+import {deskItem, deskOrder, lastComparedCommit, processChangeItems, processChangeLine, processChangesFromLog, readComparisons, mergedInPeriod, ownerReviewPrs, proposedAdrs, recommendationFrom, reportPeriod, failedDeliveryItems, uncausedClearItems, waitingIssues} from './waiting';
 
 describe('recommendationFrom', () => {
   test('the paragraph under a Recommendation heading', () => {
@@ -41,6 +41,15 @@ describe('a ticket set aside', () => {
   test('a reason recorded for an issue that is not needs-human is not shown', () => {
     const w = waitingIssues([{number: 9, title: 'c', labels: ['needs-info'], body: ''}], new Map([[9, 'old']]));
     expect(w[0].because).not.toContain('set it aside');
+  });
+});
+
+describe('deskOrder', () => {
+  test('a halt, then reviews, then questions, then the rest in the order they came', () => {
+    const item = (kind: Parameters<typeof deskItem>[0], question: string) => deskItem(kind, {question, recommendation: 'r', because: 'b'});
+    const given = [item('anomaly', 'a'), item('question', 'q1'), item('review', 'r1'), item('decision', 'd'), item('halt', 'h'), item('question', 'q2'), item('review', 'r2')];
+    expect(deskOrder(given).map(i => i.question)).toEqual(['h', 'r1', 'r2', 'q1', 'q2', 'a', 'd']);
+    expect(given[0].question).toBe('a');
   });
 });
 

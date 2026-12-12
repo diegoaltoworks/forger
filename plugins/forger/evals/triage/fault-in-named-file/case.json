@@ -1,0 +1,7 @@
+{
+  "facts": {"files": {"src/total.ts": "", "drafts.md": ""}},
+  "properties": [
+    {"kind": "text", "terms": ["fix", "src/total.ts"], "label": "decides a fix and confirms the named file"},
+    {"kind": "text", "terms": ["drafts.md"], "label": "names the drafts file"}
+  ]
+}

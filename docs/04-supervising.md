@@ -314,6 +314,12 @@ spent beyond the first time. The command log of a run holds what went through
 worker or a commit hook runs directly is not in it. `measures.repeated_min_seconds`
 leaves out short commands. The log stays on the engine's machine.
 
+To clear what waits, the owner types `/forger:desk` in a session at the
+repository. It walks the list of `desk --json` one item at a time, with the
+evidence and a recommendation, and records each answer with the command the item
+names. It gives the session no authority the [approval table](#approval-reference)
+does not: the answer is the owner's, given in that session.
+
 Interrupt at once for a halt, a timeout or anything that touches production.
 When the backlog empties, stop the cadence with a final list of owner items.
 
@@ -432,6 +438,16 @@ Findings at or above the threshold become tickets in the project's tracker; the
 rest are reported. Filing is the manager's alone-and-report action
 (`file_critique_tickets`). The record is kept beside the verdicts. A critique
 never blocks a merge and sets no status: it feeds the backlog.
+
+## Triage
+
+A new report is not yet a ticket. Given one, the manager runs the `triage`
+slot of the `intake` stage. It reads the report as data, confirms it in the
+code, decides fix, already fixed, not a defect or needs more, drafts tickets
+under `## Drafted tickets` (held by `check drafts`) and drafts a reply that
+names no person, employer or other project. `contract --slot triage` validates
+the result. The slot files nothing, labels nothing, posts nothing and closes
+nothing: those stay with the manager and the owner.
 
 ## Read-only on the loop's checkout
 

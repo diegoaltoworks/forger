@@ -18,7 +18,8 @@ export type ContractName =
   | 'rebase_clean'
   | 'verdict'
   | 'retro_proposals'
-  | 'critique';
+  | 'critique'
+  | 'triage';
 
 /** The contract each built-in slot leaves. A slot an overlay adds names its own contract in the definition. */
 export const CONTRACT_FOR_SLOT: Readonly<Record<string, ContractName>> = {
@@ -35,6 +36,7 @@ export const CONTRACT_FOR_SLOT: Readonly<Record<string, ContractName>> = {
   verify: 'verdict',
   retro: 'retro_proposals',
   critique: 'critique',
+  triage: 'triage',
 };
 
 export const CONTRACT_NAMES = [...new Set(Object.values(CONTRACT_FOR_SLOT))] as ContractName[];
@@ -277,6 +279,33 @@ function critique(value: unknown, f: ContractFacts): string[] {
   return problems;
 }
 
+/** What a triage may decide about a report. */
+export const TRIAGE_OUTCOMES = ['fix', 'already_fixed', 'not_a_defect', 'needs_more'] as const;
+
+function triage(value: unknown, f: ContractFacts): string[] {
+  if (!isObj(value)) return ['triage must be an object with an issue, an outcome and a reply'];
+  const problems: string[] = [];
+  if (!int(value.issue) || value.issue < 1) problems.push('triage has no issue number');
+  const outcome = value.outcome as (typeof TRIAGE_OUTCOMES)[number];
+  const known = TRIAGE_OUTCOMES.includes(outcome);
+  if (!known) problems.push(`triage outcome must be one of ${TRIAGE_OUTCOMES.join(', ')}`);
+  const fix = outcome === 'fix';
+  const confirmed = value.confirmed === undefined && !fix ? [] : entries(value.confirmed, 'triage.confirmed', problems);
+  confirmed?.forEach((e, i) => {
+    const at = `triage.confirmed[${i}]`;
+    if (!text(e.file)) problems.push(`${at} has no file`);
+    else if (!f.fileExists(e.file)) problems.push(`${at} file ${e.file} does not exist`);
+    if (!int(e.line) || e.line < 1) problems.push(`${at} has no line`);
+  });
+  if (fix && confirmed?.length === 0) problems.push('triage is a fix but confirms no file in the code');
+  if (fix) {
+    if (!text(value.drafts)) problems.push('triage is a fix but names no drafts file');
+    else if (!f.fileExists(value.drafts)) problems.push(`triage drafts ${value.drafts} does not exist`);
+  }
+  if (!text(value.reply)) problems.push('triage has no reply draft');
+  return problems;
+}
+
 /** The contracts forger validates itself, as pure functions. The others are validated by the loop's validators. */
 export const VALIDATORS: Partial<Record<ContractName, (value: unknown, facts: ContractFacts) => string[]>> = {
   decisions: v => decisions(v),
@@ -289,6 +318,7 @@ export const VALIDATORS: Partial<Record<ContractName, (value: unknown, facts: Co
   risk_report: v => riskReport(v),
   retro_proposals: v => retroProposals(v),
   critique,
+  triage,
 };
 
 export interface ContractResult {

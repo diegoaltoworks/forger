@@ -32,12 +32,20 @@ _Avoid_: agent (when meaning the worker), coder
 One vertical slice of work, sized to one worker, with acceptance criteria.
 _Avoid_: feature (when meaning a ticket), PRD feature, task (when meaning a ticket), story
 
+**Triage**:
+Reading a new report against the code and turning it into drafted tickets and a drafted reply.
+_Avoid_: filing (triage drafts and files nothing)
+
 **Backlog**:
 The set of tickets and their statuses that the engine selects from.
 _Avoid_: PRD, queue
 
 **Work order**:
 The owner's current priority, written by the manager, read by every worker first.
+_Avoid_: inbox
+
+**Desk**:
+Everything that waits for the owner, walked in one session. `desk` lists it with the evidence and the commands that answer each item, and answers none. `/forger:desk` walks the owner through it and records what they answer.
 _Avoid_: inbox
 
 **Creative intent**:

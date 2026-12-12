@@ -124,9 +124,8 @@ The assertions run at every viewport and theme. `screenshot` runs them while it
 captures: a failure names the state, the viewport, the theme and the assertion,
 the images are still written, and the command exits 1. `check ui --states`
 serves the app and runs the same assertions without writing images, so a CI job
-can fail a PR on them. It needs a browser, so like `check a11y` it runs on its
-own and not inside the umbrella `check`, and exits 2 when Playwright or the app
-is unavailable.
+can fail a PR on them. It needs a browser and runs on its own, not inside the
+umbrella `check`, and exits 2 when Playwright or the app is unavailable.
 
 ## Motion is recorded, not described (ui.captures-in-pr)
 
@@ -202,14 +201,15 @@ owner's action. The verifier is sent only the changed images that have no
 baseline on the base branch, and must cite the image it judged. The diff images
 are throwaway output; leave them out of commits.
 
-## Accessibility is run, not remembered (tool: ui.a11y)
+## Accessibility is run, not remembered (check: ui.a11y)
 
-`check a11y` serves the app like `screenshot`, runs axe-core on every route at
-every viewport and theme, and fails on serious and critical violations. It uses
-the project's own Playwright and `axe-core`; when either is missing it says how
-to add it and exits 2, an environment problem rather than a failure of the
-change. It needs a browser, so it runs on its own and not inside the umbrella
-`check`; run it in CI where a browser is available.
+The umbrella `check` and `check a11y` serve the app like `screenshot`, run
+axe-core on every route at every viewport and theme, and fail on serious and
+critical violations. They use the project's own Playwright and `axe-core`. When
+either is missing, or the app does not answer, the umbrella `check` reports a
+gap that says how to fix it: the audit did not run, which is not a pass.
+`check a11y` by name exits 2 in that case, an environment problem rather than a
+failure of the change. Run it in CI where a browser is available.
 
 ## An absolute rule is measured first (tool: ui.measure)
 

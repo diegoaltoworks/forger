@@ -222,30 +222,45 @@ export interface Report {
   process_changes: ProcessChanges | null;
 }
 
-export function buildReport(i: ReportInputs): Report {
-  const {status: s, plan} = i;
-  const waiting: OwnerItem[] = [];
+/** What the orient plan itself puts in front of the owner: the halt, what blocks every ticket and what looks wrong. */
+export function planWaiting(plan: OrientPlan, haltKind: string | null): Array<{kind: 'halt' | 'blocked' | 'anomaly'; item: OwnerItem}> {
+  const waiting: Array<{kind: 'halt' | 'blocked' | 'anomaly'; item: OwnerItem}> = [];
   if (plan.action === 'surface_halt') {
     waiting.push({
-      question: `The loop is halted: ${plan.reason}`,
-      recommendation: conflictAnswer(plan.reason) ?? recommendationFor(i.haltKind ?? null, plan.reason),
-      because: 'clearing a halt blindly can march the loop past unmerged work',
+      kind: 'halt',
+      item: {
+        question: `The loop is halted: ${plan.reason}`,
+        recommendation: conflictAnswer(plan.reason) ?? recommendationFor(haltKind, plan.reason),
+        because: 'clearing a halt blindly can march the loop past unmerged work',
+      },
     });
   }
   for (const b of plan.blockers) {
     waiting.push({
-      question: `Nothing is workable: ${b}`,
-      recommendation: 'unblock the dependency, or take the ticket off the loop',
-      because: 'the loop has stopped without a halt and starts by itself once something is workable',
+      kind: 'blocked',
+      item: {
+        question: `Nothing is workable: ${b}`,
+        recommendation: 'unblock the dependency, or take the ticket off the loop',
+        because: 'the loop has stopped without a halt and starts by itself once something is workable',
+      },
     });
   }
   for (const a of plan.anomalies) {
     waiting.push({
-      question: `Something looks wrong: ${a}`,
-      recommendation: 'look at the branch and the lock before starting or stopping anything',
-      because: 'a runner built on the wrong base wastes a whole ticket',
+      kind: 'anomaly',
+      item: {
+        question: `Something looks wrong: ${a}`,
+        recommendation: 'look at the branch and the lock before starting or stopping anything',
+        because: 'a runner built on the wrong base wastes a whole ticket',
+      },
     });
   }
+  return waiting;
+}
+
+export function buildReport(i: ReportInputs): Report {
+  const {status: s, plan} = i;
+  const waiting: OwnerItem[] = planWaiting(plan, i.haltKind ?? null).map(w => w.item);
   waiting.push(...(i.ownerWaiting ?? []));
   const label = i.ticketLabel ?? ((t: string) => t);
   const inProgress = s.current_ticket && s.runner.alive ? [{ticket: label(s.current_ticket), branch: i.branch}] : [];

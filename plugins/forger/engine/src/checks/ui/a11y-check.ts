@@ -1,16 +1,17 @@
 /**
  * The I/O half of `check a11y`: serves the app, audits every route at every
- * viewport and theme, and always stops the app. It needs a browser, so it runs
- * on its own rather than inside the umbrella `check`.
+ * viewport and theme, and always stops the app. The umbrella `check` runs it
+ * too, where an environment that cannot audit is a gap rather than a failure.
  */
 
 import {existsSync, readFileSync} from 'fs';
 import {join} from 'path';
 
-import type {AccessibilityAuditor, AppServer} from '../../ports';
+import {UiInfrastructureError, type AccessibilityAuditor, type AppServer} from '../../ports';
 import {UI_PATH, parseUiConfig, planCaptures, type UiConfig} from '../../ui';
+import type {Gap} from '../gaps';
 import type {Finding} from '../waivers';
-import {axeFindings} from './a11y';
+import {A11Y_OPINION, axeFindings, unauditedDetail} from './a11y';
 import {forgerPath} from '../../config';
 
 export async function runA11y(config: UiConfig, server: AppServer, auditor: AccessibilityAuditor): Promise<Finding[]> {
@@ -21,6 +22,23 @@ export async function runA11y(config: UiConfig, server: AppServer, auditor: Acce
     return axeFindings(await auditor.audit(pages), config.url);
   } finally {
     await server.stop();
+  }
+}
+
+export interface A11yPorts {
+  server: AppServer;
+  auditor: AccessibilityAuditor;
+}
+
+export async function runA11yCheckOutput(projectRoot: string, ports?: A11yPorts): Promise<{findings: Finding[]; gaps: Gap[]; unmeasured?: string[]}> {
+  const unaudited = (why: string) => ({findings: [], gaps: [{file: UI_PATH, opinion: A11Y_OPINION, modality: 'SHOULD' as const, detail: why}], unmeasured: [A11Y_OPINION]});
+  if (!ports) return unaudited('no browser is available to this run; run `check a11y`');
+  const config = loadUiConfig(projectRoot);
+  try {
+    return {findings: await runA11y(config, ports.server, ports.auditor), gaps: []};
+  } catch (e) {
+    if (!(e instanceof UiInfrastructureError)) throw e;
+    return unaudited(unauditedDetail(e));
   }
 }
 

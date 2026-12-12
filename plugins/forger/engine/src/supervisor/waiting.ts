@@ -5,11 +5,31 @@
  */
 
 import type {TerminalEvent} from '../loop';
-import {failedDeliveries, reasonSummary, uncausedClears} from '../loop';
+import {failedDeliveries, issueOfTicket, reasonSummary, ticketFromBranch, uncausedClears} from '../loop';
 import type {OwnerItem} from './supervisor';
 
 /** Issue labels that park a ticket until the owner decides. */
 export const OWNER_LABELS: readonly string[] = ['needs-info', 'needs-human', 'needs-triage'];
+
+export type DeskKind = 'halt' | 'blocked' | 'anomaly' | 'question' | 'review' | 'tracker_unread' | 'decision' | 'uncaused_clear' | 'failed_delivery' | 'process_change' | 'baseline' | 'baseline_unread' | 'untriaged';
+
+/** An owner item with what the owner reads to judge it and the commands that record each answer. */
+export interface DeskItem extends OwnerItem {
+  kind: DeskKind;
+  /** The issue or pull request the item is about. */
+  number: number | null;
+  evidence: string[];
+  answer: string[];
+}
+
+export function deskItem(kind: DeskKind, item: OwnerItem, more: Partial<Pick<DeskItem, 'number' | 'evidence' | 'answer'>> = {}): DeskItem {
+  return {kind, number: null, evidence: [], answer: [], ...item, ...more};
+}
+
+/** The three fields the report and the digest print. */
+export function ownerItem({question, recommendation, because}: OwnerItem): OwnerItem {
+  return {question, recommendation, because};
+}
 
 export interface WaitingIssue {
   number: number;
@@ -110,6 +130,89 @@ export function ownerReviewPrs(prs: OwnerReviewPr[]): OwnerItem[] {
       recommendation: 'review what only you can judge, then merge it; the loop sees the merge and carries on',
       because: 'its ticket says the owner reviews, so the loop built and verified it and left the merge to you',
     }));
+}
+
+/** `answerable` is false when the backlog is a file, where `decide` and `approve` refuse. */
+export function deskIssues(issues: WaitingIssue[], setAside: ReadonlyMap<number, string>, link: (issue: number) => string[], answerable: boolean): DeskItem[] {
+  return [...issues]
+    .sort((a, b) => a.number - b.number)
+    .flatMap(i => waitingIssues([i], setAside).map(item => deskItem('question', item, {number: i.number, evidence: link(i.number), answer: answerable ? [`decide ${i.number} "<text>"`] : []})));
+}
+
+export function deskReviewPrs(prs: Array<OwnerReviewPr & {headRefName?: string; verdict?: string | null}>, answerable: boolean): DeskItem[] {
+  return [...prs]
+    .sort((a, b) => a.number - b.number)
+    .flatMap(p => {
+      const issue = issueOfTicket(ticketFromBranch(p.headRefName ?? null));
+      const answer = answerable && issue !== null ? [`approve ${issue}`, `send-back --pr ${p.number} "<why>"`] : [];
+      const evidence = [p.url, `${p.url}/checks`, ...(p.verdict ? [p.verdict] : [])];
+      return ownerReviewPrs([p]).map(item => deskItem('review', item, {number: p.number, evidence, answer}));
+    });
+}
+
+export function untriagedIssues(issues: Array<{number: number; title: string; labels: string[]}>, link: (issue: number) => string[]): DeskItem[] {
+  return issues
+    .filter(i => i.labels.length === 0)
+    .sort((a, b) => a.number - b.number)
+    .map(i =>
+      deskItem(
+        'untriaged',
+        {question: `#${i.number} ${i.title} is untriaged`, recommendation: 'triage it: label it for the loop or for your decision, or close it', because: 'it has no label at all, so neither the loop nor any other list picks it up'},
+        {number: i.number, evidence: link(i.number)}
+      )
+    );
+}
+
+/** One approved capture that no longer matches, or whose baseline is gone. Paths are relative to the repository. */
+export interface BaselineFact {
+  state: string;
+  how: 'changed' | 'missing';
+  capture: string | null;
+  baseline: string | null;
+  diff: string | null;
+}
+
+/** One item for each state, since `ui approve` takes all of a state's captures at once. */
+export function deskBaselines(facts: BaselineFact[]): DeskItem[] {
+  return [...new Set(facts.map(f => f.state))].map(state => {
+    const mine = facts.filter(f => f.state === state);
+    const changed = mine.some(f => f.how === 'changed');
+    const noDiff = mine.some(f => f.how === 'changed' && f.diff === null);
+    return deskItem(
+      'baseline',
+      {
+        question: `The screenshot baseline of "${state}" is ${changed ? 'changed' : 'missing'}`,
+        recommendation: 'compare the images, then approve the capture if the change is meant, else fix the screen',
+        because: `check ui fails until the capture matches an approved baseline${noDiff ? '; run `check ui` first to write the diff image' : ''}`,
+      },
+      {evidence: mine.flatMap(f => [f.capture, f.baseline, f.diff].filter((p): p is string => p !== null)), answer: [`ui approve ${state}`]}
+    );
+  });
+}
+
+const BLOCKS_MOST: readonly DeskKind[] = ['halt', 'review', 'question'];
+
+/** The items that block the most work first; the rest keep the order they came in. */
+export function deskOrder(items: DeskItem[]): DeskItem[] {
+  const rank = (i: DeskItem): number => {
+    const at = BLOCKS_MOST.indexOf(i.kind);
+    return at < 0 ? BLOCKS_MOST.length : at;
+  };
+  return [...items].sort((a, b) => rank(a) - rank(b));
+}
+
+export function formatDesk(items: DeskItem[]): string {
+  if (items.length === 0) return 'Nothing waits for you.';
+  return items
+    .map((i, n) =>
+      [
+        `${n + 1}. [${i.kind}] ${i.question}`,
+        `   I recommend ${i.recommendation}, because ${i.because}.`,
+        ...i.evidence.map(e => `   evidence: ${e}`),
+        ...i.answer.map(a => `   answer: ${a}`),
+      ].join('\n')
+    )
+    .join('\n\n');
 }
 
 export function proposedAdrs(adrs: AdrText[]): OwnerItem[] {
