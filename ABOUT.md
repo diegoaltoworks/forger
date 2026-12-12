@@ -25,7 +25,7 @@ flowchart LR
 ```
 
 Hexagons are tools: tested commands with machine-readable output that the model
-calls and cannot talk its way around. Rectangles are judgement.
+calls and cannot talk its way around. Rectangles are judgement. The loop's steps and the commands behind them are in the [README](README.md#-forger-commands).
 
 ## 🧩 Skills from the community
 

@@ -5,6 +5,15 @@ primary way in. The supervisor is a process with no AI in it: the manager's hand
 that outlive it
 ([ADR 0024](adr/0024-the-supervisor-is-a-process-and-the-manager-is-a-session.md)).
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/diagrams/forger-events-dark.svg">
+    <img alt="The loop writes each step to an append-only event log that the supervisor and the manager read, and the owner's answers reach the log through the manager." src="../assets/diagrams/forger-events-light.svg">
+  </picture>
+</p>
+
+The loop writes each step to an append-only event log. The supervisor and the manager read it. The supervisor restarts the loop and tells the owner when input is required, and the owner's answers reach the log through the manager.
+
 ## The supervisor
 
 ### Who starts it

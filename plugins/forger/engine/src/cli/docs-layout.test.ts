@@ -86,6 +86,16 @@ describe('docs/reference/commands.md', () => {
   });
 });
 
+describe('the commands page picture', () => {
+  test('is a light and dark picture directly under the opening sentence, before the command surface', () => {
+    const text = read('docs/reference/commands.md');
+    const head = text.slice(0, text.indexOf('## Command surface'));
+    expect(head).toContain('../../assets/diagrams/forger-commands-light.svg');
+    expect(head).toContain('../../assets/diagrams/forger-commands-dark.svg');
+    expect(head).toContain('prefers-color-scheme: dark');
+  });
+});
+
 describe('the root README', () => {
   test('root README heading order', () => {
     const text = read('README.md');
@@ -94,7 +104,24 @@ describe('the root README', () => {
     const purpose = prose.slice(h1 + 1).find(l => l.trim() !== '');
     expect(purpose).toBeDefined();
     expect(purpose).not.toMatch(/^\s*(#|\[!|!\[|<|```)/);
-    expect(headings(text).filter(h => prose.some(l => l.replace(/^(## )\p{Extended_Pictographic}\uFE0F?\s+/u, '$1') === `## ${h}`))).toEqual(['Install', 'What you say', 'Why', 'When not to use forger', 'Learn more', 'Licence']);
+    expect(headings(text).filter(h => prose.some(l => l.replace(/^(## )\p{Extended_Pictographic}\uFE0F?\s+/u, '$1') === `## ${h}`))).toEqual(['Install', 'Forger Commands', 'Forger Events', 'What you say', 'Why', 'When not to use forger', 'Learn more', 'Licence']);
+  });
+
+  test('the two diagrams are light and dark pictures, the commands one names the verifier and links the loop doc', () => {
+    const text = read('README.md');
+    const commands = section(text, 'Forger Commands');
+    expect(commands).toContain('assets/diagrams/forger-commands-light.svg');
+    expect(commands).toContain('assets/diagrams/forger-commands-dark.svg');
+    expect(commands).toContain('prefers-color-scheme: dark');
+    expect(commands).not.toContain('```mermaid');
+    expect(commands).toMatch(/verifier/i);
+    expect(commands).toContain('docs/02-the-loop.md');
+    expect(commands).toContain('docs/reference/commands.md');
+    const events = section(text, 'Forger Events');
+    expect(events).toContain('assets/diagrams/forger-events-light.svg');
+    expect(events).toContain('assets/diagrams/forger-events-dark.svg');
+    expect(events).toContain('prefers-color-scheme: dark');
+    expect(events).toContain('docs/04-supervising.md');
   });
 
   test('install and start commands exist', () => {

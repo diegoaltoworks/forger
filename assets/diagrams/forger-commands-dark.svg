@@ -1,0 +1,153 @@
+<svg viewBox="0 -16 960 760" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="loop-commands-dark-title loop-commands-dark-desc">
+<title id="loop-commands-dark-title">Forger Commands</title>
+<desc id="loop-commands-dark-desc">The owner runs plan and work, the manager writes tickets, and a loop of tested code and model sessions builds, checks, judges and merges each ticket unattended, stopping for the owner only when something waits.</desc>
+<defs>
+<marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#aab4be"/></marker>
+<marker id="arrow-start" markerWidth="8" markerHeight="6" refX="1" refY="3" orient="auto"><polygon points="8 0, 0 3, 8 6" fill="#aab4be"/></marker>
+</defs>
+<rect x="0" y="-16" width="960" height="760" fill="#1e1e1e"/>
+<rect x="40" y="304" width="880" height="328" rx="8" fill="#2a211e" stroke="#ff5722" stroke-width="1.5"/>
+<text x="196" y="330" fill="#ff7a4d" font-size="10" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" letter-spacing="0.14em">THE LOOP RUNS UNATTENDED</text>
+<path d="M 272 64 L 380 64" fill="none" stroke="#aab4be" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 380 88 L 272 88" fill="none" stroke="#aab4be" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 580 76 L 688 76" fill="none" stroke="#aab4be" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 440 104 L 440 196 Q 440 204 432 204 L 272 204" fill="none" stroke="#aab4be" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 172 232 L 172 376" fill="none" stroke="#aab4be" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 788 48 L 788 32 Q 788 24 780 24 L 180 24 Q 172 24 172 32 L 172 48" fill="none" stroke="#aab4be" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+<path d="M 520 104 L 520 196 Q 520 204 528 204 L 688 204" fill="none" stroke="#aab4be" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 888 76 L 896 76 Q 904 76 904 84 L 904 304" fill="none" stroke="#aab4be" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 756 304 L 756 232" fill="none" stroke="#aab4be" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 756 176 L 756 104" fill="none" stroke="#aab4be" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 272 408 L 380 408" fill="none" stroke="#aab4be" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 580 408 L 688 408" fill="none" stroke="#aab4be" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 820 440 L 820 536" fill="none" stroke="#aab4be" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 756 376 L 756 356 Q 756 348 748 348 L 488 348 Q 480 348 480 356 L 480 376" fill="none" stroke="#aab4be" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 756 536 L 756 496 Q 756 488 748 488 L 488 488 Q 480 488 480 480 L 480 440" fill="none" stroke="#aab4be" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 688 568 L 580 568" fill="none" stroke="#aab4be" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 380 568 L 272 568" fill="none" stroke="#aab4be" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 172 536 L 172 440" fill="none" stroke="#aab4be" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="288" y="34" width="76" height="12" rx="2" fill="#1e1e1e"/>
+<text x="326" y="43" fill="#aab4be" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">/forger:plan</text>
+<rect x="288" y="46" width="76" height="12" rx="2" fill="#1e1e1e"/>
+<text x="326" y="55" fill="#aab4be" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">/forger:desk</text>
+<rect x="437" y="6" width="86" height="12" rx="2" fill="#1e1e1e"/>
+<text x="480" y="15" fill="#aab4be" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">INPUT REQUIRED</text>
+<rect x="580" y="186" width="48" height="12" rx="2" fill="#1e1e1e"/>
+<text x="604" y="195" fill="#aab4be" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">ANSWERS</text>
+<rect x="285" y="96" width="82" height="12" rx="2" fill="#1e1e1e"/>
+<text x="326" y="105" fill="#aab4be" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">forger report</text>
+<rect x="596" y="58" width="76" height="12" rx="2" fill="#1e1e1e"/>
+<text x="634" y="67" fill="#aab4be" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">/forger:work</text>
+<rect x="332" y="186" width="48" height="12" rx="2" fill="#1e1e1e"/>
+<text x="356" y="195" fill="#aab4be" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">TICKETS</text>
+<rect x="182" y="259" width="82" height="12" rx="2" fill="#1e1e1e"/>
+<text x="187" y="268" fill="#aab4be" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="start" letter-spacing="0.06em">ONE AT A TIME</text>
+<rect x="808" y="135" width="86" height="12" rx="2" fill="#1e1e1e"/>
+<text x="889" y="144" fill="#aab4be" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="end" letter-spacing="0.06em">KEEPS IT ALIVE</text>
+<rect x="702" y="259" width="44" height="12" rx="2" fill="#1e1e1e"/>
+<text x="741" y="268" fill="#aab4be" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="end" letter-spacing="0.06em">EVENTS</text>
+<rect x="605" y="330" width="26" height="12" rx="2" fill="#2a211e"/>
+<text x="618" y="339" fill="#aab4be" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">RED</text>
+<rect x="830" y="483" width="38" height="12" rx="2" fill="#2a211e"/>
+<text x="835" y="492" fill="#aab4be" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="start" letter-spacing="0.06em">GREEN</text>
+<rect x="594" y="470" width="48" height="12" rx="2" fill="#2a211e"/>
+<text x="618" y="479" fill="#aab4be" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">NOT MET</text>
+<rect x="621" y="550" width="26" height="12" rx="2" fill="#2a211e"/>
+<text x="634" y="559" fill="#aab4be" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">MET</text>
+<rect x="182" y="483" width="70" height="12" rx="2" fill="#2a211e"/>
+<text x="187" y="492" fill="#aab4be" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="start" letter-spacing="0.06em">NEXT TICKET</text>
+<rect x="72" y="48" width="200" height="56" rx="28" fill="#1e1e1e"/>
+<rect x="72" y="48" width="200" height="56" rx="28" fill="#1c2a28" stroke="#4fd1b8" stroke-width="1.6"/>
+<rect x="100" y="56" width="28" height="12" rx="2" fill="#4fd1b8"/>
+<text x="114" y="65" fill="#1e1e1e" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">YOU</text>
+<text x="172" y="81" fill="#f2f2f2" font-size="13" font-weight="600" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">The owner</text>
+<text x="172" y="96" fill="#aab4be" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">says what to build, answers</text>
+<rect x="380" y="48" width="200" height="56" rx="10" fill="#1e1e1e"/>
+<rect x="380" y="48" width="200" height="56" rx="10" fill="#222b3a" stroke="#8fb4ec" stroke-width="1"/>
+<rect x="392" y="56" width="36" height="12" rx="2" fill="#8fb4ec"/>
+<text x="410" y="65" fill="#1e1e1e" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">MODEL</text>
+<text x="480" y="81" fill="#f2f2f2" font-size="13" font-weight="600" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Manager</text>
+<text x="480" y="96" fill="#aab4be" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">your harness, e.g. Claude Code</text>
+<rect x="688" y="48" width="200" height="56" rx="0" fill="#1e1e1e"/>
+<rect x="688" y="48" width="200" height="56" rx="0" fill="#1e1e1e" stroke="#f2f2f2" stroke-width="1.6"/>
+<rect x="688" y="48" width="4" height="56" fill="#f2f2f2"/>
+<rect x="700" y="56" width="32" height="12" rx="2" fill="#f2f2f2"/>
+<text x="716" y="65" fill="#1e1e1e" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">CODE</text>
+<text x="788" y="81" fill="#f2f2f2" font-size="13" font-weight="600" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Supervisor</text>
+<text x="788" y="96" fill="#aab4be" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">forger supervise</text>
+<rect x="72" y="176" width="200" height="56" rx="6" fill="#1e1e1e"/>
+<rect x="72" y="176" width="200" height="56" rx="6" fill="#2e1f26" stroke="#f08bb4" stroke-width="1.5"/>
+<text x="172" y="201" fill="#f2f2f2" font-size="13" font-weight="600" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">The backlog</text>
+<text x="172" y="217" fill="#aab4be" font-size="9" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">GitHub Issues, Jira, or a file</text>
+<rect x="688" y="176" width="200" height="56" rx="6" fill="#1e1e1e"/>
+<rect x="688" y="176" width="200" height="56" rx="6" fill="#262034" stroke="#b39df0" stroke-width="1.5"/>
+<text x="788" y="201" fill="#f2f2f2" font-size="13" font-weight="600" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">The event log</text>
+<text x="788" y="217" fill="#aab4be" font-size="9" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">append-only</text>
+<rect x="72" y="376" width="200" height="64" rx="0" fill="#1e1e1e"/>
+<rect x="72" y="376" width="200" height="64" rx="0" fill="#1e1e1e" stroke="#f2f2f2" stroke-width="1.6"/>
+<rect x="72" y="376" width="4" height="64" fill="#f2f2f2"/>
+<rect x="84" y="384" width="32" height="12" rx="2" fill="#f2f2f2"/>
+<text x="100" y="393" fill="#1e1e1e" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">CODE</text>
+<text x="172" y="413" fill="#f2f2f2" font-size="13" font-weight="600" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Pick the next ticket</text>
+<text x="172" y="428" fill="#aab4be" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">forger run</text>
+<rect x="380" y="376" width="200" height="64" rx="10" fill="#1e1e1e"/>
+<rect x="380" y="376" width="200" height="64" rx="10" fill="#222b3a" stroke="#8fb4ec" stroke-width="1"/>
+<rect x="392" y="384" width="36" height="12" rx="2" fill="#8fb4ec"/>
+<text x="410" y="393" fill="#1e1e1e" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">MODEL</text>
+<text x="480" y="413" fill="#f2f2f2" font-size="13" font-weight="600" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Build the ticket</text>
+<text x="480" y="428" fill="#aab4be" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">loop starts /forger:auto-ticket</text>
+<rect x="688" y="376" width="200" height="64" rx="0" fill="#1e1e1e"/>
+<rect x="688" y="376" width="200" height="64" rx="0" fill="#1e1e1e" stroke="#f2f2f2" stroke-width="1.6"/>
+<rect x="688" y="376" width="4" height="64" fill="#f2f2f2"/>
+<rect x="700" y="384" width="32" height="12" rx="2" fill="#f2f2f2"/>
+<text x="716" y="393" fill="#1e1e1e" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">CODE</text>
+<text x="788" y="413" fill="#f2f2f2" font-size="13" font-weight="600" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Gates and CI</text>
+<text x="788" y="428" fill="#aab4be" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">your gates, forger check</text>
+<rect x="688" y="536" width="200" height="64" rx="10" fill="#1e1e1e"/>
+<rect x="688" y="536" width="200" height="64" rx="10" fill="#222b3a" stroke="#8fb4ec" stroke-width="1"/>
+<rect x="700" y="544" width="36" height="12" rx="2" fill="#8fb4ec"/>
+<text x="718" y="553" fill="#1e1e1e" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">MODEL</text>
+<text x="788" y="573" fill="#f2f2f2" font-size="13" font-weight="600" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Judge it by the ticket</text>
+<text x="788" y="588" fill="#aab4be" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">forger verify, a fresh session</text>
+<rect x="380" y="536" width="200" height="64" rx="0" fill="#1e1e1e"/>
+<rect x="380" y="536" width="200" height="64" rx="0" fill="#1e1e1e" stroke="#f2f2f2" stroke-width="1.6"/>
+<rect x="380" y="536" width="4" height="64" fill="#f2f2f2"/>
+<rect x="392" y="544" width="32" height="12" rx="2" fill="#f2f2f2"/>
+<text x="408" y="553" fill="#1e1e1e" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">CODE</text>
+<text x="480" y="573" fill="#f2f2f2" font-size="13" font-weight="600" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Merge</text>
+<text x="480" y="588" fill="#aab4be" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">forger merge</text>
+<rect x="72" y="536" width="200" height="64" rx="0" fill="#1e1e1e"/>
+<rect x="72" y="536" width="200" height="64" rx="0" fill="#1e1e1e" stroke="#f2f2f2" stroke-width="1.6"/>
+<rect x="72" y="536" width="4" height="64" fill="#f2f2f2"/>
+<rect x="84" y="544" width="32" height="12" rx="2" fill="#f2f2f2"/>
+<text x="100" y="553" fill="#1e1e1e" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">CODE</text>
+<text x="172" y="573" fill="#f2f2f2" font-size="13" font-weight="600" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Read the outcome</text>
+<text x="172" y="588" fill="#aab4be" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">forger run: merged? verified?</text>
+<text x="40" y="658" fill="#aab4be" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" letter-spacing="0.14em">OTHER COMMANDS</text>
+<text x="176" y="658" fill="#f2f2f2" font-size="10" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">/forger:setup</text>
+<text x="264.6" y="658" fill="#aab4be" font-size="10" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">once, first</text>
+<text x="416" y="658" fill="#f2f2f2" font-size="10" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">/forger:retro</text>
+<text x="504.6" y="658" fill="#aab4be" font-size="10" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">after a lesson</text>
+<text x="656" y="658" fill="#f2f2f2" font-size="10" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">/forger:update</text>
+<text x="750.8" y="658" fill="#aab4be" font-size="10" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">after an upgrade</text>
+<text x="40" y="680" fill="#aab4be" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" letter-spacing="0.14em">COMMAND TYPES</text>
+<text x="176" y="680" fill="#f2f2f2" font-size="10" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">forger x</text>
+<text x="233.6" y="680" fill="#aab4be" font-size="10" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">the engine, in a terminal</text>
+<text x="416" y="680" fill="#f2f2f2" font-size="10" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">/forger:x</text>
+<text x="479.8" y="680" fill="#aab4be" font-size="10" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">you type it, in a session</text>
+<text x="656" y="680" fill="#f2f2f2" font-size="10" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">/forger:auto-x</text>
+<text x="750.8" y="680" fill="#aab4be" font-size="10" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">the loop starts it</text>
+<line x1="40" y1="696" x2="920" y2="696" stroke="#3a4046" stroke-width="0.8"/>
+<rect x="40" y="708" width="20" height="14" fill="#1e1e1e" stroke="#f2f2f2" stroke-width="1.6"/><rect x="40" y="708" width="4" height="14" fill="#f2f2f2"/>
+<text x="68" y="719" fill="#aab4be" font-size="10" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Deterministic process</text>
+<rect x="200" y="708" width="20" height="14" rx="4" fill="#222b3a" stroke="#8fb4ec" stroke-width="1"/>
+<text x="228" y="719" fill="#aab4be" font-size="10" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Model inference</text>
+<rect x="332" y="708" width="24" height="14" rx="7" fill="#1c2a28" stroke="#4fd1b8" stroke-width="1.6"/>
+<text x="364" y="719" fill="#aab4be" font-size="10" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Human</text>
+<line x1="420" y1="715" x2="448" y2="715" stroke="#aab4be" stroke-width="1.2" stroke-dasharray="5,4"/>
+<text x="456" y="719" fill="#aab4be" font-size="10" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Input required</text>
+<rect x="556" y="708" width="20" height="14" rx="3" fill="#2e1f26" stroke="#f08bb4" stroke-width="1.5"/>
+<text x="584" y="719" fill="#aab4be" font-size="10" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">The backlog</text>
+<rect x="668" y="708" width="20" height="14" rx="3" fill="#262034" stroke="#b39df0" stroke-width="1.5"/>
+<text x="696" y="719" fill="#aab4be" font-size="10" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">The event log</text>
+</svg>
