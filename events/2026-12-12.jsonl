@@ -184,3 +184,4 @@
 {"event":"merged","at":"2026-12-12T21:56:19.298Z","iteration":381,"ticket":"issue-746","reason":null}
 {"event":"completed","at":"2026-12-12T21:56:31.423Z","iteration":381,"ticket":null,"reason":null}
 {"event":"engine_started","at":"2026-12-12T22:01:48.327Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-12T22:02:18.963Z","iteration":382,"ticket":"issue-762","reason":null,"commands":"engine"}
