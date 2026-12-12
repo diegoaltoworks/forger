@@ -350,6 +350,7 @@ under waiting on you.
 
 ## 📚 Next
 
+- [A worked example](worked-example.md) - one ticket followed from the request to the merge, with what each step prints.
 - [About forger](../ABOUT.md) - why forger works the way it does.
 - [Commands reference](reference/commands.md) - every command.
 - [Configuration reference](reference/configuration.md) - every config field.
