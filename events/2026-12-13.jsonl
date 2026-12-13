@@ -75,3 +75,4 @@
 {"event":"picked","at":"2026-12-13T10:08:37.801Z","iteration":401,"ticket":"issue-777","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-13T10:08:58.887Z","iteration":401,"ticket":"issue-777","reason":"merge: gh pr merge 790 --squash --delete-branch 2>&1 | tail -5; gh issue view 777 --json state | cat"}
 {"event":"worker_denied","at":"2026-12-13T10:09:02.437Z","iteration":401,"ticket":"issue-777","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-777/plugins/forger"}
+{"event":"owner_review","at":"2026-12-13T10:09:59.103Z","iteration":401,"ticket":"issue-777","reason":"PR #790"}
