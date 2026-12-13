@@ -27,7 +27,10 @@ choose `docker` when the code a worker writes must not reach the host.
 Layers hold a worker to its boundaries, earliest first: a harness hook
 refuses the call before it runs, the engine reads the facts after the run, and
 GitHub's branch protection refuses a merge without the `forger/verify` status.
-The hook is the one that stops a mistake before it lands.
+The hook is the one that stops a mistake before it lands. It is a guard
+against mistakes, not a sandbox: a reader of shell commands cannot see every
+way a determined process could reach the same call, so it is one layer of
+several, and the engine's facts and branch protection are the ones that hold.
 
 `setup` installs `forger hook` as a PreToolUse hook in the harness's project
 settings (`.claude/settings.json` for the default harness, which every worktree
@@ -36,18 +39,35 @@ so the committed file holds no machine path. The engine names the worker's role,
 the worker's environment; the hook reads them and judges each shell and edit
 call against `.forger/hooks.json`. The decision is a pure function of the
 policy and the call, and it reads through chains (`&&`, `;`, pipes), wrappers
-(`env`, `sudo`, `bash -c`, `eval`) and subshells. The default rules:
+(`env`, `sudo`, `bash -c`, `eval`), subshells, and the shell's keywords and
+grouping (`if`, `while`, `for`, `case`, `{ }`, `!`), so a command inside a
+conditional or a loop is judged as the command it is. A substitution is read as
+a command of its own, inside double quotes too. A heredoc or here-string fed to
+a shell is judged by its body. A script file run by a shell, by its path, or
+with `source` or `.` is judged by its content: the hook reads regular files
+only, up to a size limit, reads each file once, and refuses a chain of scripts
+deeper than its limit. A script body is judged by the guarded actions only (the
+rules below up to `leave-worktree`, `tracker-site` and `verify-note`), so a
+script that runs a variable as a command, or runs its own arguments, is judged
+by the guarded actions it names plainly. The default rules:
 
-- `merge`: `gh pr merge`, and the merge endpoint or mutation reached through
-  `gh api` or curl. The worker merges only through `forger merge --pr <n>`.
+- `merge`: `gh pr merge` (with or without `-R` before the subcommand), and the
+  merge endpoint or mutation reached through `gh api` or curl. A gh subcommand,
+  an API method, or the endpoint of a writing call that the shell would expand
+  (a variable, a substitution, a brace list, a glob) is refused too. The worker merges only through `forger merge --pr <n>`.
 - `push-base`: a push to the base branch (`HEAD:main`, `--delete main`,
-  `--all`, `--mirror`, a bare push while on it) and a forced push (`-f`,
-  `--force`, a `+` refspec). `--force-with-lease` to the worker's own branch is
+  `--all`, `--mirror`, a bare push while on it), a push to the engine's state
+  branch, and a forced push (`-f`,
+  `--force`, a `+` refspec), and a refspec the shell would expand. `--force-with-lease` to the worker's own branch is
   allowed, since a rebased branch needs it.
 - `status-write`: writing commit statuses or check runs, so only the engine sets
-  `forger/verify`.
+  `forger/verify` and no worker writes a status the base branch requires; and
+  changing branch protection or rulesets.
 - `state-edit`: editing or removing the engine's state under `.forger/` (state,
-  events, verdicts, checks, HALT, lock, lease), by an editor tool or a shell write.
+  events, verdicts, checks, HALT, lock, lease), by an editor tool, a shell write,
+  or any program that is not a reader given one of those paths; and removing or
+  moving a folder that holds them. A path counts as state only under the project
+  root or the loop's checkout, so a fixture that looks like one is not.
 - `leave-worktree`: for a worker the engine started in a worktree of its own
   (the engine names it in the worker's environment), an editor tool call, a
   `cd` or a shell write on a path in the loop's checkout outside that
@@ -59,6 +79,20 @@ policy and the call, and it reads through chains (`&&`, `;`, pipes), wrappers
   worker and no policy file drops it.
 - `verify-note`: a call of `verify-note` from a session that is not the
   verifier of a running `verify`. It is always on, and no policy file drops it.
+- `hidden-command`: in the command line itself (not in a script it runs), a
+  command whose command word is a variable or a command substitution; a shell
+  fed its commands from a pipe or a process substitution; a script written and
+  run in the same command line; an alias for a tool (`alias`, `gh alias set`,
+  `git -c alias.*`, `git config alias.*`); and a command that clears or changes
+  the `FORGER_` variables that say the process is a worker, judged on the parsed
+  words (an assignment, `unset`, `export`, `env -u` in any form, `env -i`), so
+  text that only mentions a variable is not. Also a tool call whose name the hook
+  does not know, unless it is one of the harnesses' read-only tools. It is always
+  on, and no policy file drops it.
+- `no-project`: a worker whose working directory has no project root, except a
+  lone `cd` back into a project. The
+  worker is identified before the root is looked for, so leaving the project
+  does not leave the hook. It is always on.
 
 A refusal tells the worker what to do instead, and is appended to the event
 file as `worker_denied`, with the ticket, the rule and the refused command. A
@@ -82,7 +116,8 @@ checkout, are allowed.
 The rule judges the repository a command acts on, read from `-C`, `--git-dir`,
 `--work-tree` and a leading `cd`. A commit in another repository passes; a path
 the hook cannot resolve (a variable, `~`) is treated as the loop's checkout and
-refused. Heredoc bodies are data, so a git command quoted in one is not judged.
+refused. A heredoc body given to a program other than a shell is data, so a git
+command quoted in one is not judged.
 The manager reads `facts --json` instead, because a changed HEAD can move the
 worker off its branch.
 

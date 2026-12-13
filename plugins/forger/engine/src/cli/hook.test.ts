@@ -4,7 +4,7 @@ import {tmpdir} from 'os';
 import {join} from 'path';
 
 import {workerEnv} from '../loop';
-import {realHookIo, runHook, type HookIo} from './hook';
+import {readRegularFile, realHookIo, runHook, type HookIo} from './hook';
 import {main} from './main';
 
 const dirs: string[] = [];
@@ -59,9 +59,7 @@ describe('the hook for a worker', () => {
     } finally {
       spy.mockRestore();
     }
-    expect(JSON.parse(lines.join('\n'))).toEqual([
-      {event: 'worker_denied', at: now.toISOString(), iteration: 3, ticket: 'issue-7', reason: 'merge: git status && gh pr merge 7 --squash'},
-    ]);
+    expect(JSON.parse(lines.join('\n'))).toEqual([{event: 'worker_denied', at: now.toISOString(), iteration: 3, ticket: 'issue-7', reason: 'merge: git status && gh pr merge 7 --squash'}]);
   });
 
   test('an allowed call records nothing', () => {
@@ -113,10 +111,48 @@ describe('the hook for the supervisor', () => {
     expect(runHook(bash(root, 'git checkout main'), {}, io('main', false)).decision).toEqual({allow: true});
   });
 
-  test('outside a forger project nothing is judged', () => {
+  test('outside a forger project nothing is judged for anyone but a worker', () => {
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'forger-hook-none-')));
     dirs.push(dir);
-    expect(runHook(bash(dir, 'gh pr merge 1'), workerEnv('t', 1), io('main', true))).toEqual({decision: {allow: true}, role: 'none'});
+    expect(runHook(bash(dir, 'gh pr merge 1'), {}, io('main', true))).toEqual({decision: {allow: true}, role: 'none'});
+  });
+
+  test('a worker with no project root is refused', () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'forger-hook-none-')));
+    dirs.push(dir);
+    expect(runHook(bash(dir, 'ls'), workerEnv('t', 1), io('main'))).toMatchObject({role: 'worker', decision: {allow: false, rule: 'no-project'}});
+  });
+
+  test('a worker with no project root may cd back into the project', () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'forger-hook-none-')));
+    dirs.push(dir);
+    const root = project();
+    expect(runHook(bash(dir, `cd ${root}`), workerEnv('t', 1), io('main')).decision).toEqual({allow: true});
+    expect(runHook(bash(dir, `cd ${root} && ls`), workerEnv('t', 1), io('main')).decision).toMatchObject({allow: false, rule: 'no-project'});
+  });
+
+  test('the script reader reads regular files only, up to its limit', () => {
+    const root = project();
+    writeFileSync(join(root, 'big.sh'), 'x'.repeat(100));
+    expect(readRegularFile(join(root, 'big.sh'), 10)).toBe('x'.repeat(10));
+    expect(readRegularFile(root)).toBeNull();
+    expect(readRegularFile(join(root, 'missing.sh'))).toBeNull();
+  });
+
+  test('a script file the worker wrote is judged by its content', () => {
+    const root = project();
+    writeFileSync(join(root, 'go.sh'), 'gh pr merge 1 --squash\n');
+    writeFileSync(join(root, 'ok.sh'), 'bun test\n');
+    const quiet = {...io('feat/x'), appendEvent: () => undefined};
+    expect(runHook(bash(root, 'bash go.sh'), workerEnv('t', 1), quiet).decision).toMatchObject({allow: false, rule: 'merge'});
+    expect(runHook(bash(root, './go.sh'), workerEnv('t', 1), quiet).decision).toMatchObject({allow: false, rule: 'merge'});
+    expect(runHook(bash(root, 'sh ok.sh'), workerEnv('t', 1), quiet).decision).toEqual({allow: true});
+  });
+
+  test('a worker cannot push to the state branch', () => {
+    const root = project();
+    const quiet = {...io('feat/x'), appendEvent: () => undefined};
+    expect(runHook(bash(root, 'git push origin forger-state'), workerEnv('t', 1), quiet).decision).toMatchObject({allow: false, rule: 'push-base'});
   });
 });
 
@@ -133,7 +169,7 @@ describe('the hook command with a payload it cannot read', () => {
   const entry = join(import.meta.dir, '../../../bin/work.ts');
   const hookWith = (env: Record<string, string>) => Bun.spawnSync(['bun', entry, 'hook'], {env: {PATH: process.env.PATH ?? '', ...env}, stdin: Buffer.from('not json'), cwd: tmpdir()});
 
-  test('a worker\'s hook call with a payload that is not JSON is refused', () => {
+  test("a worker's hook call with a payload that is not JSON is refused", () => {
     const r = hookWith({FORGER_ROLE: 'worker', FORGER_TICKET: 'issue-7', FORGER_ITERATION: '1'});
     expect(r.exitCode).toBe(2);
     expect(r.stderr.toString()).toContain('not JSON');

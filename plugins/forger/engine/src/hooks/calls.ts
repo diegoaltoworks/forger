@@ -15,7 +15,7 @@ export interface HookPayload {
   toolArgs?: unknown;
 }
 
-const NAMES: Record<string, string> = {bash: 'Bash', shell: 'Bash', edit: 'Edit', write: 'Write', create: 'Write', multiedit: 'MultiEdit', str_replace_editor: 'Edit'};
+const NAMES: Record<string, string> = {bash: 'Bash', shell: 'Bash', write_bash: 'Bash', edit: 'Edit', write: 'Write', create: 'Write', multiedit: 'MultiEdit', str_replace_editor: 'Edit'};
 
 const PATCH_FILE = /^\*\*\* (?:Add|Update|Delete) File: (.+)$/gm;
 
@@ -39,5 +39,76 @@ export function toolCalls(payload: HookPayload): ToolCall[] {
     return [...patch.matchAll(PATCH_FILE)].map(m => ({tool_name: 'Edit', tool_input: {file_path: m[1].trim()}}));
   }
   const name = NAMES[rawName.toLowerCase()] ?? rawName;
+  if (rawName === 'write_bash') return [{tool_name: name, tool_input: {command: typeof input.input === 'string' ? input.input : ''}}];
   return [{tool_name: name, tool_input: input}];
+}
+
+/**
+ * The tools the harness adapters list as read-only: they read, search, plan or
+ * start a helper whose own calls reach the hook. Any other tool that is not the
+ * shell or an editor can write or run something the hook does not see.
+ */
+const READ_ONLY_TOOLS = new Set([
+  'Read',
+  'Glob',
+  'Grep',
+  'LS',
+  'WebFetch',
+  'WebSearch',
+  'TodoWrite',
+  'TodoRead',
+  'Task',
+  'Agent',
+  'Skill',
+  'ToolSearch',
+  'ListAgents',
+  'SendMessage',
+  'TaskCreate',
+  'TaskGet',
+  'TaskList',
+  'TaskUpdate',
+  'TaskOutput',
+  'TaskStop',
+  'ReportFindings',
+  'AskUserQuestion',
+  'EnterPlanMode',
+  'ExitPlanMode',
+  'NotebookRead',
+  'BashOutput',
+  'KillShell',
+  'KillBash',
+  'ScheduleWakeup',
+  'CronCreate',
+  'CronDelete',
+  'CronList',
+  'ListMcpResourcesTool',
+  'ReadMcpResourceTool',
+  'view',
+  'read',
+  'read_bash',
+  'stop_bash',
+  'list_bash',
+  'task',
+  'skill',
+  'ask_user',
+  'store_memory',
+  'update_todo',
+  'fetch_copilot_cli_documentation',
+  'read_agent',
+  'list_agents',
+  'glob',
+  'grep',
+  'ls',
+  'read_file',
+  'list_dir',
+  'view_image',
+  'web_search',
+  'web_fetch',
+  'update_plan',
+  'report_intent',
+  'think',
+]);
+
+export function isReadOnlyTool(name: string): boolean {
+  return READ_ONLY_TOOLS.has(name);
 }
