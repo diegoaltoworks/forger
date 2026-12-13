@@ -120,8 +120,8 @@ describe('the workflows', () => {
       expect(job).toMatch(new RegExp(`${tool.toUpperCase()}_VERSION: \\d+\\.\\d+\\.\\d+`));
       expect(job).toMatch(new RegExp(`${tool.toUpperCase()}_SHA256: [0-9a-f]{64}`));
     }
-    expect(job).toContain('actionlint .github/workflows/*.yml');
-    expect(job).toContain('zizmor --offline .github/workflows');
+    expect(job).toContain('actionlint" .github/workflows/*.yml');
+    expect(job).toContain('zizmor" --offline .github/workflows');
     expect(job).toContain('$BASE_SHA..$HEAD_SHA');
     expect(job).not.toContain('continue-on-error');
   });

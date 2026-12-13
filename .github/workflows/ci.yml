@@ -106,11 +106,11 @@ jobs:
           printf '%s  %s\n' "$GITLEAKS_SHA256" gitleaks.tar.gz "$ACTIONLINT_SHA256" actionlint.tar.gz "$ZIZMOR_SHA256" zizmor.tar.gz | sha256sum -c -
           for t in gitleaks actionlint zizmor; do tar -xzf "$t.tar.gz" "$t"; done
       - name: actionlint
-        run: $RUNNER_TEMP/actionlint .github/workflows/*.yml
+        run: '"$RUNNER_TEMP/actionlint" .github/workflows/*.yml'
       - name: zizmor
         env:
           NO_COLOR: '1'
-        run: $RUNNER_TEMP/zizmor --offline .github/workflows
+        run: '"$RUNNER_TEMP/zizmor" --offline .github/workflows'
       # --redact keeps a found value out of the log.
       - name: gitleaks
         env:
