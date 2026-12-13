@@ -3,6 +3,61 @@
 Install, update and onboard in detail. The short path is in
 [`../getting-started.md`](../getting-started.md).
 
+## The three steps
+
+<p align="center">
+  <a href="../../assets/diagrams/forger-install-light.svg">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="../../assets/diagrams/forger-install-dark.svg">
+      <img alt="The three install steps: add the skills in a terminal, install forger once in a session, set up each project in a session" src="../../assets/diagrams/forger-install-light.svg">
+    </picture>
+  </a>
+</p>
+
+<p align="center">Open at full size: <a href="../../assets/diagrams/forger-install-light.svg">light</a>, <a href="../../assets/diagrams/forger-install-dark.svg">dark</a></p>
+
+1. Add the skills, in a terminal, once. It leaves the forger skills in your harness.
+
+   ```
+   npx skills add diegoaltoworks/forger
+   ```
+
+2. Install forger, in a session, once on the machine. It writes the engine into a folder in your home and nothing into a repository. It also puts `forger` on your path.
+
+   ```
+   /forger-install
+   ```
+
+   <details>
+   <summary>Command by harness</summary>
+
+   | Harness | Command |
+   |---|---|
+   | Claude Code, Copilot, OpenCode | `/forger-install` |
+   | Codex | `$forger-install` |
+
+   </details>
+
+3. Set up each project, in a session in that project. It prints what `setup` wrote.
+
+   ```
+   /forger-setup
+   ```
+
+   <details>
+   <summary>Command by harness</summary>
+
+   | Harness | Command |
+   |---|---|
+   | Claude Code, Copilot, OpenCode | `/forger-setup` |
+   | Codex | `$forger-setup` |
+
+   </details>
+
+In Claude Code, step two also installs the forger plugin with its own plugin commands. Restart Claude Code after it. The plan and work commands come from the plugin, and setup writes no copy into the repository.
+
+The skills tool reports installs by default; set `DISABLE_TELEMETRY=1` to turn that off.
+
 ## Prerequisites
 
 - [Bun](https://bun.sh) on `PATH` (the engine is a Bun program). The engine loads only its own files and the runtime's built-in modules, so nothing is fetched or installed, and it starts offline.
@@ -11,13 +66,14 @@ Install, update and onboard in detail. The short path is in
 
 ## Install and update
 
-In Claude Code, add the GitHub repository as a marketplace once, then install.
-The plugin installs alongside any other loop plugin:
+The install skill is the route above. By hand, install the plugin in Claude Code: add the GitHub repository as a marketplace once, then install. The plugin installs alongside any other loop plugin:
 
 ```
 claude plugin marketplace add diegoaltoworks/forger
 claude plugin install forger@forger
 ```
+
+To put `forger` on your path by hand, run `bun <plugin>/bin/work.ts link`, where `<plugin>` is the plugin folder.
 
 For another harness, and for how to update, open the block for yours.
 
@@ -59,18 +115,19 @@ Commands:
 | plan | `$forger-plan` |
 | work | `$forger-work` |
 
-Codex needs no plugin. Run the skills command once, then the install skill once, then setup from the
-repository you want the loop to work on. The engine has no runtime
-dependencies, so there is no install step.
+Codex needs no plugin. Run the install steps in order: the skills command in a terminal, the install skill once in a session, then the setup skill in a session in each project.
 
 ```
 npx skills add diegoaltoworks/forger
-bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness codex
+$forger-install
+$forger-setup
 ```
 
-In a session, ask for the `forger-install` skill once on the machine: it fetches the
-engine and writes nothing into a repository. Then ask for the `forger-setup` skill in
-each project: it runs setup itself, so the setup line is only for running setup again by hand.
+The install skill fetches the engine and writes nothing into a repository. The setup skill runs setup itself, so the setup line below is only for running setup again by hand, from the repository you want the loop to work on.
+
+```
+bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness codex
+```
 
 Running the `forger-install` skill again updates nothing: it keeps `~/.forger/engine` when it is
 at its pinned tag and stops on any other tag. To update, with no engine alive, move that
@@ -102,18 +159,19 @@ Commands:
 | plan | `/forger-plan` |
 | work | `/forger-work` |
 
-Copilot needs no plugin. Run the skills command once, then the install skill once, then setup from the
-repository you want the loop to work on. The engine has no runtime
-dependencies, so there is no install step.
+Copilot needs no plugin. Run the install steps in order: the skills command in a terminal, the install skill once in a session, then the setup skill in a session in each project.
 
 ```
 npx skills add diegoaltoworks/forger
-bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness copilot
+/forger-install
+/forger-setup
 ```
 
-In a session, ask for the `forger-install` skill once on the machine: it fetches the
-engine and writes nothing into a repository. Then ask for the `forger-setup` skill in
-each project: it runs setup itself, so the setup line is only for running setup again by hand.
+The install skill fetches the engine and writes nothing into a repository. The setup skill runs setup itself, so the setup line below is only for running setup again by hand, from the repository you want the loop to work on.
+
+```
+bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness copilot
+```
 
 Running the `forger-install` skill again updates nothing: it keeps `~/.forger/engine` when it is
 at its pinned tag and stops on any other tag. To update, with no engine alive, move that
@@ -144,18 +202,19 @@ Commands:
 | plan | `/forger-plan` |
 | work | `/forger-work` |
 
-OpenCode needs no plugin. Run the skills command once, then the install skill once, then setup from the
-repository you want the loop to work on. The engine has no runtime
-dependencies, so there is no install step.
+OpenCode needs no plugin. Run the install steps in order: the skills command in a terminal, the install skill once in a session, then the setup skill in a session in each project.
 
 ```
 npx skills add diegoaltoworks/forger
-bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness opencode
+/forger-install
+/forger-setup
 ```
 
-In a session, ask for the `forger-install` skill once on the machine: it fetches the
-engine and writes nothing into a repository. Then ask for the `forger-setup` skill in
-each project: it runs setup itself, so the setup line is only for running setup again by hand.
+The install skill fetches the engine and writes nothing into a repository. The setup skill runs setup itself, so the setup line below is only for running setup again by hand, from the repository you want the loop to work on.
+
+```
+bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness opencode
+```
 
 Running the `forger-install` skill again updates nothing: it keeps `~/.forger/engine` when it is
 at its pinned tag and stops on any other tag. To update, with no engine alive, move that

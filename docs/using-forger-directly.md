@@ -15,7 +15,7 @@ The roles are the [glossary](../GLOSSARY.md)'s: the owner decides, the manager w
 
 ## Link the launcher
 
-`forger` is not on your path until a link to it is. Run `link` once through the long path:
+The install skill puts `forger` on your path. To do it by hand, run `link` once through the long path:
 
 ```
 bun <plugin>/bin/work.ts link
