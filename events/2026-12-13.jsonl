@@ -217,3 +217,4 @@
 {"event":"worker_denied","at":"2026-12-13T15:58:06.558Z","iteration":436,"ticket":"issue-809","reason":"other-engine: merge from /home/diego/work/forger/.forger/worktrees/issue-809/plugins/forger"}
 {"event":"merged","at":"2026-12-13T16:08:00.493Z","iteration":436,"ticket":"issue-809","reason":null}
 {"event":"picked","at":"2026-12-13T16:08:20.741Z","iteration":437,"ticket":"issue-823","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-13T16:13:04.327Z","iteration":437,"ticket":"issue-823","reason":"merge: gh pr merge 856 --squash --delete-branch 2>&1 | tail -3; gh pr view 856 --json state -q .state"}
