@@ -51,13 +51,24 @@ export function refuseOtherEngine(ctx: CommandContext, command: 'verify' | 'merg
   return true;
 }
 
+/** The engine hash the loop recorded at start; null when none was. */
+function recordedEngineHash(ctx: CommandContext): string | null {
+  try {
+    const text = ctx.stateStore.readState();
+    const hash = text === null ? null : (JSON.parse(text) as {engine_hash?: unknown}).engine_hash;
+    return typeof hash === 'string' ? hash : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Refuses a decision made from an engine whose source still has uncommitted
  * changes after the wait: sets exit 1, records `engine_changed` and says so. True when it refused.
  */
 export async function refuseChangedEngine(ctx: CommandContext, command: 'verify' | 'merge'): Promise<boolean> {
   const sleep = ctx.deps.sleep ?? ((ms: number) => new Promise<void>(r => setTimeout(r, ms)));
-  const paths = await awaitCleanEngine(() => engineChanges(ctx.run(), ctx.pluginRoot), sleep, ctx.config.limits.engineChangedWaitSeconds);
+  const paths = await awaitCleanEngine(() => engineChanges(ctx.run(), ctx.pluginRoot, recordedEngineHash(ctx)), sleep, ctx.config.limits.engineChangedWaitSeconds);
   if (paths.length === 0) return false;
   const worker = workerIdentity(ctx.deps.env ?? process.env);
   try {

@@ -90,7 +90,7 @@ describe('a ticket read through the configured tracker', () => {
       calls.push(cmd);
       if (cmd.includes('ABC-4')) return `${JSON.stringify({key: 'ABC-4', fields: {summary: 'The title', description, labels: ['P1'], status: {statusCategory: {key: 'new'}}}})}\n200`;
       if (cmd.startsWith('gh issue')) return JSON.stringify({labels: [], body: '## Merge\n\nwhen green\n'});
-      if (cmd.includes('rev-parse --is-inside-work-tree')) return 'false';
+      if (cmd.includes('rev-parse --is-inside-work-tree')) return 'true';
       if (cmd.startsWith('git diff --name-only')) return 'src/a.ts\n';
       if (cmd.startsWith('git ')) return '';
       throw new Error(`unexpected: ${cmd}`);

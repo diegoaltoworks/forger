@@ -18,6 +18,7 @@ import {avoidedFootprints, markAnswered, avoidedTickets, describeWaiting, waitin
 import type {TrackerHalt} from './halt-tracker';
 import {Logger, colors} from './logger';
 import {runDelivery} from './delivery';
+import {engineHash} from './engine-changed';
 import {fileAccessReview} from './reviews/access-review-io';
 import {ACCESS_REVIEW} from './reviews/access-review';
 import {readReviewTemplate} from './reviews/schedule';
@@ -148,6 +149,7 @@ export class AutomationRunner {
   private folderMap: FolderMap | undefined;
   private leaseSettings: LeaseSettings | undefined;
   private leaseLost = false;
+  private pluginRoot: string | undefined;
   /** The terminal event that ended the run without an answer from the tracker or the lease; null when the run ended on its own. */
   endedBy: TerminalEventKind | null = null;
   private leaseTimer: ReturnType<typeof setInterval> | undefined;
@@ -175,6 +177,7 @@ export class AutomationRunner {
     this.tracker = openTracker(config, this.gitRunner, this.gitCapture);
     this.folderMap = deps.folderMap;
     this.leaseSettings = deps.lease;
+    this.pluginRoot = deps.pluginRoot;
     this.onSignal = deps.onSignal ?? ((signal, handler) => void process.on(signal, handler));
     this.exit = deps.exit ?? (code => process.exit(code));
     this.sandbox = deps.sandbox ?? worktreeWorkspace(this.gitCapture);
@@ -487,6 +490,18 @@ export class AutomationRunner {
    * Runs the loop. Returns false without doing anything when a live runner
    * already holds the lock, or another engine holds the lease.
    */
+  /** Takes the engine's content hash once, at start, so a guard can tell a plain copy that was edited since. */
+  private recordEngineHash(): void {
+    if (!this.pluginRoot) return;
+    try {
+      const state = this.store.load();
+      state.engine_hash = engineHash(this.pluginRoot);
+      this.store.save(state);
+    } catch (e) {
+      this.logger.log('WARN', `The engine's hash was not recorded: ${(e as Error).message}`);
+    }
+  }
+
   async run(iterations = 1, continuous = false): Promise<boolean> {
     if (!(await this.claimLease())) return false;
     const lock = this.lock.acquire();
@@ -524,6 +539,7 @@ export class AutomationRunner {
       });
     }
     this.continuous = continuous;
+    this.recordEngineHash();
     try {
       await this.refreshBacklog();
       this.closeOrphan();
