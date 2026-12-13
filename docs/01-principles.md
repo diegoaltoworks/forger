@@ -61,7 +61,9 @@ in a chat, is lost at the next session.
 
 What a worker says it did, what the engine's log says it is doing, and what
 actually happened disagree often enough to matter. The manager checks facts:
-the checked-out branch, its commits, the PR, CI's own logs, the deploy. "Exited
+the checked-out branch, its commits, the PR, CI's own logs, the deploy; and
+a merge is not counted until the verifier has judged the PR's head against its
+criteria. "Exited
 cleanly" is not "merged", and a quiet loop is not a finished loop.
 
 ## 4. Gates, never bypass
@@ -75,7 +77,7 @@ further.
 
 The owner is asked as little as possible and always with a recommendation. Safe
 bets are taken and reported, so the owner overturns rather than approves. Things
-that are hard to undo (clearing a HALT, resetting counters, data in production,
+that are hard to undo (clearing a HALT the approval table does not clear alone, resetting counters, data in production,
 anything outward-facing) wait for the owner's word, every time.
 
 ## 6. Speed the process, never raise the budget

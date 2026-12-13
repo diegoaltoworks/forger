@@ -21,14 +21,3 @@ is not listed; open failures are in the Open table of
 ## 4. Generalise
 
 - Nothing project-specific in commands and templates, and the ticket sections as a configurable set: [#302](https://github.com/diegoaltoworks/forger/issues/302). The pipeline design is [ADR 0016](adr/0016-the-pipeline-is-data-resolved-per-ticket-from-a-flavour.md).
-
-## Settled
-
-- **Licence and openness:** MIT, open source.
-- **Where it lives:** this repository is the single source of the plugin and its marketplace.
-- **The name:** forger.
-- **The tracker:** GitHub Issues are the backlog; see [ADR 0001](adr/0001-github-issues-are-the-backlog.md).
-- **Determinism first:** see [ADR 0002](adr/0002-determinism-first.md).
-- **Dependencies:** none on third-party skill collections. Forger carries its
-  own interview, test-first, review and diagnosis steps, with their decisions in
-  tools.

@@ -65,8 +65,8 @@ also reports the `preamble` and the `forbid` list.
 ## Comparing skills
 
 Whether a built-in or a community skill is better at a slot is measured, not
-argued. `evals/<slot>/<case>/` holds the cases for `review`, `test_first` and
-`diagnose`: `input.md` is the task the skill is given (a diff with a planted
+argued. `evals/<slot>/<case>/` holds the cases for `review`, `test_first`,
+`diagnose`, `risk` and `triage`: `input.md` is the task the skill is given (a diff with a planted
 defect, a red gate's output, a ticket) and `case.json` holds the facts the
 contract validator needs and the properties a good result has.
 

@@ -188,6 +188,10 @@ chain.
 | `needs-triage` | a follow-up nobody has decided to build yet |
 | `needs-human` | only a person can do it (accounts, dashboards, decisions) |
 | `needs-info` | waiting on an answer |
+| `owner-review` | built and verified; the owner merges the PR |
+| `halted` | stops the loop; set on the pinned loop issue |
+| `deferred` | parked on purpose |
+| `flaky-gate` | a gate that failed and passed on a rerun; make its test deterministic |
 
 ## The PR
 

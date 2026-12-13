@@ -17,8 +17,9 @@ reads the tree and hands it to them.
 - `ci.ts` - the CI job summary and the workflow the loop's CI runs. Pure.
 - `record/` - the per-opinion records of a `check` run inside a worker, appended
   to `paths.checks`. The records are pure; the append is the only I/O.
-- `commands/`, `models/`, `docs/`, `arch/`, `decisions/`, `guards/`, `hooks/`, `journeys/`, `safety/`, `spec/`, `structure/`, `testing/`, `ui/` - one check each; see
-  their READMEs.
+- `budgets/`, `delivery/`, `commands/`, `models/`, `docs/`, `arch/`, `decisions/` - one check each.
+- `guards/`, `hooks/`, `journeys/`, `safety/`, `spec/`, `structure/`, `testing/`, `ui/` - one check each.
+  Each folder's README says more.
 
 ## Entry point
 
