@@ -8,9 +8,10 @@ clears items.
 - **Upload the repository social preview.** In the repository's GitHub settings,
   under Social preview, upload `assets/brand/social-preview.png`. No API sets it.
 
-- **Scoped GitHub token for the loop.** The machine-wide `gh` account is a
-  different one; start the engine with
-  `GH_TOKEN=$(gh auth token --user <owner-account>)` in its environment only.
+- **Scoped GitHub token for the loop.** The loop needs a token scoped
+  to the repository's owner, and it must not change the active `gh` account.
+  Start the engine with `GH_TOKEN` set to that token in its environment only,
+  for example `GH_TOKEN=$(gh auth token --user <owner-account>)`.
 - **Run the engine from source**: `bun plugins/forger/bin/work.ts run --continuous`
   from the repository root.
 - **The worker is forger itself**, installed at local scope from this checkout:

@@ -161,7 +161,7 @@ The loop writes each step to an append-only event log, and the supervisor and th
 
 ## 🚧 When not to use forger
 
-- **You need a proven harness other than Claude Code.** Claude Code has run a real loop. The OpenCode, Codex and Copilot adapters are not yet proven by a real run.
+- **You need a proven harness other than Claude Code.** Which harnesses a real run has proven is in the [adapters reference](docs/reference/adapters.md#guards).
 - **You do not trust your gates.** It needs a gates command the project already trusts, because that command decides what merges.
 
 ## 📚 Learn more

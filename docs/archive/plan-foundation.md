@@ -58,5 +58,5 @@ The backlog's `depends_on` is the order; in outline:
 
 - Push the first commit to the remote, which starts a fresh history.
 - Give the loop a GitHub token scoped to the account that owns the remote,
-  without changing the machine-wide active account.
+  without changing the active account.
 - Install forger locally when it is ready to try.
