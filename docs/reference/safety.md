@@ -213,6 +213,15 @@ These layers keep versions in hand:
 - The dependency audit (`safety.dependency-audit`) blocks versions with a known
   vulnerability.
 
+The repository's own bot is configured in `.github/dependabot.yml`: weekly
+security and version updates for each Bun project and for GitHub Actions, with
+patch and minor updates grouped and each major alone. `deps` and the bot work
+together: the bot opens the pull requests, `deps` plans update tickets under the
+cooldown and closes the bot pull requests the base branch has overtaken. The
+policy for reporting a vulnerability is `SECURITY.md`, and
+`.github/CODEOWNERS` names the owner of the hook, the merge and verify path, the
+supervisor and the workflows.
+
 A dependency bot sits beside the pass. When `setup` installs the safety pack and
 finds a Renovate or Dependabot configuration, it prints the setting for the same
 cooldown and the setting that groups patch and minor updates. It writes neither.
