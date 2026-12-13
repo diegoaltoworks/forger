@@ -1,0 +1,109 @@
+name: Nightly
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GITLEAKS_VERSION: 8.30.1
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+  OSV_SCANNER_VERSION: 2.7.1
+  OSV_SCANNER_SHA256: fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      # Full history, so the secret scan reads every commit.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.3.14
+      - name: Prepare
+        run: mkdir -p "$RUNNER_TEMP/findings"
+      # One findings file per scanner: absent when clean, a markdown body when not.
+      # A scanner that fails to run fails the job instead of passing as clean.
+      - name: bun audit
+        run: |
+          for dir in plugins/forger/engine tools/brand plugins/forger/starters/bun-typescript; do
+            out=$(cd "$dir" && bun audit --json) || { echo "bun audit failed in $dir" >&2; exit 1; }
+            echo "$out" | jq -r --arg dir "$dir" '
+              to_entries[] | .key as $pkg | .value[]
+              | "- `\($pkg)` in `\($dir)`: \(.title // .id) (\(.severity // "unknown")), vulnerable \(.vulnerable_versions // "unknown"), fixed in \(.patched_versions // "no fixed version listed"), \(.url // "")"' >> "$RUNNER_TEMP/findings/bun-audit.md"
+          done
+      - name: Install OSV-Scanner
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/osv-scanner" "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
+          echo "${OSV_SCANNER_SHA256}  $RUNNER_TEMP/osv-scanner" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+      # Exit 1 means vulnerabilities were found; any other non-zero status is a scanner failure.
+      - name: osv-scanner
+        run: |
+          status=0
+          "$RUNNER_TEMP/osv-scanner" scan source --format json --output-file "$RUNNER_TEMP/osv.json" \
+            -L plugins/forger/engine/bun.lock -L tools/brand/bun.lock -L plugins/forger/starters/bun-typescript/bun.lock || status=$?
+          [ "$status" -le 1 ] || { echo "osv-scanner failed with status $status" >&2; exit 1; }
+          jq -r '
+            .results[]? | .source.path as $file | .packages[]? | .package as $p | .vulnerabilities[]? as $v
+            | "- `\($p.name)` \($p.version) in `\($file)`: \($v.id) \($v.summary // ""), fixed in \([$v.affected[]?.ranges[]?.events[]? | .fixed // empty] | unique | join(", ") | if . == "" then "no fixed version listed" else . end)"' \
+            "$RUNNER_TEMP/osv.json" | sort -u >> "$RUNNER_TEMP/findings/osv-scanner.md"
+      - name: Install gitleaks
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/gitleaks.tar.gz" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+      # --redact keeps the value out of the log and the report; only the file, line, rule and commit are kept.
+      - name: gitleaks
+        run: |
+          status=0
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --report-format json --report-path "$RUNNER_TEMP/gitleaks.json" . || status=$?
+          [ "$status" -le 1 ] || { echo "gitleaks failed with status $status" >&2; exit 1; }
+          jq -r '.[]? | "- `\(.File):\(.StartLine)` rule `\(.RuleID)` in commit `\(.Commit[0:12])`"' "$RUNNER_TEMP/gitleaks.json" | sort -u >> "$RUNNER_TEMP/findings/gitleaks.md"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: findings
+          path: ${{ runner.temp }}/findings
+          if-no-files-found: ignore
+
+  report:
+    needs: scan
+    if: ${{ !cancelled() && needs.scan.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        continue-on-error: true
+        with:
+          name: findings
+          path: ${{ runner.temp }}/findings
+      # One issue per scanner: opened on a finding, refreshed while it stays open, closed on the first clean night.
+      - name: Open, refresh or close the issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          for scanner in bun-audit osv-scanner gitleaks; do
+            title="Nightly audit: $scanner found something"
+            file="$RUNNER_TEMP/findings/$scanner.md"
+            open=$(gh issue list --label audit --state open --search "\"$title\" in:title" --json number,title --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+            if [ -s "$file" ]; then
+              { echo "The nightly run found the following. Run: $RUN_URL"; echo; cat "$file"; } > "$RUNNER_TEMP/body.md"
+              if [ -n "$open" ]; then
+                gh issue edit "$open" --body-file "$RUNNER_TEMP/body.md"
+              else
+                gh issue create --title "$title" --label audit --body-file "$RUNNER_TEMP/body.md"
+              fi
+            elif [ -n "$open" ]; then
+              gh issue close "$open" --comment "The nightly run is clean for $scanner. Run: $RUN_URL"
+            fi
+          done
