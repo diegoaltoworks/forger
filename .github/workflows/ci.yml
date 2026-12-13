@@ -121,3 +121,28 @@ jobs:
           range=()
           if [ "$EVENT" = pull_request ]; then range=(--log-opts "$BASE_SHA..$HEAD_SHA"); fi
           "$RUNNER_TEMP/gitleaks" git --redact --no-banner "${range[@]}" .
+
+  # Static analysis of the engine and the workflows. Findings that exist today are
+  # listed in .forger/semgrep-baseline.json; any other finding fails the job.
+  semgrep:
+    runs-on: ubuntu-latest
+    env:
+      SEMGREP_VERSION: 1.189.0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.3.14
+      - name: Install Semgrep
+        run: pip install "semgrep==${SEMGREP_VERSION}"
+      - name: Scan
+        run: semgrep scan --metrics=off --config p/typescript --config p/javascript --config p/github-actions --sarif -o "$RUNNER_TEMP/semgrep.sarif" plugins tools .github
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: semgrep-sarif
+          path: ${{ runner.temp }}/semgrep.sarif
+      - name: Compare with the baseline
+        run: bun plugins/forger/engine/src/checks/semgrep.ts "$RUNNER_TEMP/semgrep.sarif" .forger/semgrep-baseline.json

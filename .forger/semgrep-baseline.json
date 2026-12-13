@@ -1,0 +1,9 @@
+{
+  "accepted": [
+    {
+      "rule": "yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag",
+      "file": "plugins/forger/starters/bun-typescript/.github/workflows/ci.yml",
+      "reason": "A starter copied into a new project reads as a template; it uses tags so the owner can follow releases, and pinning by commit is a per-project choice"
+    }
+  ]
+}

@@ -181,6 +181,17 @@ workflow has read access to the contents; only the job that writes issues has
 `issues: write`. A scanner that fails to run fails the run, so a broken scan is
 not read as a clean one.
 
+## Static analysis runs on every pull request
+
+The `semgrep` job in `.github/workflows/ci.yml` runs Semgrep, pinned by
+version, with the TypeScript, JavaScript and GitHub Actions security rules on
+every pull request and on pushes to main. It uploads the SARIF as an artifact.
+A finding fails the job unless `.forger/semgrep-baseline.json` has an entry for
+the same rule and file with a one-line reason. The baseline is the findings
+accepted on the first day; each class of them has a follow-up ticket, and an
+entry is deleted when its finding is fixed. No rule is switched off to get
+green.
+
 ## A sensitive path has a threat note
 
 `sensitive_paths` in `.forger/safety.json` is a list of globs for the paths that
