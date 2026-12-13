@@ -54,7 +54,11 @@ Pass `--credential api_key` or `--credential subscription` to setup. For a subsc
 forger check sandbox
 ```
 
-It prints one line for each item of the contract and exits 0 only when all pass.
+It prints one line for each item of the contract and exits 0 only when all pass. It also warns when the GitHub token a worker would receive is the one from your own environment: that token carries all your rights. Give the worker a fine-grained token limited to the repository, or set `credentials.github.source` to `app`.
+
+## What the container is given
+
+A worker's container drops every Linux capability and cannot gain privileges. It runs as the image's own user, so the image should end with a `USER` that is not root, as the samples do. The package caches are volumes shared by the workers of one repository. The read-only run that verifies a pull request has volumes of its own, so nothing a worker leaves in a cache is installed there.
 
 ## 6. Run
 

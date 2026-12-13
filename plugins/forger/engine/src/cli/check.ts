@@ -38,7 +38,7 @@ import {
   runUiCheck,
   updateCoverageBaseline,
 } from '../checks';
-import {checkContract, contractItems, formatContract, resolveSandboxImage, findHarness, playwrightAuditor, playwrightScreenshotter, shellAppServer} from '../adapters';
+import {checkContract, ownerTokenWarning, contractItems, formatContract, resolveSandboxImage, findHarness, playwrightAuditor, playwrightScreenshotter, shellAppServer} from '../adapters';
 import {existsSync, readFileSync} from 'fs';
 import {resolve} from 'path';
 
@@ -236,7 +236,8 @@ export const check: Command = {
       }
       const results = checkContract(run, found.image, contractItems(config.harness));
       const ok = results.every(r => r.ok);
-      console.log(values.json ? JSON.stringify({sandbox: 'docker', image: found.image, ok, items: results}) : formatContract(found.image, results).join('\n'));
+      const warning = ownerTokenWarning(config.credentials.github, process.env);
+      console.log(values.json ? JSON.stringify({sandbox: 'docker', image: found.image, ok, items: results, warnings: warning ? [warning] : []}) : [...formatContract(found.image, results), ...(warning ? [`warning: ${warning}`] : [])].join('\n'));
       if (!ok) process.exitCode = 1;
       return;
     }

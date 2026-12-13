@@ -14,6 +14,10 @@ pushes with, its forger variables, and the names the project adds in `worker.env
 private key and every other variable of the engine stay out. The verifier's run is built the same way, and a container receives
 only named variables. [Adapters](adapters.md#credentials-in-a-sandbox) lists what passes.
 
+## The container is narrow
+
+With the `docker` sandbox a worker's container drops all capabilities, takes no new privileges and runs as the image's non-root user. The read-only verifier uses package-cache volumes apart from the worker's, so a worker cannot leave something for the verifier's install to pick up. `check sandbox` warns when the token passed in is the owner's own from the environment. [Run sandboxed](../run-sandboxed.md) says how to give the worker a narrower one.
+
 ## A pull request's code runs in the sandbox
 
 When `verify` runs a pull request's own commands - the setup of its copy and, on a repository without CI, the gates - it runs
