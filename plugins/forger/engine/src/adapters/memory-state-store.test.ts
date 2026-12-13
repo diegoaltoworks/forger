@@ -29,4 +29,15 @@ describe('memoryStateStore', () => {
     expect(m.claimLease(req('b'))).toMatchObject({ok: false, reason: 'held', holder: 'a'});
     expect(m.claimLease(req('b', new Date('2026-01-01T01:00:00Z')))).toMatchObject({action: 'takeover', previousHolder: 'a'});
   });
+
+  test('a lease is read back, and released only by its holder', () => {
+    const m = memoryStateStore();
+    expect(m.readLease()).toBeNull();
+    m.claimLease(req('a'));
+    expect(m.lease?.holder).toBe('a');
+    m.releaseLease('b');
+    expect(m.lease?.holder).toBe('a');
+    m.releaseLease('a');
+    expect(m.readLease()).toBeNull();
+  });
 });
