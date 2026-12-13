@@ -32,14 +32,14 @@
 <text x="395" y="85" fill="#1e1e1e" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">SESSION</text>
 <text x="588" y="86" fill="#aab4be" font-size="10" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="end" letter-spacing="0.08em">2</text>
 <text x="480" y="110" fill="#f2f2f2" font-size="14" font-weight="600" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Install forger</text>
-<text x="480" y="127" fill="#f2f2f2" font-size="10" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">/forger:install</text>
+<text x="480" y="127" fill="#f2f2f2" font-size="10" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">/forger-install</text>
 <rect x="660" y="68" width="240" height="72" rx="10" fill="#1e1e1e"/>
 <rect x="660" y="68" width="240" height="72" rx="10" fill="#222b3a" stroke="#8fb4ec" stroke-width="1"/>
 <rect x="672" y="76" width="46" height="12" rx="2" fill="#8fb4ec"/>
 <text x="695" y="85" fill="#1e1e1e" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">SESSION</text>
 <text x="888" y="86" fill="#aab4be" font-size="10" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="end" letter-spacing="0.08em">3</text>
 <text x="780" y="110" fill="#f2f2f2" font-size="14" font-weight="600" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Set up the project</text>
-<text x="780" y="127" fill="#f2f2f2" font-size="10" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">/forger:setup</text>
+<text x="780" y="127" fill="#f2f2f2" font-size="10" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">/forger-setup</text>
 <rect x="60" y="228" width="240" height="56" rx="6" fill="#1e1e1e"/>
 <rect x="60" y="228" width="240" height="56" rx="6" fill="#2e1f26" stroke="#f08bb4" stroke-width="1.5"/>
 <text x="180" y="253" fill="#f2f2f2" font-size="13" font-weight="600" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">The forger skills</text>
@@ -53,11 +53,11 @@
 <text x="780" y="253" fill="#f2f2f2" font-size="13" font-weight="600" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">The loop's files</text>
 <text x="780" y="269" fill="#aab4be" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">.forger/, commands, the hook</text>
 <text x="36" y="352" fill="#aab4be" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" letter-spacing="0.14em">THEN, IN THE PROJECT</text>
-<text x="176" y="352" fill="#f2f2f2" font-size="10" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">/forger:plan</text>
+<text x="176" y="352" fill="#f2f2f2" font-size="10" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">/forger-plan</text>
 <text x="258.4" y="352" fill="#aab4be" font-size="10" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">say what to build</text>
-<text x="416" y="352" fill="#f2f2f2" font-size="10" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">/forger:work</text>
+<text x="416" y="352" fill="#f2f2f2" font-size="10" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">/forger-work</text>
 <text x="498.4" y="352" fill="#aab4be" font-size="10" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">start the loop</text>
-<text x="656" y="352" fill="#f2f2f2" font-size="10" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">/forger:update</text>
+<text x="656" y="352" fill="#f2f2f2" font-size="10" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">/forger-update</text>
 <text x="750.8" y="352" fill="#aab4be" font-size="10" font-family="Geist, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">after a new release</text>
 <line x1="36" y1="378" x2="924" y2="378" stroke="#3a4046" stroke-width="0.8"/>
 <rect x="36" y="392" width="20" height="14" fill="#1e1e1e" stroke="#f2f2f2" stroke-width="1.6"/><rect x="36" y="392" width="4" height="14" fill="#f2f2f2"/>
