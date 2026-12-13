@@ -139,6 +139,14 @@ describe('write and check', () => {
     expect(missing.err).toContain('CHANGELOG.md starts with 0.2.0, not 0.3.0');
   });
 
+  test('release --check with no version checks the version the files agree on', () => {
+    const w = deps(world);
+    runRelease({mode: 'write', json: false, version: '0.2.0'}, w.deps);
+    expect(runRelease({mode: 'check', json: false}, w.deps).exitCode).toBe(0);
+    w.fs.files['b.json'] = '{"version": "0.1.0"}';
+    expect(runRelease({mode: 'check', json: false}, w.deps).exitCode).toBe(1);
+  });
+
   test('a changelog is made when there is none, and an entry goes after the header when there are no entries', () => {
     const entry = changelogEntry('0.2.0', [change(3, ['enhancement'])]);
     expect(withEntry(null, entry).startsWith('# Changelog\n\n## 0.2.0')).toBe(true);

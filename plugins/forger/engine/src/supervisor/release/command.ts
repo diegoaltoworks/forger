@@ -78,9 +78,14 @@ function planOf(deps: ReleaseDeps, settings: ReleaseSettings, override: Bump | u
 export function runRelease(req: ReleaseRequest, deps: ReleaseDeps): ReleaseOutcome {
   const settings = deps.settings;
   if (!settings || settings.files.length === 0) return fail('release: releases are not configured; name the version files in `release.files` of the config');
-  if (req.mode === null) return fail('release: pass one of --plan, --file, --write --version V, --check --version V, --notes --version V');
+  if (req.mode === null) return fail('release: pass one of --plan, --file, --write --version V, --check [--version V], --notes --version V');
   if (req.bump !== undefined && !isBump(req.bump)) return fail('release: --bump must be patch, minor or major');
   try {
+    if (req.mode === 'check' && req.version === undefined) {
+      const agreed = agreedVersion(readVersions(settings.files, deps.fs));
+      if (!agreed.ok) return {exitCode: 1, out: '', err: agreed.problem};
+      req = {...req, version: agreed.version};
+    }
     if (req.mode === 'check' || req.mode === 'write' || req.mode === 'notes') {
       if (req.version === undefined || parseVersion(req.version) === null) return fail(`release: --${req.mode} needs --version x.y.z`);
     }

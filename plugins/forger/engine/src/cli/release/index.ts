@@ -14,7 +14,7 @@ export const release: Command = {
   release --file   File the release ticket (not while one is open); the owner's word
   release --write --version V
                    Write V into every release file, the tag v<version> in every pinned file, and a changelog entry on top; makes no commit
-  release --check --version V
+  release --check [--version V]
                    Exit 0 when every file holds V, no pinned file names another tag and the changelog starts with V, else 1 with what differs
   release --notes --version V
                    Print the changelog's entry for V, for the text of a published release; exits 1 when there is none`,

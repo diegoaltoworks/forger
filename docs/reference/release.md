@@ -37,7 +37,7 @@ The files must agree on the current version; when they do not, the command names
 | `release --plan [--json] [--bump B]` | Prints the current version, the bump, the next version and the changes, one line each with its ticket and pull request |
 | `release --file` | Files the release ticket with the intake label, and none while one is open. Filing it is the owner's word |
 | `release --write --version V` | Writes V into every release file, replaces `v<current version>` with `v<V>` in every pinned file and says which it wrote, and puts an entry for it on top of the changelog, grouped as added and fixed. The release ticket's worker runs it |
-| `release --check --version V` | Exits 0 when every file holds V, no pinned file names another version's tag, and the changelog's first entry is for V, else 1 with what differs |
+| `release --check [--version V]` | With no version, checks the one the version files agree on. Exits 0 when every file holds V, no pinned file names another version's tag, and the changelog's first entry is for V, else 1 with what differs |
 | `release --notes --version V` | Prints the changelog's entry for V without its heading; exits 1 when there is none. The workflow uses it as the text of the published release |
 
 ## While a release waits on its checks
@@ -58,3 +58,13 @@ makes that tag on the pushed commit and publishes a release of that name whose t
 the contents and nothing else, makes no commit and pushes to no branch. The tag marks
 the commit that holds the version, so `release --plan` counts the next changes from it,
 and an installed copy can be pinned to a tag.
+
+## Protecting release tags
+
+An installed copy trusts the tag, so a tag must never move. Release tags are protected by a
+tag ruleset on the repository that lets no one update or delete a tag matching `v*`, the
+workflow that creates it included once it exists. Creating the ruleset is a step for the
+owner, in the repository settings under rules; forger cannot make it. The install skill checks
+the fetched commit against the tag as the host reports it (see
+[`install.md`](install.md)), so a moved tag is caught on the machine even when the ruleset is
+missing.
