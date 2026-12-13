@@ -880,6 +880,7 @@ describe('supervisor commands', () => {
     const run: CommandRunner = cmd => {
       if (cmd.startsWith('gh pr merge')) state = 'MERGED';
       if (cmd.includes('--jq .headRefName')) return 'feat/a\n';
+      if (cmd.includes('--jq .baseRefName')) return 'main\n';
       return cmd.startsWith('gh pr view 9 --json number') ? JSON.stringify({number: 9, state, headRefOid: 'abc', statusCheckRollup: []}) : '';
     };
     const out = JSON.parse(await capture(['merge', '--pr', '9', '--json'], run, undefined, undefined, env));

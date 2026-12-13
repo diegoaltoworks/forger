@@ -268,6 +268,12 @@ the code reached the base branch. When the token cannot change the protection,
 `setup` says so and the owner adds the check by hand; `orient` reports a base
 branch that does not require it.
 
+`merge` lands only the commit the verdict was read for: it passes that head
+commit to the merge (`--match-head-commit`), so GitHub refuses the merge when a
+push moved the head after the verdict. It also refuses, with a reason, a pull
+request whose base is not `base_branch` in `.forger/workloop.config.json`, or
+whose base it cannot read.
+
 ## Bounding the verify loop
 
 `handover --pr <n> --json` reads the PR's verdict records and says the next move.

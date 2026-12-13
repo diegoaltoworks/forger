@@ -49,6 +49,12 @@ export function mergeStep(pr: PrFact | null, verdicts: VerdictRecord[], waitedMs
   return {action: 'merge'};
 }
 
+/** A PR is merged only into the configured base branch; an unreadable base is no base. */
+export function baseRefusal(prNumber: number, base: string | null, baseBranch: string): string | null {
+  if (base === baseBranch) return null;
+  return `PR #${prNumber} targets ${base || 'an unreadable base'}, not the base branch ${baseBranch}`;
+}
+
 export interface MergeOptions {
   pr: number;
   baseBranch: string;
@@ -75,6 +81,14 @@ function result(prNumber: number, pr: PrFact | null, reason: string | null): Mer
     failing_checks: pr?.failing_checks ?? [],
     reason,
   };
+}
+
+function baseOf(run: CommandRunner, pr: number): string | null {
+  try {
+    return run(`gh pr view ${pr} --json baseRefName --jq .baseRefName`).trim() || null;
+  } catch {
+    return null;
+  }
 }
 
 function bodyOf(run: CommandRunner, pr: number): string {
@@ -144,7 +158,11 @@ export async function mergePr(run: CommandRunner, opts: MergeOptions): Promise<M
     if (step.action === 'refuse') return result(opts.pr, pr, step.reason);
     if (step.action === 'done') return merged(run, opts, pr);
 
-    run(`gh pr merge ${opts.pr} --squash --delete-branch`);
+    const wrongBase = baseRefusal(opts.pr, baseOf(run, opts.pr), opts.baseBranch);
+    if (wrongBase) return result(opts.pr, pr, wrongBase);
+
+    // The verdict covers this head; GitHub refuses the merge if a push moved it since.
+    run(`gh pr merge ${opts.pr} --squash --delete-branch --match-head-commit ${pr?.head}`);
     const after = read();
     if (after?.merged) {
       const done = merged(run, opts, after);

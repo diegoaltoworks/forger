@@ -10,7 +10,8 @@ import {checksConclusion, failingChecks, namedChecks, type PrFact} from './pr-ch
 import type {VerdictRecord} from './verify-input';
 
 const VIEW = 'gh pr view 9 --json number,state,mergedAt,statusCheckRollup,headRefOid';
-const MERGE = 'gh pr merge 9 --squash --delete-branch';
+const MERGE = 'gh pr merge 9 --squash --delete-branch --match-head-commit abc1234def';
+const BASE = 'gh pr view 9 --json baseRefName --jq .baseRefName';
 
 const HEAD = 'abc1234def';
 
@@ -60,13 +61,14 @@ function prJson(state: string, checks: Check[]): string {
 }
 
 /** A gh stub whose PR reads each rollup in turn, the last one sticking; merged once `gh pr merge` ran. */
-function fakeGh(rollups: Check[][]): {run: CommandRunner; calls: string[]} {
+function fakeGh(rollups: Check[][], base = 'main\n'):{run: CommandRunner; calls: string[]} {
   const calls: string[] = [];
   let reads = 0;
   let merged = false;
   const run: CommandRunner = cmd => {
     calls.push(cmd);
     if (cmd.includes('.github/workflows')) return '.github/workflows/ci.yml';
+    if (cmd === BASE) return base;
     if (cmd === MERGE) {
       merged = true;
       return '';
@@ -84,6 +86,27 @@ const noSleep = async () => {};
 const opts = {pr: 9, baseBranch: 'main', verdictsDir: verdictsDir(record('pass')), timeoutMs: 30_000, pollMs: 10_000, sleep: noSleep};
 
 describe('mergePr', () => {
+  test('merge names the verified head commit', async () => {
+    const {run, calls} = fakeGh([['SUCCESS']]);
+    await mergePr(run, opts);
+    expect(calls.filter(c => c.startsWith('gh pr merge'))).toEqual([MERGE]);
+  });
+
+  test('merge refuses a pull request whose base is not the base branch', async () => {
+    const {run, calls} = fakeGh([['SUCCESS']], 'release\n');
+    const r = await mergePr(run, opts);
+    expect(r.merged).toBe(false);
+    expect(r.reason).toBe('PR #9 targets release, not the base branch main');
+    expect(calls).not.toContain(MERGE);
+  });
+
+  test('merge refuses a pull request whose base cannot be read', async () => {
+    const {run, calls} = fakeGh([['SUCCESS']], '');
+    const r = await mergePr(run, opts);
+    expect(r.reason).toBe('PR #9 targets an unreadable base, not the base branch main');
+    expect(calls).not.toContain(MERGE);
+  });
+
   test('every check passed: merges by squash', async () => {
     const {run, calls} = fakeGh([['SUCCESS', 'SUCCESS']]);
     const r = await mergePr(run, opts);
@@ -118,6 +141,7 @@ describe('mergePr', () => {
     const calls: string[] = [];
     const run: CommandRunner = cmd => {
       calls.push(cmd);
+      if (cmd === BASE) return 'main\n';
       return cmd === VIEW ? prJson('OPEN', ['SUCCESS']) : '';
     };
     const r = await mergePr(run, opts);
@@ -248,7 +272,7 @@ describe('several runs of one check', () => {
 describe('the ticket of a merged PR', () => {
   /** The gh stub of a green PR from the ticket's branch, with a tracker that records its writes. */
   function delivery(defaultBranch: string, over: {rollup?: Check[]; failing?: boolean; state?: string} = {}) {
-    const gh = fakeGh([over.rollup ?? ['SUCCESS']]);
+    const gh = fakeGh([over.rollup ?? ['SUCCESS']], 'develop\n');
     const writes: TrackerWrite[] = [];
     const run: CommandRunner = cmd => {
       if (cmd.startsWith('gh repo view')) return `${defaultBranch}\n`;
