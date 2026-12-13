@@ -42,7 +42,7 @@ Then, in each repository that is set up, with no engine alive there, run `/forge
 
 Commands are named `/forger:<step>`, for example `/forger:work`.
 
-The plugin carries the commands. In the repository, `setup` installs the loop's files under `.forger/` and the guard as a hook in `.claude/settings.json`.
+The `forger-install` skill installs the plugin for you with the commands above when the plugin list lacks it, and leaves an installed plugin as it is. After the three install steps, restart Claude Code and type `/forger:plan`, then `/forger:work`. The plugin carries the commands. In the repository, `setup` installs the loop's files under `.forger/` and the guard as a hook in `.claude/settings.json`.
 
 </details>
 

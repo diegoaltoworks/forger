@@ -1,6 +1,7 @@
 import {describe, expect, test} from 'bun:test';
 import {existsSync, readdirSync, readFileSync} from 'fs';
 import {join, resolve} from 'path';
+import {claudeHarness} from '../adapters';
 
 const PLUGIN_ROOT = resolve(import.meta.dir, '../../..');
 const REPO_ROOT = resolve(PLUGIN_ROOT, '../..');
@@ -60,5 +61,26 @@ describe('what npx skills add offers', () => {
     const text = readFileSync(join(REPO_ROOT, 'skills/forger-install/SKILL.md'), 'utf-8');
     expect(text).toMatch(/does not know `link`/);
     expect(text).toMatch(/later release/);
+  });
+
+  test('the install skill says what it installs in a harness with plugins before it acts', () => {
+    const text = readFileSync(join(REPO_ROOT, 'skills/forger-install/SKILL.md'), 'utf-8');
+    const told = text.indexOf('Tell the owner all of this');
+    expect(text.slice(0, told)).toMatch(/plugin/);
+    expect(told).toBeGreaterThan(-1);
+    expect(told).toBeLessThan(text.indexOf('run them'));
+    expect(text).toMatch(/docs\/reference\/install\.md/);
+    expect(text).toMatch(/nothing is installed twice|without installing the plugin again/);
+    expect(text).not.toMatch(/settings\.json|\.zshrc|\.bashrc/);
+  });
+
+  test('the three install steps leave plan and work commands in a harness that carries commands in a plugin', () => {
+    const text = readFileSync(join(REPO_ROOT, 'skills/forger-install/SKILL.md'), 'utf-8');
+    expect(text).toMatch(/`\/forger:plan` and `\/forger:work` exist/);
+    expect(claudeHarness.commandPath('plan')).toBeNull();
+    expect(claudeHarness.commandPath('work')).toBeNull();
+    const plugin = JSON.parse(readFileSync(join(PLUGIN_ROOT, '.claude-plugin/plugin.json'), 'utf-8'));
+    expect(plugin.name).toBe('forger');
+    for (const step of ['plan', 'work']) expect(existsSync(join(PLUGIN_ROOT, 'commands', `${step}.md`))).toBe(true);
   });
 });

@@ -66,6 +66,8 @@ Step three, by harness:
 | Copilot | `/forger-setup` |
 | OpenCode | `/forger-setup` |
 
+In Claude Code, step two also installs the forger plugin with its own plugin commands. Restart Claude Code after it. The plan and work commands come from the plugin, and setup writes no copy into the repository.
+
 The skills tool reports installs by default; set `DISABLE_TELEMETRY=1` to turn that off.
 
 To install forger as a plugin, or to run setup by hand, see [Install](docs/reference/install.md).
