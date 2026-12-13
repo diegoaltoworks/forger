@@ -1,6 +1,6 @@
 {
   "iteration": 394,
-  "status": "running",
+  "status": "set-aside",
   "last_completed_at": "2026-12-13T00:54:14.076Z",
   "completed_iterations": 344,
   "failed_iterations": 14,
@@ -348,140 +348,9 @@
     "issue-770",
     "issue-771"
   ],
-  "in_flight": [
-    {
-      "ticket": "issue-779",
-      "pid": null,
-      "session_id": "691ec565-5ae5-444e-b55b-c4ccddd09067",
-      "snapshot": {
-        "baseSha": "",
-        "reflogLength": 1
-      },
-      "started_at": "2026-12-13T08:52:35.448Z",
-      "plan": {
-        "stages": [
-          {
-            "id": "intake",
-            "slots": [
-              {
-                "slot": "interview",
-                "invoke": "builtin",
-                "target": "Ask the open decisions in numbered rounds, each with a recommended answer"
-              },
-              {
-                "slot": "glossary",
-                "invoke": "builtin",
-                "target": "Record new terms in GLOSSARY.md and decisions in docs/adr/"
-              },
-              {
-                "slot": "prototype",
-                "invoke": "file",
-                "target": "/home/diego/work/forger/plugins/forger/skills/prototype/SKILL.md",
-                "on": "creative_intent"
-              },
-              {
-                "slot": "triage",
-                "invoke": "file",
-                "target": "/home/diego/work/forger/plugins/forger/skills/triage/SKILL.md"
-              }
-            ]
-          },
-          {
-            "id": "plan",
-            "slots": []
-          },
-          {
-            "id": "build",
-            "slots": [
-              {
-                "slot": "test_first",
-                "invoke": "file",
-                "target": "/home/diego/work/forger/plugins/forger/skills/test_first/SKILL.md"
-              },
-              {
-                "slot": "diagnose",
-                "invoke": "file",
-                "target": "/home/diego/work/forger/plugins/forger/skills/diagnose/SKILL.md",
-                "on": "gate_red"
-              }
-            ]
-          },
-          {
-            "id": "review",
-            "slots": [
-              {
-                "slot": "review",
-                "invoke": "file",
-                "target": "/home/diego/work/forger/plugins/forger/skills/review/SKILL.md"
-              }
-            ]
-          },
-          {
-            "id": "risk",
-            "slots": [
-              {
-                "slot": "risk",
-                "invoke": "file",
-                "target": "/home/diego/work/forger/plugins/forger/skills/risk/SKILL.md"
-              }
-            ]
-          },
-          {
-            "id": "pr",
-            "slots": [
-              {
-                "slot": "pr_body",
-                "invoke": "builtin",
-                "target": "Write the PR body by docs/03-tickets.md"
-              },
-              {
-                "slot": "merge_conflicts",
-                "invoke": "builtin",
-                "target": "Resolve the conflict by hand and re-run the gates",
-                "on": "rebase_conflict"
-              }
-            ]
-          },
-          {
-            "id": "verify",
-            "slots": [
-              {
-                "slot": "verify",
-                "invoke": "builtin",
-                "target": null
-              }
-            ]
-          },
-          {
-            "id": "merge",
-            "slots": []
-          },
-          {
-            "id": "critique",
-            "slots": [
-              {
-                "slot": "critique",
-                "invoke": "file",
-                "target": "/home/diego/work/forger/plugins/forger/skills/critique/SKILL.md"
-              }
-            ]
-          },
-          {
-            "id": "retro",
-            "slots": [
-              {
-                "slot": "retro",
-                "invoke": "builtin",
-                "target": "Walk the retro steps: capture, cause, form, write, land"
-              }
-            ]
-          }
-        ]
-      }
-    }
-  ],
+  "in_flight": [],
   "last_error": null,
-  "stall_count": 0,
+  "stall_count": 1,
   "declined_tasks": [
     {
       "ticket": "issue-81",
@@ -514,7 +383,16 @@
     "issue-772",
     "issue-776"
   ],
-  "set_aside_tasks": [],
-  "consecutive_set_asides": 0,
+  "set_aside_tasks": [
+    {
+      "ticket": "issue-779",
+      "reason": "Agent signaled stop - blocked or no actionable work",
+      "iteration": 394,
+      "footprint": null,
+      "kind": "shared",
+      "base": "df00d90a7280d80296ada2c76bd18f21106de745"
+    }
+  ],
+  "consecutive_set_asides": 1,
   "last_remaining_count": 12
 }
