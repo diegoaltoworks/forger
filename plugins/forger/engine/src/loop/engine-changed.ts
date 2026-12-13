@@ -4,7 +4,9 @@
  * verdict or a merge would come from code nobody reviewed, so both refuse.
  */
 
-import {join} from 'path';
+import {createHash} from 'crypto';
+import {readdirSync, readFileSync} from 'fs';
+import {join, relative} from 'path';
 
 import type {CommandRunner} from '../ports';
 import {PLUGIN_ROOT_VAR, WORKER_ROLE_VAR} from './worker-env';
@@ -19,13 +21,51 @@ export function changedPaths(porcelain: string): string[] {
     .map(l => l.slice(3).replace(/^.* -> /, '').replace(/^"|"$/g, ''));
 }
 
+/** What the guard reports for an engine that is no checkout and has no recorded hash to compare with. */
+export const ENGINE_UNCHECKABLE = 'engine files (not a git checkout and no hash recorded at start: cannot be checked)';
+/** What it reports for a plain copy whose files differ from the hash recorded at start. */
+export const ENGINE_COPY_CHANGED = 'engine files (differ from the hash recorded at start)';
+
+/** A content hash of the files under `root`, by relative path and bytes; `node_modules` and `.git` are left out. */
+export function engineHash(root: string): string {
+  const files: string[] = [];
+  const walk = (dir: string): void => {
+    for (const e of readdirSync(dir, {withFileTypes: true})) {
+      if (e.name === 'node_modules' || e.name === '.git') continue;
+      const path = join(dir, e.name);
+      if (e.isDirectory()) walk(path);
+      else if (e.isFile()) files.push(path);
+    }
+  };
+  walk(root);
+  const hash = createHash('sha256');
+  for (const f of files.sort()) hash.update(`${relative(root, f)}\0`).update(readFileSync(f)).update('\0');
+  return hash.digest('hex');
+}
+
 /**
  * Uncommitted changes at or under the engine's root: a changed tracked file or a
- * new file git does not ignore. Empty when the root is not in a git work tree.
+ * new file git does not ignore. Where the root is not in a git work tree the files
+ * are compared with `recordedHash`, the hash taken at start: a difference is a
+ * change, and no hash is a change too, because the engine cannot be checked.
  */
-export function engineChanges(run: CommandRunner, pluginRoot: string): string[] {
+export function engineChanges(run: CommandRunner, pluginRoot: string, recordedHash: string | null = null): string[] {
+  let checkout: boolean;
   try {
-    if (run(`git -C ${quote(pluginRoot)} rev-parse --is-inside-work-tree`).trim() !== 'true') return [];
+    // Git answers 'true' inside a work tree and fails outside one; 'false' is its answer inside a .git folder.
+    checkout = run(`git -C ${quote(pluginRoot)} rev-parse --is-inside-work-tree`).trim() !== 'false';
+  } catch {
+    checkout = false;
+  }
+  if (!checkout) {
+    if (!recordedHash) return [ENGINE_UNCHECKABLE];
+    try {
+      return engineHash(pluginRoot) === recordedHash ? [] : [ENGINE_COPY_CHANGED];
+    } catch {
+      return [ENGINE_UNCHECKABLE];
+    }
+  }
+  try {
     return changedPaths(run(`git -C ${quote(pluginRoot)} status --porcelain --untracked-files=all -- .`));
   } catch {
     return [];

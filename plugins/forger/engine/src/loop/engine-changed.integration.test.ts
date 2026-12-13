@@ -4,7 +4,7 @@ import {mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
 
-import {awaitCleanEngine, changedPaths, engineChangedMessage, engineChanges} from './engine-changed';
+import {awaitCleanEngine, changedPaths, engineChangedMessage, engineChanges, engineHash} from './engine-changed';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -49,11 +49,31 @@ describe('engineChanges', () => {
     expect(engineChanges(sh, join(root, 'plugin'))).toEqual([]);
   });
 
-  test('an engine that is not in a git work tree is not checked', () => {
+  const copy = (): string => {
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'forger-nogit-')));
     dirs.push(dir);
     writeFileSync(join(dir, 'a.ts'), 'x\n');
-    expect(engineChanges(sh, dir)).toEqual([]);
+    mkdirSync(join(dir, 'node_modules'));
+    writeFileSync(join(dir, 'node_modules', 'n.js'), 'n\n');
+    return dir;
+  };
+
+  test('an engine folder that is not a checkout and has no recorded hash is reported as changed', () => {
+    expect(engineChanges(sh, copy())).toHaveLength(1);
+  });
+
+  test('an edited engine file in a plain copy is reported as a change', () => {
+    const dir = copy();
+    const hash = engineHash(dir);
+    writeFileSync(join(dir, 'a.ts'), 'edited\n');
+    expect(engineChanges(sh, dir, hash)).toHaveLength(1);
+  });
+
+  test('an untouched plain copy is reported as unchanged', () => {
+    const dir = copy();
+    const hash = engineHash(dir);
+    writeFileSync(join(dir, 'node_modules', 'n.js'), 'other\n');
+    expect(engineChanges(sh, dir, hash)).toEqual([]);
   });
 });
 

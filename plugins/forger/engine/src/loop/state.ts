@@ -68,6 +68,8 @@ export interface AutomationState {
   set_aside_tasks: SetAsideEntry[];
   /** Set-asides since the last merge. */
   consecutive_set_asides: number;
+  /** Content hash of the engine's files taken when the loop started; null before one is taken. */
+  engine_hash: string | null;
 }
 
 export function defaultState(): AutomationState {
@@ -87,6 +89,7 @@ export function defaultState(): AutomationState {
     owner_review_tasks: [],
     set_aside_tasks: [],
     consecutive_set_asides: 0,
+    engine_hash: null,
   };
 }
 

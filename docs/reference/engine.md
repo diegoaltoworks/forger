@@ -135,7 +135,7 @@ exit 1: no verdict, no status, no merge, and an `engine_changed` event naming th
 changed engine does not count. The cause is the engine's checkout, not the ticket: an iteration whose ticket has an `engine_changed` event halts the
 loop with the command and the paths in the reason, counts no failure, stall or decline, sets no ticket aside and drops
 any decline the worker recorded. The ticket keeps its label and its open PR, and the run after the resume picks it
-again. An engine outside a git work tree, as an installed plugin is, is not checked.
+again. An engine outside a git work tree, as a plugin installed as a plain copy is, is judged by content: the loop records a hash of the engine's files in its state once, at start, and the guard compares the files with it. A difference counts as a change, and so does a missing hash, because an engine that cannot be checked is treated as changed. A git checkout is judged as above.
 
 Before that look, `verify` and `merge` check which engine they run from. A worker whose `FORGER_PLUGIN_ROOT` names another engine than the one running the command (links resolved) is refused with exit 1: no verdict, no status, no merge and no tracker call. The refusal prints the same command through the engine that started the worker, and is recorded as a `worker_denied` event under the rule `other-engine`. It halts nothing and declines nothing: the worker runs the printed command. A session with no worker role is never refused by it.
 
