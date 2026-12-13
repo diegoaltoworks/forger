@@ -1,6 +1,6 @@
 # Workers run in a sandbox behind an adapter
 
-Status: Proposed
+Status: Accepted
 
 Amended: the image is the repository's, not forger's. Forger ships samples and a contract check, and publishes no images.
 

@@ -1,6 +1,6 @@
 # Plan: installing forger with `npx skills add`
 
-The owner chose this route as the preferred install; the [README](../README.md#-install) leads with it.
+The owner chose this route as the preferred install; the [README](../../README.md#-install) leads with it.
 
 A spike. It asks what it would take for `npx skills add diegoaltoworks/forger`
 to install a working forger, and whether that should be the install the README

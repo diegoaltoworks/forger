@@ -1,6 +1,6 @@
 # The pipeline is data, resolved per ticket from a flavour
 
-Status: Proposed
+Status: Accepted
 
 The owner: "I want forger to be similar out of the box, but also, allow devs to bring their own flavour. in the end, forger will create a structured deterministic pipeline that consumes the right skills available in the right ways".
 

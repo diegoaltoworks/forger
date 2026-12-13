@@ -107,8 +107,8 @@ slots, and `/forger:setup` offers it when the collection is installed. The slots
 7. [Roadmap](docs/07-roadmap.md) - what to build next.
 8. [Opinion packs](docs/08-opinion-packs.md) - opinions as packs, the lock and the ladder.
 
-[Glossary](GLOSSARY.md) holds the vocabulary; [Decision records](docs/adr/) the
-decisions; [Foundation plan](docs/archive/plan-foundation.md) the plan the
+[Glossary](GLOSSARY.md) holds the vocabulary; [Decision records](docs/adr/README.md) the
+decisions; [Plans](docs/plans.md) the open plans; [Foundation plan](docs/archive/plan-foundation.md) the plan the
 foundation was built from. `plugins/forger/packs/` holds the opinion packs a repository adopts: the `base` pack carries
 the ticket and PR shapes, the work order, the report, the retro and the rule record, and the `docs` pack carries
 the docs habits with checks for links, images, diagrams and glossary terms, and the `architecture` pack carries

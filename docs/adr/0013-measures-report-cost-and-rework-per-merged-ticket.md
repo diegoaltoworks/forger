@@ -1,6 +1,6 @@
 # The measures report cost and rework per merged ticket
 
-Status: Proposed
+Status: Accepted
 
 `/forger:retro` and `measure` are the basis of the claim that forger measures itself. The owner asked whether that holds: do they report cost per merged ticket, and how often merged work is reworked? This record answers from running them on this repository, and designs what is missing. The findings with their evidence are in the pull request that carries this record.
 

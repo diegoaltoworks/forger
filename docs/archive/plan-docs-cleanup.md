@@ -105,7 +105,7 @@ Each needs a reader or more reading before it counts as a fault.
 
 Each is shown by the command or file in brackets.
 
-- **The roadmap lists finished work.** `docs/07-roadmap.md`, section 1, lists the first replay on the sample repository as work not done. Issue 109 is closed (`gh issue view 109`). `docs/plan-working-apps.md` says the same replay has not run.
+- **The roadmap lists finished work.** `docs/07-roadmap.md`, section 1, lists the first replay on the sample repository as work not done. Issue 109 is closed (`gh issue view 109`). `docs/archive/plan-working-apps.md` says the same replay has not run.
 - **Config keys missing from `docs/reference/configuration.md`.** `parallelism` and `limits.maxVerifyRounds` are in the config type, and `02-the-loop.md` and `handover` use them. The page documents neither. The `guards` row also lacks a comma between its two lists. (Compare the keys of `config.ts` with the table.)
 - **`docs/reference/install.md`, "Which command and options does setup run?"** lists the setup flags without `--sandbox`, `--credential` or `--upgrade` (`forger --help`, the `setup` entry).
 - **`docs/reference/pipeline.md`, the sample flowchart.** It shows `risk: builtin`. `forger pipeline --mermaid` prints `risk: SKILL.md`.
@@ -166,11 +166,11 @@ No verdict is given on a decision record.
 
 **Mostly built, owner to confirm what is left:**
 
-- `docs/plan-working-apps.md`: most of its units have shipped as packs, checks and the delivery step. It still names the first replay as not run, which is no longer true. Moving it before the owner has read its remaining units would lose the list.
+- `docs/archive/plan-working-apps.md`: most of its units have shipped as packs, checks and the delivery step. It still names the first replay as not run, which is no longer true. Moving it before the owner has read its remaining units would lose the list.
 
 **Still guide work:**
 
-- `docs/plan-install-by-skills.md`: the tickets it proposed are open.
+- `docs/archive/plan-install-by-skills.md`: the tickets it proposed are open.
 - `docs/plan-what-forger-lacks.md`: its build order is in progress and its terms are in a decision record.
 - `docs/plan-seeing-the-loop.md`, `docs/plan-serving-the-loop.md` and `docs/plan-input-from-an-interface.md`: spike outcomes that hold no ticket. They guide until the owner files or declines what they propose.
 - `docs/plan-lightweight-decisions.md`: the same.
@@ -213,5 +213,5 @@ In build order. The manager files each on the owner's word. Each is one page or 
 10. **Cut `docs/05-refining-the-process.md`.** Move the measure detail to the reference, shorten the worked examples, remove the counts.
 11. **Cut `docs/08-opinion-packs.md` and the long rows of `reference/commands.md`.** One short section per pack, the detail beside the pack; the `deps` and `check` rows as sections.
 12. **Merge `reference/engine-development.md` into `reference/engine.md`.** Update the index and every link.
-13. **Archive finished plans.** Move `docs/plan-foundation.md` and `docs/plan-supervisor.md` to an archive folder, and repoint links. The owner decides on `docs/plan-working-apps.md` first.
+13. **Archive finished plans.** Move `docs/plan-foundation.md` and `docs/plan-supervisor.md` to an archive folder, and repoint links. The owner decides on `docs/archive/plan-working-apps.md` first.
 14. **Check docs flags repeated and transient text in the long pages.** The count-word, status and repeated-paragraph checks, after the cuts, so it holds the result. Last, because it needs the cuts to be done to start green.
