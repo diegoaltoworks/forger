@@ -13,7 +13,7 @@ Forger runs an unattended development loop that builds your backlog one ticket a
 [![Latest release](https://img.shields.io/github/v/release/diegoaltoworks/forger)](https://github.com/diegoaltoworks/forger/releases/latest)
 [![Licence](https://img.shields.io/github/license/diegoaltoworks/forger)](LICENSE)
 
-[Install](#-install) | [Forger Commands](#-forger-commands) | [Forger Events](#-forger-events) | [What you say](#-what-you-say) | [Why](#-why) | [When not to use forger](#-when-not-to-use-forger) | [Learn more](#-learn-more) | [Licence](#-licence)
+[Install](#-install) | [Getting started](#-getting-started) | [Forger Commands](#-forger-commands) | [Forger Events](#-forger-events) | [Why](#-why) | [When not to use forger](#-when-not-to-use-forger) | [Learn more](#-learn-more) | [Licence](#-licence)
 
 ## 📦 Install
 
@@ -102,29 +102,7 @@ The `forger-install` skill keeps the engine folder at its pinned tag, so running
 
 Setup installs the same guards in every harness. Full steps for each harness: [Getting started](docs/getting-started.md). What each harness adapter does: [Adapters](docs/reference/adapters.md).
 
-## 🧭 Forger Commands
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/forger-commands-dark.svg">
-    <img alt="Forger Commands: the loop's steps, each with the forger command that runs it, around the backlog and the event log." src="assets/diagrams/forger-commands-light.svg">
-  </picture>
-</p>
-
-The owner says what to build and the manager writes tickets into the backlog. The loop runs unattended: the engine picks a ticket and a worker builds it. The project's gates and CI check it, and the verifier judges it by the ticket. The merge refuses red or unverified work, and the engine reads the outcome from facts before the next pick. Red gates and an unmet verdict go back to the worker. Read [The loop](docs/02-the-loop.md) and [Commands](docs/reference/commands.md).
-
-## 📡 Forger Events
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/forger-events-dark.svg">
-    <img alt="Forger Events: the loop writes each step to an append-only event log that the supervisor and the manager read." src="assets/diagrams/forger-events-light.svg">
-  </picture>
-</p>
-
-The loop writes each step to an append-only event log, and the supervisor and the manager read it. The supervisor restarts the loop and tells the owner when it needs input, and the owner's answers reach the log through the manager. More: [Managing the loop](docs/04-supervising.md).
-
-## 💬 What you say
+## 🚀 Getting started
 
 Open a session at the root of your repository and type the three steps in order. These are the Claude Code names.
 
@@ -148,6 +126,28 @@ When something waits for you, such as a halt, a pull request to review or a ques
 
 What each step prints, and what to do on a halt: [Getting started](docs/getting-started.md).
 
+## 🧭 Forger Commands
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/forger-commands-dark.svg">
+    <img alt="Forger Commands: the loop's steps, each with the forger command that runs it, around the backlog and the event log." src="assets/diagrams/forger-commands-light.svg">
+  </picture>
+</p>
+
+The owner says what to build and the manager writes tickets into the backlog. The loop runs unattended: the engine picks a ticket and a worker builds it. The project's gates and CI check it, and the verifier judges it by the ticket. The merge refuses red or unverified work, and the engine reads the outcome from facts before the next pick. Red gates and an unmet verdict go back to the worker. Read [The loop](docs/02-the-loop.md) and [Commands](docs/reference/commands.md).
+
+## 📡 Forger Events
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/forger-events-dark.svg">
+    <img alt="Forger Events: the loop writes each step to an append-only event log that the supervisor and the manager read." src="assets/diagrams/forger-events-light.svg">
+  </picture>
+</p>
+
+The loop writes each step to an append-only event log, and the supervisor and the manager read it. The supervisor restarts the loop and tells the owner when it needs input, and the owner's answers reach the log through the manager. More: [Managing the loop](docs/04-supervising.md).
+
 ## 💡 Why
 
 - **Determinism first.** Tested commands make every decision that must come out the same. The model only does the judgement work.
@@ -157,8 +157,6 @@ What each step prints, and what to do on a halt: [Getting started](docs/getting-
 ## 🚧 When not to use forger
 
 - **You need a proven harness other than Claude Code.** Claude Code has run a real loop. The OpenCode, Codex and Copilot adapters are not yet proven by a real run.
-- **You want it to deploy.** Forger merges pull requests and does not deploy.
-- **You have no tracker.** It needs a backlog to build from, such as GitHub Issues.
 - **You do not trust your gates.** It needs a gates command the project already trusts, because that command decides what merges.
 
 ## 📚 Learn more

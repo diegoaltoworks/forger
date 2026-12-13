@@ -119,7 +119,13 @@ describe('the root README', () => {
     const purpose = prose.slice(h1 + 1).find(l => l.trim() !== '');
     expect(purpose).toBeDefined();
     expect(purpose).not.toMatch(/^\s*(#|\[!|!\[|<|```)/);
-    expect(headings(text).filter(h => prose.some(l => l.replace(/^(## )\p{Extended_Pictographic}\uFE0F?\s+/u, '$1') === `## ${h}`))).toEqual(['Install', 'Forger Commands', 'Forger Events', 'What you say', 'Why', 'When not to use forger', 'Learn more', 'Licence']);
+    expect(headings(text).filter(h => prose.some(l => l.replace(/^(## )\p{Extended_Pictographic}\uFE0F?\s+/u, '$1') === `## ${h}`))).toEqual(['Install', 'Getting started', 'Forger Commands', 'Forger Events', 'Why', 'When not to use forger', 'Learn more', 'Licence']);
+  });
+
+  test("the README's getting started section sits directly below install", () => {
+    const text = read('README.md');
+    const order = headings(text);
+    expect(order.indexOf('Getting started')).toBe(order.indexOf('Install') + 1);
   });
 
   test('the two diagrams are light and dark pictures, the commands one names the verifier and links the loop doc', () => {
@@ -144,7 +150,7 @@ describe('the root README', () => {
     const open = fencedCommands(outsideDetails(section(text, 'Install')));
     expect(open[0]).toBe('npx skills add diegoaltoworks/forger');
     expect(fencedCommands(section(text, 'Install'))).toContain('claude plugin install forger@forger');
-    const said = fencedCommands(section(text, 'What you say')).filter(l => l.startsWith('You:')).map(l => l.replace(/^You:\s+/, ''));
+    const said = fencedCommands(section(text, 'Getting started')).filter(l => l.startsWith('You:')).map(l => l.replace(/^You:\s+/, ''));
     expect(said).toEqual(STEPS_SHOWN.map(step => `${START_PREFIX.claude}${step}`));
     const inline = inlineCode(section(text, 'Install')).filter(c => /^(claude |[/$]forger)/.test(c));
     expect([...fencedCommands(section(text, 'Install')), ...said, ...inline].map(unknownCommand).filter(Boolean)).toEqual([]);
