@@ -1,3 +1,4 @@
 {"event":"engine_started","at":"2026-12-13T00:16:09.203Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
 {"event":"picked","at":"2026-12-13T00:16:41.343Z","iteration":384,"ticket":"issue-766","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-13T00:18:38.037Z","iteration":384,"ticket":"issue-766","reason":"merge: gh pr checks 767 --watch --interval 20 2>&1 | tail -8; gh pr merge 767 --squash --delete-branch 2>&1 | tail -3"}
+{"event":"worker_denied","at":"2026-12-13T00:18:41.497Z","iteration":384,"ticket":"issue-766","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-766/plugins/forger"}
