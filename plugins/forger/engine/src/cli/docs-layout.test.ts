@@ -148,8 +148,16 @@ describe('the root README', () => {
     const text = read('README.md');
     expect(fencedCommands(section(text, 'Install'))[0]).toBe('npx skills add diegoaltoworks/forger');
     const said = fencedCommands(section(text, 'Getting started')).filter(l => l.startsWith('You:')).map(l => l.replace(/^You:\s+/, ''));
-    expect(said).toEqual(STEPS_SHOWN.map(step => `${START_PREFIX.claude}${step}`));
     expect([...fencedCommands(section(text, 'Install')).filter(l => !l.startsWith('You:') && !l.startsWith('npx ')), ...said].map(unknownCommand).filter(Boolean)).toEqual([]);
+  });
+
+  test("the README's getting started section shows plan and work and not setup", () => {
+    const started = section(read('README.md'), 'Getting started');
+    const said = fencedCommands(started).filter(l => l.startsWith('You:')).map(l => l.replace(/^You:\s+/, ''));
+    expect(said).toEqual(['plan', 'work'].map(step => `${START_PREFIX.claude}${step}`));
+    expect(started).not.toContain('setup');
+    expect(started).toContain('Step three above');
+    expect(read('README.md')).not.toContain('These are the Claude Code names');
   });
 
   test("the README's link line names install and getting started and nothing else", () => {

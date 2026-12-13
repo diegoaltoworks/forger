@@ -56,13 +56,9 @@ To install forger as a plugin, or to run setup by hand, see [Install](docs/refer
 
 ## 🚀 Getting started
 
-Open a session at the root of your repository and type the three steps in order. These are the Claude Code names.
+Step three above sets the project up. Open a session at the root of your repository and plan, then work. In Claude Code the names carry a colon, as below; opencode and Copilot spell them `/forger-plan` and `/forger-work`, and Codex spells them `$forger-plan` and `$forger-work`.
 
 ```
-You:    /forger:setup
-Forger: asks for the gates command, the base branch and the tracker,
-        then adds the loop's files under .forger/
-
 You:    /forger:plan
 Forger: asks you numbered questions, each with a recommendation,
         then writes a plan doc and the first tickets
