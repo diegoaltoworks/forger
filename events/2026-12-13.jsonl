@@ -31,3 +31,4 @@
 {"event":"completed","at":"2026-12-13T01:06:37.949Z","iteration":389,"ticket":null,"reason":null}
 {"event":"owner_told","at":"2026-12-13T01:32:03.995Z","iteration":0,"ticket":"issue-772","reason":"PR #775 feat: the install skill installs the plugin in a harness that carries commands in one, so plan and work exist after the three steps (#772): https://[redacted]/diegoaltoworks/forger/pull/775","item":"owner_review"}
 {"event":"engine_started","at":"2026-12-13T08:32:47.564Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-13T08:33:17.720Z","iteration":390,"ticket":"issue-776","reason":null,"commands":"engine"}
