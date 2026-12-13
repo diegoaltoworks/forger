@@ -25,8 +25,10 @@ export interface SupervisedOptions {
   command: string;
   args: string[];
   cwd: string;
-  /** Added to the inherited environment. */
+  /** Added to the base environment. */
   env?: Record<string, string>;
+  /** The environment the worker starts from; the engine's own when absent. */
+  baseEnv?: Record<string, string>;
   input: string;
   timeoutMs: number;
   /** Time between SIGTERM and SIGKILL to the group once the deadline passes. */
@@ -74,7 +76,7 @@ export function runSupervised(opts: SupervisedOptions): Promise<SupervisedResult
   return new Promise(resolve => {
     let child: ReturnType<typeof spawn>;
     try {
-      child = spawn(command, args, {cwd, env: opts.env ? {...process.env, ...opts.env} : process.env, stdio: [stdin, 'pipe', 'pipe'], detached: true});
+      child = spawn(command, args, {cwd, env: {...(opts.baseEnv ?? process.env), ...(opts.env ?? {})}, stdio: [stdin, 'pipe', 'pipe'], detached: true});
     } finally {
       // The worker holds its own descriptor to the file now.
       closeSync(stdin);

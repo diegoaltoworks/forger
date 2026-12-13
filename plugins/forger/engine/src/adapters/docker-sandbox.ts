@@ -29,6 +29,8 @@ export interface DockerSandboxOptions {
   /** Which model variables and which GitHub token source a run gets; without it the harnesses' variables pass as set. */
   credentials?: CredentialPlan;
   limits?: ContainerLimits;
+  /** The project's extra variables for a worker, from `worker.env`. */
+  workerEnv?: string[];
   /** Receives each token minted for a run, so the wrapper that redacts output knows it. */
   secrets?: Set<string>;
   env?: Record<string, string | undefined>;
@@ -45,7 +47,7 @@ export function dockerSandbox(git: CapturingRunner, options: DockerSandboxOption
   const workspace = worktreeWorkspace(git);
   const hostEnv = options.env ?? process.env;
   const plan = options.credentials;
-  const passthrough = options.passthrough ?? (plan ? [...plan.variables, 'GH_TOKEN'] : CREDENTIAL_VARIABLES).filter(v => hostEnv[v] !== undefined || v === 'GH_TOKEN');
+  const passthrough = options.passthrough ?? [...(plan ? [...plan.variables, 'GH_TOKEN'] : CREDENTIAL_VARIABLES), ...(options.workerEnv ?? [])].filter(v => hostEnv[v] !== undefined || v === 'GH_TOKEN');
   const nonce = options.nonce ?? (() => Math.random().toString(36).slice(2, 8));
   let origin: string | null = null;
   let prepared: {image: string} | {error: string} | null = null;

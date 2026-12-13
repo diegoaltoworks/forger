@@ -65,6 +65,24 @@ export function cloneUrl(origin: string): string {
 /** Variables the container receives by name only, so no secret lands in a command line. */
 export const CREDENTIAL_VARIABLES = ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN', 'CODEX_API_KEY', 'OPENAI_API_KEY', 'COPILOT_GITHUB_TOKEN', 'GH_TOKEN', 'GITHUB_TOKEN'];
 
+/**
+ * What any process on the host needs to run: the path, the home, the locale, temp, proxies and the
+ * places the harnesses and gh keep their own sign-in. A worker on the host receives these, the
+ * credentials above and its own forger variables; nothing else of the engine's environment passes.
+ */
+export const HOST_VARIABLES = [
+  'PATH', 'HOME', 'USER', 'LOGNAME', 'SHELL', 'TERM', 'COLORTERM', 'TZ',
+  'LANG', 'LANGUAGE', 'LC_ALL', 'LC_CTYPE', 'LC_MESSAGES',
+  'TMPDIR', 'TMP', 'TEMP',
+  'XDG_RUNTIME_DIR', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME',
+  'SSH_AUTH_SOCK', 'GIT_SSH_COMMAND', 'DBUS_SESSION_BUS_ADDRESS', 'GH_CONFIG_DIR', 'GH_HOST', 'CLAUDE_CONFIG_DIR', 'CODEX_HOME',
+  'HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'http_proxy', 'https_proxy', 'no_proxy',
+  'SSL_CERT_FILE', 'SSL_CERT_DIR', 'NODE_EXTRA_CA_CERTS', 'BUN_INSTALL',
+];
+
+/** Variables that say who a worker is and where forger lives; the prefix minus the engine's own credentials. */
+export const FORGER_PREFIX = 'FORGER_';
+
 export const CACHES = [
   {name: 'bun', path: '/cache/bun', env: 'BUN_INSTALL_CACHE_DIR'},
   {name: 'uv', path: '/cache/uv', env: 'UV_CACHE_DIR'},

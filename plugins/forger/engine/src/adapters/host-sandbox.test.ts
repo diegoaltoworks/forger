@@ -6,7 +6,9 @@ import {join} from 'path';
 import type {CommandResult, Sandbox, SandboxStart} from '../ports';
 import {claudeHarness} from './claude';
 import {agentFor} from './harnesses';
+import {DEFAULT_CONFIG, mergeConfig} from '../config';
 import {hostSandbox} from './host-sandbox';
+import {sandboxSite, workerAllowance} from './sandboxes';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -49,6 +51,50 @@ describe('the host sandbox', () => {
     const box = hostSandbox(() => ({stdout: '', stderr: 'fatal: no remote', exitCode: 1}));
     const w = box.prepare({ticket: 'issue-7', baseBranch: 'main', stateDir: '/nowhere'});
     expect(w.ok).toBe(false);
+  });
+});
+
+describe('the environment a host worker receives', () => {
+  const noGit = (): CommandResult => ok();
+  const seen = async (box: Sandbox, extra?: Record<string, string>): Promise<Record<string, string>> => {
+    const done = await box.start({command: 'env', args: [], cwd: tmpdir(), env: extra, input: '', timeoutMs: 5000, graceMs: 100}).result;
+    expect(done.exitCode).toBe(0);
+    return Object.fromEntries(done.output.split('\n').filter(l => l.includes('=')).map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+  };
+  const host = {PATH: process.env.PATH ?? '/usr/bin:/bin', HOME: '/srv/worker-home', LANG: 'C.UTF-8'};
+
+  test('a host worker does not receive a variable outside the allowed list', async () => {
+    const env = await seen(hostSandbox(noGit, undefined, {...host, ENGINE_ONLY_SECRET: 'leak', AWS_SECRET_ACCESS_KEY: 'leak2', FORGER_ROLE: 'worker'}), {FORGER_TICKET: 'issue-7'});
+    expect(env.ENGINE_ONLY_SECRET).toBeUndefined();
+    expect(env.AWS_SECRET_ACCESS_KEY).toBeUndefined();
+    expect(env.HOME).toBe('/srv/worker-home');
+    expect(env.LANG).toBe('C.UTF-8');
+    expect(env.FORGER_ROLE).toBe('worker');
+    expect(env.FORGER_TICKET).toBe('issue-7');
+  });
+
+  test('the tracker token and the app key never reach a worker', async () => {
+    const config = mergeConfig({credentials: {github: {app_id_variable: 'MY_APP_ID', app_key_variable: 'MY_APP_KEY'}}});
+    const allow = workerAllowance(sandboxSite(config, '/repo', '/plugin'));
+    const engine = {
+      ...host, GH_TOKEN: 'push-token', ANTHROPIC_API_KEY: 'model-key', JIRA_API_TOKEN: 'tracker-token', JIRA_EMAIL: 'someone',
+      FORGER_APP_ID: '1', FORGER_APP_PRIVATE_KEY: 'pem', MY_APP_ID: '2', MY_APP_KEY: 'pem2',
+    };
+    const env = await seen(hostSandbox(noGit, allow, engine));
+    for (const name of ['JIRA_API_TOKEN', 'JIRA_EMAIL', 'FORGER_APP_ID', 'FORGER_APP_PRIVATE_KEY', 'MY_APP_ID', 'MY_APP_KEY']) expect(env[name]).toBeUndefined();
+    expect(env.GH_TOKEN).toBe('push-token');
+    expect(env.ANTHROPIC_API_KEY).toBe('model-key');
+    const defaults = await seen(hostSandbox(noGit, undefined, engine));
+    expect(defaults.FORGER_APP_PRIVATE_KEY).toBeUndefined();
+    expect(defaults.JIRA_API_TOKEN).toBeUndefined();
+  });
+
+  test('a variable named in worker.env reaches the worker', async () => {
+    const site = sandboxSite(mergeConfig({worker: {env: ['PROJECT_DB_URL']}}), '/repo', '/plugin');
+    const env = await seen(hostSandbox(noGit, workerAllowance(site), {...host, PROJECT_DB_URL: 'postgres://local', OTHER: 'x'}));
+    expect(env.PROJECT_DB_URL).toBe('postgres://local');
+    expect(env.OTHER).toBeUndefined();
+    expect(sandboxSite(DEFAULT_CONFIG, '/repo', '/plugin').workerEnv).toEqual([]);
   });
 });
 
