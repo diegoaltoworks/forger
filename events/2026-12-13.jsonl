@@ -119,3 +119,4 @@
 {"event":"worker_denied","at":"2026-12-13T11:54:17.205Z","iteration":412,"ticket":"issue-799","reason":"merge: gh pr merge 826 --squash --delete-branch 2>&1 | grep -v _git_default; gh pr view 826 --json state,mergedAt | cat"}
 {"event":"worker_denied","at":"2026-12-13T11:54:20.662Z","iteration":412,"ticket":"issue-799","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-799/plugins/forger"}
 {"event":"owner_told","at":"2026-12-13T11:59:45.277Z","iteration":0,"ticket":"issue-816","reason":"PR #822 feat: the owner-review hold reads the pull request and a checked approval, not the caller's environment: https://[redacted]/diegoaltoworks/forger/pull/822","item":"owner_review"}
+{"event":"merged","at":"2026-12-13T12:01:50.799Z","iteration":412,"ticket":"issue-799","reason":null}
