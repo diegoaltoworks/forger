@@ -11,7 +11,7 @@ import type {CommandResult} from '../ports';
 const HEADING = /^#{1,6}\s+(.*?)\s*$/;
 const ITEM = /^\s*[-*]\s+(?:\[[ xX]\]\s+)?(.+?)\s*$/;
 
-export type Expectation =
+type Expectation =
   | {kind: 'exit'; code: number}
   | {kind: 'prints'; text: string}
   | {kind: 'at-least'; n: number};
@@ -29,7 +29,7 @@ const PRINTS = /\bprints?\s+(?:"([^"]*)"|'([^']*)'|`([^`]*)`)/i;
 const EXITS = /\bexit(?:s|ed)?(?:\s+with)?(?:\s+code)?\s+(\d+)\b/i;
 
 /** The expectation a probe's words state; null when they state none. */
-export function parseExpectation(text: string): Expectation | null {
+function parseExpectation(text: string): Expectation | null {
   const atLeast = AT_LEAST.exec(text);
   if (atLeast) return {kind: 'at-least', n: Number(atLeast[1])};
   const prints = PRINTS.exec(text);
@@ -84,7 +84,7 @@ function outputOf(r: CommandResult): string {
 }
 
 /** Whether the command's result is the expected one. */
-export function probeHolds(e: Expectation, r: CommandResult): boolean {
+function probeHolds(e: Expectation, r: CommandResult): boolean {
   switch (e.kind) {
     case 'exit':
       return r.exitCode === e.code;

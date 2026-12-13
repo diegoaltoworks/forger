@@ -8,9 +8,9 @@
 import {ciConfigured as hasCi, deliveryOutcome, dirtyEntries, viewPr as readPr, type DeliveryOutcome, type PrFact, type TerminalEvent} from '../loop';
 import type {CommandRunner, Tracker} from '../ports';
 
-export {checksConclusion, parsePr, type ChecksConclusion, type PrFact} from '../loop';
+export {checksConclusion, parsePr,  } from '../loop';
 
-export interface IssueFact {
+interface IssueFact {
   number: number;
   state: string;
   closing_pr: PrFact | null;

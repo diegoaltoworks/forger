@@ -16,8 +16,8 @@ import {join} from 'path';
 
 import type {LoadedPack, Lock} from './packs';
 
-export const RULE_KINDS = ['file', 'dir', 'dep', 'glob', 'table'] as const;
-export type RuleKind = (typeof RULE_KINDS)[number];
+const RULE_KINDS = ['file', 'dir', 'dep', 'glob', 'table'] as const;
+type RuleKind = (typeof RULE_KINDS)[number];
 
 export interface Rule {
   kind: RuleKind;

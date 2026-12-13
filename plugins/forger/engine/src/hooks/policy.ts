@@ -13,7 +13,7 @@ export const DEFAULT_RULES = ['merge', 'push-base', 'status-write', 'state-edit'
 export type DefaultRule = (typeof DEFAULT_RULES)[number];
 
 /** A project's own refusal: a regular expression over each simple command's words, joined by spaces. */
-export interface DenyRule {
+interface DenyRule {
   id: string;
   pattern: string;
   message: string;
@@ -26,7 +26,7 @@ export interface HookPolicy {
 
 export const DEFAULT_POLICY: HookPolicy = {rules: [...DEFAULT_RULES], deny: []};
 
-export class HookPolicyError extends Error {
+class HookPolicyError extends Error {
   constructor(problem: string) {
     super(`${HOOKS_POLICY_PATH}: ${problem}`);
   }

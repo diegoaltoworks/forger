@@ -7,11 +7,11 @@
 
 import {globToRegExp, type Finding} from '../waivers';
 
-export const THREAT_NOTE_OPINION = 'safety.threat-note';
-export const THREAT_NOTE_HEADING = 'Threat note';
+const THREAT_NOTE_OPINION = 'safety.threat-note';
+const THREAT_NOTE_HEADING = 'Threat note';
 
 /** The lines under `## Threat note`, up to the next heading, with comments and `<placeholder>` lines dropped. */
-export function threatNoteLines(body: string): string[] | undefined {
+function threatNoteLines(body: string): string[] | undefined {
   const lines = body.replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/);
   const start = lines.findIndex(l => new RegExp(`^##[ \\t]+${THREAT_NOTE_HEADING}[ \\t]*$`, 'i').test(l));
   if (start === -1) return undefined;
@@ -34,7 +34,7 @@ function parseItem(line: string): Threat | undefined {
   return threat.risk === '' ? undefined : threat;
 }
 
-export function sensitiveTouched(paths: string[], sensitive: string[]): string[] {
+function sensitiveTouched(paths: string[], sensitive: string[]): string[] {
   const res = sensitive.map(globToRegExp);
   return paths.filter(p => res.some(re => re.test(p)));
 }

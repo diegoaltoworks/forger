@@ -26,7 +26,7 @@ export function readSupervisor(ctx: CommandContext): SupervisorHolder | null {
 const ENGINE_FILE = 'supervisor-engine.json';
 
 /** The checkout's engine version: the commit its plugin copy is at, null when that cannot be read. */
-export function checkoutEngine(ctx: CommandContext): string | null {
+function checkoutEngine(ctx: CommandContext): string | null {
   const r = ctx.capture()(`git -C '${ctx.pluginRoot.replace(/'/g, `'\\''`)}' rev-parse --short HEAD`);
   return r.exitCode === 0 && r.stdout.trim() !== '' ? r.stdout.trim() : null;
 }
@@ -38,7 +38,7 @@ export function recordSupervisorEngine(ctx: CommandContext, pid: number): void {
   writeFileSync(join(ctx.projectRoot, ctx.config.paths.tmp, ENGINE_FILE), JSON.stringify({pid, version}) + '\n');
 }
 
-export function readSupervisorEngine(ctx: CommandContext): SupervisorEngine | null {
+function readSupervisorEngine(ctx: CommandContext): SupervisorEngine | null {
   const file = join(ctx.projectRoot, ctx.config.paths.tmp, ENGINE_FILE);
   if (!existsSync(file)) return null;
   try {

@@ -19,7 +19,7 @@ export type EngineStepName = 'start' | 'restart' | 'recover';
 
 export type Step = {step: EngineStepName} | {step: 'queue'; item: QueuedItem};
 
-export interface HaltFacts {
+interface HaltFacts {
   /** The standing halt event; null when no event names the halt. */
   event: TerminalEvent | null;
   reason: string;
@@ -123,7 +123,7 @@ export function setAsideItems(entries: Array<{ticket: string; reason: string}>):
   return entries.map(e => ({kind: 'set_aside', ticket: e.ticket, text: reasonSummary(e.reason)}));
 }
 
-export interface DoneStep {
+interface DoneStep {
   step: EngineStepName;
   ok: boolean;
   detail: string;

@@ -27,7 +27,7 @@ export const SYSTEM_CLOCK: PhaseClock = {
   },
 };
 
-export const PHASE_POLL_MS = 20_000;
+const PHASE_POLL_MS = 20_000;
 
 export interface PhaseWatch {
   stop(): void;

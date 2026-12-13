@@ -26,7 +26,7 @@ export interface StatusInputs {
   spendLimit: SpendLimit;
 }
 
-export interface InFlightStatus {
+interface InFlightStatus {
   ticket: string | null;
   pid: number | null;
   session_id: string;

@@ -25,7 +25,7 @@ import {
   type Measure,
 } from './budgets';
 
-export function loadBudgets(projectRoot: string): Budget[] {
+function loadBudgets(projectRoot: string): Budget[] {
   const file = forgerPath(projectRoot, BUDGETS_PATH);
   return existsSync(file) ? parseBudgets(readFileSync(file, 'utf-8')) : [];
 }

@@ -42,7 +42,7 @@ function request(c: Capture, projectRoot: string, withFile: boolean): ShotReques
 }
 
 /** Evaluates each state capture against the page the browser reported for it, in order. */
-export function stateFailures(captures: Capture[], pages: Array<PageModel | undefined>): StateFailure[] {
+function stateFailures(captures: Capture[], pages: Array<PageModel | undefined>): StateFailure[] {
   const out: StateFailure[] = [];
   captures.forEach((c, i) => {
     const page = pages[i];

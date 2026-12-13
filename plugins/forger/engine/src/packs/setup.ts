@@ -80,10 +80,10 @@ export function findBaseBranch(flag: string | undefined, run: CommandRunner | un
 const CHECK_MARKER = /\bwork\.ts\s+check\b|\bcheck docs\b/;
 
 /** The engine exports the plugin's root under this name to the processes that run the gates. */
-export const PLUGIN_ROOT_VAR = 'FORGER_PLUGIN_ROOT'; // same name as loop/worker-env.ts, which exports it
+const PLUGIN_ROOT_VAR = 'FORGER_PLUGIN_ROOT'; // same name as loop/worker-env.ts, which exports it
 
 /** The check command the gates end with: it names the variable, so the committed line holds no machine path. */
-export const CHECK_COMMAND = 'bun "$' + PLUGIN_ROOT_VAR + '/bin/work.ts" check';
+const CHECK_COMMAND = 'bun "$' + PLUGIN_ROOT_VAR + '/bin/work.ts" check';
 
 /** The hook command the committed harness settings hold: it names the variable, so the file works on every clone, and it refuses a worker's call when the hook cannot run. */
 export const HOOK_COMMAND_LINE = hookCommandLine('bun "$' + PLUGIN_ROOT_VAR + '/bin/work.ts" hook');

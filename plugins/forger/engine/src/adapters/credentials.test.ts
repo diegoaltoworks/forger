@@ -222,7 +222,7 @@ describe('the GitHub API over fetch', () => {
     expect(res).toEqual({status: 201, body: {token: 't'}});
     expect(seen?.url).toBe('https://api.github.com/app/installations/1/access_tokens');
     expect(seen?.init.method).toBe('POST');
-    expect((seen?.init.headers as Record<string, string>).Authorization).toBe('Bearer jwt');
+    expect((seen?.init.headers as Record<string, string> | undefined)?.Authorization).toBe('Bearer jwt');
     expect(seen?.init.body).toBe('{"repositories":["r"]}');
   });
 

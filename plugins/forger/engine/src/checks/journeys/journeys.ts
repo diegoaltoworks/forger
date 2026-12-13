@@ -7,10 +7,10 @@ import type {Gap} from '../gaps';
 import type {Finding} from '../waivers';
 
 export const JOURNEYS_PATH = '.forger/journeys.json';
-export const NAMED_OPINION = 'journeys.named';
-export const PASS_OPINION = 'journeys.pass';
+const NAMED_OPINION = 'journeys.named';
+const PASS_OPINION = 'journeys.pass';
 export const DEFAULT_READY_SECONDS = 30;
-export const DEFAULT_TIME_TOLERANCE = 0.5;
+const DEFAULT_TIME_TOLERANCE = 0.5;
 
 export interface Journey {
   name: string;
@@ -31,7 +31,7 @@ export interface JourneysConfig {
   time_tolerance: number;
 }
 
-export class JourneysConfigError extends Error {
+class JourneysConfigError extends Error {
   constructor(problem: string) {
     super(`${JOURNEYS_PATH}: ${problem}`);
   }
@@ -124,13 +124,13 @@ ${ready}
 done; printf '${EXIT_MARK}1\\n'`;
 }
 
-export interface Outcome {
+interface Outcome {
   /** null when the shell never reported a status. */
   code: number | null;
   tail: string;
 }
 
-export function outcomeOf(output: string): Outcome {
+function outcomeOf(output: string): Outcome {
   const at = output.lastIndexOf(EXIT_MARK);
   if (at < 0) return {code: null, tail: output.trim().split('\n').slice(-TAIL_LINES).join('\n')};
   const code = Number(output.slice(at + EXIT_MARK.length).trim());

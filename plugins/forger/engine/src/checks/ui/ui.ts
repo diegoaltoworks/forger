@@ -13,7 +13,7 @@ export const UI_OPINION = 'ui.evidence';
 const MEDIA = /\.(?:png|jpe?g|gif|webp|webm|mp4)(?:[?#]|$)/i;
 
 /** Whether the PR body links an image or video kept on the configured screenshots branch. */
-export function linksScreenshotsBranch(body: string, branch: string): boolean {
+function linksScreenshotsBranch(body: string, branch: string): boolean {
   const urls = body.match(/https?:\/\/[^\s)>\]"']+/g) ?? [];
   return urls.some(u => u.includes(`/${branch}/`) && MEDIA.test(u));
 }
@@ -35,7 +35,7 @@ export function checkUiEvidence(changes: FileChange[], config: UiConfig, prBody 
   ];
 }
 
-export const NARROW_WIDTH = 360;
+const NARROW_WIDTH = 360;
 
 /** A SHOULD gap: no viewport is as narrow as a small phone, so the narrowest layout is never captured. */
 export function narrowestViewportGaps(config: UiConfig): Gap[] {

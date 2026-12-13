@@ -1,4 +1,4 @@
-import type {Definition, Overlay, Stage, StageSlot} from './types';
+import type {Definition, Stage, StageSlot} from './types';
 
 export interface Merged {
   definition: Definition;
@@ -44,14 +44,14 @@ export function mergeOverlay(definition: Definition, overlay: unknown): Merged {
   if (add !== undefined) {
     if (!Array.isArray(add)) problems.push('overlay.add: must be a list of {stage, slot}');
     else
-      add.forEach((entry, i) => {
+      for (const [i, entry] of add.entries()) {
         const where = `overlay.add[${i}]`;
-        if (!isObject(entry) || !text(entry.stage) || !isObject(entry.slot)) return void problems.push(`${where}: needs a stage and a slot object`);
-        if (!known.has(entry.stage)) return void problems.push(`${where}: unknown stage "${entry.stage}"`);
+        if (!isObject(entry) || !text(entry.stage) || !isObject(entry.slot)) { problems.push(`${where}: needs a stage and a slot object`); continue; }
+        if (!known.has(entry.stage)) { problems.push(`${where}: unknown stage "${entry.stage}"`); continue; }
         const slot = entry.slot;
-        if (!text(slot.slot) || !text(slot.contract)) return void problems.push(`${where}: the slot needs a slot name and a contract`);
+        if (!text(slot.slot) || !text(slot.contract)) { problems.push(`${where}: the slot needs a slot name and a contract`); continue; }
         added.set(entry.stage, [...(added.get(entry.stage) ?? []), slot as unknown as StageSlot]);
-      });
+      }
   }
 
   const replaced = overlay.gates;
@@ -71,4 +71,4 @@ export function mergeOverlay(definition: Definition, overlay: unknown): Merged {
   return {definition: {...definition, stages}, disabled: [...disabled], problems};
 }
 
-export type {Overlay};
+;

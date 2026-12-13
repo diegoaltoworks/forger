@@ -25,7 +25,7 @@ export interface DeclineEntry {
 
 export type DeclineCheck = {ok: true; ticket: string; reason: DeclineReason; detail: string; parts?: string[]} | {ok: false; error: string};
 
-export function isDeclineReason(s: unknown): s is DeclineReason {
+function isDeclineReason(s: unknown): s is DeclineReason {
   return typeof s === 'string' && (DECLINE_REASONS as readonly string[]).includes(s);
 }
 
@@ -66,7 +66,7 @@ export function parseDeclineRecord(text: string): DeclineRecord | null {
 }
 
 /** Entries kept in the state; older ones no longer inform a report. */
-export const DECLINE_HISTORY = 20;
+const DECLINE_HISTORY = 20;
 
 export interface DeclineUpdate {
   declined_tasks: DeclineEntry[];

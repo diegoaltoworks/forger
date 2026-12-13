@@ -6,7 +6,7 @@
 
 import type {Finding} from '../waivers';
 
-export type RuleName = 'non-ascii' | 'email' | 'home-path' | 'denylist' | 'third-party-skills' | 'model-agnostic' | 'raw-merge';
+type RuleName = 'non-ascii' | 'email' | 'home-path' | 'denylist' | 'third-party-skills' | 'model-agnostic' | 'raw-merge';
 
 export interface Violation {
   file: string;
@@ -18,7 +18,7 @@ export interface Violation {
 }
 
 /** The opinion id each rule enforces; these are declared by the base pack. */
-export const RULE_OPINION: Record<RuleName, string> = {
+const RULE_OPINION: Record<RuleName, string> = {
   'non-ascii': 'base.ascii-punctuation',
   email: 'base.nothing-personal',
   'home-path': 'base.nothing-personal',
@@ -30,6 +30,7 @@ export const RULE_OPINION: Record<RuleName, string> = {
 
 type LineRule = (line: string) => string[];
 
+// biome-ignore lint/suspicious/noControlCharactersInRegex: the range starts at NUL so that everything outside ASCII is matched
 const NON_ASCII = /[^\x00-\x7F]/g;
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 const HOME_PATH = /(?:\/home\/|\/Users\/)[A-Za-z0-9._-]+/g;
@@ -56,7 +57,7 @@ export function isShipped(file: string): boolean {
  */
 const ADAPTER_DOCS = [/^README\.md$/, /^docs\/getting-started\.md$/, /^docs\/reference\/[^/]+\.md$/, /(^|\/)adapters\/README\.md$/, /^docs\/skills\/[^/]+\.md$/, /^docs\/adr\/[^/]*harness[^/]*\.md$/];
 
-export function isAdapterDoc(file: string): boolean {
+function isAdapterDoc(file: string): boolean {
   return ADAPTER_DOCS.some(r => r.test(file));
 }
 
@@ -68,7 +69,7 @@ export function isAdapterDoc(file: string): boolean {
 const COMMAND_FILE = /(^|\/)commands\/[^/]+\.md$/;
 const RAW_MERGE = /\bgh\s+pr\s+merge\b/g;
 
-export function isCommandFile(file: string): boolean {
+function isCommandFile(file: string): boolean {
   return COMMAND_FILE.test(file);
 }
 

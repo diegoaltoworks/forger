@@ -47,7 +47,7 @@ export interface Advisory {
   fixed: string;
 }
 
-export interface Held {
+interface Held {
   name: string;
   version: string;
   /** The day, `YYYY-MM-DD` in UTC, the cooldown ends. */

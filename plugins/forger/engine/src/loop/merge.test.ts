@@ -39,7 +39,7 @@ afterAll(() => {
 function verdictsDir(...records: VerdictRecord[]): string {
   const dir = mkdtempSync(join(tmpdir(), 'forger-verdicts-'));
   dirs.push(dir);
-  records.forEach((r, i) => writeFileSync(join(dir, `pr-${r.pr}-${r.head}${i}.json`), JSON.stringify(r)));
+  for (const [i, r] of records.entries()) writeFileSync(join(dir, `pr-${r.pr}-${r.head}${i}.json`), JSON.stringify(r));
   return dir;
 }
 

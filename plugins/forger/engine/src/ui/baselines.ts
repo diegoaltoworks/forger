@@ -9,7 +9,7 @@ import {basename} from 'path';
 import type {Capture} from './plan';
 import {routeSlug} from './plan';
 
-export const BASELINE_DIR = '.forger/ui-baselines/';
+const BASELINE_DIR = '.forger/ui-baselines/';
 export const BASELINE_MANIFEST = `${BASELINE_DIR}approved.json`;
 
 export interface BaselineEntry {
@@ -65,7 +65,7 @@ export function withApproval(manifest: BaselineManifest, entry: BaselineEntry): 
   return {approved: [...manifest.approved.filter(e => e.name !== entry.name), entry].sort((a, b) => a.name.localeCompare(b.name))};
 }
 
-export function baselinedFiles(manifest: BaselineManifest): Set<string> {
+function baselinedFiles(manifest: BaselineManifest): Set<string> {
   return new Set(manifest.approved.flatMap(e => e.files));
 }
 

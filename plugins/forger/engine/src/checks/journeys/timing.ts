@@ -9,7 +9,7 @@ import type {Finding} from '../waivers';
 import type {Journey} from './journeys';
 
 export const JOURNEYS_BASELINE_PATH = '.forger/journeys-baseline.json';
-export const TIMED_OPINION = 'journeys.timed';
+const TIMED_OPINION = 'journeys.timed';
 
 export type JourneyTimes = Record<string, number>;
 

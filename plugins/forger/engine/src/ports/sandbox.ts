@@ -6,14 +6,14 @@
 
 import type {SupervisedResult} from './agent';
 
-export interface WorkspaceRequest {
+interface WorkspaceRequest {
   ticket: string;
   baseBranch: string;
   /** The folder beside the engine's state where workspaces live. */
   stateDir: string;
 }
 
-export type Workspace = {ok: true; ticket: string; path: string; reused?: boolean; restarted?: boolean} | {ok: false; ticket: string; error: string; unreachable?: boolean};
+type Workspace = {ok: true; ticket: string; path: string; reused?: boolean; restarted?: boolean} | {ok: false; ticket: string; error: string; unreachable?: boolean};
 
 export interface SandboxStart {
   command: string;
@@ -36,7 +36,7 @@ export interface SandboxStart {
   ref?: string | undefined;
 }
 
-export interface RunningWorker {
+interface RunningWorker {
   result: Promise<SupervisedResult>;
   /** Ends the worker and everything it started. */
   end(): void;

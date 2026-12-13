@@ -9,14 +9,14 @@ import type {TicketFact} from '../ports';
 
 export const CATALOGUE_PATH = 'docs/06-failure-catalogue.md';
 export const CATALOGUE_OPINION = 'docs.catalogue-status';
-export const UNTRACKED = 'before tickets were tracked';
+const UNTRACKED = 'before tickets were tracked';
 const MERGED_IN = ' - merged in ';
 
 export type TicketFacts = ReadonlyMap<number, TicketFact>;
 
-export type Section = 'open' | 'fixed';
+type Section = 'open' | 'fixed';
 
-export interface Row {
+interface Row {
   title: string;
   /** One line on what the failure looks like. */
   looks: string;
@@ -80,7 +80,7 @@ export function ticketsOf(text: string): number[] {
 }
 
 /** The repository's URL as the catalogue already links it, or null when it links nothing. */
-export function baseOf(text: string): string | null {
+function baseOf(text: string): string | null {
   return /(https:\/\/github\.com\/[^/\s)]+\/[^/\s)]+)\/(?:issues|pull)\/\d+/.exec(text)?.[1] ?? null;
 }
 
@@ -98,12 +98,12 @@ const HEADERS: Record<Section, string[]> = {
   fixed: ['| Failure | What it looked like | Fixed by |', '|---|---|---|'],
 };
 
-export function renderRow(section: Section, row: Row, base: string | null): string {
+function renderRow(section: Section, row: Row, base: string | null): string {
   return `| ${row.title} | ${row.looks} | ${cellOf(section, row, base)} |`;
 }
 
 /** Which table a row belongs in, and the PRs that closed it. Null when a ticket is unknown to the tracker. */
-export function decide(row: Row, facts: TicketFacts): {section: Section; prs: number[]} | null {
+function decide(row: Row, facts: TicketFacts): {section: Section; prs: number[]} | null {
   if (row.tickets.length === 0) return {section: 'fixed', prs: []};
   const seen = row.tickets.map(n => facts.get(n));
   if (seen.some(f => f === undefined)) return null;

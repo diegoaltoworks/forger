@@ -20,7 +20,7 @@ interface Parsed {
 }
 
 /** `@scope/pkg/sub` -> `@scope/pkg`, `pkg/sub` -> `pkg`, `node:fs` stays. */
-export function packageOf(specifier: string): string {
+function packageOf(specifier: string): string {
   const parts = specifier.split('/');
   return specifier.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
 }
@@ -28,7 +28,7 @@ export function packageOf(specifier: string): string {
 const LEADING_NOISE = /^(?:\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*/;
 
 /** True when the first statement of the text is a bare string statement equal to a marker. */
-export function startsWithMarker(text: string, markers: string[]): boolean {
+function startsWithMarker(text: string, markers: string[]): boolean {
   const code = text.replace(LEADING_NOISE, '');
   return markers.some(m => code.startsWith(m));
 }

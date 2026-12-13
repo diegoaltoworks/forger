@@ -40,10 +40,10 @@ export interface ReleaseOutcome {
 const fail = (err: string): ReleaseOutcome => ({exitCode: 1, out: '', err});
 const ok = (out: string): ReleaseOutcome => ({exitCode: 0, out, err: ''});
 
-export const RELEASE_TITLE = /^Release \d+\.\d+\.\d+$/;
+const RELEASE_TITLE = /^Release \d+\.\d+\.\d+$/;
 
 /** The text of the ticket a release is: the version, the changes, and the checks that say it is written. */
-export function releaseTicketBody(plan: {current: string; next: string; bump: Bump; changes: Parameters<typeof changeLine>[0][]}): string {
+function releaseTicketBody(plan: {current: string; next: string; bump: Bump; changes: Parameters<typeof changeLine>[0][]}): string {
   return [
     `Release ${plan.next}: a ${plan.bump} bump from ${plan.current}.`,
     '',

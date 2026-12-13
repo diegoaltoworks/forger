@@ -9,7 +9,7 @@
 import {isWorse, type BudgetDirection} from '../budgets/budgets';
 import {globToRegExp, type Finding} from '../waivers';
 
-export const GUARDS_OPINION = 'base.guards-hold';
+const GUARDS_OPINION = 'base.guards-hold';
 
 const PROCEED = 'ask the owner; the owner records the answer with "decide <n>", and the ticket\'s Decisions section then names this file';
 
@@ -34,7 +34,7 @@ export function directionOf(key: string): Direction {
 const NUMBER = /["']?([A-Za-z_][\w.-]*)["']?\s*[:=]\s*(-?\d+(?:\.\d+)?)(?![\w.])/g;
 
 /** The `key: number` pairs of a text, each key suffixed with its occurrence so repeats stay apart. */
-export function numbersOf(text: string): Map<string, number> {
+function numbersOf(text: string): Map<string, number> {
   const out = new Map<string, number>();
   const seen = new Map<string, number>();
   for (const m of text.matchAll(NUMBER)) {

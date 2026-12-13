@@ -31,12 +31,12 @@ export function closingReferenceRefusal(ticketNaming: SubjectInput['ticketNaming
 }
 
 /** The checkbox items under an explicit Acceptance heading; none when the heading is missing. */
-export function bodyAcceptance(body: string): Criterion[] {
+function bodyAcceptance(body: string): Criterion[] {
   if (!/^#{1,6}\s+acceptance\b/im.test(body)) return [];
   return parseCriteria(body);
 }
 
-export function noSubjectMessage(branch: string): string {
+function noSubjectMessage(branch: string): string {
   return `cannot tell what to verify PR on branch "${branch}": give it a ticket (a "Closes #<n>" line in the body, or a branch named feat/issue-<n>), or put the criteria in the body under an "## Acceptance" heading as checkbox items`;
 }
 

@@ -7,9 +7,9 @@
 import type {ElementModel, PageModel, Probe} from '../ports';
 
 /** A hue arc in degrees, clockwise from `from` to `to`; it may wrap past 360. */
-export type HueArc = [number, number];
+type HueArc = [number, number];
 
-export interface ColourAssertion {
+interface ColourAssertion {
   selector: string;
   /** The name or the numbers the config gave, for the failure message. */
   label: string;
@@ -33,7 +33,7 @@ export interface AssertionFailure {
   detail: string;
 }
 
-export const HUE_NAMES: Record<string, HueArc> = {
+const HUE_NAMES: Record<string, HueArc> = {
   red: [345, 15],
   orange: [15, 45],
   yellow: [45, 70],
@@ -158,7 +158,7 @@ export function dominantHue(pixels: ElementModel['pixels']): number | null {
 }
 
 /** Degrees from a hue to an arc; 0 inside it. */
-export function distanceToArc(h: number, [from, to]: HueArc): number {
+function distanceToArc(h: number, [from, to]: HueArc): number {
   const span = (to - from + 360) % 360;
   if ((h - from + 360) % 360 <= span) return 0;
   return Math.min(circularDistance(h, from), circularDistance(h, to));

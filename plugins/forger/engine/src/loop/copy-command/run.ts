@@ -8,7 +8,7 @@
 import type {CommandRunner, Sandbox} from '../../ports';
 import {quote} from '../worktree';
 
-export interface CopyCommandResult {
+interface CopyCommandResult {
   ok: boolean;
   output: string;
 }

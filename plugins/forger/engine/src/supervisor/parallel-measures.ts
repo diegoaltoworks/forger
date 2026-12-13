@@ -17,7 +17,7 @@ export interface RunFact {
   parallelism: number | null;
 }
 
-export interface ParallelismRate {
+interface ParallelismRate {
   parallelism: number;
   merges: number;
   wall_seconds: number;

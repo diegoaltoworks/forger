@@ -5,7 +5,7 @@ import {resolveModel} from '../../config';
 import type {Harness} from '../../ports';
 import type {Finding} from '../waivers';
 
-export const WORKER_MODELS_OPINION = 'base.worker-models';
+const WORKER_MODELS_OPINION = 'base.worker-models';
 
 const CONFIG_FILE = '.forger/workloop.config.json';
 

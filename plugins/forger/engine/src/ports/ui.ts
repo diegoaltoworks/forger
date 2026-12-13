@@ -79,6 +79,7 @@ export interface PageModel {
 
 export interface Screenshotter {
   /** Resolves one `PageModel` per shot, in order, for the shots that asked for a probe; a screenshotter that probes nothing may resolve nothing. */
+  // biome-ignore lint/suspicious/noConfusingVoidType: a recorder that returns no models is a valid implementation
   capture(shots: ShotRequest[]): Promise<Array<PageModel | undefined> | void>;
 }
 
@@ -111,7 +112,7 @@ export interface AppServer {
   stop(): Promise<void>;
 }
 
-export type AxeImpact = 'minor' | 'moderate' | 'serious' | 'critical';
+type AxeImpact = 'minor' | 'moderate' | 'serious' | 'critical';
 
 /** The part of axe-core's output the check reads. */
 export interface AxeViolation {

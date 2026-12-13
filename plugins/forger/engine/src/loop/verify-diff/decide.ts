@@ -74,6 +74,7 @@ export function summariseDiff(diff: string, globs: string[], sizes: (file: DiffF
     if (!generated && !file.binary) return section;
     summarised.push(file.path);
     const {before, after} = sizes(file);
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: a control character in a path is what needs quoting
     const name = /[\x00-\x1f]/.test(file.path) ? JSON.stringify(file.path) : file.path;
     return `${name}: changed, content not shown (${file.binary ? 'binary' : 'generated'}), size before ${before}, after ${after}\n`;
   });

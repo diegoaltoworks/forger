@@ -129,7 +129,7 @@ export function cancelledChecks(rollup: unknown): {name: string; run: string | n
 }
 
 /** The rollup lists the statuses of the PR head only, so a pass for an earlier head never shows here. */
-export function verifyStatusPassed(rollup: unknown): boolean {
+function verifyStatusPassed(rollup: unknown): boolean {
   return entries(rollup).some(e => e.context === VERIFY_STATUS_CONTEXT && entryResult(e) === 'passed');
 }
 

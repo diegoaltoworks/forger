@@ -62,7 +62,7 @@ export function readVerdicts(dir: string, pr: number): VerdictRecord[] {
 }
 
 /** The decision recorded for exactly this head; null when there is none (a record for an older head is stale). */
-export function decisionForHead(records: VerdictRecord[], head: string | null): Decision | null {
+function decisionForHead(records: VerdictRecord[], head: string | null): Decision | null {
   if (!head) return null;
   return records.find(r => r.head === head)?.decision ?? null;
 }

@@ -27,7 +27,7 @@ export interface FollowOptions {
   now?: () => string;
 }
 
-export function errorLine(repo: string, reason: string, at: string): string {
+function errorLine(repo: string, reason: string, at: string): string {
   return JSON.stringify({repo, event: 'watch_error', at, iteration: 0, ticket: null, reason});
 }
 

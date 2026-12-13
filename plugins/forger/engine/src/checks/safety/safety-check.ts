@@ -89,7 +89,7 @@ export function runSafetyCheckOutput(projectRoot: string, run: CommandRunner, tr
   const added: AddedLine[] = parseAddedLines(run(`git diff -U0 --no-color --no-renames ${mb}`));
   for (const path of untracked) {
     const text = readFileSync(join(projectRoot, path), 'utf-8');
-    text.split('\n').forEach((line, i) => added.push({file: path, line: i + 1, text: line}));
+    for (const [i, line] of text.split('\n').entries()) added.push({file: path, line: i + 1, text: line});
   }
   const audit = config.audit_command === undefined ? [] : judgeAudit(run(auditShellCommand(config.audit_command)), config.audit_command);
   const lockfiles = lockfilesIn([...new Set([...all.map(c => c.path), ...untracked])]);

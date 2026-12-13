@@ -50,7 +50,7 @@ export function mergeStep(pr: PrFact | null, verdicts: VerdictRecord[], waitedMs
 }
 
 /** A PR is merged only into the configured base branch; an unreadable base is no base. */
-export function baseRefusal(prNumber: number, base: string | null, baseBranch: string): string | null {
+function baseRefusal(prNumber: number, base: string | null, baseBranch: string): string | null {
   if (base === baseBranch) return null;
   return `PR #${prNumber} targets ${base || 'an unreadable base'}, not the base branch ${baseBranch}`;
 }

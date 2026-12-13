@@ -16,7 +16,7 @@ import {parseRule} from './detect';
 export const RUNGS = ['note', 'rule', 'template', 'check', 'tool'] as const;
 export type Rung = (typeof RUNGS)[number];
 
-export interface PackFile {
+interface PackFile {
   /** Path inside the pack directory. */
   source: string;
   /** Path in the project. */

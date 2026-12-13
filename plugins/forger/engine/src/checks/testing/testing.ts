@@ -10,9 +10,9 @@ import {isAbsolute, relative, resolve} from 'path';
 import {globToRegExp, type Finding} from '../waivers';
 
 export const TESTING_PATH = '.forger/testing.json';
-export const FIX_OPINION = 'testing.fix-with-test';
-export const NO_NETWORK_OPINION = 'testing.no-network';
-export const COVERAGE_OPINION = 'testing.coverage-ratchet';
+const FIX_OPINION = 'testing.fix-with-test';
+const NO_NETWORK_OPINION = 'testing.no-network';
+const COVERAGE_OPINION = 'testing.coverage-ratchet';
 
 export interface TestingConfig {
   /** Globs of test files. */
@@ -31,7 +31,7 @@ export interface TestingConfig {
   coverage_exclude: CoverageExclusion[];
 }
 
-export interface CoverageExclusion {
+interface CoverageExclusion {
   path: string;
   reason: string;
 }

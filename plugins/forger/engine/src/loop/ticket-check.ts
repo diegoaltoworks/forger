@@ -33,7 +33,7 @@ export function criterionOptions(projectRoot: string, config: WorkloopConfig): C
 }
 
 /** The comment detail for a refused ticket; pure. */
-export function refusalDetail(check: TicketCheck, size: string[] = []): string {
+function refusalDetail(check: TicketCheck, size: string[] = []): string {
   const list = (problems: string[]): string => problems.map(p => `- ${p}`).join('\n');
   const sized = size.length > 0 ? `This ticket cannot be built as written:\n\n${list(size)}` : '';
   if (check.problems.length === 0) return sized;
@@ -76,7 +76,7 @@ export function refuseUncheckable(
 }
 
 /** What the installed packs say holds guarantees; each file is absent when its pack is not installed. */
-export function guardSourcesOf(projectRoot: string): GuardSources {
+function guardSourcesOf(projectRoot: string): GuardSources {
   const read = (rel: string): Record<string, unknown> | null => {
     const file = forgerPath(projectRoot, rel);
     if (!existsSync(file)) return null;

@@ -69,7 +69,7 @@ export function defaultGuards(sources: GuardSources): string[] {
 }
 
 /** The files, of those listed, that match any glob; pure. */
-export function matchGlobs(files: string[], globs: string[]): string[] {
+function matchGlobs(files: string[], globs: string[]): string[] {
   const res = globs.map(globToRegExp);
   return files.filter(f => res.some(re => re.test(f)));
 }

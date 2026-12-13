@@ -38,7 +38,7 @@ export function parseVerifyRun(value: string | undefined): VerifyRun | null {
 const CITABLE: readonly EvidenceKind[] = ['file', 'command', 'test', 'screenshot'];
 
 /** `kind:ref` as written on the command line; null for anything else. */
-export function parseEvidence(text: string): Evidence | null {
+function parseEvidence(text: string): Evidence | null {
   const at = text.indexOf(':');
   const kind = text.slice(0, at) as EvidenceKind;
   const ref = text.slice(at + 1).trim();

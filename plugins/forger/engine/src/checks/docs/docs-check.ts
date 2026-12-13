@@ -60,7 +60,7 @@ function contentRules(projectRoot: string, run: CommandRunner, avoided: AvoidedT
 }
 
 /** README findings, failures and warnings, when the docs pack is installed. */
-export function readmeFindings(projectRoot: string, run: CommandRunner, packs: string[] = installedPackIds(projectRoot)): ReadmeFinding[] {
+function readmeFindings(projectRoot: string, run: CommandRunner, packs: string[] = installedPackIds(projectRoot)): ReadmeFinding[] {
   if (!packs.includes('docs')) return [];
   return projectFiles(run)
     .filter(f => isCheckedReadme(f) && existsSync(join(projectRoot, f)))
@@ -141,7 +141,7 @@ export function tableFindings(projectRoot: string): Finding[] {
 }
 
 /** The transient-text rules of the numbered and reference pages, and paragraphs that two pages share. */
-export function durableFindings(projectRoot: string, files: string[]): Finding[] {
+function durableFindings(projectRoot: string, files: string[]): Finding[] {
   const pages = files
     .filter(f => f.endsWith('.md') && existsSync(join(projectRoot, f)))
     .filter(f => isComparedPage(f) || /^docs\/(?:\d{2}-[^/]+|reference\/[^/]+)\.md$/.test(f))

@@ -113,7 +113,7 @@ function viewport(v: unknown, i: number): Viewport {
   return {name, width: o.width as number, height: o.height as number};
 }
 
-export const DEFAULT_CAPTURE_SECONDS = 15;
+const DEFAULT_CAPTURE_SECONDS = 15;
 const STEP_KINDS = ['wait', 'key', 'click', 'tap', 'pause', 'fill'] as const;
 
 function step(v: unknown, where: string): CaptureStep {

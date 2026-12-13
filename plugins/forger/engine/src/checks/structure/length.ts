@@ -8,7 +8,7 @@ import {globToRegExp, type Finding} from '../waivers';
 import type {StructureConfig} from './config';
 import type {SourceSplit} from './structure';
 
-export const FILE_LENGTH_OPINION = 'structure.file-length';
+const FILE_LENGTH_OPINION = 'structure.file-length';
 
 export interface LengthWarning extends Finding {
   lines: number;

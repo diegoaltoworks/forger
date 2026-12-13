@@ -10,15 +10,15 @@ import {type Observation, type StructureRule} from './structure';
 import type {Finding} from '../waivers';
 
 export const STRUCTURE_BASELINE_PATH = '.forger/structure-baseline.json';
-export const STRUCTURE_BASELINE_OPINION = 'structure.baseline-ratchet';
+const STRUCTURE_BASELINE_OPINION = 'structure.baseline-ratchet';
 
-export type Entry = Omit<Observation, 'message' | 'line'>;
+type Entry = Omit<Observation, 'message' | 'line'>;
 
 export interface StructureBaseline {
   entries: Entry[];
 }
 
-export class StructureBaselineError extends Error {
+class StructureBaselineError extends Error {
   constructor(problem: string) {
     super(`${STRUCTURE_BASELINE_PATH}: ${problem}`);
   }

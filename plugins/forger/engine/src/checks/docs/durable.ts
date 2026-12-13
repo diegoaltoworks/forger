@@ -13,13 +13,13 @@ import type {Finding} from '../waivers';
 export const REPEATED_OPINION = 'docs.no-repeated-paragraphs';
 
 /** The fewest words a paragraph needs before sharing it with another page is a finding. */
-export const REPEAT_WORDS = 20;
+const REPEAT_WORDS = 20;
 
 const NUMBERED = /^docs\/\d{2}-[^/]+\.md$/;
 const REFERENCE = /^docs\/reference\/[^/]+\.md$/;
 
 /** Pages that must stay true without upkeep. */
-export function isDurablePage(file: string): boolean {
+function isDurablePage(file: string): boolean {
   return NUMBERED.test(file) || REFERENCE.test(file);
 }
 

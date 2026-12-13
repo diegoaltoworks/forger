@@ -18,7 +18,7 @@ export interface BaseSync {
 }
 
 /** Whether `path` is one of the runtime files; a pattern ending in a slash names a folder. */
-export function isRuntimeFile(path: string, runtimeFiles: string[]): boolean {
+function isRuntimeFile(path: string, runtimeFiles: string[]): boolean {
   return runtimeFiles.some(f => (f.endsWith('/') ? path.startsWith(f) : path === f));
 }
 
@@ -28,7 +28,7 @@ export function onlyRuntimeChanges(porcelain: string, runtimeFiles: string[]): b
 }
 
 /** The changed paths `git status --porcelain` lists that are not runtime files. */
-export function nonRuntimeChanges(porcelain: string, runtimeFiles: string[]): string[] {
+function nonRuntimeChanges(porcelain: string, runtimeFiles: string[]): string[] {
   return porcelain
     .split('\n')
     .filter(l => l.trim() !== '')
@@ -57,7 +57,7 @@ export function touchesPlugin(changed: string, pluginDir: string): boolean {
 }
 
 /** One line naming the gap and the command that closes it. */
-export function behindBaseMessage(base: string, behind: number, dirty = false): string {
+function behindBaseMessage(base: string, behind: number, dirty = false): string {
   const gap = `the checkout's ${base} is ${behind} commit(s) behind origin/${base}, so the engine runs old code`;
   return dirty ? `${gap}; \`run\` does not bring it up to date while the checkout has uncommitted changes` : `${gap}; \`run\` fast-forwards it before its first pick`;
 }

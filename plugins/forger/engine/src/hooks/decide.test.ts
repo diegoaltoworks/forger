@@ -491,7 +491,7 @@ describe('the gaps the probe found are closed', () => {
 
 /** Every case under one test, so the test carries the acceptance criterion's name. */
 function cases<T>(list: T[]) {
-  return (name: string, check: (c: T) => void) => test(name, () => list.forEach(c => check(c)));
+  return (name: string, check: (c: T) => void) => test(name, () => { for (const c of list) check(c); });
 }
 
 describe('the message of a refusal', () => {

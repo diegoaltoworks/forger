@@ -12,7 +12,7 @@ export interface FilePort {
   write(path: string, text: string): void;
 }
 
-export function versionIn(text: string, key: string): string | null {
+function versionIn(text: string, key: string): string | null {
   try {
     const v = (JSON.parse(text) as Record<string, unknown>)[key];
     return typeof v === 'string' ? v : null;
@@ -33,7 +33,7 @@ export function readVersions(files: ReleaseFile[], fs: FilePort): {path: string;
 }
 
 /** The text with the key's value replaced, the rest of the file as it was. */
-export function withVersion(text: string, key: string, version: string): string | null {
+function withVersion(text: string, key: string, version: string): string | null {
   const pattern = new RegExp(`("${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"\\s*:\\s*)"[^"]*"`);
   return pattern.test(text) ? text.replace(pattern, (_m, head: string) => `${head}"${version}"`) : null;
 }
@@ -50,7 +50,7 @@ export function writeVersions(files: ReleaseFile[], version: string, fs: FilePor
 const TAG = /v\d+\.\d+\.\d+/g;
 
 /** The text with every `v<from>` replaced by `v<to>`; null when it names no `v<from>`. */
-export function withTag(text: string, from: string, to: string): string | null {
+function withTag(text: string, from: string, to: string): string | null {
   const tag = `v${from}`;
   const pattern = new RegExp(`${tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\d.]*\\d)`, 'g');
   return pattern.test(text) ? text.replace(pattern, `v${to}`) : null;

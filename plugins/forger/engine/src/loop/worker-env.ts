@@ -10,7 +10,7 @@ export const WORKER_TICKET_VAR = 'FORGER_TICKET';
 export const WORKER_ITERATION_VAR = 'FORGER_ITERATION';
 
 /** When the engine will signal the worker, as an ISO time; the grace period follows before the kill. */
-export const WORKER_DEADLINE_VAR = 'FORGER_DEADLINE';
+const WORKER_DEADLINE_VAR = 'FORGER_DEADLINE';
 
 /** The worktree the engine started the worker in; unset when the worker runs in the loop's checkout. */
 export const WORKER_WORKTREE_VAR = 'FORGER_WORKTREE';

@@ -80,7 +80,7 @@ export function failure(r: {stderr: string; stdout: string}): string {
 const SILENT_REMOTE = /couldn't connect to server|operation timed out|remote end hung up|early EOF|connection closed by|returned error: 50[234]/i;
 
 /** A fetch that failed on time or on the connection, not on a remote or branch that is not there. Pure. */
-export function remoteUnanswered(r: CommandResult): boolean {
+function remoteUnanswered(r: CommandResult): boolean {
   return r.exitCode === TIMED_OUT_EXIT || isUnreachable(r.stderr) || SILENT_REMOTE.test(r.stderr);
 }
 

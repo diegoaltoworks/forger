@@ -8,7 +8,7 @@ import {readFileSync} from 'fs';
 import {type Backlog, type BacklogData, backlogFrom} from './backlog';
 import type {WorkloopConfig} from '../config';
 
-export function readBacklogFile(file: string): BacklogData | null {
+function readBacklogFile(file: string): BacklogData | null {
   try {
     return JSON.parse(readFileSync(file, 'utf-8')) as BacklogData;
   } catch {

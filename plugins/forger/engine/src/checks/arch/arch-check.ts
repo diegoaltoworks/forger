@@ -22,7 +22,7 @@ function readConfig(projectRoot: string): ArchConfig {
 }
 
 /** Source files that sit in a declared layer and that no import extractor reads. */
-export function unreadInLayers(paths: string[], config: ArchConfig): UnreadSource[] {
+function unreadInLayers(paths: string[], config: ArchConfig): UnreadSource[] {
   return unreadSources(paths.filter(p => layerOf(p, config) !== null), p => extractorFor(p, EXTRACTORS) !== null);
 }
 

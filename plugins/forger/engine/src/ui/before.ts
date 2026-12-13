@@ -18,7 +18,7 @@ export const COMPARE_DIR = 'docs/screenshots/compare/';
 /** Where the base branch's images wait until they are paired; removed after the run. */
 export const BEFORE_SCRATCH = '.forger/ui-before/';
 
-export interface ScreenPair {
+interface ScreenPair {
   before: string;
   after: string;
   out: string;

@@ -59,7 +59,7 @@ function shellQuote(s: string): string {
 
 const lines = (out: string): string[] => out.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
 
-export function critiqueFile(dir: string, pr: number, head: string): string {
+function critiqueFile(dir: string, pr: number, head: string): string {
   return join(dir, `pr-${pr}-${head}.json`);
 }
 

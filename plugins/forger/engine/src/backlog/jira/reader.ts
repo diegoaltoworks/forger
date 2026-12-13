@@ -7,7 +7,7 @@ import {EMAIL_VARIABLE, TOKEN_VARIABLE, retryAfterSeconds, splitAnswer} from '..
 import {type JiraIssue, backlogFromJiraIssues, parseSearchPage} from './parse';
 import {searchCommand} from './query';
 
-export const RATE_LIMIT_WAIT_FALLBACK_S = 60;
+const RATE_LIMIT_WAIT_FALLBACK_S = 60;
 
 /**
  * How a failure is raised. The loop's error classes are handed in because the
@@ -35,7 +35,7 @@ export function jiraFailure(errors: JiraErrors, exitCode: number, stdout: string
 }
 
 /** Every issue of the search, page by page until no next page token is left. */
-export function readJiraIssues(run: CapturingRunner, tracker: WorkloopConfig['tracker'], errors: JiraErrors, now: () => number = Date.now): JiraIssue[] {
+function readJiraIssues(run: CapturingRunner, tracker: WorkloopConfig['tracker'], errors: JiraErrors, now: () => number = Date.now): JiraIssue[] {
   const issues: JiraIssue[] = [];
   let token: string | undefined;
   do {

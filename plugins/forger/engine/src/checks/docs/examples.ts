@@ -8,10 +8,10 @@
 import {DOCS_OPINIONS, splitFences} from './docs-content';
 import type {Finding} from '../waivers';
 
-export const EXAMPLES_OPINION = DOCS_OPINIONS.example;
+const EXAMPLES_OPINION = DOCS_OPINIONS.example;
 
 /** The longest an example may run. */
-export const EXAMPLE_LIMIT_SECONDS = 30;
+const EXAMPLE_LIMIT_SECONDS = 30;
 
 export interface Example {
   /** 1-based line of the first line inside the block. */
@@ -21,7 +21,7 @@ export interface Example {
   expected: string | null;
 }
 
-export interface ExampleRun {
+interface ExampleRun {
   exitCode: number;
   output: string;
 }

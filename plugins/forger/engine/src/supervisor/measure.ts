@@ -10,7 +10,7 @@ import {computeRework, formatRework, type ReworkInputs, type ReworkMeasures} fro
 import {computeJourneyShare, formatJourneyShare, type JourneyPaths, type JourneyShare} from './journey-share';
 import {computeParallelMeasures, type ParallelMeasures} from './parallel-measures';
 
-export type Cause = 'ok' | 'timeout' | 'signal' | 'nonzero_exit' | 'unreadable';
+type Cause = 'ok' | 'timeout' | 'signal' | 'nonzero_exit' | 'unreadable';
 
 export interface IterationRecord {
   iteration: number;
@@ -42,7 +42,7 @@ export interface CiRun {
   event: string;
 }
 
-export interface TicketMeasure {
+interface TicketMeasure {
   ticket: string;
   runs: number;
   seconds: number;
@@ -54,13 +54,13 @@ export interface TicketMeasure {
   plan?: StoredPlan;
 }
 
-export interface WorkerDenials {
+interface WorkerDenials {
   total: number;
   by_rule: Record<string, number>;
   by_ticket: Record<string, number>;
 }
 
-export interface WorkerCommands {
+interface WorkerCommands {
   /** Runs whose pick recorded the engine's own commands. */
   from_engine: number;
   /** The tickets of runs whose pick recorded other commands; each makes the period a mix of two versions. */
@@ -69,7 +69,7 @@ export interface WorkerCommands {
   not_recorded: number;
 }
 
-export interface RunPhases {
+interface RunPhases {
   iteration: number;
   ticket: string | null;
   elapsed_seconds: number;
@@ -232,7 +232,7 @@ const LATER_FAILURES: readonly string[] = ['merged-red', 'failed', 'error'];
  * pass. `passed_then_failed`: a round passed and a run of that ticket then
  * ended in a failure status.
  */
-export function verificationMeasures(verdicts: VerdictRecord[], iterations: IterationRecord[]): Measures['verification'] {
+function verificationMeasures(verdicts: VerdictRecord[], iterations: IterationRecord[]): Measures['verification'] {
   const tickets = new Set(iterations.flatMap(it => (it.ticket === null ? [] : [it.ticket])));
   const failedTickets = new Set(iterations.filter(it => it.ticket !== null && it.status !== null && LATER_FAILURES.includes(it.status)).map(it => it.ticket));
   const byPr = new Map<number, VerdictRecord[]>();
@@ -262,7 +262,7 @@ export function verificationMeasures(verdicts: VerdictRecord[], iterations: Iter
 }
 
 /** Terminal events after which only a person can restart or settle the work. */
-export const INTERVENTION_EVENTS: readonly string[] = ['halted', 'too_many_failures', 'merged_red', 'unverified'];
+const INTERVENTION_EVENTS: readonly string[] = ['halted', 'too_many_failures', 'merged_red', 'unverified'];
 
 /** Tickets that merged more than once, or ran again to a failure after a merge. */
 export function reworkMeasures(iterations: IterationRecord[]): {merged: number; redone: number} {
@@ -297,7 +297,7 @@ export function ticketCost(records: BudgetRecord[], costs: Record<string, number
  * Why interventions cannot be counted: a run in the window with no event at
  * all means the events file did not cover it, so a zero would be a guess.
  */
-export function eventsGap(windowed: IterationRecord[], events: {iteration: number}[]): string | null {
+function eventsGap(windowed: IterationRecord[], events: {iteration: number}[]): string | null {
   const seen = new Set(events.map(e => e.iteration));
   const missing = new Set(windowed.filter(it => !seen.has(it.iteration)).map(it => it.iteration));
   if (missing.size === 0) return null;
@@ -305,7 +305,7 @@ export function eventsGap(windowed: IterationRecord[], events: {iteration: numbe
 }
 
 /** The rule is the reason's text before its first colon. */
-export function workerDenials(denials: TerminalEvent[], first: number | null): WorkerDenials {
+function workerDenials(denials: TerminalEvent[], first: number | null): WorkerDenials {
   const out: WorkerDenials = {total: 0, by_rule: {}, by_ticket: {}};
   for (const e of denials) {
     if (e.event !== 'worker_denied' || (first !== null && e.iteration < first)) continue;
@@ -320,7 +320,7 @@ export function workerDenials(denials: TerminalEvent[], first: number | null): W
 }
 
 /** Each run in the window by what its pick recorded of where the worker's commands came from. */
-export function workerCommands(runs: IterationRecord[], picks: TerminalEvent[]): WorkerCommands {
+function workerCommands(runs: IterationRecord[], picks: TerminalEvent[]): WorkerCommands {
   const out: WorkerCommands = {from_engine: 0, other_tickets: [], not_recorded: 0};
   for (const it of runs) {
     const commands = picks.find(e => e.event === 'picked' && e.iteration === it.iteration)?.commands;

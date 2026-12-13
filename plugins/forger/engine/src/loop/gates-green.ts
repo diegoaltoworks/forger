@@ -16,7 +16,7 @@ export function isGatesGreen(criterion: Criterion): boolean {
 }
 
 /** The check names a "Gates green including the X job" criterion requires among the successes. */
-export function requiredChecks(criterion: Criterion): string[] {
+function requiredChecks(criterion: Criterion): string[] {
   const tail = GATES_GREEN.exec(criterion.text)?.[1] ?? '';
   const named = NAMED.exec(tail)?.[1];
   if (!named) return [];

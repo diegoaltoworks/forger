@@ -7,8 +7,8 @@
 import type {HarnessHooks} from '../ports';
 import {preToolUseHooks} from './claude-hooks';
 
-export const CODEX_HOOKS = '.codex/hooks.json';
+const CODEX_HOOKS = '.codex/hooks.json';
 
-export const CODEX_MATCHER = 'Bash|apply_patch|Edit|Write';
+const CODEX_MATCHER = 'Bash|apply_patch|Edit|Write';
 
 export const codexHooks: HarnessHooks = preToolUseHooks(CODEX_HOOKS, CODEX_MATCHER);

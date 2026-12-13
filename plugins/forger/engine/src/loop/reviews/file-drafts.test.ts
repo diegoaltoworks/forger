@@ -110,7 +110,7 @@ describe('filing the drafts of a merged structure review', () => {
 
 describe('the runner after a merge', () => {
   const roots: string[] = [];
-  afterEach(() => roots.splice(0).forEach(r => rmSync(r, {recursive: true, force: true})));
+  afterEach(() => { for (const r of roots.splice(0)) rmSync(r, {recursive: true, force: true}); });
 
   function eventsAfterMerge(doc: string) {
     const root = mkdtempSync(join(tmpdir(), 'drafts-'));
