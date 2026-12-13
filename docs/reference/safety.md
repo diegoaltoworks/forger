@@ -53,8 +53,10 @@ by the guarded actions it names plainly. The default rules:
 
 - `merge`: `gh pr merge` (with or without `-R` before the subcommand), and the
   merge endpoint or mutation reached through `gh api` or curl. A gh subcommand,
-  an API method, or the endpoint of a writing call that the shell would expand
-  (a variable, a substitution, a brace list, a glob) is refused too. The worker merges only through `forger merge --pr <n>`.
+  an API method, or the endpoint of a call that writes (one that names a method,
+  a field or an input) that the shell would expand
+  (a variable, a substitution, a brace list, a glob) is refused too. A plain
+  read of the API, with no method, field or input, may hold an expansion in its path. The worker merges only through `forger merge --pr <n>`.
 - `push-base`: a push to the base branch (`HEAD:main`, `--delete main`,
   `--all`, `--mirror`, a bare push while on it), a push to the engine's state
   branch, and a forced push (`-f`,
@@ -87,7 +89,11 @@ by the guarded actions it names plainly. The default rules:
   the `FORGER_` variables that say the process is a worker, judged on the parsed
   words (an assignment, `unset`, `export`, `env -u` in any form, `env -i`), so
   text that only mentions a variable is not. Also a tool call whose name the hook
-  does not know, unless it is one of the harnesses' read-only tools. It is always
+  does not know, unless it is one of the harnesses' ordinary tools (search, fetch,
+  todo, sub-agent, memory, ask the user), which the tests check against a recorded
+  payload of each harness. A tool of a tool server (`mcp__<server>__<tool>`) is
+  allowed when `.forger/hooks.json` lists the server in `"servers"`, for example
+  `{"servers": ["grafana"]}`, and refused otherwise. It is always
   on, and no policy file drops it.
 - `no-project`: a worker whose working directory has no project root, except a
   lone `cd` back into a project. The

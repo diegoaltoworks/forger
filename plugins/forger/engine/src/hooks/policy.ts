@@ -22,9 +22,11 @@ export interface DenyRule {
 export interface HookPolicy {
   rules: DefaultRule[];
   deny: DenyRule[];
+  /** Tool servers (MCP) whose tools a worker may call; any other server's tool is refused. */
+  servers: string[];
 }
 
-export const DEFAULT_POLICY: HookPolicy = {rules: [...DEFAULT_RULES], deny: []};
+export const DEFAULT_POLICY: HookPolicy = {rules: [...DEFAULT_RULES], deny: [], servers: []};
 
 export class HookPolicyError extends Error {
   constructor(problem: string) {
@@ -69,7 +71,9 @@ export function parseHookPolicy(source: string): HookPolicy {
     }
     return rule;
   });
-  return {rules: [...new Set(rules as DefaultRule[])], deny: parsed};
+  const servers = obj.servers ?? [];
+  if (!Array.isArray(servers) || servers.some(v => typeof v !== 'string' || !/^[A-Za-z0-9_.-]+$/.test(v))) throw new HookPolicyError('"servers" must be a list of tool server names');
+  return {rules: [...new Set(rules as DefaultRule[])], deny: parsed, servers: [...new Set(servers as string[])]};
 }
 
 /** The default rules a policy leaves out. */

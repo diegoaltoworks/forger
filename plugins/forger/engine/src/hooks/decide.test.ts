@@ -121,13 +121,13 @@ describe('state-edit', () => {
 
 describe('the policy', () => {
   test('a dropped default rule is not enforced', () => {
-    const policy: HookPolicy = {rules: ['push-base', 'status-write', 'state-edit'], deny: []};
+    const policy: HookPolicy = {rules: ['push-base', 'status-write', 'state-edit'], deny: [], servers: []};
     expect(rule('gh pr merge 1', facts, policy)).toBeNull();
     expect(rule('git push origin main', facts, policy)).toBe('push-base');
   });
 
   test('a project deny rule refuses with its own message', () => {
-    const policy: HookPolicy = {rules: [], deny: [{id: 'no-deploy', pattern: '^npm run deploy\\b', message: "deploys are the owner's"}]};
+    const policy: HookPolicy = {rules: [], deny: [{id: 'no-deploy', pattern: '^npm run deploy\\b', message: "deploys are the owner's"}], servers: []};
     expect(decideWorker(policy, bash('npm test && npm run deploy'), facts)).toEqual({allow: false, rule: 'no-deploy', message: "deploys are the owner's", command: 'npm test && npm run deploy'});
     expect(rule('npm test', facts, policy)).toBeNull();
   });

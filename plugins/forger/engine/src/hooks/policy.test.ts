@@ -9,6 +9,11 @@ describe('parseHookPolicy', () => {
     expect(droppedRules(DEFAULT_POLICY)).toEqual([]);
   });
 
+  test('a list of tool servers is read, and a bad one is refused', () => {
+    expect(parseHookPolicy('{"servers": ["grafana", "grafana"]}').servers).toEqual(['grafana']);
+    expect(() => parseHookPolicy('{"servers": [1]}')).toThrow('"servers" must be a list');
+  });
+
   test('an absent rules list means every default', () => {
     expect(parseHookPolicy('{}').rules).toEqual([...DEFAULT_RULES]);
   });

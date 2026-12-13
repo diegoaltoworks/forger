@@ -8,7 +8,7 @@
 import {resolve} from 'path';
 
 import type {DefaultRule, HookPolicy} from './policy';
-import {isReadOnlyTool} from './calls';
+import {isReadOnlyTool, toolServer} from './calls';
 import {programName, scriptOf, segments, type Segment} from './shell';
 
 export interface ToolCall {
@@ -93,6 +93,8 @@ const GH_VALUED = new Set(['-X', '--method', '-H', '--header', '-f', '--raw-fiel
 const GH_FIELDS = new Set(['-f', '--raw-field', '-F', '--field', '--input']);
 
 interface HttpCall {
+  /** Whether the call names a method, a field or an input: only then is it more than a read. */
+  writes: boolean;
   method: string;
   endpoint: string;
   words: string[];
@@ -145,7 +147,7 @@ function ghApi(words: string[]): HttpCall | null {
     }
     if (!w.startsWith('-') && endpoint === '') endpoint = w;
   }
-  return {method: method ?? (fields ? 'POST' : 'GET'), endpoint, words: args};
+  return {writes: method !== null || fields, method: method ?? (fields ? 'POST' : 'GET'), endpoint, words: args};
 }
 
 const CURL_DATA = /^(-d|--data|--data-raw|--data-binary|--data-urlencode|--json|-F|--form|-T|--upload-file)/;
@@ -164,7 +166,7 @@ function curl(words: string[]): HttpCall | null {
     if (/^(PUT|POST|PATCH|DELETE)$/.test(w) && program.startsWith('http')) method = w;
     if (/^https?:\/\/|\/repos\//.test(w)) urls.push(w);
   }
-  return {method: method ?? (data ? 'POST' : 'GET'), endpoint: urls.join(' '), words};
+  return {writes: (method !== null && method !== 'GET') || data, method: method ?? (data ? 'POST' : 'GET'), endpoint: urls.join(' '), words};
 }
 
 function httpCall(words: string[]): HttpCall | null {
@@ -181,7 +183,7 @@ const PROTECTION_ENDPOINT = /(^|\/)(branches\/[^\s?]+\/protection|rulesets)(\/|\
 
 /** A call whose method or, when it may write, whose endpoint is known only when it runs. */
 function unknownCall(call: HttpCall): boolean {
-  return EXPANDS.test(call.method) || (call.method !== 'GET' && EXPANDS.test(call.endpoint));
+  return EXPANDS.test(call.method) || (call.writes && EXPANDS.test(call.endpoint));
 }
 
 function isGraphql(call: HttpCall): boolean {
@@ -191,7 +193,7 @@ function isGraphql(call: HttpCall): boolean {
 function breaksMerge(words: string[]): boolean {
   if (programName(words[0]) === 'gh') {
     const args = ghCommand(words);
-    if (args.slice(0, 2).some(w => EXPANDS.test(w))) return true;
+    if (args[0] !== 'api' && args.slice(0, 2).some(w => EXPANDS.test(w))) return true;
     if (args[0] === 'pr' && args[1] === 'merge') return true;
   }
   const call = httpCall(words);
@@ -479,7 +481,11 @@ export function decideWorker(policy: HookPolicy, call: ToolCall, facts: WorkerFa
     if (path !== null && policy.rules.includes('state-edit') && isStatePath(path, facts.statePaths, facts.roots ? {cwd: facts.cwd ?? '', roots: facts.roots} : undefined)) return refuse('state-edit', `${call.tool_name} ${path}`);
     return ALLOW;
   }
-  if (call.tool_name !== 'Bash') return isReadOnlyTool(call.tool_name) ? ALLOW : refuse(HIDDEN_RULE, call.tool_name);
+  if (call.tool_name !== 'Bash') {
+    const server = toolServer(call.tool_name);
+    if (server !== null) return policy.servers.includes(server) ? ALLOW : refuse(HIDDEN_RULE, call.tool_name);
+    return isReadOnlyTool(call.tool_name) ? ALLOW : refuse(HIDDEN_RULE, call.tool_name);
+  }
   const command = commandOf(call);
   if (command === null) return ALLOW;
   return judgeCommand(policy, command, facts, refuse, leave, 0, new Set());
