@@ -183,3 +183,4 @@
 {"event":"worker_denied","at":"2026-12-13T14:34:37.079Z","iteration":429,"ticket":"issue-804","reason":"merge: gh pr checks 848 | awk '{print $2}' | sort | uniq -c; gh pr merge 848 --squash 2>&1 | tail -2; gh pr view 848 --json state -q .state"}
 {"event":"worker_denied","at":"2026-12-13T14:34:42.132Z","iteration":429,"ticket":"issue-804","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-804/plugins/forger"}
 {"event":"worker_denied","at":"2026-12-13T14:34:44.343Z","iteration":429,"ticket":"issue-804","reason":"other-engine: merge from /home/diego/work/forger/.forger/worktrees/issue-804/plugins/forger"}
+{"event":"merged","at":"2026-12-13T14:36:38.093Z","iteration":429,"ticket":"issue-804","reason":null}
