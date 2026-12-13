@@ -4,6 +4,7 @@ import {existsSync} from 'fs';
 import {join} from 'path';
 
 import type {CommandRunner} from '../../ports';
+import {quote} from '../../tracker';
 import type {TreeFacts} from './problems';
 
 export function repoTree(root: string, run: CommandRunner): TreeFacts {
@@ -11,7 +12,7 @@ export function repoTree(root: string, run: CommandRunner): TreeFacts {
   const files = (): string[] => (tracked ??= run('git ls-files').split('\n').filter(f => f !== ''));
   const ignored = (path: string): boolean => {
     try {
-      run(`git check-ignore -q -- '${path}'`);
+      run(`git check-ignore -q -- ${quote(path)}`);
       return true;
     } catch {
       return false;

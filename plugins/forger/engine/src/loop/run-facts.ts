@@ -18,6 +18,7 @@
  */
 
 import type {CommandRunner} from '../ports';
+import {quote} from '../tracker';
 import {ciConfigured, viewPr, type PrFact} from './pr-checks';
 
 export interface RunSnapshot {
@@ -37,8 +38,8 @@ function lines(out: string): string[] {
 }
 
 function remoteBase(run: CommandRunner, baseBranch: string): string {
-  run(`git fetch --quiet origin ${baseBranch}`);
-  return run(`git rev-parse origin/${baseBranch}`);
+  run(`git fetch --quiet origin ${quote(baseBranch)}`);
+  return run(`git rev-parse ${quote(`origin/${baseBranch}`)}`);
 }
 
 export function takeSnapshot(run: CommandRunner, baseBranch: string): RunSnapshot {
@@ -93,7 +94,7 @@ export function commitsMade(reflog: string[]): string[] {
 function ownCommitOnBase(run: CommandRunner, base: string, before: RunSnapshot): boolean {
   const all = lines(run('git reflog --format="%H %gs"'));
   const fresh = all.slice(0, Math.max(0, all.length - before.reflogLength));
-  return base !== '' && commitsMade(fresh).some(sha => run(`git merge-base --is-ancestor ${sha} ${base} && echo yes`) === 'yes');
+  return base !== '' && commitsMade(fresh).some(sha => run(`git merge-base --is-ancestor ${quote(sha)} ${quote(base)} && echo yes`) === 'yes');
 }
 
 function branchOfRun(run: CommandRunner, baseBranch: string, before: RunSnapshot): string | null {
@@ -116,7 +117,7 @@ export function gatherFacts(
   const after = remoteBase(run, baseBranch);
   const branch = knownBranch ?? branchOfRun(run, baseBranch, before);
 
-  const pushed = branch !== null && run(`git ls-remote --heads origin ${branch}`) !== '';
+  const pushed = branch !== null && run(`git ls-remote --heads origin ${quote(branch)}`) !== '';
 
   const pr = branch ? viewPr(run, branch, ciConfigured(run, baseBranch)) : null;
   // A known branch means the reflog at hand is not the run's, so its commits are not either.

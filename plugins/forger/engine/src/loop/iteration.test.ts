@@ -34,10 +34,10 @@ async function runBesideAnotherMerge(says: 'decline' | 'stop') {
   const config = mergeConfig({});
   let spawned = false;
   const git = (cmd: string): string => {
-    if (cmd === 'git rev-parse origin/main') return spawned ? 'bbb' : 'aaa';
-    if (cmd === 'git merge-base --is-ancestor aaa bbb && echo yes') return 'yes';
+    if (cmd === "git rev-parse 'origin/main'") return spawned ? 'bbb' : 'aaa';
+    if (cmd === "git merge-base --is-ancestor 'aaa' 'bbb' && echo yes") return 'yes';
     if (cmd === 'git branch --show-current') return spawned ? 'feat/the_ticket' : 'main';
-    if (cmd === 'git ls-remote --heads origin feat/the_ticket') return 'ccc';
+    if (cmd === "git ls-remote --heads origin 'feat/the_ticket'") return 'ccc';
     if (cmd === 'git reflog --format="%H %gs"') return spawned ? 'ccc commit: wip\naaa checkout: moving from main to feat/the_ticket' : '';
     return '';
   };

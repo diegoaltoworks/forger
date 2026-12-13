@@ -166,7 +166,7 @@ describe('the ticket a check reads', () => {
       if (cmd.startsWith('git merge-base')) return 'abc123';
       if (cmd.startsWith('git rev-parse')) return 'feat/issue-9';
       if (cmd.startsWith('git diff --name-status')) return `M\t${baseline}`;
-      if (cmd === `git show abc123:${baseline}`) return '{"line_coverage": 90}';
+      if (cmd === `git show 'abc123:${baseline}'`) return '{"line_coverage": 90}';
       return '';
     });
     const guards: CheckContext = {

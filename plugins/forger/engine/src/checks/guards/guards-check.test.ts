@@ -38,7 +38,7 @@ function git(opts: {diff?: string; untracked?: string; base?: Record<string, str
       if (opts.body === undefined) throw new Error('no gh');
       return opts.body;
     }
-    const shown = /^git show \S+:(.+)$/.exec(cmd);
+    const shown = /^git show '[^:]*:(.+)'$/.exec(cmd);
     return shown ? (opts.base?.[shown[1]] ?? '') : '';
   };
 }
