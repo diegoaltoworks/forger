@@ -71,3 +71,4 @@
 {"event":"answered","at":"2026-12-13T10:02:32.087Z","iteration":394,"ticket":"issue-779","reason":"Release it: the owner said to keep going with the docs review. The next worker rebases on main and fixes the three faults named when the pull request was sent back."}
 {"event":"engine_started","at":"2026-12-13T10:02:36.522Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
 {"event":"picked","at":"2026-12-13T10:03:09.525Z","iteration":400,"ticket":"issue-777","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-13T10:07:56.034Z","iteration":400,"ticket":"issue-777","reason":"other-engine: merge from /home/diego/work/forger/.forger/worktrees/issue-777/plugins/forger"}
