@@ -89,7 +89,7 @@ export function readAllVerdicts(dir: string): VerdictRecord[] {
   const prs = new Set<number>();
   for (const name of readdirSync(dir)) {
     const m = /^pr-(\d+)-.+\.json$/.exec(name);
-    if (m) prs.add(parseInt(m[1], 10));
+    if (m) prs.add(parseInt(m[1] ?? '', 10));
   }
   return [...prs].flatMap(pr => readVerdicts(dir, pr));
 }

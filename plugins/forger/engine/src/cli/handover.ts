@@ -39,6 +39,7 @@ export const handover: Command = {
     if (move.move === 'hand_over') {
       try {
         const h = handedOver(records, max)[0];
+        if (h === undefined) throw new Error('nothing is handed over');
         const texts: Record<string, string> = {};
         const issue = issueNumber(h.ticket);
         const tracker = ctx.tracker();

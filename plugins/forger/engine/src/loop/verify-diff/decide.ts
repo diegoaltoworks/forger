@@ -21,8 +21,8 @@ function unquoted(path: string): string {
   const named: Record<string, string> = {t: '\t', n: '\n', r: '\r', a: '\x07', b: '\b', f: '\f', v: '\v'};
   const parts = path.slice(1, -1).match(/\\[0-7]{3}|\\.|[^\\]+/g) ?? [];
   const bytes = parts.map(p => {
-    if (p[0] !== '\\') return Buffer.from(p);
-    return p.length === 4 ? Buffer.from([parseInt(p.slice(1), 8)]) : Buffer.from(named[p[1]] ?? p[1]);
+    if (p.charAt(0) !== '\\') return Buffer.from(p);
+    return p.length === 4 ? Buffer.from([parseInt(p.slice(1), 8)]) : Buffer.from(named[p.charAt(1)] ?? p.charAt(1));
   });
   return Buffer.concat(bytes).toString('utf-8');
 }

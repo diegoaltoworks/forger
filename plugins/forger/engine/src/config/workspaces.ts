@@ -43,7 +43,7 @@ function pnpmPatterns(text: string): string[] {
     else if (/^\S/.test(line)) inPackages = false;
     else if (inPackages) {
       const m = /^\s*-\s*['"]?([^'"#\s]+)['"]?/.exec(line);
-      if (m) out.push(m[1]);
+      if (m?.[1] !== undefined) out.push(m[1]);
     }
   }
   return out;

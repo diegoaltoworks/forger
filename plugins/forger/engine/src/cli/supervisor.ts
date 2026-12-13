@@ -165,7 +165,7 @@ function recordedWaiting(ctx: CommandContext, events: ReturnType<typeof readOrie
   return [
     ...ownerWaiting(ctx, links),
     ...uncausedClearItems(events).map(item => deskItem('uncaused_clear', item)),
-    ...failedDeliveryItems(events).map((item, n) => deskItem('failed_delivery', item, {number: delivered[n]})),
+    ...failedDeliveryItems(events).map((item, n) => deskItem('failed_delivery', item, {number: delivered[n] ?? null})),
     ...processChangeItems(processChanges).map(item => deskItem('process_change', item, {evidence: ['.forger/comparisons.json']})),
   ];
 }

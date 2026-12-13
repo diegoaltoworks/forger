@@ -65,14 +65,14 @@ export function recommendationFrom(text: string): string | null {
   }
   const at = lines.findIndex(l => /^\W*(?:\*\*)?recommendations?(?:\*\*)?\s*[:-]/i.test(l.trim()) || /\bI recommend\b/i.test(l));
   if (at < 0) return null;
-  return sentence(lines[at].trim().replace(/^\W*(?:\*\*)?recommendations?\s*[:-]?\s*(?:\*\*)?\s*/i, ''));
+  return sentence((lines[at] ?? '').trim().replace(/^\W*(?:\*\*)?recommendations?\s*[:-]?\s*(?:\*\*)?\s*/i, ''));
 }
 
 /** The first sentence, without markup or a closing full stop. */
 function sentence(text: string): string | null {
   const flat = text.replace(/\*\*/g, '').replace(/^(?:[-*]|\d+\.)\s+/, '').trim();
   const cut = /^(.+?[^.\s])(?:\.\s|\.$|$)/.exec(flat);
-  return cut === null ? null : cut[1];
+  return cut?.[1] ?? null;
 }
 
 /** The first paragraph before the next heading; a lead-in that ends with a colon gives way to the text after it. */
@@ -304,7 +304,7 @@ export function readComparisons(text: string): ComparisonsRead {
 
 /** The commit the next comparison starts from: the engine of the last entry; null with no entry. */
 export function lastComparedCommit(entries: Comparison[]): string | null {
-  return entries.length === 0 ? null : entries[entries.length - 1].engine;
+  return entries.length === 0 ? null : entries[entries.length - 1]?.engine ?? null;
 }
 
 export interface ProcessChange {

@@ -20,7 +20,7 @@ export function fileReplay(tracker: Tracker, plan: IssuePlan[], intakeLabel: str
     if (!Number.isInteger(number)) throw new Error(`could not read the issue number for "${p.id}" from: ${url}`);
     numbers[p.id] = number;
     if (p.blockedBy.length) linkBlockers(tracker, number);
-    filed.push({id: p.id, number, title: p.title, blockedBy: p.blockedBy.map(b => numbers[b])});
+    filed.push({id: p.id, number, title: p.title, blockedBy: p.blockedBy.map(b => numbers[b] ?? 0)});
   }
   return filed;
 }

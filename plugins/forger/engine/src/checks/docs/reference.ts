@@ -26,16 +26,17 @@ export function checkCommandMentions(file: string, text: string, help: CommandHe
   const out: Finding[] = [];
   splitFences(text).prose.forEach((line, i) => {
     for (const span of line.matchAll(SPAN)) {
-      const m = ENGINE_COMMAND.exec(span[1]);
+      const m = ENGINE_COMMAND.exec(span[1] ?? '');
       if (!m) continue;
-      const [, command, rest] = m;
+      const [, command = '', rest = ''] = m;
       const at = {file, line: i + 1, opinion: COMMANDS_OPINION};
       if (!Object.hasOwn(help, command)) {
         out.push({...at, rule: 'unknown-command', detail: `\`${span[1]}\` names the command "${command}", which the help text does not list`});
         continue;
       }
       for (const f of rest.matchAll(FLAG)) {
-        if (!ALWAYS.has(f[1]) && !hasFlag(help[command], f[1])) out.push({...at, rule: 'unknown-flag', detail: `\`${span[1]}\` names the flag --${f[1]}, which the help of "${command}" does not list`});
+        const flag = f[1] ?? '';
+        if (!ALWAYS.has(flag) && !hasFlag(help[command] ?? '', flag)) out.push({...at, rule: 'unknown-flag', detail: `\`${span[1]}\` names the flag --${flag}, which the help of "${command}" does not list`});
       }
     }
   });
@@ -45,7 +46,7 @@ export function checkCommandMentions(file: string, text: string, help: CommandHe
 /** The top-level key a table row documents: its first code span, up to the first dot. */
 function rowKey(line: string): string | null {
   const m = /^\|\s*`([a-z_]+)(?:\.[^`]*)?`/.exec(line);
-  return m ? m[1] : null;
+  return m?.[1] ?? null;
 }
 
 /** The config keys the configuration page's table lacks, and the rows that name a key the config does not have. */
@@ -55,8 +56,8 @@ export function checkConfigKeys(file: string, text: string, keys: readonly strin
   if (head < 0) return [{file, line: 1, rule: 'config-key-missing', opinion: CONFIG_KEYS_OPINION, detail: 'the page has no table headed "Field" to compare with the config keys'}];
   const out: Finding[] = [];
   const seen = new Set<string>();
-  for (let i = head + 1; i < lines.length && lines[i].startsWith('|'); i++) {
-    const key = rowKey(lines[i]);
+  for (let i = head + 1; i < lines.length && (lines[i] ?? '').startsWith('|'); i++) {
+    const key = rowKey(lines[i] ?? '');
     if (key === null) continue;
     seen.add(key);
     if (!keys.includes(key)) out.push({file, line: i + 1, rule: 'config-key-unknown', opinion: CONFIG_KEYS_OPINION, detail: `the table has a row for "${key}", which the config type has no key for`});

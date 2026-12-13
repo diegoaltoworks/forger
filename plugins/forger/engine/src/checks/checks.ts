@@ -187,7 +187,9 @@ export async function runChecks(projectRoot: string, pluginRoot: string, run: Co
   const outputs = [];
   // One at a time: a check may serve the app, and the order of the report is the order of the lock.
   for (const check of ids) {
-    const out = await CHECKS[check](ctx);
+    const runCheck = CHECKS[check];
+    if (!runCheck) continue;
+    const out = await runCheck(ctx);
     outputs.push({check, ...(Array.isArray(out) ? {findings: out} : out)});
   }
   return buildReport(outputs, waivers, listOpinions(available, lock));

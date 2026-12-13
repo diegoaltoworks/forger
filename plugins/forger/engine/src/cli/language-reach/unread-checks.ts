@@ -26,7 +26,9 @@ export function unreadChecks(projectRoot: string, pluginRoot: string, run: Comma
   const installed = checksToRun(loadPacks(pluginRoot), parseLock(readFileSync(lockPath, 'utf-8')));
   const out: UnreadCheck[] = [];
   for (const check of installed.filter(c => c in READERS)) {
-    const unread = READERS[check](projectRoot, run);
+    const reader = READERS[check];
+    if (!reader) continue;
+    const unread = reader(projectRoot, run);
     if (unread.length > 0) out.push({check, extensions: unread.map(u => u.extension), files: unread.reduce((n, u) => n + u.count, 0)});
   }
   return out;

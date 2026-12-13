@@ -24,7 +24,7 @@ export function mergeMode(body: string | null | undefined): MergeMode {
     const heading = /^#{1,6}\s+(.*?)\s*$/.exec(line);
     if (heading) {
       if (inSection) return 'when green';
-      inSection = /^merge\s*:?$/i.test(heading[1]);
+      inSection = /^merge\s*:?$/i.test(heading[1] ?? '');
       continue;
     }
     if (inSection && line.trim() !== '') {

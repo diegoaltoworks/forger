@@ -70,4 +70,9 @@ describe('decoding a PNG', () => {
     expect(() => decodePng(new Uint8Array([1, 2, 3]))).toThrow('not a PNG');
     expect(() => decodePng(png(1, 1, 3, [[0, 0]]))).toThrow('unsupported PNG');
   });
+
+  test('a truncated row reads its missing bytes as zero', () => {
+    const decoded = decodePng(png(2, 1, 2, [[0, 5, 6, 7]]));
+    expect(samplePixels(decoded)).toEqual([[5, 6, 7], [0, 0, 0]]);
+  });
 });

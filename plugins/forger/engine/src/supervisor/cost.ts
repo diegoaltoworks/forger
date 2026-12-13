@@ -52,11 +52,12 @@ export function mergePrices(base: PriceTable, override: unknown): PriceTable | n
 }
 
 export function priceFor(model: string, prices: PriceTable): ModelPrice | null {
-  if (prices[model] !== undefined) return prices[model];
+  const exact = prices[model];
+  if (exact !== undefined) return exact;
   const key = Object.keys(prices)
     .filter(k => model.includes(k))
     .sort((a, b) => b.length - a.length)[0];
-  return key === undefined ? null : prices[key];
+  return key === undefined ? null : (prices[key] ?? null);
 }
 
 /**

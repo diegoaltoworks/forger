@@ -62,14 +62,15 @@ export function parseCriteria(body: string): Criterion[] {
   for (const line of lines) {
     const heading = HEADING.exec(line);
     if (heading) {
-      inAcceptance = /^acceptance\b/i.test(heading[1]);
+      inAcceptance = /^acceptance\b/i.test(heading[1] ?? '');
       if (inAcceptance) hasSection = true;
       continue;
     }
     const item = CHECKBOX.exec(line);
     if (!item) continue;
-    all.push(item[1]);
-    if (inAcceptance) inSection.push(item[1]);
+    const text = item[1] ?? '';
+    all.push(text);
+    if (inAcceptance) inSection.push(text);
   }
   return (hasSection ? inSection : all).map((text, i) => ({id: `c${i + 1}`, text}));
 }
@@ -83,11 +84,12 @@ export function parseUiStates(body: string): Criterion[] {
   for (const line of body.split(/\r?\n/)) {
     const heading = HEADING.exec(line);
     if (heading) {
-      inSection = /^ui states\b/i.test(heading[1]);
+      inSection = /^ui states\b/i.test(heading[1] ?? '');
       continue;
     }
     const item = inSection ? BULLET.exec(line) : null;
-    if (item && !/^none\.?$/i.test(item[1])) texts.push(item[1]);
+    const text = item?.[1];
+    if (text !== undefined && !/^none\.?$/i.test(text)) texts.push(text);
   }
   return texts.map((text, i) => ({id: `u${i + 1}`, text, ui: true}));
 }

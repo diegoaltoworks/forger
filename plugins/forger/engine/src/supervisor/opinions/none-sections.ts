@@ -11,13 +11,13 @@ export interface SectionNone {
 
 /** The `## ` headings of a Markdown text, in order. */
 export function sectionNames(markdown: string): string[] {
-  return [...markdown.replace(/<!--[\s\S]*?-->/g, '').matchAll(/^## (.+?)\s*$/gm)].map(m => m[1]);
+  return [...markdown.replace(/<!--[\s\S]*?-->/g, '').matchAll(/^## (.+?)\s*$/gm)].map(m => m[1] ?? '');
 }
 
 /** The answer under a heading, comments removed; null when the body has no such section. */
 function answer(body: string, section: string): string | null {
   const parts = body.replace(/<!--[\s\S]*?-->/g, '').split(/^## /m).slice(1);
-  const hit = parts.find(p => p.split('\n')[0].trim() === section);
+  const hit = parts.find(p => (p.split('\n')[0] ?? '').trim() === section);
   return hit === undefined ? null : hit.split('\n').slice(1).join('\n').trim();
 }
 

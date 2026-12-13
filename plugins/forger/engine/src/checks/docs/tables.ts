@@ -29,12 +29,14 @@ function packRows(lines: string[], pack: string): {line: number; rows: string} |
   let level = 0;
   let rows = '';
   for (let i = 0; i < lines.length; i++) {
-    const h = HEADING.exec(lines[i]);
-    if (h && start >= 0 && h[1].length <= level) break;
-    if (h && start < 0 && h[2].toLowerCase() === `the ${pack} pack`) {
+    const line = lines[i] ?? '';
+    const h = HEADING.exec(line);
+    const [, hashes = '', title = ''] = h ?? [];
+    if (h && start >= 0 && hashes.length <= level) break;
+    if (h && start < 0 && title.toLowerCase() === `the ${pack} pack`) {
       start = i;
-      level = h[1].length;
-    } else if (start >= 0 && lines[i].startsWith('|')) rows += `${lines[i]}\n`;
+      level = hashes.length;
+    } else if (start >= 0 && line.startsWith('|')) rows += `${line}\n`;
   }
   return start < 0 ? null : {line: start + 1, rows};
 }
@@ -58,7 +60,7 @@ export function checkCommandRows(file: string, text: string, commands: readonly 
   const cells = new Set<string>();
   for (const line of splitFences(text).prose) {
     const m = /^\|\s*`(\/forger:[a-z][a-z0-9-]*)`\s*\|/.exec(line);
-    if (m) cells.add(m[1]);
+    if (m?.[1] !== undefined) cells.add(m[1]);
   }
   return commands
     .filter(name => !cells.has(`/forger:${name}`))

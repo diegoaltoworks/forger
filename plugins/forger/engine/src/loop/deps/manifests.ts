@@ -54,7 +54,7 @@ export function declared(manifest: Manifest): {key: string; name: string; spec: 
   return [...new Map(KINDS.flatMap(kind => Object.entries(manifest[kind] ?? {})))].flatMap(([key, spec]) => {
     if (typeof spec !== 'string') return [];
     const alias = /^npm:(@?[^@]+)(?:@(.*))?$/.exec(spec);
-    return [{key, spec, name: alias ? alias[1] : key, range: alias ? (alias[2] ?? '') : spec}];
+    return [{key, spec, name: alias ? (alias[1] ?? key) : key, range: alias ? (alias[2] ?? '') : spec}];
   });
 }
 

@@ -68,7 +68,7 @@ export interface FlavourRef {
 export function parseFlavourRef(ref: string): FlavourRef {
   const m = /^([A-Za-z0-9._-]+)(?:@(\d+))?$/.exec(ref.trim());
   if (!m) throw new Error(`flavour must be "<name>" or "<name>@<version>", got "${ref}"`);
-  return {name: m[1], version: m[2] === undefined ? null : Number(m[2])};
+  return {name: m[1] ?? '', version: m[2] === undefined ? null : Number(m[2])};
 }
 
 /** A flavour as the config names it. */

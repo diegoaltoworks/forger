@@ -38,9 +38,10 @@ function numbersOf(text: string): Map<string, number> {
   const out = new Map<string, number>();
   const seen = new Map<string, number>();
   for (const m of text.matchAll(NUMBER)) {
-    const n = (seen.get(m[1]) ?? 0) + 1;
-    seen.set(m[1], n);
-    out.set(n === 1 ? m[1] : `${m[1]}#${n}`, Number(m[2]));
+    const key = m[1] ?? '';
+    const n = (seen.get(key) ?? 0) + 1;
+    seen.set(key, n);
+    out.set(n === 1 ? key : `${key}#${n}`, Number(m[2]));
   }
   return out;
 }

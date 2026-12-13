@@ -50,18 +50,23 @@ export function readResultLine(raw: string): {name: string; passed: boolean} | n
   const line = raw.replace(ANSI, '');
   const pw = PLAYWRIGHT_LINE.exec(line);
   if (pw) {
-    if (pw[1] === '-') return null;
-    const parts = pw[2].split(' \u203a ').map(p => p.trim());
-    parts[0] = parts[0].replace(/:\d+(?::\d+)?$/, '');
-    return {name: parts.join(' > '), passed: pw[1] === '\u2713'};
+    const [, mark = '', title = ''] = pw;
+    if (mark === '-') return null;
+    const [first = '', ...rest] = title.split(' \u203a ').map(p => p.trim());
+    const parts = [first.replace(/:\d+(?::\d+)?$/, ''), ...rest];
+    return {name: parts.join(' > '), passed: mark === '\u2713'};
   }
   const tap = TEST_LINE.exec(line);
   if (tap) {
-    if (TAP_SKIPPED.test(tap[3])) return null;
-    return {name: tap[3], passed: tap[1] === 'pass' || tap[2] === 'ok'};
+    const [, status, ok, name = ''] = tap;
+    if (TAP_SKIPPED.test(name)) return null;
+    return {name, passed: status === 'pass' || ok === 'ok'};
   }
   const vt = VITEST_LINE.exec(line);
-  if (vt && vt[1] !== '\u2193' && !VITEST_FILE_COUNT.test(vt[2])) return {name: vt[2], passed: vt[1] === '\u2713'};
+  if (vt) {
+    const [, mark, name = ''] = vt;
+    if (mark !== '\u2193' && !VITEST_FILE_COUNT.test(name)) return {name, passed: mark === '\u2713'};
+  }
   return null;
 }
 
@@ -91,7 +96,7 @@ export function testNameMatches(reported: string, ref: string): boolean {
   if (reported.includes(ref)) return true;
   const want = segments(ref);
   const have = segments(reported);
-  if (want.length === 0 || have.length === 0 || want[want.length - 1] !== have[have.length - 1]) return false;
+  if (want.length === 0 || have.length === 0 || want.at(-1) !== have.at(-1)) return false;
   let i = 0;
   for (const part of have.slice(0, -1)) if (i < want.length - 1 && part === want[i]) i++;
   return i === want.length - 1;
@@ -103,19 +108,19 @@ export function shellWords(line: string): string[] {
   let cur: string | null = null;
   let quote: '"' | "'" | null = null;
   for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
+    const ch = line.charAt(i);
     if (quote === "'") {
       if (ch === "'") quote = null;
       else cur += ch;
     } else if (quote === '"') {
       if (ch === '"') quote = null;
-      else if (ch === '\\' && i + 1 < line.length && '"\\$`'.includes(line[i + 1])) cur += line[++i];
+      else if (ch === '\\' && i + 1 < line.length && '"\\$`'.includes(line.charAt(i + 1))) cur += line.charAt(++i);
       else cur += ch;
     } else if (ch === "'" || ch === '"') {
       quote = ch;
       cur = cur ?? '';
     } else if (ch === '\\' && i + 1 < line.length) {
-      cur = (cur ?? '') + line[++i];
+      cur = (cur ?? '') + line.charAt(++i);
     } else if (/\s/.test(ch)) {
       if (cur !== null) words.push(cur);
       cur = null;
@@ -148,10 +153,11 @@ export function normalizeCommand(command: string, dir = '.', roots: string[] = [
   let words = shellWords(command);
   let folder = folderOf(dir);
   for (let guard = 0; guard < 8; guard++) {
-    if ((words[0] === 'sh' || words[0] === 'bash') && words[1] === '-c' && words.length === 3) {
-      words = shellWords(words[2]);
-    } else if (words[0] === 'cd' && words.length > 3 && words[2] === '&&') {
-      folder = folderOf(isAbsolute(words[1]) ? words[1] : join(folder, words[1]));
+    const [head, second = '', third = ''] = words;
+    if ((head === 'sh' || head === 'bash') && second === '-c' && words.length === 3) {
+      words = shellWords(third);
+    } else if (head === 'cd' && words.length > 3 && third === '&&') {
+      folder = folderOf(isAbsolute(second) ? second : join(folder, second));
       words = words.slice(3);
     } else break;
   }

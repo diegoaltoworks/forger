@@ -14,7 +14,7 @@ import {readSupervisor, supervisorEngineLine} from './supervise/lease';
 
 /** The marker keeps the child from restarting itself again: one restart only. */
 function restartSelf(): number {
-  const child = spawnSync(process.argv[0], process.argv.slice(1), {stdio: 'inherit', env: {...process.env, FORGER_RESTARTED: '1'}});
+  const child = spawnSync(process.argv[0] ?? 'bun', process.argv.slice(1), {stdio: 'inherit', env: {...process.env, FORGER_RESTARTED: '1'}});
   return child.status ?? 1;
 }
 

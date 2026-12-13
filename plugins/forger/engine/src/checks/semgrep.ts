@@ -50,7 +50,7 @@ export function gate(sarifPath: string, baselinePath: string): {code: number; li
 }
 
 export function main(argv: string[], print: (line: string) => void): number {
-  const {code, lines} = gate(argv[0], argv[1]);
+  const {code, lines} = gate(argv[0] ?? '', argv[1] ?? '');
   for (const l of lines) print(l);
   return code;
 }

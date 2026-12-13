@@ -15,7 +15,7 @@ export interface TaggedEvent extends TerminalEvent {
 /** A name per path: the folder name, or the whole path for a folder name two repositories share. */
 export function repoNames(paths: string[]): string[] {
   const base = paths.map(p => basename(p.replace(/\/+$/, '')) || p);
-  return base.map((b, i) => (base.filter(x => x === b).length > 1 ? paths[i] : b));
+  return base.map((b, i) => (base.filter(x => x === b).length > 1 ? (paths[i] ?? b) : b));
 }
 
 export function tagEvent(repo: string, e: TerminalEvent): TaggedEvent {

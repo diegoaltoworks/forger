@@ -51,18 +51,18 @@ export function decodePng(buf: Uint8Array): DecodedPng {
     const filter = raw[y * (stride + 1)];
     const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
     for (let x = 0; x < stride; x++) {
-      const left = x >= channels ? out[y * stride + x - channels] : 0;
-      const up = y > 0 ? out[(y - 1) * stride + x] : 0;
-      const upLeft = y > 0 && x >= channels ? out[(y - 1) * stride + x - channels] : 0;
+      const left = x >= channels ? out[y * stride + x - channels] ?? 0 : 0;
+      const up = y > 0 ? out[(y - 1) * stride + x] ?? 0 : 0;
+      const upLeft = y > 0 && x >= channels ? out[(y - 1) * stride + x - channels] ?? 0 : 0;
       const add = filter === 0 ? 0 : filter === 1 ? left : filter === 2 ? up : filter === 3 ? (left + up) >> 1 : filter === 4 ? paeth(left, up, upLeft) : -1;
       if (add < 0) throw new Error(`unsupported PNG filter ${filter}`);
-      out[y * stride + x] = (line[x] + add) & 255;
+      out[y * stride + x] = ((line[x] ?? 0) + add) & 255;
     }
   }
   const rgba = new Uint8Array(width * height * 4);
   for (let i = 0; i < width * height; i++) {
     rgba.set(out.subarray(i * channels, i * channels + 3), i * 4);
-    rgba[i * 4 + 3] = channels === 4 ? out[i * channels + 3] : 255;
+    rgba[i * 4 + 3] = channels === 4 ? (out[i * channels + 3] ?? 255) : 255;
   }
   return {width, height, data: rgba};
 }
@@ -73,7 +73,7 @@ export function samplePixels(png: DecodedPng, max = 2500): Array<[number, number
   const step = Math.max(1, Math.ceil(total / max));
   const out: Array<[number, number, number]> = [];
   for (let i = 0; i < total; i += step) {
-    if (png.data[i * 4 + 3] > 0) out.push([png.data[i * 4], png.data[i * 4 + 1], png.data[i * 4 + 2]]);
+    if ((png.data[i * 4 + 3] ?? 0) > 0) out.push([png.data[i * 4] ?? 0, png.data[i * 4 + 1] ?? 0, png.data[i * 4 + 2] ?? 0]);
   }
   return out;
 }
@@ -86,7 +86,7 @@ const CRC_TABLE = Uint32Array.from({length: 256}, (_, n) => {
 
 function crc32(bytes: Uint8Array): number {
   let c = 0xffffffff;
-  for (const b of bytes) c = CRC_TABLE[(c ^ b) & 255] ^ (c >>> 8);
+  for (const b of bytes) c = (CRC_TABLE[(c ^ b) & 255] ?? 0) ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
 

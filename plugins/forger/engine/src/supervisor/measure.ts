@@ -138,7 +138,7 @@ export function parseIterationLog(text: string): IterationRecord | null {
   }
   const plan = parsePlanLine(field('plan'));
   // Only the header: the worker's output below it may hold any line.
-  const header = text.split(/^=== output ===$/m)[0];
+  const header = text.split(/^=== output ===$/m)[0] ?? '';
   const phases = /^phases: (.*)$/m.exec(header)?.[1];
   return {
     ...(plan ? {plan} : {}),
@@ -169,7 +169,7 @@ export function parseBudgets(workLog: string): BudgetRecord[] {
       continue;
     }
     const m = /Ticket: (\S+) \[([^,\]]+), \$([0-9.]+)\](?: session ([0-9a-f-]+))?/.exec(line);
-    if (m === null) continue;
+    if (m === null || m[1] === undefined || m[2] === undefined) continue;
     const sessionId = m[4] ?? prefix;
     out.push({ticket: m[1], model: m[2], budgetUsd: Number(m[3]), ...(sessionId === undefined ? {} : {sessionId})});
     prefix = undefined;
@@ -247,7 +247,7 @@ function verificationMeasures(verdicts: VerdictRecord[], iterations: IterationRe
     if (records.some(r => r.decision !== 'pass')) blocked += 1;
     if (records.some(r => r.decision === 'pass')) {
       passed += 1;
-      if (failedTickets.has(records[0].ticket)) passedThenFailed += 1;
+      if (records.some(r => failedTickets.has(r.ticket))) passedThenFailed += 1;
     }
   }
   const verified = byPr.size;
@@ -337,7 +337,7 @@ export function computeMeasures(inputs: MeasureInputs): Measures {
   const first = windowed[0]?.iteration ?? null;
   const decisions = inputs.schedule ?? [];
   const starts = windowed.flatMap(it => (it.startedAt == null ? [] : [it.startedAt])).sort();
-  const windowStart = inputs.last === null || starts.length === 0 ? null : starts[0];
+  const windowStart = inputs.last === null || starts.length === 0 ? null : (starts[0] ?? null);
 
   const byCause: Record<string, number> = {};
   for (const it of windowed) if (it.cause !== 'ok') byCause[it.cause] = (byCause[it.cause] ?? 0) + 1;
@@ -378,7 +378,7 @@ export function computeMeasures(inputs: MeasureInputs): Measures {
     t.cost_usd = ticketCost(caps, inputs.sessionCosts ?? {});
     const branch = byTicket.get(t.ticket);
     if (branch !== undefined) {
-      t.ci_rounds = rounds[branch];
+      t.ci_rounds = rounds[branch] ?? null;
       matched.add(branch);
     }
   }
@@ -452,7 +452,7 @@ export function formatMeasures(m: Measures): string {
     ...m.tickets.map(
       t =>
         `  ${t.ticket}: ${t.runs} run(s), ${t.seconds}s, cap ${t.budget_cap_usd === null ? 'unknown' : `$${t.budget_cap_usd}`}, cost ${t.cost_usd === null ? 'unknown' : `$${t.cost_usd.toFixed(2)}`}, CI rounds ${t.ci_rounds ?? 'unknown'}`
-    ).flatMap((line, i) => [line, ...formatStoredPlan(m.tickets[i].plan).map(p => `    plan ${p}`)]),
+    ).flatMap((line, i) => [line, ...formatStoredPlan(m.tickets[i]?.plan).map(p => `    plan ${p}`)]),
   ];
   return lines.join('\n');
 }

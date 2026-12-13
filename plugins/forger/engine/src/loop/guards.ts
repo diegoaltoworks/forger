@@ -23,7 +23,7 @@ export function guardsSection(body: string): GuardsSection {
   for (const line of body.split(/\r?\n/)) {
     const heading = HEADING.exec(line);
     if (heading) {
-      inSection = /^guards\b/i.test(heading[1]);
+      inSection = /^guards\b/i.test(heading[1] ?? '');
       if (inSection) present = true;
       continue;
     }

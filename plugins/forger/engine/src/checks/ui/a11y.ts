@@ -32,7 +32,7 @@ export function axeFindings(pages: AuditedPage[], base: string): Finding[] {
 /** One line saying what stopped the audit and what to do about it. */
 export function unauditedDetail(error: Pick<UiInfrastructureError, 'category' | 'message'>): string {
   // An app's own output follows the first line; `check a11y` prints all of it.
-  if (error.category === 'app-not-ready') return `${error.message.split('\n')[0].replace(/:$/, '')}; make \`start\` and \`url\` in .forger/ui.json serve the app, and run \`check a11y\` to see its output`;
+  if (error.category === 'app-not-ready') return `${(error.message.split('\n')[0] ?? '').replace(/:$/, '')}; make \`start\` and \`url\` in .forger/ui.json serve the app, and run \`check a11y\` to see its output`;
   // A browser that cannot start explains itself at length; the command that installs it is on the last line.
   return error.message.replace(/\s*\n[\s\S]*\n\s*|\s*\n\s*/, ' ');
 }
