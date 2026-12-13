@@ -16,3 +16,4 @@
 {"event":"owner_merged","at":"2026-12-13T00:41:34.874Z","iteration":0,"ticket":"issue-768","reason":"PR #769"}
 {"event":"engine_started","at":"2026-12-13T00:41:53.904Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
 {"event":"picked","at":"2026-12-13T00:42:26.189Z","iteration":387,"ticket":"issue-770","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-13T00:44:26.884Z","iteration":387,"ticket":"issue-770","reason":"merge: gh pr checks 773 --watch --interval 20 2>&1 | tail -8; gh pr merge 773 --squash --delete-branch 2>&1 | tail -2"}
