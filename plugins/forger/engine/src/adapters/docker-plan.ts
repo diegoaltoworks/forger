@@ -66,6 +66,12 @@ export function cloneUrl(origin: string): string {
 export const CREDENTIAL_VARIABLES = ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN', 'CODEX_API_KEY', 'OPENAI_API_KEY', 'COPILOT_GITHUB_TOKEN', 'GH_TOKEN', 'GITHUB_TOKEN'];
 
 /**
+ * Variables whose values are never recorded. Beyond the credentials a worker receives, these are the
+ * tracker's token and the GitHub App's private key, which the engine holds and a worker never gets.
+ */
+export const REDACTED_VARIABLES = [...CREDENTIAL_VARIABLES, 'JIRA_API_TOKEN', 'FORGER_APP_PRIVATE_KEY'];
+
+/**
  * What any process on the host needs to run: the path, the home, the locale, temp, proxies and the
  * places the harnesses and gh keep their own sign-in. A worker on the host receives these, the
  * credentials above and its own forger variables; nothing else of the engine's environment passes.
