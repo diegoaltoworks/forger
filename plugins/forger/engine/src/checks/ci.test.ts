@@ -96,6 +96,44 @@ describe('gatesDrift', () => {
   });
 });
 
+describe('the workflows', () => {
+  const dir = join(REPO, '.github/workflows');
+  const names = readdirSync(dir).filter(n => n.endsWith('.yml'));
+
+  test('every action in the workflows is pinned by a commit', () => {
+    const loose = names.flatMap(n =>
+      readFileSync(join(dir, n), 'utf-8')
+        .split('\n')
+        .map((l, i) => ({n, line: i + 1, ref: l.match(/^\s*-?\s*uses:\s*(\S+)/)?.[1]}))
+        .filter(u => u.ref && !u.ref.startsWith('./') && !/@[0-9a-f]{40}$/.test(u.ref))
+        .map(u => `${u.n}:${u.line} ${u.ref}`),
+    );
+    expect(names.length).toBeGreaterThan(0);
+    expect(loose).toEqual([]);
+  });
+
+  test('ci lints the workflows and scans the pull request for secrets', () => {
+    const yaml = readFileSync(join(dir, 'ci.yml'), 'utf-8');
+    const job = yaml.split(/^ {2}(?=[\w-]+:\n)/m).find(j => /^[\w-]+:\n {4}runs-on/.test(j) && j.includes('gitleaks')) ?? '';
+    expect(job).not.toBe('');
+    for (const tool of ['gitleaks', 'actionlint', 'zizmor']) {
+      expect(job).toMatch(new RegExp(`${tool.toUpperCase()}_VERSION: \\d+\\.\\d+\\.\\d+`));
+      expect(job).toMatch(new RegExp(`${tool.toUpperCase()}_SHA256: [0-9a-f]{64}`));
+    }
+    expect(job).toContain('actionlint .github/workflows/*.yml');
+    expect(job).toContain('zizmor --offline .github/workflows');
+    expect(job).toContain('$BASE_SHA..$HEAD_SHA');
+    expect(job).not.toContain('continue-on-error');
+  });
+
+  test('ci and the release job keep the credentials policy', () => {
+    const ci = readFileSync(join(dir, 'ci.yml'), 'utf-8');
+    expect(ci.match(/persist-credentials: false/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(ci).not.toMatch(/npm install playwright\s*$/m);
+    expect(ci).toMatch(/npm install playwright@\d+\.\d+\.\d+/);
+  });
+});
+
 describe('the release workflow', () => {
   const yaml = readFileSync(join(REPO, '.github/workflows/release.yml'), 'utf-8');
   const config = loadConfig(REPO);

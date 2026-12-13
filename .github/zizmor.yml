@@ -1,0 +1,5 @@
+rules:
+  adhoc-packages:
+    ignore:
+      # The browser driver is pinned to an exact version; it has no lockfile to hold it.
+      - ci.yml
