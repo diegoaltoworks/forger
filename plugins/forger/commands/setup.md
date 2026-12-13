@@ -70,7 +70,7 @@ that), the report has a `tracked_runtime` list and a line naming the file and
 
 When the tracker is `github`, `setup` creates the loop labels itself. Relay the
 `labels` result it printed: each label created, or the error when it could not
-create them. Do not run `gh label create`. When the tracker is `jira`, no label is
+create them. Create no label by hand. When the tracker is `jira`, no label is
 made; relay the tool's `jira` answer: the variables it names as missing, and
 that `check tracker` runs the checks once they are set.
 
