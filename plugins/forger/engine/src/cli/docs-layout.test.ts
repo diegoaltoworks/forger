@@ -24,6 +24,7 @@ const HARNESS_NAMES: Record<string, string> = {claude: 'Claude Code', opencode: 
 /** The harnesses whose install is folded away; the default one stands in the open. */
 const FOLDED = HARNESSES.filter(h => h.id !== 'claude').sort((a, b) => a.id.localeCompare(b.id));
 const STEPS_SHOWN = ['setup', 'plan', 'work'];
+const startCommand = (harness: string, step: string): string => (harness === 'claude' && step === 'setup' ? '/forger-setup' : `${START_PREFIX[harness]}${step}`);
 
 const section = (text: string, heading: string) => text.split(/^## /m).find(s => s.replace(EMOJI, '').startsWith(`${heading}\n`)) ?? '';
 const detailsBlocks = (text: string) => [...text.matchAll(/<details>\n<summary><b>(.+?)<\/b><\/summary>\n([\s\S]*?)<\/details>/g)].map(m => ({name: m[1], body: m[2]}));
@@ -160,7 +161,7 @@ describe('the root README', () => {
     expect(started).toContain('once per project');
     expect(started).not.toContain('Step three above sets the project up');
     for (const step of STEPS_SHOWN) {
-      for (const h of HARNESSES) expect(started).toContain(`| ${HARNESS_NAMES[h.id]} | \`${START_PREFIX[h.id]}${step}\` |`);
+      for (const h of HARNESSES) expect(started).toContain(`| ${HARNESS_NAMES[h.id]} | \`${startCommand(h.id, step)}\` |`);
     }
     expect(read('README.md')).not.toContain('These are the Claude Code names');
     expect(read('README.md')).not.toContain('types steps two and three with that character');

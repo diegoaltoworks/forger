@@ -46,7 +46,7 @@ differs. Only Claude Code is proven by a real run; the other three are not yet p
 
 | Harness | Commands are written to | A step is started with | Setup by hand |
 |---|---|---|---|
-| Claude Code | the plugin | `/forger:<step>` | `/forger:setup` |
+| Claude Code | the plugin | `/forger:<step>` | `/forger-setup` |
 | Codex | `.agents/skills/` | `$forger-<step>` | `bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness codex` |
 | Copilot | `.github/skills/` | `/forger-<step>` | `bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness copilot` |
 | OpenCode | `.opencode/commands/` | `/forger-<step>` | `bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness opencode` |
@@ -89,7 +89,7 @@ run the setup command for your harness.
 
 | Harness | Command |
 |---|---|
-| Claude Code | `/forger:setup` |
+| Claude Code | `/forger-setup` |
 | Codex | `$forger-setup` |
 | Copilot | `/forger-setup` |
 | OpenCode | `/forger-setup` |

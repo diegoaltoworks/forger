@@ -61,7 +61,7 @@ Step three, by harness:
 
 | Harness | Command |
 |---|---|
-| Claude Code | `/forger:setup` |
+| Claude Code | `/forger-setup` |
 | Codex | `$forger-setup` |
 | Copilot | `/forger-setup` |
 | OpenCode | `/forger-setup` |
@@ -76,7 +76,7 @@ Before planning, set each project up: run the setup command in a session in that
 
 | Harness | Command |
 |---|---|
-| Claude Code | `/forger:setup` |
+| Claude Code | `/forger-setup` |
 | Codex | `$forger-setup` |
 | Copilot | `/forger-setup` |
 | OpenCode | `/forger-setup` |
