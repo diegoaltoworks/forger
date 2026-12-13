@@ -1,6 +1,6 @@
 # An independent verifier checks acceptance before merge
 
-Status: Proposed
+Status: Accepted
 
 The worker builds the change, reviews it and ticks the acceptance boxes. Gates and CI prove the code compiles and its tests pass; nothing independent checks that each acceptance criterion holds against the built result, or that the tests test what the ticket asked. A self-certified "done" is a decision the model makes about its own work, which principle 0 forbids (ADR 0002).
 

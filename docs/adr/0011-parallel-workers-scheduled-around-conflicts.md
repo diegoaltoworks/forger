@@ -1,6 +1,6 @@
 # Parallel workers, scheduled around conflicts
 
-Status: Proposed
+Status: Accepted
 
 The loop runs one worker at a time. That is the right default while the process is still being proven, but it caps throughput, and the roadmap's CI-native mode keeps a single-worker concurrency group for the same reason. `depends_on` orders tickets; nothing decides which tickets may run side by side. Whether two tickets are safe together is a decision, so it must be a tested function and not a worker's guess (ADR 0002).
 

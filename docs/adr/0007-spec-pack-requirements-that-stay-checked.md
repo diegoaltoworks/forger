@@ -1,6 +1,6 @@
 # A spec pack keeps requirements checked, backed by SLCR
 
-Status: Proposed
+Status: Accepted
 
 Opinions (how work is done) are enforced on every PR by `check`. Requirements (what the product must do) are not: an issue's acceptance checkboxes are ticked by the worker, the PR merges, and nothing looks at them again. Behaviour drifts and nobody has a cheap way to find out. [SLCR](https://github.com/wack/slcr) is an MIT-licensed format and reference tool that stores requirements as a graph with stable IDs and a MUST/SHOULD/MAY modality, prints a `slice` of one requirement and the context it needs, and runs validators that report each requirement as satisfied, unsatisfied or unknown. This ADR proposes a `spec` opinion pack built on it, and what forger takes from the idea even where it does not use the tool.
 

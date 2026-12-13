@@ -1,6 +1,6 @@
 # A sample product repository proves forger on something that is not forger
 
-Status: Proposed
+Status: Accepted
 
 Forger has mostly built forger. A loop that is good at changing its own engine and docs has not shown it can build a product: a UI, stored data, a deploy and users who ask for things. Every later step (CI-native mode, evals, the spec pack trial in [ADR 0007](0007-spec-pack-requirements-that-stay-checked.md), parallel workers in [ADR 0011](0011-parallel-workers-scheduled-around-conflicts.md)) needs a second repository to run against, so the evidence is self-referential until one exists.
 

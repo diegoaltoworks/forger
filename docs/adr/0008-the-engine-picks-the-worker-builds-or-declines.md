@@ -1,6 +1,6 @@
 # The engine picks the ticket; the worker builds it or declines on the record
 
-Status: Proposed
+Status: Accepted
 
 The engine chooses the next ticket with a tested command (`backlog --json`, `next`). A worker is then free to build a different one, and nothing stops it: the engine logs "Worker took X (engine picked Y)" and counts the run a success. That makes ticket choice a decision the model can overturn, which principle 0 forbids (ADR 0002).
 

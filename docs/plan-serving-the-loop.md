@@ -65,7 +65,7 @@ Then each need takes the lightest mechanism that serves it:
 - **What it cannot give.** It is one-way. It has no question "what is the state now", no list of what waits for the owner, and no way back for an answer. It is not the contract.
 - **How.** A projector reads the event log and posts the standard JSON form over HTTP to a collector the project names. It needs no library: the wire format is plain JSON, and the standard library does not state support for Bun.
 - **Which names.** The standard names for model work are still marked as in development and have moved once. The export uses forger's own names for the loop (ticket, stage, gate, verdict), adds the standard names where they fit, and states which version of them it follows.
-- **When.** After time and spend are kept for each step, which [the plan for lightweight decisions](https://github.com/diegoaltoworks/forger/issues/686) also asks for. Before that a trace has little to show.
+- **When.** After time and spend are kept for each step, which [the plan for lightweight decisions](plan-lightweight-decisions.md) also asks for. Before that a trace has little to show.
 
 ### A server on Bun: yes, read-only, and not first
 

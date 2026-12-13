@@ -17,15 +17,15 @@ follows from it, in order. The assessment is the rationale; the units under
 
 - **Decisions live in tools.** The pick, the outcome, the merge and "Gates
   green" are decided from facts, not from what a worker says
-  ([principle 0](01-principles.md)).
+  ([principle 0](../01-principles.md)).
 - **Acceptance is checked by someone else.** A verifier with a fresh context
   checks each criterion before the merge, and guards and ratchets stop a worker
   from loosening the thing that measures it.
 - **Failures become rules.** Each one lands in
-  [the failure catalogue](06-failure-catalogue.md) and climbs to a rule, a check
+  [the failure catalogue](../06-failure-catalogue.md) and climbs to a rule, a check
   or a tool.
 - **Opinions are files the project owns.** A project can read, change and waive
-  them ([opinion packs](08-opinion-packs.md)).
+  them ([opinion packs](../08-opinion-packs.md)).
 
 These make forger a careful builder of tickets. They do not yet make it a
 builder of apps.
@@ -159,7 +159,7 @@ waits for. The owner's decisions are recorded in the last section.
   The coverage and structure baselines are the pattern. **Ready.**
 - **G3. A periodic access review.** The loop files a review of who can read and
   change whose data, on the same schedule mechanism as the structure review
-  ([structure](09-structure.md)). **Ready.**
+  ([structure](../09-structure.md)). **Ready.**
 
 ## Out of scope
 
