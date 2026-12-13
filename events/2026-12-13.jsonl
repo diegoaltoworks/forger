@@ -29,3 +29,4 @@
 {"event":"worker_denied","at":"2026-12-13T00:57:58.994Z","iteration":389,"ticket":"issue-772","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-772/plugins/forger"}
 {"event":"owner_review","at":"2026-12-13T01:06:18.977Z","iteration":389,"ticket":"issue-772","reason":"PR #775"}
 {"event":"completed","at":"2026-12-13T01:06:37.949Z","iteration":389,"ticket":null,"reason":null}
+{"event":"owner_told","at":"2026-12-13T01:32:03.995Z","iteration":0,"ticket":"issue-772","reason":"PR #775 feat: the install skill installs the plugin in a harness that carries commands in one, so plan and work exist after the three steps (#772): https://[redacted]/diegoaltoworks/forger/pull/775","item":"owner_review"}
