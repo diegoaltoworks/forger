@@ -8,6 +8,8 @@ import {
   appendCheckRecords,
   applyWaivers,
   loadWaivers,
+  coverageExclusions,
+  coverageGaps,
   runCoverageCheck,
   runDecisionsCheck,
   runGuardsCheck,
@@ -69,7 +71,7 @@ function commandPathsOf(pluginRoot: string, harness: Harness | undefined): strin
 export const check: Command = {
   name: 'check',
   needs: 'root',
-  flags: ['json', 'summary', 'update', 'states', 'baseline', 'slower'],
+  flags: ['json', 'summary', 'update', 'states', 'baseline', 'slower', 'uncovered', 'files'],
   help: `  check [--json | --summary]
                    Run every check the installed packs declare, apply .forger/waivers.json,
                    exit non-zero on any unwaived violation; --summary prints the CI job
@@ -85,7 +87,9 @@ export const check: Command = {
   check journeys [--json] [--update [--slower]] Start the app, run each journey in .forger/journeys.json and fail on one that exits non-zero or is slower than its record in .forger/journeys-baseline.json by more than time_tolerance; no journey named, or none recorded, is a gap; --json adds each journey's seconds; --update records new and faster times and refuses a slower one unless --slower
   check budgets [--json] [--update] Run each command in .forger/budgets.json and fail on a number worse than its recorded one, an output that is not a number or a failing command; a budget with no record is a gap; --update records new and better numbers and refuses a worse one
   check tests [--json] Fail on a fix with no test, or a unit test that imports a network or process module
-  check coverage [--json] [--update] Fail when line coverage drops below the baseline; --update raises it
+  check coverage [--json] [--update] Fail when line or function coverage drops below the baseline, or a file misses the coverage_floor of .forger/testing.json; excluded files are listed on stderr; --update raises the baseline
+  check coverage --uncovered PATH  Print the uncovered lines plus the functions never called over the files under PATH
+  check coverage --files           List each file below full coverage with its line and function counts
   check ui [--json] Fail when a branch changes UI files and updates no screenshot under docs/screenshots/, or a UI file holds a raw colour literal
   check ui --states [--json] Serve the app, load every named state at every viewport and theme, and fail on a state assertion in ui.json (console errors, not_blank, in_viewport, visible, hidden, colour); exit 2 when Playwright or the app is unavailable
   check a11y [--json] Serve the app and fail on serious or critical axe violations on every route, viewport and theme (exit 2 when Playwright, axe-core or the app is unavailable)
@@ -271,11 +275,22 @@ export const check: Command = {
       process.exitCode = 1;
       return;
     }
+    if (positionals[1] === 'coverage' && (values.uncovered !== undefined || values.files)) {
+      try {
+        const out = coverageGaps(projectRoot, values.uncovered ?? null);
+        if (out !== '') console.log(out);
+      } catch (e) {
+        console.error((e as Error).message);
+        process.exitCode = 1;
+      }
+      return;
+    }
     if (positionals[1] === 'coverage' && values.update) {
       try {
         const next = updateCoverageBaseline(projectRoot);
-        const out = {updated: next !== null, line_coverage: next === null ? null : next / 100};
-        console.log(values.json ? JSON.stringify(out) : next === null ? 'coverage baseline: unchanged' : `coverage baseline: raised to ${(next / 100).toFixed(2)}%`);
+        const pct = (bp: number | null) => (bp === null ? null : bp / 100);
+        const out = {updated: next !== null, line_coverage: pct(next?.lines ?? null), function_coverage: pct(next?.functions ?? null)};
+        console.log(values.json ? JSON.stringify(out) : next === null ? 'coverage baseline: unchanged' : `coverage baseline: raised to ${(next.lines / 100).toFixed(2)}% of lines${next.functions === null ? '' : `, ${(next.functions / 100).toFixed(2)}% of functions`}`);
       } catch (e) {
         console.error((e as Error).message);
         process.exitCode = 1;
@@ -362,6 +377,9 @@ export const check: Command = {
       return;
     }
     console.log(values.json ? JSON.stringify(violations) : formatViolations(violations, positionals[1]));
+    if (positionals[1] === 'coverage') {
+      for (const e of coverageExclusions(projectRoot)) console.error(`excluded from the coverage floor: ${e.path}: ${e.reason}`);
+    }
     if (positionals[1] === 'docs') {
       for (const w of runDocsWarnings(projectRoot, ctx.run())) console.error(`warning: ${w.file}:${w.line}: ${w.rule}: ${w.detail}`);
     }

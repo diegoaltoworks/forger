@@ -18,6 +18,8 @@ export const FLAGS = {
   states: {type: 'boolean', default: false},
   baseline: {type: 'boolean', default: false},
   slower: {type: 'boolean', default: false},
+  uncovered: {type: 'string'},
+  files: {type: 'boolean', default: false},
   gates: {type: 'string'},
   'base-branch': {type: 'string'},
   tracker: {type: 'string'},

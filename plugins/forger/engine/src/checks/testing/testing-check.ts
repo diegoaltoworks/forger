@@ -6,23 +6,30 @@
  */
 
 import {existsSync, readFileSync, writeFileSync} from 'fs';
-import {join} from 'path';
+import {basename, dirname, join} from 'path';
 
 import {loadConfig} from '../../config';
 import {parseNameStatus} from '../decisions';
 import type {CommandRunner} from '../../ports';
 import {
   TESTING_PATH,
-  basisPoints,
   checkCoverage,
   checkFixHasTest,
+  checkFloor,
   checkNoNetwork,
+  excludedFiles,
+  gapLines,
+  measuredOf,
   nextBaseline,
   parseBaseline,
-  parseLcov,
+  parseLcovFiles,
   parseTestingConfig,
   renderBaseline,
+  totalsOf,
+  uncoveredUnder,
   type Baseline,
+  type FileCoverage,
+  type Measured,
   type TestingConfig,
 } from './testing';
 import {globToRegExp, type Finding} from '../waivers';
@@ -64,21 +71,36 @@ function readBaseline(projectRoot: string, config: TestingConfig): Baseline | nu
   return existsSync(path) ? parseBaseline(readFileSync(path, 'utf-8'), config.coverage_baseline) : null;
 }
 
-function currentCoverage(projectRoot: string, config: TestingConfig): number {
+/** The report's files inside the repository; its paths are relative to the directory holding its `coverage/` folder, or to the report's own folder otherwise. */
+function coverageFiles(projectRoot: string, config: TestingConfig): FileCoverage[] {
   const path = join(projectRoot, config.coverage_report);
   if (!existsSync(path)) throw new Error(`Coverage report ${config.coverage_report} not found; run the tests with lcov coverage first`);
-  return basisPoints(parseLcov(readFileSync(path, 'utf-8')));
+  const folder = dirname(path);
+  return parseLcovFiles(readFileSync(path, 'utf-8'), basename(folder) === 'coverage' ? dirname(folder) : folder, projectRoot);
 }
 
 export function runCoverageCheck(projectRoot: string, _run: CommandRunner): Finding[] {
   const config = readConfig(projectRoot);
-  return checkCoverage(currentCoverage(projectRoot, config), readBaseline(projectRoot, config), config.coverage_baseline);
+  const files = coverageFiles(projectRoot, config);
+  return [...checkCoverage(measuredOf(totalsOf(files)), readBaseline(projectRoot, config), config.coverage_baseline), ...checkFloor(files, config)];
 }
 
-/** Raises the baseline to the current coverage; returns the new value in basis points, or null when nothing changed. */
-export function updateCoverageBaseline(projectRoot: string): number | null {
+/** The files the floor skips, with their reasons: printed on every run so an exclusion stays visible. */
+export function coverageExclusions(projectRoot: string): Array<{path: string; reason: string}> {
   const config = readConfig(projectRoot);
-  const next = nextBaseline(currentCoverage(projectRoot, config), readBaseline(projectRoot, config));
+  return excludedFiles(coverageFiles(projectRoot, config), config);
+}
+
+/** The uncovered count under a path, or the per-file gap lines. */
+export function coverageGaps(projectRoot: string, under: string | null): string {
+  const files = coverageFiles(projectRoot, readConfig(projectRoot));
+  return under === null ? gapLines(files).join('\n') : String(uncoveredUnder(files, under));
+}
+
+/** Raises the baseline to the current coverage; returns the new figures, or null when nothing changed. */
+export function updateCoverageBaseline(projectRoot: string): Measured | null {
+  const config = readConfig(projectRoot);
+  const next = nextBaseline(measuredOf(totalsOf(coverageFiles(projectRoot, config))), readBaseline(projectRoot, config));
   if (next !== null) writeFileSync(forgerPath(projectRoot, config.coverage_baseline), renderBaseline(next));
   return next;
 }

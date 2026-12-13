@@ -177,7 +177,7 @@ Reads the working tree and branch against the merge-base with the configured bas
 
 ### check tests, coverage and budgets
 
-`check tests` reads commits and the working tree against the merge-base. `check coverage --update` creates the baseline or raises it, never lowers it, and a missing or empty coverage report is an error. `check budgets` runs each command in `.forger/budgets.json` and fails on a number worse than its record in `.forger/budgets-baseline.json`, on output that is not a number or on a failing command; a budget with no record is a gap. `--update` records new and better numbers and refuses a worse one.
+`check tests` reads commits and the working tree against the merge-base. `check coverage` holds line and function coverage of the files inside the repository against the baseline and, when `.forger/testing.json` sets `coverage_floor`, fails each file below it (files under `coverage_exclude` are skipped and listed on stderr). `--uncovered PATH` prints the uncovered lines plus uncalled functions under PATH; `--files` lists each file below full coverage. `check coverage --update` creates the baseline or raises it, never lowers it, and a missing or empty coverage report is an error. `check budgets` runs each command in `.forger/budgets.json` and fails on a number worse than its record in `.forger/budgets-baseline.json`, on output that is not a number or on a failing command; a budget with no record is a gap. `--update` records new and better numbers and refuses a worse one.
 
 ### check delivery
 
