@@ -17,6 +17,8 @@ const SLASH_COMMANDS = readdirSync(join(REPO, 'plugins/forger/commands'))
   .map(f => `/forger:${f.replace(/\.md$/, '')}`);
 const CLI = COMMANDS.map(c => c.name);
 const STEPS = SLASH_COMMANDS.map(c => c.replace('/forger:', ''));
+/** The skills `npx skills add` leaves in a harness, typed as `/forger-x` or `$forger-x`. */
+const SKILLS = readdirSync(join(REPO, 'skills')).filter(d => d.startsWith('forger-')).map(d => d.replace('forger-', ''));
 
 /** How a reader starts a packaged command in each harness: `/forger:x` under Claude Code, `forger-x` as a command or skill elsewhere. */
 const START_PREFIX: Record<string, string> = {claude: '/forger:', opencode: '/forger-', codex: '$forger-', copilot: '/forger-'};
@@ -31,6 +33,24 @@ const detailsBlocks = (text: string) => [...text.matchAll(/<details>\n<summary><
 const inlineCode = (line: string) => [...line.matchAll(/`([^`]+)`/g)].map(m => m[1]);
 
 const EMOJI = /^\p{Extended_Pictographic}\uFE0F?\s+/u;
+
+/** The command each harness types in each column of the harness tables in a text, keyed by column header; a row may name several harnesses. */
+function harnessCommands(text: string): Record<string, Record<string, string>> {
+  const out: Record<string, Record<string, string>> = {};
+  const lines = text.split('\n').map(l => l.trim());
+  for (let i = 0; i < lines.length; i++) {
+    if (!/^\|\s*Harness\s*\|/.test(lines[i])) continue;
+    const headers = lines[i].split('|').slice(2, -1).map(c => c.trim());
+    for (let j = i + 2; j < lines.length && lines[j].startsWith('|'); j++) {
+      const [names, ...cells] = lines[j].split('|').slice(1, -1).map(c => c.trim());
+      for (const name of names.split(',').map(n => n.trim())) {
+        out[name] ??= {};
+        headers.forEach((h, k) => (out[name][h] = cells[k].replace(/`/g, '')));
+      }
+    }
+  }
+  return out;
+}
 
 /** Heading texts with the leading section emoji removed. */
 function headings(text: string): string[] {
@@ -69,7 +89,7 @@ function unknownCommand(line: string): string | null {
   const slash = /^\/forger:[a-z-]+/.exec(line);
   if (slash) return SLASH_COMMANDS.includes(slash[0]) ? null : `slash command "${slash[0]}" is not a plugin command`;
   const packaged = /^[/$]forger-([a-z-]+)$/.exec(line);
-  if (packaged) return STEPS.includes(packaged[1]) ? null : `packaged command "${line}" is not a plugin command`;
+  if (packaged) return STEPS.includes(packaged[1]) || SKILLS.includes(packaged[1]) ? null : `packaged command "${line}" is not a plugin command or skill`;
   const tool = line.split(/\s+/)[0];
   return PREREQUISITES.includes(tool) ? null : `"${tool}" is neither a forger command nor a prerequisite`;
 }
@@ -160,9 +180,13 @@ describe('the root README', () => {
     expect(started.indexOf('set each project up')).toBeLessThan(started.indexOf('forger:plan'));
     expect(started).toContain('once per project');
     expect(started).not.toContain('Step three above sets the project up');
-    for (const step of STEPS_SHOWN) {
-      for (const h of HARNESSES) expect(started).toContain(`| ${HARNESS_NAMES[h.id]} | \`${startCommand(h.id, step)}\` |`);
+    const typed = harnessCommands(started);
+    for (const h of HARNESSES) {
+      const name = HARNESS_NAMES[h.id];
+      expect([name, typed[name]?.Command, typed[name]?.Plan, typed[name]?.Work]).toEqual([name, ...STEPS_SHOWN.map(step => startCommand(h.id, step))]);
     }
+    expect(started).toContain('| Harness | Plan | Work |');
+    expect(started).not.toMatch(/^(Plan|Work):$/m);
     expect(read('README.md')).not.toContain('These are the Claude Code names');
     expect(read('README.md')).not.toContain('types steps two and three with that character');
   });
@@ -177,10 +201,42 @@ describe('the root README', () => {
     const install = section(read('README.md'), 'Install');
     const steps = [...install.matchAll(/^(\d+)\. /gm)].map(m => m[1]);
     expect(steps).toEqual(['1', '2', '3']);
-    expect(fencedCommands(install)).toEqual(['npx skills add diegoaltoworks/forger', 'You: /forger-install', 'You: /forger-setup']);
-    expect(install).not.toContain('<details>');
+    expect(fencedCommands(install)).toEqual(['npx skills add diegoaltoworks/forger', '/forger-install', '/forger-setup']);
     expect(install).toContain('forger-install-light.svg');
     expect(install).toContain('reference/install.md');
+  });
+
+  test('the README shows the common command first and each harness table in a collapsed block', () => {
+    const text = read('README.md');
+    const install = section(text, 'Install');
+    const steps = install.split(/^(?=\d+\. )/m).slice(1);
+    expect(steps.map(s => s.slice(0, 2))).toEqual(['1.', '2.', '3.']);
+    const after = steps[2].split(/\n(?=\S)/).slice(1).join('\n');
+    expect(after).not.toContain('| Harness |');
+    expect(install).not.toContain('by harness:');
+    expect(install).not.toContain('You:');
+    const folded = (body: string) => body.replace(/^ {3}/gm, '');
+    ['install', 'setup'].forEach((step, i) => {
+      const own = folded(steps[i + 1].split(/\n(?=\S)/)[0]);
+      expect(fencedCommands(own)).toEqual([`/forger-${step}`]);
+      expect(own.indexOf('```')).toBeLessThan(own.indexOf('<details>'));
+      expect(own).toContain(`<details>\n<summary>Command by harness</summary>\n\n| Harness | Command |\n|---|---|\n| Claude Code, Copilot, OpenCode | \`/forger-${step}\` |\n| Codex | \`$forger-${step}\` |\n\n</details>`);
+      for (const h of HARNESSES) expect([h.id, harnessCommands(own)[HARNESS_NAMES[h.id]]?.Command]).toEqual([h.id, `${h.id === 'codex' ? '$' : '/'}forger-${step}`]);
+    });
+    const started = section(text, 'Getting started');
+    expect(fencedCommands(started)[0]).toBe('/forger-setup');
+    expect(started.indexOf('/forger-setup\n```\n\n<details>\n<summary>Command by harness</summary>')).toBeGreaterThan(0);
+    expect(started.indexOf('<details>\n<summary>Command by harness</summary>\n\n| Harness | Plan | Work |')).toBeGreaterThan(started.indexOf('You:    /forger:work'));
+    const prose = splitFences(text).prose;
+    let open = 0;
+    const unfolded: string[] = [];
+    for (const line of prose.map(l => l.trim())) {
+      if (line === '<details>') open++;
+      else if (line === '</details>') open--;
+      else if (/^\|\s*Harness\s*\|/.test(line) && open === 0) unfolded.push(line);
+    }
+    expect(unfolded).toEqual([]);
+    expect(text.match(/<summary>(.+?)<\/summary>/g)?.filter(s => s !== '<summary>Command by harness</summary>') ?? []).toEqual([]);
   });
 
   test("the README's first install command is the skills command", () => {

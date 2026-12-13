@@ -39,32 +39,34 @@ You need [Bun](https://bun.sh), `gh` and one supported harness.
 2. Install forger, in a session, once on the machine. It writes the engine into a folder in your home and nothing into a repository.
 
    ```
-   You: /forger-install
+   /forger-install
    ```
+
+   <details>
+   <summary>Command by harness</summary>
+
+   | Harness | Command |
+   |---|---|
+   | Claude Code, Copilot, OpenCode | `/forger-install` |
+   | Codex | `$forger-install` |
+
+   </details>
 
 3. Set up each project, in a session in that project. It prints what `setup` wrote.
 
    ```
-   You: /forger-setup
+   /forger-setup
    ```
 
-Step two, by harness:
+   <details>
+   <summary>Command by harness</summary>
 
-| Harness | Command |
-|---|---|
-| Claude Code | `/forger-install` |
-| Codex | `$forger-install` |
-| Copilot | `/forger-install` |
-| OpenCode | `/forger-install` |
+   | Harness | Command |
+   |---|---|
+   | Claude Code, Copilot, OpenCode | `/forger-setup` |
+   | Codex | `$forger-setup` |
 
-Step three, by harness:
-
-| Harness | Command |
-|---|---|
-| Claude Code | `/forger-setup` |
-| Codex | `$forger-setup` |
-| Copilot | `/forger-setup` |
-| OpenCode | `/forger-setup` |
+   </details>
 
 In Claude Code, step two also installs the forger plugin with its own plugin commands. Restart Claude Code after it. The plan and work commands come from the plugin, and setup writes no copy into the repository.
 
@@ -76,32 +78,21 @@ To install forger as a plugin, or to run setup by hand, see [Install](docs/refer
 
 Before planning, set each project up: run the setup command in a session in that project, once per project.
 
+```
+/forger-setup
+```
+
+<details>
+<summary>Command by harness</summary>
+
 | Harness | Command |
 |---|---|
-| Claude Code | `/forger-setup` |
+| Claude Code, Copilot, OpenCode | `/forger-setup` |
 | Codex | `$forger-setup` |
-| Copilot | `/forger-setup` |
-| OpenCode | `/forger-setup` |
+
+</details>
 
 Then open a session at the root of your repository and plan, then work.
-
-Plan:
-
-| Harness | Command |
-|---|---|
-| Claude Code | `/forger:plan` |
-| Codex | `$forger-plan` |
-| Copilot | `/forger-plan` |
-| OpenCode | `/forger-plan` |
-
-Work:
-
-| Harness | Command |
-|---|---|
-| Claude Code | `/forger:work` |
-| Codex | `$forger-work` |
-| Copilot | `/forger-work` |
-| OpenCode | `/forger-work` |
 
 The exchange below uses the Claude Code spelling.
 
@@ -114,6 +105,17 @@ You:    /forger:work
 Forger: starts the supervisor, or attaches to the one running,
         then reports each merge, halt or stall
 ```
+
+<details>
+<summary>Command by harness</summary>
+
+| Harness | Plan | Work |
+|---|---|---|
+| Claude Code | `/forger:plan` | `/forger:work` |
+| Copilot, OpenCode | `/forger-plan` | `/forger-work` |
+| Codex | `$forger-plan` | `$forger-work` |
+
+</details>
 
 Your session is the manager. `/forger:work` starts the supervisor, a process with no AI. It starts the engines and keeps the loops running after the session closes. To have it survive a restart of the machine, install the service definition that `supervise --unit` prints.
 
