@@ -68,8 +68,8 @@ describe('what npx skills add offers', () => {
     const told = text.indexOf('Tell the owner all of this');
     expect(text.slice(0, told)).toMatch(/plugin/);
     expect(told).toBeGreaterThan(-1);
-    expect(told).toBeLessThan(text.indexOf('claude plugin install forger@forger'));
-    expect(text).toMatch(/claude plugin marketplace add diegoaltoworks\/forger/);
+    expect(told).toBeLessThan(text.indexOf('run them'));
+    expect(text).toMatch(/docs\/reference\/install\.md/);
     expect(text).toMatch(/nothing is installed twice|without installing the plugin again/);
     expect(text).not.toMatch(/settings\.json|\.zshrc|\.bashrc/);
   });
