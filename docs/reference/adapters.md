@@ -96,9 +96,9 @@ own words are decoded from the stream, so its completion signal is still read.
 | Harness | Spend limit | Source |
 |---|---|---|
 | `claude` | Yes, the harness's own `--max-budget-usd` cap | Claude Code's CLI reference |
-| `opencode` | Yes, from the cost in each `step_finish` event of `run --format json` | OpenCode CLI documentation and its SDK's `StepFinishPart` |
 | `codex` | Only for a model with a price in `model_prices`: `exec --json` reports token counts and no cost | Codex non-interactive mode documentation, `turn.completed` usage |
 | `copilot` | No: `-p` output documents no cost or token count | Copilot CLI programmatic reference |
+| `opencode` | Yes, from the cost in each `step_finish` event of `run --format json` | OpenCode CLI documentation and its SDK's `StepFinishPart` |
 
 A harness that reports tokens only prices them with `model_prices` in the config, keyed by the model id the role
 maps to (see [configuration](configuration.md)). With no price for a model its run has no spend limit.
@@ -113,9 +113,9 @@ without lease, no edit of the engine's state, and the read-only rule for the loo
 | Harness | Guard | Proven |
 |---|---|---|
 | `claude` | `PreToolUse` hook in `.claude/settings.json` | yes |
-| `opencode` | plugin `.opencode/plugins/forger-guard.js` | not yet |
 | `codex` | `PreToolUse` hook in `.codex/hooks.json`; trust the project and review the hook with `/hooks` | not yet |
 | `copilot` | `preToolUse` hook in `.github/hooks/forger.json` | not yet |
+| `opencode` | plugin `.opencode/plugins/forger-guard.js` | not yet |
 
 A hook that cannot run (a wrong engine path, no `bun`, a killed process) must not leave the guard inert. The line `setup`
 installs runs `work.ts hook` and decides on its exit status: 0 and 2 pass through as they are, and any other status refuses the

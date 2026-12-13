@@ -22,8 +22,9 @@ const STEPS = SLASH_COMMANDS.map(c => c.replace('/forger:', ''));
 const START_PREFIX: Record<string, string> = {claude: '/forger:', opencode: '/forger-', codex: '$forger-', copilot: '/forger-'};
 const HARNESS_NAMES: Record<string, string> = {claude: 'Claude Code', opencode: 'OpenCode', codex: 'Codex', copilot: 'Copilot'};
 /** The harnesses whose install is folded away; the default one stands in the open. */
-const FOLDED = HARNESSES.filter(h => h.id !== 'claude');
+const FOLDED = HARNESSES.filter(h => h.id !== 'claude').sort((a, b) => a.id.localeCompare(b.id));
 const STEPS_SHOWN = ['setup', 'plan', 'work'];
+const startCommand = (harness: string, step: string): string => (harness === 'claude' && step === 'setup' ? '/forger-setup' : `${START_PREFIX[harness]}${step}`);
 
 const section = (text: string, heading: string) => text.split(/^## /m).find(s => s.replace(EMOJI, '').startsWith(`${heading}\n`)) ?? '';
 const detailsBlocks = (text: string) => [...text.matchAll(/<details>\n<summary><b>(.+?)<\/b><\/summary>\n([\s\S]*?)<\/details>/g)].map(m => ({name: m[1], body: m[2]}));
@@ -151,13 +152,19 @@ describe('the root README', () => {
     expect([...fencedCommands(section(text, 'Install')).filter(l => !l.startsWith('You:') && !l.startsWith('npx ')), ...said].map(unknownCommand).filter(Boolean)).toEqual([]);
   });
 
-  test("the README's getting started section shows plan and work and not setup", () => {
+  test("the README's getting started section says to set up each project before planning", () => {
     const started = section(read('README.md'), 'Getting started');
     const said = fencedCommands(started).filter(l => l.startsWith('You:')).map(l => l.replace(/^You:\s+/, ''));
     expect(said).toEqual(['plan', 'work'].map(step => `${START_PREFIX.claude}${step}`));
-    expect(started).not.toContain('setup');
-    expect(started).toContain('Step three above');
+    expect(started.indexOf('set each project up')).toBeGreaterThanOrEqual(0);
+    expect(started.indexOf('set each project up')).toBeLessThan(started.indexOf('forger:plan'));
+    expect(started).toContain('once per project');
+    expect(started).not.toContain('Step three above sets the project up');
+    for (const step of STEPS_SHOWN) {
+      for (const h of HARNESSES) expect(started).toContain(`| ${HARNESS_NAMES[h.id]} | \`${startCommand(h.id, step)}\` |`);
+    }
     expect(read('README.md')).not.toContain('These are the Claude Code names');
+    expect(read('README.md')).not.toContain('types steps two and three with that character');
   });
 
   test("the README's link line names install and getting started and nothing else", () => {
@@ -184,14 +191,14 @@ describe('the root README', () => {
   test('every install command a README block held is in the install reference', () => {
     const text = read('docs/reference/install.md');
     const blocks = detailsBlocks(text);
-    expect(blocks.map(b => b.name).slice(0, HARNESSES.length)).toEqual(HARNESSES.map(h => HARNESS_NAMES[h.id]));
+    expect(blocks.map(b => b.name).slice(0, HARNESSES.length)).toEqual(['Claude Code', 'Codex', 'Copilot', 'OpenCode']);
     expect(fencedCommands(blocks[0].body)).toEqual(expect.arrayContaining(['claude plugin marketplace add diegoaltoworks/forger', 'claude plugin install forger@forger', 'claude plugin marketplace update forger', 'claude plugin update forger@forger']));
     FOLDED.forEach((h, i) => {
       const body = blocks[i + 1].body;
       expect(fencedCommands(body).join('\n')).toContain(`setup --harness ${h.id}`);
       expect(body).toContain('Status: no real run has used this adapter yet.');
-      const names = body.split('\n').find(l => l.startsWith('Commands:')) ?? '';
-      expect(inlineCode(names)).toEqual(STEPS_SHOWN.map(step => `${START_PREFIX[h.id]}${step}`));
+      const rows = body.split('\n').filter(l => /^\| (setup|plan|work) \|/.test(l));
+      expect(rows.flatMap(inlineCode)).toEqual(STEPS_SHOWN.map(step => `${START_PREFIX[h.id]}${step}`));
     });
   });
 

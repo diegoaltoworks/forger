@@ -46,10 +46,10 @@ differs. Only Claude Code is proven by a real run; the other three are not yet p
 
 | Harness | Commands are written to | A step is started with | Setup by hand |
 |---|---|---|---|
-| Claude Code | the plugin | `/forger:<step>` | `/forger:setup` |
-| OpenCode | `.opencode/commands/` | `/forger-<step>` | `bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness opencode` |
+| Claude Code | the plugin | `/forger:<step>` | `/forger-setup` |
 | Codex | `.agents/skills/` | `$forger-<step>` | `bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness codex` |
 | Copilot | `.github/skills/` | `/forger-<step>` | `bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness copilot` |
+| OpenCode | `.opencode/commands/` | `/forger-<step>` | `bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness opencode` |
 
 The `forger-setup` skill runs setup itself; the setup line is only for running it again by
 hand, in the repository you want the loop to work on. It prints every file as
@@ -89,10 +89,10 @@ run the setup command for your harness.
 
 | Harness | Command |
 |---|---|
-| Claude Code | `/forger:setup` |
-| OpenCode | `/forger-setup` |
+| Claude Code | `/forger-setup` |
 | Codex | `$forger-setup` |
 | Copilot | `/forger-setup` |
+| OpenCode | `/forger-setup` |
 
 Then fill in `.forger/process.md`: what the repository is and its gotchas. The
 worker treats the gotchas as rules.
@@ -151,9 +151,9 @@ Use the row for your harness.
 | Harness | Command |
 |---|---|
 | Claude Code | `/forger:plan` |
-| OpenCode | `/forger-plan` |
 | Codex | `$forger-plan` |
 | Copilot | `/forger-plan` |
+| OpenCode | `/forger-plan` |
 
 The planner reads the repository, asks you numbered questions, each with a
 recommendation, and then writes a plan doc and the tickets.
@@ -185,9 +185,9 @@ Use the row for your harness.
 | Harness | Command |
 |---|---|
 | Claude Code | `/forger:work` |
-| OpenCode | `/forger-work` |
 | Codex | `$forger-work` |
 | Copilot | `/forger-work` |
+| OpenCode | `/forger-work` |
 
 Your session is the manager. It starts the supervisor, or attaches to the one
 already running. The supervisor is a process with no AI: it starts the engine and
