@@ -4,7 +4,7 @@ import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
 
-import {claudeHarness} from '../adapters/claude';
+import {claudeHarness} from '../adapters';
 import type {TicketFacts} from '../catalogue';
 import {buildReport, checksToRun, CHECKS, formatReport, runChecks, ticketLookup, type CheckContext} from './checks';
 import {formatSummary} from './ci';
