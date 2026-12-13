@@ -48,7 +48,23 @@ You need [Bun](https://bun.sh), `gh` and one supported harness.
    You: /forger-setup
    ```
 
-A harness whose skills start with another character, such as `$` in Codex, types steps two and three with that character.
+Step two, by harness:
+
+| Harness | Command |
+|---|---|
+| Claude Code | `/forger-install` |
+| Codex | `$forger-install` |
+| Copilot | `/forger-install` |
+| OpenCode | `/forger-install` |
+
+Step three, by harness:
+
+| Harness | Command |
+|---|---|
+| Claude Code | `/forger:setup` |
+| Codex | `$forger-setup` |
+| Copilot | `/forger-setup` |
+| OpenCode | `/forger-setup` |
 
 The skills tool reports installs by default; set `DISABLE_TELEMETRY=1` to turn that off.
 
@@ -56,7 +72,36 @@ To install forger as a plugin, or to run setup by hand, see [Install](docs/refer
 
 ## 🚀 Getting started
 
-Step three above sets the project up. Open a session at the root of your repository and plan, then work. In Claude Code the names carry a colon, as below; opencode and Copilot spell them `/forger-plan` and `/forger-work`, and Codex spells them `$forger-plan` and `$forger-work`.
+Before planning, set each project up: run the setup command in a session in that project, once per project.
+
+| Harness | Command |
+|---|---|
+| Claude Code | `/forger:setup` |
+| Codex | `$forger-setup` |
+| Copilot | `/forger-setup` |
+| OpenCode | `/forger-setup` |
+
+Then open a session at the root of your repository and plan, then work.
+
+Plan:
+
+| Harness | Command |
+|---|---|
+| Claude Code | `/forger:plan` |
+| Codex | `$forger-plan` |
+| Copilot | `/forger-plan` |
+| OpenCode | `/forger-plan` |
+
+Work:
+
+| Harness | Command |
+|---|---|
+| Claude Code | `/forger:work` |
+| Codex | `$forger-work` |
+| Copilot | `/forger-work` |
+| OpenCode | `/forger-work` |
+
+The exchange below uses the Claude Code spelling.
 
 ```
 You:    /forger:plan

@@ -15,9 +15,9 @@ Setup installs the same hook command in the mechanism each harness documents. Th
 | Harness | Mechanism | File setup writes | Source |
 |---|---|---|---|
 | `claude` | `PreToolUse` command hook | `.claude/settings.json` | https://docs.claude.com/en/docs/claude-code/hooks |
-| `opencode` | project plugin with a `tool.execute.before` hook that throws | `.opencode/plugins/forger-guard.js` | https://opencode.ai/docs/plugins/ |
 | `codex` | `PreToolUse` command hook, trusted with `/hooks` | `.codex/hooks.json` | https://learn.chatgpt.com/docs/hooks |
 | `copilot` | repository `preToolUse` command hook | `.github/hooks/forger.json` | https://docs.github.com/en/copilot/reference/hooks-configuration |
+| `opencode` | project plugin with a `tool.execute.before` hook that throws | `.opencode/plugins/forger-guard.js` | https://opencode.ai/docs/plugins/ |
 
 Codex runs a project hook only once the project's `.codex/` layer is trusted and the hook is reviewed, and its documentation calls tool hooks a guardrail, not a complete boundary. The same holds for the others: a shell can always do something the hook cannot read. The hook narrows what a worker can do by mistake; the independent verifier (ADR 0010) and the branch protection are the backstop.
 

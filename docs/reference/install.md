@@ -47,47 +47,17 @@ The plugin carries the commands. In the repository, `setup` installs the loop's 
 </details>
 
 <details>
-<summary><b>OpenCode</b></summary>
-
-Status: no real run has used this adapter yet.
-
-Commands: `/forger-setup`, `/forger-plan` and `/forger-work`.
-
-OpenCode needs no plugin. Run the skills command once, then the install skill once, then setup from the
-repository you want the loop to work on. The engine has no runtime
-dependencies, so there is no install step.
-
-```
-npx skills add diegoaltoworks/forger
-bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness opencode
-```
-
-In a session, ask for the `forger-install` skill once on the machine: it fetches the
-engine and writes nothing into a repository. Then ask for the `forger-setup` skill in
-each project: it runs setup itself, so the setup line is only for running setup again by hand.
-
-Running the `forger-install` skill again updates nothing: it keeps `~/.forger/engine` when it is
-at its pinned tag and stops on any other tag. To update, with no engine alive, move that
-clone to the new tag (`git -C ~/.forger/engine fetch --depth 1 origin tag <tag>`, then
-`git -C ~/.forger/engine checkout <tag>`) and run the same setup line again: it rewrites
-the commands that changed and keeps everything else. Then, in each repository that
-is set up, with no engine alive there, run `forger-update`. It upgrades the
-install on a branch and lands it by pull request.
-
-Commands are named `forger-<step>`, for example `/forger-work`.
-
-`setup` writes the packaged commands to `.opencode/commands/`, where the
-harness reads them (see [Adapters](adapters.md)), installs the guard as a
-plugin and records the harness in the config.
-
-</details>
-
-<details>
 <summary><b>Codex</b></summary>
 
 Status: no real run has used this adapter yet.
 
-Commands: `$forger-setup`, `$forger-plan` and `$forger-work`.
+Commands:
+
+| Step | Command |
+|---|---|
+| setup | `$forger-setup` |
+| plan | `$forger-plan` |
+| work | `$forger-work` |
 
 Codex needs no plugin. Run the skills command once, then the install skill once, then setup from the
 repository you want the loop to work on. The engine has no runtime
@@ -124,7 +94,13 @@ records the harness in the config. Trust the project and review the hook with
 
 Status: no real run has used this adapter yet.
 
-Commands: `/forger-setup`, `/forger-plan` and `/forger-work`.
+Commands:
+
+| Step | Command |
+|---|---|
+| setup | `/forger-setup` |
+| plan | `/forger-plan` |
+| work | `/forger-work` |
 
 Copilot needs no plugin. Run the skills command once, then the install skill once, then setup from the
 repository you want the loop to work on. The engine has no runtime
@@ -152,6 +128,48 @@ Commands are named `forger-<step>`, for example `/forger-work`.
 `setup` writes the packaged commands to `.github/skills/`, where the harness
 reads them (see [Adapters](adapters.md)), installs the guard as a hook file and
 records the harness in the config.
+
+</details>
+
+<details>
+<summary><b>OpenCode</b></summary>
+
+Status: no real run has used this adapter yet.
+
+Commands:
+
+| Step | Command |
+|---|---|
+| setup | `/forger-setup` |
+| plan | `/forger-plan` |
+| work | `/forger-work` |
+
+OpenCode needs no plugin. Run the skills command once, then the install skill once, then setup from the
+repository you want the loop to work on. The engine has no runtime
+dependencies, so there is no install step.
+
+```
+npx skills add diegoaltoworks/forger
+bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness opencode
+```
+
+In a session, ask for the `forger-install` skill once on the machine: it fetches the
+engine and writes nothing into a repository. Then ask for the `forger-setup` skill in
+each project: it runs setup itself, so the setup line is only for running setup again by hand.
+
+Running the `forger-install` skill again updates nothing: it keeps `~/.forger/engine` when it is
+at its pinned tag and stops on any other tag. To update, with no engine alive, move that
+clone to the new tag (`git -C ~/.forger/engine fetch --depth 1 origin tag <tag>`, then
+`git -C ~/.forger/engine checkout <tag>`) and run the same setup line again: it rewrites
+the commands that changed and keeps everything else. Then, in each repository that
+is set up, with no engine alive there, run `forger-update`. It upgrades the
+install on a branch and lands it by pull request.
+
+Commands are named `forger-<step>`, for example `/forger-work`.
+
+`setup` writes the packaged commands to `.opencode/commands/`, where the
+harness reads them (see [Adapters](adapters.md)), installs the guard as a
+plugin and records the harness in the config.
 
 </details>
 
