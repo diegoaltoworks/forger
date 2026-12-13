@@ -13,3 +13,4 @@
 {"event":"owner_review","at":"2026-12-13T00:30:31.642Z","iteration":386,"ticket":"issue-768","reason":"PR #769"}
 {"event":"completed","at":"2026-12-13T00:30:49.692Z","iteration":386,"ticket":null,"reason":null}
 {"event":"owner_told","at":"2026-12-13T00:31:06.043Z","iteration":0,"ticket":"issue-768","reason":"PR #769 feat: the README's install is three numbered steps, and its top links are install and getting started: https://[redacted]/diegoaltoworks/forger/pull/769","item":"owner_review"}
+{"event":"owner_merged","at":"2026-12-13T00:41:34.874Z","iteration":0,"ticket":"issue-768","reason":"PR #769"}
