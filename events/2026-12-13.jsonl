@@ -140,3 +140,4 @@
 {"event":"merged","at":"2026-12-13T12:59:12.296Z","iteration":418,"ticket":"issue-778","reason":null}
 {"event":"picked","at":"2026-12-13T12:59:29.748Z","iteration":419,"ticket":"issue-816","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-13T13:02:24.250Z","iteration":419,"ticket":"issue-816","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-816/plugins/forger"}
+{"event":"owner_told","at":"2026-12-13T13:02:44.081Z","iteration":0,"ticket":"issue-821","reason":"PR #829 feat: a worker cannot approve, re-configure or edit its way to a merge, and a guard file waits for the owner: https://[redacted]/diegoaltoworks/forger/pull/829","item":"owner_review"}
