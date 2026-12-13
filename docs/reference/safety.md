@@ -112,6 +112,24 @@ is open, so until then the label is the one reason that passes. In CI the ticket
 is read only when the job gives the tracker a token; the body is also read from
 the pull request's event.
 
+## A nightly scan reads what a pull request does not
+
+`check safety` audits dependencies only when a pull request runs it, so an
+advisory published after the last merge, and a secret in the history, would go
+unseen. The workflow `.github/workflows/nightly.yml` runs every day and on
+demand, from the default branch, and runs `bun audit` in each project with a
+lockfile, OSV-Scanner on the same lockfiles as a second source of advisories,
+and gitleaks over the full history. Its actions are pinned by commit and its
+scanners by version and checksum.
+
+A finding goes to one issue per scanner, labelled `audit`: the package, the
+advisory and the fixed version for a dependency, the file, line, rule and commit
+for a secret, never the secret itself. The next nightly run refreshes the open
+issue instead of opening a second, and closes it on the first clean night. The
+workflow has read access to the contents; only the job that writes issues has
+`issues: write`. A scanner that fails to run fails the run, so a broken scan is
+not read as a clean one.
+
 ## A sensitive path has a threat note
 
 `sensitive_paths` in `.forger/safety.json` is a list of globs for the paths that
