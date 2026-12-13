@@ -47,3 +47,4 @@
 {"event":"owner_merged","at":"2026-12-13T08:54:38.860Z","iteration":0,"ticket":"issue-776","reason":"PR #784"}
 {"event":"owner_told","at":"2026-12-13T08:54:57.752Z","iteration":0,"ticket":"issue-779","reason":"The about page uses the designed diagrams and agrees with the rest of the docs: Agent signaled stop - blocked or no actionable work","item":"set_aside"}
 {"event":"worker_denied","at":"2026-12-13T08:57:02.756Z","iteration":395,"ticket":"issue-780","reason":"merge: gh pr checks 786 --watch --interval 20 2>&1 | tail -8; gh pr merge 786 --squash --delete-branch 2>&1 | tail -3; gh pr view 786 --json state -q .state"}
+{"event":"worker_denied","at":"2026-12-13T08:57:06.328Z","iteration":395,"ticket":"issue-780","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-780/plugins/forger"}
