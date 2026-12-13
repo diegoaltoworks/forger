@@ -178,3 +178,4 @@
 {"event":"owner_told","at":"2026-12-13T14:06:26.914Z","iteration":0,"ticket":"issue-832","reason":"The starter workflow pins its actions by commit","item":"needs_info"}
 {"event":"owner_told","at":"2026-12-13T14:06:26.914Z","iteration":0,"ticket":"issue-816","reason":"PR #822 feat: the owner-review hold reads the pull request and a checked approval, not the caller's environment: https://[redacted]/diegoaltoworks/forger/pull/822","item":"owner_review"}
 {"event":"merged","at":"2026-12-13T14:08:54.605Z","iteration":428,"ticket":"issue-803","reason":null}
+{"event":"picked","at":"2026-12-13T14:09:14.562Z","iteration":429,"ticket":"issue-804","reason":null,"commands":"engine"}
