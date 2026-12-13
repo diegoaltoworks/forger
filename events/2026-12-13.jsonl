@@ -85,3 +85,4 @@
 {"event":"structure_review_filed","at":"2026-12-13T10:24:52.447Z","iteration":403,"ticket":null,"reason":"25 tickets merged since the last review (every_merged 25)"}
 {"event":"picked","at":"2026-12-13T10:25:07.898Z","iteration":404,"ticket":"issue-792","reason":null,"commands":"engine"}
 {"event":"owner_merged","at":"2026-12-13T10:28:51.701Z","iteration":0,"ticket":"issue-777","reason":"PR #790"}
+{"event":"worker_denied","at":"2026-12-13T10:32:21.477Z","iteration":404,"ticket":"issue-792","reason":"merge: gh pr checks 811 --watch >/dev/null 2>&1; gh pr checks 811 | grep -vc pass; bun plugins/forger/bin/work.ts rebase --ticket issue-792 --json 2>/dev/null| tail -1; gh pr merge 811 --squash --delete-branch 2>&1 | tail -2"}
