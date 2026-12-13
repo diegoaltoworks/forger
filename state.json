@@ -375,7 +375,10 @@
       "ticket": "issue-802",
       "pid": null,
       "session_id": "b13b7545-b386-4dae-88bd-5613dda3f52e",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-13T13:51:54.681Z",
       "plan": {
         "stages": [
