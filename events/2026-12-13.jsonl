@@ -53,3 +53,4 @@
 {"event":"picked","at":"2026-12-13T09:00:02.105Z","iteration":396,"ticket":"issue-787","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-13T09:04:15.783Z","iteration":396,"ticket":"issue-787","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-787/plugins/forger"}
 {"event":"owner_review","at":"2026-12-13T09:06:38.838Z","iteration":396,"ticket":"issue-787","reason":"PR #788"}
+{"event":"picked","at":"2026-12-13T09:07:07.310Z","iteration":397,"ticket":"issue-772","reason":null,"commands":"engine"}
