@@ -3,11 +3,15 @@
 The slash commands a person or the loop runs, and the engine CLI behind them.
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../assets/diagrams/forger-commands-dark.svg">
-    <img alt="The loop's steps, each with the forger command that runs it." src="../../assets/diagrams/forger-commands-light.svg">
-  </picture>
+  <a href="../../assets/diagrams/forger-commands-light.svg">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="../../assets/diagrams/forger-commands-dark.svg">
+      <img alt="The loop's steps, each with the forger command that runs it." src="../../assets/diagrams/forger-commands-light.svg">
+    </picture>
+  </a>
 </p>
+
+<p align="center">Open at full size: <a href="../../assets/diagrams/forger-commands-light.svg">light</a>, <a href="../../assets/diagrams/forger-commands-dark.svg">dark</a></p>
 
 A command written `forger <name>` is the engine's command line, typed in a terminal. A command written `/forger:<name>` is typed in a session. A command written `/forger:auto-<name>` is started by the loop. Typing the engine's commands is covered in [Using forger directly](../using-forger-directly.md).
 
