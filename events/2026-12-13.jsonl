@@ -102,3 +102,4 @@
 {"event":"picked","at":"2026-12-13T11:01:52.407Z","iteration":408,"ticket":"issue-815","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-13T11:02:34.781Z","iteration":408,"ticket":"issue-815","reason":"leave-worktree: cd /home/diego/work/forger/.forger/worktrees/issue-815/plugins/forger/engine/src; grep -n \"start(spec\" -A25 adapters/host-sandbox.ts; grep -n \"agentFor\\b\\|export function agentFor\" adapters/harnesses.ts | head -3; cd ../../../../..; bun plugins/forger/bin/work.ts check structure 2>&1 | tail -15; ls plugins/forger/engine/src/cli | head -50; grep -rn \"verifyOne\\|verifyPr(\" plugins/forger/engine/src --include='*.ts' -l"}
 {"event":"worker_denied","at":"2026-12-13T11:09:58.365Z","iteration":408,"ticket":"issue-815","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-815/plugins/forger"}
+{"event":"merged","at":"2026-12-13T11:12:17.914Z","iteration":408,"ticket":"issue-815","reason":null}
