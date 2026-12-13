@@ -84,3 +84,4 @@
 {"event":"merged","at":"2026-12-13T10:24:45.723Z","iteration":403,"ticket":"issue-791","reason":null}
 {"event":"structure_review_filed","at":"2026-12-13T10:24:52.447Z","iteration":403,"ticket":null,"reason":"25 tickets merged since the last review (every_merged 25)"}
 {"event":"picked","at":"2026-12-13T10:25:07.898Z","iteration":404,"ticket":"issue-792","reason":null,"commands":"engine"}
+{"event":"owner_merged","at":"2026-12-13T10:28:51.701Z","iteration":0,"ticket":"issue-777","reason":"PR #790"}
