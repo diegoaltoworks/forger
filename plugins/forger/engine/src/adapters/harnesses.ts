@@ -9,7 +9,6 @@ import {claudeHarness} from './claude';
 import {codexHarness} from './codex';
 import {copilotHarness} from './copilot';
 import {opencodeHarness} from './opencode';
-import {hostSandbox} from './host-sandbox';
 
 export const HARNESSES: Harness[] = [claudeHarness, opencodeHarness, codexHarness, copilotHarness];
 

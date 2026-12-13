@@ -35,7 +35,7 @@ export interface Definition {
 export interface Overlay {
   disable?: string[];
   add?: Array<{stage: string; slot: StageSlot}>;
-  gates?: Record<string, string>;
+  gates?: Record<string, string> | undefined;
 }
 
 /** The facts of one ticket a slot's condition reads. */

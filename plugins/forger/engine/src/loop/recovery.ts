@@ -77,7 +77,7 @@ export interface RecoveryResult {
   kind: string;
   /** What happened, or what to do, in a sentence. */
   detail: string;
-  ticket?: string;
+  ticket?: string | undefined;
 }
 
 export async function recover(halt: TerminalEvent | null, ports: RecoveryPorts): Promise<RecoveryResult> {

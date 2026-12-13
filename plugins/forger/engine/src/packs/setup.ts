@@ -14,24 +14,24 @@ import {finishStructure, formatStructureSetup, type StructureSetup} from './stru
 import {CONFIG_FILE, FORGER_DIR, detectLayout, forgerPath} from '../config';
 
 export interface SetupOptions {
-  gates?: string;
-  baseBranch?: string;
-  trackerKind?: string;
+  gates?: string | undefined;
+  baseBranch?: string | undefined;
+  trackerKind?: string | undefined;
   /** The Jira site and project key a `jira` tracker kind records. */
-  jiraSite?: string;
-  jiraProject?: string;
+  jiraSite?: string | undefined;
+  jiraProject?: string | undefined;
   /** The flavour to record in the config, as `<name>@<version>`. */
-  flavour?: string;
+  flavour?: string | undefined;
   /** Pack ids to install; defaults to DEFAULT_PACKS. */
   packs?: string[];
   /** The harness the worker runs in; its commands are installed where it reads them. */
-  harness?: Harness;
+  harness?: Harness | undefined;
   /** The harness whose settings get forger's tool-call hook, for workers and the supervisor alike. */
   hookHarness?: Harness;
   /** Lists the project's files; with it, installing the structure pack records its baseline. */
-  run?: CommandRunner;
+  run?: CommandRunner | undefined;
   /** A starter to copy first; its gates and packs apply unless the caller named its own. */
-  starter?: StarterManifest;
+  starter?: StarterManifest | undefined;
 }
 
 export interface SetupEntry {
@@ -44,7 +44,7 @@ export interface SetupResult {
   gitignore: {added: string[]; kept: string[]};
   structure?: StructureSetup;
   /** The starter copied, when one was. */
-  starter?: string;
+  starter?: string | undefined;
   /** The base branch the config written now records; absent when the config was kept. */
   base_branch?: BaseBranch;
 }

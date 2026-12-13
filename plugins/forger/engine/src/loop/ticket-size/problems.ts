@@ -17,9 +17,9 @@ export interface TreeFacts {
 
 export interface SizeFacts {
   /** The ticket's declared effort. */
-  effort?: string | null;
+  effort?: string | null | undefined;
   /** Absent: no path is checked. */
-  tree?: TreeFacts;
+  tree?: TreeFacts | undefined;
 }
 
 const PATH_CHARS = /^[\w.@+\-/[\]()]+$/;

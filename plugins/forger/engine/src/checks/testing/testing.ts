@@ -26,7 +26,7 @@ export interface TestingConfig {
   /** The generated file holding the coverage ratchet. */
   coverage_baseline: string;
   /** A percentage for lines and for functions that every counted file must reach. */
-  coverage_floor?: {lines: number; functions: number};
+  coverage_floor?: {lines: number; functions: number} | undefined;
   /** Files the floor does not apply to, each with the reason. */
   coverage_exclude: CoverageExclusion[];
 }

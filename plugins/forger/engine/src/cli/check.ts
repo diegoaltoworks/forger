@@ -38,7 +38,7 @@ import {
   runUiCheck,
   updateCoverageBaseline,
 } from '../checks';
-import {checkContract, ownerTokenWarning, contractItems, formatContract, resolveSandboxImage, findHarness, playwrightAuditor, playwrightScreenshotter, shellAppServer} from '../adapters';
+import {checkContract, ownerTokenWarning, contractItems, formatContract, resolveSandboxImage, playwrightAuditor, playwrightScreenshotter, shellAppServer} from '../adapters';
 import {existsSync, readFileSync} from 'fs';
 import {resolve} from 'path';
 

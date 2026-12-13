@@ -5,7 +5,6 @@
  */
 
 import {existsSync, readFileSync} from 'fs';
-import {join} from 'path';
 
 import {runArchCheckOutput} from './arch';
 import {runBudgetsCheck} from './budgets';
@@ -61,17 +60,17 @@ export interface CheckContext {
   projectRoot: string;
   run: CommandRunner;
   /** Where requirement reports come from; absent means none installed. */
-  spec?: SpecProvider;
+  spec?: SpecProvider | undefined;
   /** The configured tracker, where a branch's ticket is read; absent means no ticket can be read. */
-  tracker?: Tracker;
+  tracker?: Tracker | undefined;
   /** The harness whose hook settings `check hooks` reads; absent means none to check. */
-  harness?: Harness;
+  harness?: Harness | undefined;
   /** Where the engine's commands are; `check commands` compares the harness's command files with them. */
-  pluginRoot?: string;
+  pluginRoot?: string | undefined;
   /** What serves and audits the app for `a11y`; absent means the audit cannot run. */
-  browser?: A11yPorts;
+  browser?: A11yPorts | undefined;
   /** The help text per engine command, which `check docs` compares the commands and flags a page names with; absent means they are not compared. */
-  help?: CommandHelp;
+  help?: CommandHelp | undefined;
 }
 
 /** A check's output: findings, and what it could not measure. */

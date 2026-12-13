@@ -42,7 +42,7 @@ export interface TicketQuery {
   state: 'open' | 'closed' | 'all';
   label?: string;
   /** Tickets whose title contains this text. */
-  title?: string;
+  title?: string | undefined;
   limit?: number;
 }
 

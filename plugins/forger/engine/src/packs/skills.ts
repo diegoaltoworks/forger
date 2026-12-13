@@ -79,7 +79,7 @@ export interface ResolveEnv {
   /** Absolute roots a relative `{file}` is looked up under, in order. */
   roots?: readonly string[];
   /** The plugin's root, where a slot's `builtinFile` lives. */
-  pluginRoot?: string;
+  pluginRoot?: string | undefined;
   presets?: readonly Preset[];
   exists?: (path: string) => boolean;
 }

@@ -29,7 +29,7 @@ export interface JiraIssue {
 
 export interface SearchPage {
   issues: JiraIssue[];
-  nextPageToken?: string;
+  nextPageToken?: string | undefined;
 }
 
 /** The number in a key: `KEY-123` is 123. */

@@ -11,7 +11,7 @@ export interface JiraSettings {
   /** Jira priority name -> `P0`-`P3`. */
   priority: Record<string, string>;
   /** A number field whose value is sorted into small, medium and large by two limits. */
-  effort?: {field: string; small_max: number; medium_max: number};
+  effort?: {field: string; small_max: number; medium_max: number} | undefined;
   /** The issue link type whose inward side is "blocked by". */
   blocks_link: string;
   /** Set when the token works only through the vendor's gateway. */

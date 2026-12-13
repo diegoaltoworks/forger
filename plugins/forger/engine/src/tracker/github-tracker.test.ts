@@ -1,6 +1,5 @@
 import {describe, expect, test} from 'bun:test';
 
-import {mergeConfig} from '../config';
 import {capturing, type CommandRunner, type TrackerWrite} from '../ports';
 import {githubCommand} from './github-command';
 import {filedLabels} from './filed-labels';

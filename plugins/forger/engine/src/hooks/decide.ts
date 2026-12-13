@@ -215,7 +215,7 @@ function breaksStatus(words: string[]): boolean {
 const GIT_VALUED = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--exec-path', '--super-prefix', '--config-env']);
 
 /** The git subcommand and its arguments, the directories `-C` moves it through, and the repository `--git-dir` and `--work-tree` name. */
-export function gitArgs(words: string[]): {args: string[]; dirs: string[]; gitDir?: string; workTree?: string} | null {
+export function gitArgs(words: string[]): {args: string[]; dirs: string[]; gitDir?: string | undefined; workTree?: string | undefined} | null {
   if (programName(words[0]) !== 'git') return null;
   const rest = words.slice(1);
   const dirs: string[] = [];
@@ -407,9 +407,6 @@ function breaksState(segment: Segment, statePaths: string[], at?: {cwd: string; 
   if (reads(segment.words)) return false;
   return segment.words.slice(1).some(w => isStatePath(w.replace(/^[^=]*=/, ''), statePaths, at));
 }
-
-/** The tools whose alias or configuration a worker could use to run a guarded call under another name. */
-const GUARDED_TOOLS = /^(gh|git|curl|wget|http|https|bash|sh|zsh|dash|ksh|env|eval|sudo|rm|mv|cp)$/;
 
 /** Whether a simple command hides what it runs: a variable or substitution as its command word, or an alias of a guarded tool. */
 function hides(segment: Segment): boolean {

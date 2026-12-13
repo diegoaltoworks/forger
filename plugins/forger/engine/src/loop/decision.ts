@@ -28,7 +28,7 @@ export function appendDecision(body: string, entry: string): string {
       break;
     }
   }
-  const section = lines.slice(start + 1, end).filter((l, i, all) => !(NONE.test(l) && all.every(x => x.trim() === '' || NONE.test(x))));
+  const section = lines.slice(start + 1, end).filter((l, _i, all) => !(NONE.test(l) && all.every(x => x.trim() === '' || NONE.test(x))));
   const kept = section.join('\n').trim();
   const rebuilt = [DECISIONS_HEADING, '', kept === '' ? entry : `${kept}\n${entry}`, ''];
   const after = lines.slice(end);

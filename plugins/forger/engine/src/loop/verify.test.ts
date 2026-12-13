@@ -767,7 +767,7 @@ describe('verify and checks that are still running', () => {
     };
     return {run, agent, opts, prompts, sessions, events, verdicts: f.verdicts};
   }
-  const verdicts = (r: {entries: {criterion: string; verdict: string; missing?: string}[]}) => r.entries.map(e => `${e.criterion}:${e.verdict}${e.missing ? `:${e.missing}` : ''}`);
+  const verdicts = (r: {entries: {criterion: string; verdict: string; missing?: string | undefined}[]}) => r.entries.map(e => `${e.criterion}:${e.verdict}${e.missing ? `:${e.missing}` : ''}`);
 
   test("verify starts the verifier while the head's checks are still running", async () => {
     const w = watched(running, [passed]);

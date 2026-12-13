@@ -39,7 +39,7 @@ export interface VerifyOptions {
   publishStatus: boolean;
   ticketNaming: 'closing-reference' | 'backlog-id' | 'key-in-title';
   /** The ticket number the key in a pull request's title names; given when `ticketNaming` is `key-in-title`. */
-  ticketOfTitle?: (title: string) => number | null;
+  ticketOfTitle?: ((title: string) => number | null) | undefined;
   backlogFile: string;
   /** Directory holding the verdict records. */
   verdictsDir: string;
@@ -58,7 +58,7 @@ export interface VerifyOptions {
   /** The command the harness is asked to run; it carries the verifier's prompt. */
   verifierCommand: string;
   /** The engine's plugin root, given to the verifier's session. */
-  pluginRoot?: string;
+  pluginRoot?: string | undefined;
   timeoutMinutes: number;
   killGraceSeconds: number;
   sessionId: string;
@@ -67,13 +67,13 @@ export interface VerifyOptions {
   /** Reads the base's baselines, and sets the `forger/verify` status on the head; on a GitHub tracker the verdict is published only when given. */
   capture?: CapturingRunner;
   /** The command prefix that records a command in the copy's log (`run-logged --file <log>` is appended); absent when no log is kept. */
-  runLogged?: string;
+  runLogged?: string | undefined;
   /** The command prefix the verifier reports one judgement with; absent when none is kept. */
   verifyNote?: string;
   /** The configured gates command; run in the copy to decide "Gates green" on a repository without CI. */
-  gates?: string;
+  gates?: string | undefined;
   /** Runs the setup and the gates in the copy: the pull request's own code. The engine's runner on the host when absent. */
-  inCopy?: CopyCommand;
+  inCopy?: CopyCommand | undefined;
   /** How long the criteria that need the checks wait for unfinished ones before they are cannot_tell; 0 or absent does not wait. */
   checksTimeoutMs?: number;
   /** Told when no setup ran in the copy, or the base's baselines could not be read. */
@@ -81,7 +81,7 @@ export interface VerifyOptions {
   /** Told when a gate failed and then passed on a rerun with no change; records and tickets it. */
   onFlaky?: (flaky: FlakyGate) => void;
   pollMs?: number;
-  sleep?: (ms: number) => Promise<void>;
+  sleep?: ((ms: number) => Promise<void>) | undefined;
   now?: () => Date;
 }
 
@@ -193,7 +193,7 @@ export function shellQuote(s: string): string {
 }
 
 /** The ticket's criteria: the issue's Acceptance section on GitHub, `acceptance_criteria` in a file backlog. */
-function criteriaFor(run: CommandRunner, opts: VerifyOptions, ticket: string): {criteria: Criterion[]; uiStates: Criterion[]} {
+function criteriaFor(opts: VerifyOptions, ticket: string): {criteria: Criterion[]; uiStates: Criterion[]} {
   if (opts.queue === 'tracker') {
     const issue = issueNumber(ticket);
     if (issue === null) throw new Error(`"${ticket}" is not an issue-<n> ticket`);
@@ -322,7 +322,7 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
   const found = resolveSubject({branch: view.headRefName ?? '', body: view.body ?? '', title: view.title, ticketOfTitle: opts.ticketOfTitle, ticketNaming: opts.ticketNaming, inBacklog: id => inBacklog(opts.backlogFile, id)});
   const ticket = found.kind === 'ticket' ? found.ticket : `pr-${opts.pr}`;
 
-  const {criteria: acceptance, uiStates} = found.kind === 'ticket' ? criteriaFor(run, opts, ticket) : {criteria: found.criteria, uiStates: []};
+  const {criteria: acceptance, uiStates} = found.kind === 'ticket' ? criteriaFor(opts, ticket) : {criteria: found.criteria, uiStates: []};
   const criteria = [...acceptance, ...uiStates];
   if (acceptance.length === 0) throw new Error(`${ticket} has no acceptance criteria to verify`);
 

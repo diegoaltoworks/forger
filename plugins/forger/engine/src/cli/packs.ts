@@ -1,5 +1,4 @@
 import {existsSync, readFileSync} from 'fs';
-import {join} from 'path';
 
 import {LOCK_PATH, detectPacks, formatOpinions, formatSuggestions, readRepoFacts, formatPacks, listOpinions, listPacks, loadPacks, parseLock} from '../packs';
 import type {Command, CommandContext} from './command';

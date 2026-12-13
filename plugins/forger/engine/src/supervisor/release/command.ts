@@ -18,8 +18,8 @@ export type ReleaseMode = 'plan' | 'file' | 'write' | 'check' | 'notes';
 export interface ReleaseRequest {
   mode: ReleaseMode | null;
   json: boolean;
-  bump?: string;
-  version?: string;
+  bump?: string | undefined;
+  version?: string | undefined;
 }
 
 export interface ReleaseDeps {

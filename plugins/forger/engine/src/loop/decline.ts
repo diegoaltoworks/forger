@@ -34,7 +34,7 @@ function partTitles(raw: unknown[]): string[] {
   return [...new Set(raw.map(p => String(p).replace(/\s+/g, ' ').trim()))];
 }
 
-export function validateDecline(input: {ticket?: string; reason?: string; detail?: string; parts?: string[]}): DeclineCheck {
+export function validateDecline(input: {ticket?: string | undefined; reason?: string | undefined; detail?: string | undefined; parts?: string[] | undefined}): DeclineCheck {
   const ticket = (input.ticket ?? '').trim();
   const detail = (input.detail ?? '').trim();
   if (ticket === '') return {ok: false, error: '--ticket is required'};

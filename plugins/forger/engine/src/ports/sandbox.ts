@@ -21,19 +21,19 @@ export interface SandboxStart {
   /** The workspace path the command runs in. */
   cwd: string;
   /** Added to the inherited environment. */
-  env?: Record<string, string>;
+  env?: Record<string, string> | undefined;
   input: string;
   timeoutMs: number;
   /** Time between the stop signal and the kill once the deadline passes. */
   graceMs: number;
-  spendLimitUsd?: number;
-  spentUsd?: (output: string) => number | null;
+  spendLimitUsd?: number | undefined;
+  spentUsd?: ((output: string) => number | null) | undefined;
   /** Ends the worker like a deadline does, without marking the run timed out. */
-  abort?: AbortSignal;
+  abort?: AbortSignal | undefined;
   /** The run only reads: a sandbox that leaves the host gives it a GitHub token that cannot push or write. */
-  readOnly?: boolean;
+  readOnly?: boolean | undefined;
   /** A ref of origin to check out instead of the ticket branch. */
-  ref?: string;
+  ref?: string | undefined;
 }
 
 export interface RunningWorker {
@@ -45,7 +45,7 @@ export interface RunningWorker {
 export interface Sandbox {
   id: string;
   /** Where a worker started here finds the engine's plugin, when that is not the engine's own path (a container's copy). */
-  pluginRoot?: string;
+  pluginRoot?: string | undefined;
   prepare(request: WorkspaceRequest): Workspace;
   start(spec: SandboxStart): RunningWorker;
   /** Commits what the run left uncommitted in the workspace to the ticket's branch, locally; a sandbox with no such workspace leaves it out. `error` set means the workspace must stay. */

@@ -211,9 +211,9 @@ export interface MeasureInputs {
   denials?: TerminalEvent[];
   ciRuns: CiRun[];
   /** Session id -> cost in dollars, null when its transcript is missing; absent reads as none known. */
-  sessionCosts?: Record<string, number | null>;
+  sessionCosts?: Record<string, number | null> | undefined;
   /** The verdict records `verify` left; absent reads as none. */
-  verdicts?: VerdictRecord[];
+  verdicts?: VerdictRecord[] | undefined;
   /** The scheduling decisions the parallel loop left; absent reads as none. */
   schedule?: ScheduleRecord[];
   /** Merged PRs, issues and picks for rework and escaped defects; absent reads as none gathered. */

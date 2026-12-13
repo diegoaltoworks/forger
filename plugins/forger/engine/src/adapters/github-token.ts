@@ -36,7 +36,7 @@ export interface TokenInput {
   api: GithubApi;
   nowSeconds: number;
   /** The run only reads: the token cannot write. */
-  readOnly?: boolean;
+  readOnly?: boolean | undefined;
 }
 
 const READ_PERMISSIONS = {contents: 'read', pull_requests: 'read', issues: 'read', checks: 'read', statuses: 'read', metadata: 'read'};

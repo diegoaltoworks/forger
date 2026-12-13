@@ -25,7 +25,7 @@ export interface BaselineDrift {
   rule: 'baseline_missing' | 'capture_missing' | 'baseline_changed';
   detail: string;
   /** The side-by-side image of a changed capture. */
-  diff?: () => Uint8Array;
+  diff?: (() => Uint8Array) | undefined;
 }
 
 export function baselineDrifts(projectRoot: string, config: UiConfig): BaselineDrift[] {

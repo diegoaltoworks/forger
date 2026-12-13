@@ -17,7 +17,7 @@ export interface StarterRequest {
   hasSource: boolean;
   noStarter: boolean;
   /** The name given with `--starter`. */
-  wanted?: string;
+  wanted?: string | undefined;
   available: StarterManifest[];
 }
 

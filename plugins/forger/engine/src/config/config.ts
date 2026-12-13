@@ -153,12 +153,12 @@ export interface WorkloopConfig {
    * trailing `*` matches a prefix, as in `wayfinder:*`. `loop_logins` lists the
    * other accounts whose pull requests are the loop's own.
    */
-  tracker: {kind: 'github' | 'local' | 'none' | 'jira'; label: string; ignore: string[]; loop_logins?: string[]; jira?: JiraSettings};
+  tracker: {kind: 'github' | 'local' | 'none' | 'jira'; label: string; ignore: string[]; loop_logins?: string[] | undefined; jira?: JiraSettings};
   /**
    * The version files and the changelog `release` writes: each file is JSON with the key that holds
    * the version; `pins` lists text files that name the release tag as `v<version>`. Absent, releases are not configured.
    */
-  release?: {files: {path: string; key: string}[]; changelog: string; pins: string[]};
+  release?: {files: {path: string; key: string}[]; changelog: string; pins: string[]} | undefined;
   /**
    * Dependency upkeep. `cooldown_days`: how long a version must have been published before it is a
    * target. `max_tickets`: the most dependency tickets one `deps --file` run files.
