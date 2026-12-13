@@ -13,15 +13,11 @@ Forger runs an unattended development loop that builds your backlog one ticket a
 [![Latest release](https://img.shields.io/github/v/release/diegoaltoworks/forger)](https://github.com/diegoaltoworks/forger/releases/latest)
 [![Licence](https://img.shields.io/github/license/diegoaltoworks/forger)](LICENSE)
 
-[Install](#-install) | [Getting started](#-getting-started) | [Forger Commands](#-forger-commands) | [Forger Events](#-forger-events) | [Why](#-why) | [When not to use forger](#-when-not-to-use-forger) | [Learn more](#-learn-more) | [Licence](#-licence)
+[Install](#-install) | [Getting started](#-getting-started)
 
 ## 📦 Install
 
-You need [Bun](https://bun.sh), `gh` and one supported harness. In every harness, run:
-
-```
-npx skills add diegoaltoworks/forger
-```
+You need [Bun](https://bun.sh), `gh` and one supported harness.
 
 <p align="center">
   <picture>
@@ -30,77 +26,29 @@ npx skills add diegoaltoworks/forger
   </picture>
 </p>
 
-That is step one of three. Step two, once on the machine, in a session: ask for the `forger-install` skill. It writes the engine into a folder in your home and writes nothing into a repository. Step three, in a session in each project: ask for the `forger-setup` skill, which prints what `setup` wrote. The skills tool reports installs by default; set `DISABLE_TELEMETRY=1` to turn that off.
+1. Add the skills, in a terminal, once. It leaves the forger skills in your harness.
 
-Claude Code also installs forger as a plugin, an equal route for that harness. Open the blocks for the plugin commands and for each other harness.
+   ```
+   npx skills add diegoaltoworks/forger
+   ```
 
-<details>
-<summary><b>Claude Code</b></summary>
+2. Install forger, in a session, once on the machine. It writes the engine into a folder in your home and nothing into a repository.
 
-```
-claude plugin marketplace add diegoaltoworks/forger
-claude plugin install forger@forger
-```
+   ```
+   You: /forger-install
+   ```
 
-To update, with no engine alive, run `claude plugin marketplace update forger` and `claude plugin update forger@forger`, then restart Claude Code.
+3. Set up each project, in a session in that project. It prints what `setup` wrote.
 
-</details>
+   ```
+   You: /forger-setup
+   ```
 
-<details>
-<summary><b>OpenCode</b></summary>
+A harness whose skills start with another character, such as `$` in Codex, types steps two and three with that character.
 
-Status: not yet proven by a real run.
+The skills tool reports installs by default; set `DISABLE_TELEMETRY=1` to turn that off.
 
-```
-npx skills add diegoaltoworks/forger
-# then ask the session for the forger-install skill once, and the forger-setup skill in each project
-# the line below is only for running setup again by hand, in your repository
-bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness opencode
-```
-
-Commands: `/forger-setup`, `/forger-plan` and `/forger-work`.
-
-The `forger-install` skill keeps the engine folder at its pinned tag, so running it again updates nothing. To update, follow the update steps in [Install](docs/reference/install.md).
-
-</details>
-
-<details>
-<summary><b>Codex</b></summary>
-
-Status: not yet proven by a real run.
-
-```
-npx skills add diegoaltoworks/forger
-# then ask the session for the forger-install skill once, and the forger-setup skill in each project
-# the line below is only for running setup again by hand, in your repository
-bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness codex
-```
-
-Commands: `$forger-setup`, `$forger-plan` and `$forger-work`.
-
-The `forger-install` skill keeps the engine folder at its pinned tag, so running it again updates nothing. To update, follow the update steps in [Install](docs/reference/install.md).
-
-</details>
-
-<details>
-<summary><b>Copilot</b></summary>
-
-Status: not yet proven by a real run.
-
-```
-npx skills add diegoaltoworks/forger
-# then ask the session for the forger-install skill once, and the forger-setup skill in each project
-# the line below is only for running setup again by hand, in your repository
-bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness copilot
-```
-
-Commands: `/forger-setup`, `/forger-plan` and `/forger-work`.
-
-The `forger-install` skill keeps the engine folder at its pinned tag, so running it again updates nothing. To update, follow the update steps in [Install](docs/reference/install.md).
-
-</details>
-
-Setup installs the same guards in every harness. Full steps for each harness: [Getting started](docs/getting-started.md). What each harness adapter does: [Adapters](docs/reference/adapters.md).
+To install forger as a plugin, or to run setup by hand, see [Install](docs/reference/install.md).
 
 ## 🚀 Getting started
 
