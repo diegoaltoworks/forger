@@ -353,7 +353,10 @@
       "ticket": "issue-779",
       "pid": null,
       "session_id": "691ec565-5ae5-444e-b55b-c4ccddd09067",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-13T08:52:35.448Z",
       "plan": {
         "stages": [
