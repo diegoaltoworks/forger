@@ -296,11 +296,11 @@ describe('docs/getting-started.md', () => {
     expect(lines.map(l => [l, unknownCommand(l)]).filter(([, why]) => why)).toEqual([]);
   });
 
-  test('getting started covers every harness', () => {
+  test('getting started begins after the install and does not repeat it', () => {
     const text = read('docs/getting-started.md');
-    for (const h of HARNESSES) expect(text).toContain(h.id === 'claude' ? 'claude plugin install' : `setup --harness ${h.id}`);
-    expect(text).toContain('/forger-setup');
-    expect(text).toContain('$forger-setup');
+    expect(text).toContain('reference/install.md');
+    expect(text).not.toMatch(/claude plugin install|setup --harness|npx skills add|bin\/work\.ts/);
+    expect(text.match(/Command by harness/g)?.length).toBe(2);
   });
 
   test('an unknown command is caught', () => {

@@ -2,7 +2,7 @@
 
 This page follows one small ticket through the loop, from the owner's words to the merge. Each section says what happens and who does it, gives the command that shows it, and a shortened sample of what the command prints. For the rules behind each step and the diagrams of the whole path, read [The loop](02-the-loop.md).
 
-The samples are illustrations: written by hand and shortened, with no date, no count that will drift and no machine path. Your own output has more lines and different values. The one exception is the pipeline sample in section 3, which `check docs` runs and compares with what the command prints. In the commands, `<plugin>` is the plugin folder, as in [Getting started](getting-started.md#-6-watch-it).
+The samples are illustrations: written by hand and shortened, with no date, no count that will drift and no machine path. Your own output has more lines and different values. The one exception is the pipeline sample in section 3, which `check docs` runs and compares with what the command prints. In the commands, `<plugin>` is the plugin folder, as in [Using forger directly](using-forger-directly.md#link-the-launcher).
 
 The ticket is the third request of the sample product of [ADR 0012](adr/0012-a-sample-product-repository-proves-forger-off-itself.md), a link stash: reject a link that is already saved, and say which one.
 

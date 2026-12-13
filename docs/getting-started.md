@@ -1,77 +1,23 @@
 # Getting started
 
-This page takes you from nothing to a running loop, one command per step. Each
-step says what the command prints, so you know it worked. The detail behind each
-step is in [Install reference](reference/install.md).
+This page starts after the install. It walks plan, work and what to do on a halt, and says what each command prints so you know it worked. The install is the three steps in the [README](../README.md#-install), with the detail in the [install reference](reference/install.md).
 
-## 📋 1. Check the prerequisites
+<p align="center">
+  <a href="../assets/diagrams/forger-install-light.svg">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="../assets/diagrams/forger-install-dark.svg">
+      <img alt="The three install steps: add the skills in a terminal, install forger once in a session, set up each project in a session" src="../assets/diagrams/forger-install-light.svg">
+    </picture>
+  </a>
+</p>
 
-You need [Bun](https://bun.sh), one supported harness and, for a GitHub
-tracker, an authenticated `gh`. The harness is Claude Code (`claude`),
-OpenCode (`opencode`), Codex (`codex`) or Copilot (`copilot`). The harnesses
-differ in how far they are proven (see [Adapters](reference/adapters.md)).
+<p align="center">Open at full size: <a href="../assets/diagrams/forger-install-light.svg">light</a>, <a href="../assets/diagrams/forger-install-dark.svg">dark</a></p>
 
-```
-bun --version
-gh auth status
-```
-
-Each prints a version or `Logged in`. A `command not found` names the tool to
-install first. Then check the harness you chose:
-
-```
-claude --version    # Claude Code
-opencode --version    # OpenCode
-codex --version    # Codex
-copilot --version    # Copilot
-```
-
-## 📦 2. Install forger
-
-In every harness, run this once, anywhere:
-
-```
-npx skills add diegoaltoworks/forger
-```
-
-Then, in a session, ask for the `forger-install` skill, once on the machine. It
-writes the engine into a folder in your home and makes one link to it, and writes
-nothing into a repository. Last, in a session in each project, ask for the
-`forger-setup` skill. It runs `setup` in the repository, printing every file it
-wrote. The skills tool reports installs by default; set `DISABLE_TELEMETRY=1` to
-turn that off.
-
-Forger decides the same things in each harness; only the way you start a step
-differs. Only Claude Code is proven by a real run; the other three are not yet proven.
-
-| Harness | Commands are written to | A step is started with | Setup by hand |
-|---|---|---|---|
-| Claude Code | the plugin | `/forger:<step>` | `/forger-setup` |
-| Codex | `.agents/skills/` | `$forger-<step>` | `bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness codex` |
-| Copilot | `.github/skills/` | `/forger-<step>` | `bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness copilot` |
-| OpenCode | `.opencode/commands/` | `/forger-<step>` | `bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness opencode` |
-
-The `forger-setup` skill runs setup itself; the setup line is only for running it again by
-hand, in the repository you want the loop to work on. It prints every file as
-`written` or `kept`, installs the guard that refuses a worker's hand merge and
-push to the base branch, and records the harness in `.forger/workloop.config.json`.
-On Codex, trust the project and review the guard's hook with `/hooks`.
-
-Claude Code can also install forger as a plugin, an equal route for that
-harness. Add the forger repository as a marketplace once, then install it:
-
-```
-claude plugin marketplace add diegoaltoworks/forger
-claude plugin install forger@forger
-```
-
-The second command confirms the install. Restart the harness, then type
-`/forger` in a session: the forger commands appear in the list. To update
-later, see [Install reference](reference/install.md#install-and-update);
-running the `forger-install` skill again updates nothing, as it keeps the engine folder
-at its pinned tag.
+Setup runs in each project, once, in a session in that project. Then fill in `.forger/process.md`: what the repository is and its gotchas. The worker treats the gotchas as rules. Claude Code can also install forger as a plugin, the route by hand; see the [install reference](reference/install.md#install-and-update).
 
 Each worker can also run in a container: see [Run sandboxed](run-sandboxed.md).
+
+## 🛠️ 1. What setup left
 
 <details>
 <summary><b>If setup says git tracks a runtime file</b></summary>
@@ -82,23 +28,8 @@ file. Setup never runs that command.
 
 </details>
 
-## 🛠️ 3. Set up the repository
-
-Open a session at the root of the repository you want the loop to work on and
-run the setup command for your harness.
-
-| Harness | Command |
-|---|---|
-| Claude Code | `/forger-setup` |
-| Codex | `$forger-setup` |
-| Copilot | `/forger-setup` |
-| OpenCode | `/forger-setup` |
-
-Then fill in `.forger/process.md`: what the repository is and its gotchas. The
-worker treats the gotchas as rules.
-
 <details>
-<summary><b>What this prints</b></summary>
+<summary><b>What setup printed</b></summary>
 
 It asks for the gates command, the base branch and the tracker, and offers
 skill flavours and opinion packs. It then prints every file under `.forger/`
@@ -144,16 +75,24 @@ gh label create ready-for-agent
 
 </details>
 
-## 📝 4. Plan the first tickets
+## 📝 2. Plan the first tickets
 
-Use the row for your harness.
+In a session at the root of the repository:
+
+```
+/forger:plan
+```
+
+<details>
+<summary>Command by harness</summary>
 
 | Harness | Command |
 |---|---|
 | Claude Code | `/forger:plan` |
+| Copilot, OpenCode | `/forger-plan` |
 | Codex | `$forger-plan` |
-| Copilot | `/forger-plan` |
-| OpenCode | `/forger-plan` |
+
+</details>
 
 The planner reads the repository, asks you numbered questions, each with a
 recommendation, and then writes a plan doc and the tickets.
@@ -178,24 +117,29 @@ what is missing from it.
 
 </details>
 
-## 🚀 5. Start the loop
+## 🚀 3. Start the loop
 
-Use the row for your harness.
+```
+/forger:work
+```
+
+<details>
+<summary>Command by harness</summary>
 
 | Harness | Command |
 |---|---|
 | Claude Code | `/forger:work` |
+| Copilot, OpenCode | `/forger-work` |
 | Codex | `$forger-work` |
-| Copilot | `/forger-work` |
-| OpenCode | `/forger-work` |
+
+</details>
 
 Your session is the manager. It starts the supervisor, or attaches to the one
 already running. The supervisor is a process with no AI: it starts the engine and
 keeps the loop running after the session closes.
 
 To have it survive a restart of the machine, run
-`bun <plugin>/bin/work.ts supervise --unit --repos <repository>`, where
-`<plugin>` is the plugin folder. It prints a service definition and installs
+`forger supervise --unit --repos <repository>`. It prints a service definition and installs
 nothing; see [How to keep it alive](04-supervising.md#how-to-keep-it-alive).
 
 <details>
@@ -214,13 +158,9 @@ engine.
 
 </details>
 
-## 👀 6. Watch it
+## 👀 4. Watch it
 
-The engine CLI answers the same questions from a shell. Link the launcher once,
-with `bun <plugin>/bin/work.ts link`, where `<plugin>` is the plugin folder
-(`plugins/forger` in a checkout of this repository). It puts `forger` in
-`~/.local/bin` and says if that folder is not on your path. See
-[using forger directly](using-forger-directly.md).
+The engine CLI answers the same questions from a shell. The install skill put `forger` on your path. See [using forger directly](using-forger-directly.md).
 
 ```
 forger status
@@ -235,7 +175,7 @@ and the next pick. `backlog` lists the workable tickets.
 
 </details>
 
-## 🩹 7. Recover from a halt
+## 🩹 5. Recover from a halt
 
 The loop halts on trouble it cannot fix alone, such as a red merge or an
 authentication error. The work command and `status` print the reason. Fix the
@@ -249,8 +189,8 @@ forger resume --cause <issue>
 forger resume --not-a-defect "<why>"
 ```
 
-Then run the work command for your harness, from the table in
-[step 5](#-5-start-the-loop).
+Then run the work command again, from
+[step 3](#-3-start-the-loop).
 
 <details>
 <summary><b>What this records</b></summary>
