@@ -168,3 +168,4 @@
 {"event":"merged","at":"2026-12-13T13:49:30.078Z","iteration":425,"ticket":"issue-798","reason":null}
 {"event":"picked","at":"2026-12-13T13:49:48.457Z","iteration":426,"ticket":"issue-801","reason":null,"commands":"engine"}
 {"event":"set_aside","at":"2026-12-13T13:51:25.270Z","iteration":426,"ticket":"issue-801","reason":"Not enough time before the deadline: the ticket needs a command-context refactor plus tests across about 45 files, and about 40 minutes remain. Nothing was changed, the issue is unassigned, and the owner's \"not split\" decision is untouched."}
+{"event":"picked","at":"2026-12-13T13:51:59.012Z","iteration":427,"ticket":"issue-802","reason":null,"commands":"engine"}
