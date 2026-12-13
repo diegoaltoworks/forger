@@ -112,3 +112,4 @@
 {"event":"owner_review","at":"2026-12-13T11:43:24.374Z","iteration":410,"ticket":"issue-814","reason":"PR #819"}
 {"event":"picked","at":"2026-12-13T11:43:50.302Z","iteration":411,"ticket":"issue-795","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-13T11:44:45.083Z","iteration":411,"ticket":"issue-795","reason":"leave-worktree: cd /home/diego/work/forger/docs/reference 2>/dev/null || cd ../../../docs/reference; grep -n \"^#\" engine.md | sed -n 1,60p; grep -n \"merge --pr\\|squash\" engine.md | head"}
+{"event":"owner_merged","at":"2026-12-13T11:45:47.607Z","iteration":0,"ticket":"issue-814","reason":"PR #819"}
