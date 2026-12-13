@@ -72,13 +72,13 @@ build (auto-ticket) -> gate: gates
 ...
 ```
 
-Without `--issue` the command needs no tracker and resolves the stages for a ticket with no labels. That form is run by `check docs` from the repository root, with the slots under each stage left out:
+Without `--issue` the command needs no tracker and resolves the stages for a ticket with no labels. With the slots under each stage left out:
 
-```sh run
+```sh
 forger pipeline | grep -v '^  '
 ```
 
-```output
+```
 flavour default@1
 intake (plan) -> gate: check docs
 plan (auto-plan) -> gate: backlog --json
