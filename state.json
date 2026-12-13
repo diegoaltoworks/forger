@@ -350,7 +350,10 @@
       "ticket": "issue-768",
       "pid": null,
       "session_id": "3a6cfb55-5d49-47f4-9598-2176a680578a",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-13T00:21:05.961Z",
       "plan": {
         "stages": [
