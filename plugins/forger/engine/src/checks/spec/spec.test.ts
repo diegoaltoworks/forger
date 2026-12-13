@@ -85,6 +85,9 @@ describe('runSpecDecision', () => {
   test('with no provider it reports a gap', () => {
     expect(decide(gh('feat/issue-7', 'Satisfies: a'), absentSpecProvider).gaps.map(g => g.modality)).toContain('MUST');
   });
+  test('the absent provider has no report and no slice', () => {
+    expect([absentSpecProvider.report('head'), absentSpecProvider.report('base'), absentSpecProvider.slice('a')]).toEqual([null, null, null]);
+  });
   test('an unreadable issue is a gap, not a throw', () => {
     const boom = (cmd: string): string => {
       if (cmd.startsWith('git branch')) return 'feat/issue-7';

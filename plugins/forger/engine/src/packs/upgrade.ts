@@ -94,12 +94,7 @@ function relocateGates(projectRoot: string): boolean {
   const path = forgerPath(projectRoot, '.forger/workloop.config.json');
   if (!existsSync(path)) return false;
   const text = readFileSync(path, 'utf-8');
-  let gates: unknown;
-  try {
-    gates = (JSON.parse(text) as {gates?: unknown}).gates;
-  } catch {
-    return false;
-  }
+  const gates = (JSON.parse(text) as {gates?: unknown}).gates;
   if (typeof gates !== 'string') return false;
   const next = relocatableGates(gates);
   if (next === gates) return false;

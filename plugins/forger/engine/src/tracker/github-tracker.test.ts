@@ -15,6 +15,7 @@ describe('githubCommand', () => {
       [{kind: 'comment', ticket: 4, body: 'hi'}, "gh issue comment 4 --body 'hi'"],
       [{kind: 'labels', ticket: 4, add: ['x'], remove: ['y', 'z']}, "gh issue edit 4 --add-label 'x' --remove-label 'y' --remove-label 'z'"],
       [{kind: 'body', ticket: 4, body: 'new'}, "gh issue edit 4 --body 'new'"],
+      [{kind: 'close', ticket: 4, comment: 'done'}, "gh issue close 4 --reason completed --comment 'done'"],
       [{kind: 'pin', ticket: 4}, 'gh issue pin 4'],
       [{kind: 'createLabel', name: 'n', color: 'fff', description: 'd'}, "gh label create 'n' --color fff --description 'd'"],
     ];
@@ -154,6 +155,7 @@ describe('what the engine reads and links with a GraphQL query', () => {
     const t = githubTracker(fake({[ticketLinksCommand(7)]: JSON.stringify(node), [ticketLinksCommand(8)]: '{"data":{"repository":{"issue":null}}}', [blockCommand('I7', 'I5')]: '{}'}, seen));
     expect(t.links(7)).toEqual({ref: 'I7', body: 'x', native: [2]});
     expect(t.links(8)).toBeNull();
+    expect(() => githubTracker(fake({[ticketLinksCommand(9)]: 'not json'})).links(9)).toThrow('invalid JSON for #9');
     t.apply({kind: 'block', blocked: 'I7', blocker: 'I5'});
     expect(seen[2]).toContain("-f issue='I7' -f blocker='I5'");
     expect(seen[2]).toContain('addBlockedBy');

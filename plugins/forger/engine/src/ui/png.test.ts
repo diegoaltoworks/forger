@@ -38,6 +38,24 @@ describe('decoding a PNG', () => {
     expect([...decoded.data.subarray(24, 28)]).toEqual([10, 15, 20, 255]);
   });
 
+  test('paeth filtered rows pick the left, upper or upper-left neighbour closest to their sum', () => {
+    // 2x2 RGB. Row 0 is paeth against zeros except the left neighbour; row 1 predicts from left, up and up-left.
+    const decoded = decodePng(
+      png(2, 2, 2, [
+        [4, 10, 20, 30, 1, 1, 1],
+        [4, 1, 1, 1, 0, 0, 0],
+      ])
+    );
+    expect([...decoded.data.subarray(0, 8)]).toEqual([10, 20, 30, 255, 11, 21, 31, 255]);
+    // pixel (0,1): left 0, up 10..30, up-left 0 -> paeth picks up; pixel (1,1): left 11.., up 11.., up-left 10..
+    expect([...decoded.data.subarray(8, 12)]).toEqual([11, 21, 31, 255]);
+    expect([...decoded.data.subarray(12, 16)]).toEqual([11, 21, 31, 255]);
+  });
+
+  test('a filter type outside the five is refused', () => {
+    expect(() => decodePng(png(1, 1, 2, [[5, 0, 0, 0]]))).toThrow('unsupported PNG filter 5');
+  });
+
   test('RGBA keeps its alpha and a transparent pixel is not sampled', () => {
     const decoded = decodePng(png(2, 1, 6, [[0, 1, 2, 3, 255, 9, 9, 9, 0]]));
     expect(samplePixels(decoded)).toEqual([[1, 2, 3]]);

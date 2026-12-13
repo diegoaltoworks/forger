@@ -3,7 +3,8 @@ import {describe, expect, test} from 'bun:test';
 import {applyWaivers} from '../waivers';
 import {classify, parseStructureBaseline, renderStructureBaseline, shrink, baselineGrew} from './baseline';
 import {parseStructureConfig} from './config';
-import {firstWord, isShim, observe, toFinding} from './structure';
+import {cyclesOf} from './imports';
+import {firstWord, isShim, observe, toFinding, type StructureRule} from './structure';
 
 const config = (extra: Record<string, unknown> = {}) => parseStructureConfig(JSON.stringify(extra));
 const files = (folder: string, n: number) => Array.from({length: n}, (_, i) => `${folder}/f${i}x.ts`);
@@ -94,6 +95,10 @@ describe('structure config', () => {
     expect(() => parseStructureConfig('{"folder_limit": "x"}')).toThrow('folder_limit');
     expect(() => parseStructureConfig('{"frozen": [1]}')).toThrow('frozen');
   });
+
+  test('text that is not JSON is an error', () => {
+    expect(() => parseStructureConfig('{')).toThrow('not valid JSON');
+  });
 });
 
 describe('structure baseline', () => {
@@ -116,7 +121,36 @@ describe('structure baseline', () => {
     expect(baselineGrew({entries: []}, small)).toHaveLength(1);
   });
 
+  test('entries with files, counts and keys round-trip sorted, and a prefix cluster stays recorded while its files stay inside the record', () => {
+    const entry = (rule: StructureRule, path: string, extra: Record<string, unknown> = {}) => ({rule, path, ...extra});
+    const text = JSON.stringify({entries: [entry('structure.prefix-cluster', 'b', {prefix: 'stop', files: ['b/stop-a.ts', 'b/stop-b.ts']}), entry('structure.boundary', 'a', {key: 'x'}), entry('structure.folder-size', 'c', {count: 3})]});
+    const baseline = parseStructureBaseline(text);
+    const obs = (files: string[]) => [{rule: 'structure.prefix-cluster' as const, path: 'b', line: 1, prefix: 'stop', files, message: 'm'}];
+    expect(JSON.parse(renderStructureBaseline(obs(["b/stop-a.ts"]))).entries).toHaveLength(1);
+    expect(parseStructureBaseline(renderStructureBaseline([
+      {rule: 'structure.folder-size', path: 'z', line: 1, count: 1, message: 'm'},
+      {rule: 'structure.boundary', path: 'a', line: 1, key: 'k', message: 'm'},
+    ])).entries.map(e => e.path)).toEqual(['a', 'z']);
+    expect(classify(obs(['b/stop-a.ts']), baseline).recorded).toHaveLength(1);
+    expect(classify(obs(['b/stop-a.ts', 'b/stop-c.ts']), baseline).fresh).toHaveLength(1);
+    expect(shrink(obs(['b/stop-a.ts']), baseline).entries).toEqual([entry('structure.prefix-cluster', 'b', {prefix: 'stop', files: ['b/stop-a.ts']})]);
+    const grown = parseStructureBaseline(JSON.stringify({entries: [entry('structure.prefix-cluster', 'b', {prefix: 'stop', files: ['b/stop-a.ts', 'b/stop-z.ts']})]}));
+    expect(baselineGrew(baseline, grown)).toHaveLength(1);
+  });
+
+  test.each([
+    ['an entry that is not an object', '{"entries":[1]}', 'must be an object'],
+    ['a count that is not a number', '{"entries":[{"rule":"structure.folder-size","path":"a","count":"x"}]}', 'count'],
+    ['a prefix that is not a string', '{"entries":[{"rule":"structure.folder-size","path":"a","prefix":1}]}', 'prefix'],
+    ['a key that is not a string', '{"entries":[{"rule":"structure.folder-size","path":"a","key":1}]}', 'key'],
+    ['files that are not strings', '{"entries":[{"rule":"structure.folder-size","path":"a","files":[1]}]}', 'files'],
+    ['a path that is empty', '{"entries":[{"rule":"structure.folder-size","path":""}]}', 'path'],
+  ])('a baseline with %s is an error', (_n, text, part) => {
+    expect(() => parseStructureBaseline(text)).toThrow(part);
+  });
+
   test('a malformed baseline is an error', () => {
+    expect(() => parseStructureBaseline('{')).toThrow('not valid JSON');
     expect(() => parseStructureBaseline('{}')).toThrow('entries');
     expect(() => parseStructureBaseline('{"entries":[{"rule":"nope","path":"a"}]}')).toThrow('rule');
   });
@@ -191,5 +225,20 @@ describe('structure import rules', () => {
   test('a boundary naming an unknown group is a config error', () => {
     expect(() => config({boundaries: [{name: 'a', paths: ['a/**'], may_import: ['b']}]})).toThrow('unknown boundary b');
     expect(() => config({cycles: 'yes'})).toThrow('cycles');
+  });
+});
+
+describe('cyclesOf', () => {
+  test('each cycle is a sorted group, groups are ordered, a self-import counts and a chain does not', () => {
+    const graph = new Map([
+      ['z.ts', ['y.ts']],
+      ['y.ts', ['z.ts']],
+      ['b.ts', ['a.ts']],
+      ['a.ts', ['b.ts']],
+      ['s.ts', ['s.ts']],
+      ['c.ts', ['d.ts']],
+      ['d.ts', []],
+    ]);
+    expect(cyclesOf(graph)).toEqual([['a.ts', 'b.ts'], ['s.ts'], ['y.ts', 'z.ts']]);
   });
 });

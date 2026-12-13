@@ -11,7 +11,12 @@ export const WIREFRAME_STYLESHEET = `${DESIGN_DIR}wireframe.css`;
 
 const TICKET = /^[a-z0-9]+(?:[a-z0-9._-]*[a-z0-9])?$/;
 
-export class WireframeError extends Error {}
+export class WireframeError extends Error {
+  // Bun's coverage counts the implicit constructor of an empty subclass as a function that is never called.
+  constructor(message: string) {
+    super(message);
+  }
+}
 
 export interface WireframePlan {
   /** Repo-relative folder holding the ticket's index.html; also where the images land. */

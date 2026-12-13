@@ -2,7 +2,7 @@ import {describe, expect, test} from 'bun:test';
 import {readFileSync} from 'fs';
 import {join} from 'path';
 
-import {CONTRACT_FOR_SLOT, CONTRACT_NAMES, NO_FACTS, validateContract, type ContractFacts, type ContractName} from './contracts';
+import {CONTRACT_FOR_SLOT, CONTRACT_NAMES, NO_FACTS, contractForSlot, validateContract, type ContractFacts, type ContractName} from './contracts';
 import type {Definition} from './types';
 
 const facts: ContractFacts = {
@@ -305,5 +305,17 @@ describe('the slot table', () => {
   test('agrees with the shipped definition', () => {
     const def = JSON.parse(readFileSync(join(import.meta.dir, '../../../pipeline/default.json'), 'utf-8')) as Definition;
     for (const stage of def.stages) for (const s of stage.slots) expect(CONTRACT_FOR_SLOT[s.slot]).toBe(s.contract as ContractName);
+  });
+});
+
+describe('contractForSlot and NO_FACTS', () => {
+  test('names the contract of a slot, and none for a slot without one', () => {
+    expect(contractForSlot('review')).toBe('review_findings');
+    expect(contractForSlot('nonsense')).toBeUndefined();
+  });
+  test('NO_FACTS vouches for nothing', () => {
+    expect(NO_FACTS.fileExists('a.ts')).toBe(false);
+    expect(NO_FACTS.fileContains('a.ts', 'x')).toBe(false);
+    expect(NO_FACTS.isTestFile('a.test.ts')).toBe(false);
   });
 });

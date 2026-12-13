@@ -23,6 +23,10 @@ describe('parseRequests', () => {
     const fwd = parseRequests(JSON.stringify({requests: [{id: 'a', title: 'A', blockedBy: ['b']}, {id: 'b', title: 'B'}]}));
     expect(!fwd.ok && fwd.problems[0]).toContain('not an earlier request');
   });
+  test('reports a request that is not an object, a bad body and a bad blockedBy', () => {
+    const p = parseRequests(JSON.stringify({requests: [null, {id: 'a', title: 'A', body: 3}, {id: 'b', title: 'B', blockedBy: 'a'}]}));
+    expect(!p.ok && p.problems).toEqual(['request 1: must be an object', 'request 2: body must be text', 'request 3: blockedBy must be a list of ids']);
+  });
   test('reports a missing title', () => {
     const p = parseRequests(JSON.stringify({requests: [{id: 'a'}]}));
     expect(!p.ok && p.problems).toEqual(['request 1: title is required']);

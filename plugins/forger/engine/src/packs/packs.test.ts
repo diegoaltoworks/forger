@@ -5,6 +5,8 @@ import {join} from 'path';
 
 import {
   ManifestError,
+  formatOpinions,
+  formatPacks,
   listOpinions,
   listPacks,
   loadPacks,
@@ -176,5 +178,19 @@ describe('listings', () => {
       ['demo.one', 'demo', 'rule', null],
       ['demo.two', 'demo', 'check', 'docs'],
     ]);
+  });
+});
+
+describe('listing text', () => {
+  const available = [{manifest: parseManifest(good), dir: '/x'}];
+  test('a pack line marks the installed ones', () => {
+    const lock = {packs: [{id: 'demo', version: '1.0.0', files: []}]};
+    expect(formatPacks(listPacks(available, lock))).toBe('* demo         1.0.0    d');
+    expect(formatPacks(listPacks(available, {packs: []}))).toBe('  demo         1.0.0    d');
+  });
+  test('an opinion line shows none for a rule without a check', () => {
+    const lock = {packs: [{id: 'demo', version: '1.0.0', files: []}]};
+    const lines = formatOpinions(listOpinions(available, lock)).split('\n');
+    expect(lines).toEqual([`${'demo.one'.padEnd(34)} ${'rule'.padEnd(9)} ${'none'.padEnd(8)} s`, `${'demo.two'.padEnd(34)} ${'check'.padEnd(9)} ${'docs'.padEnd(8)} s`]);
   });
 });

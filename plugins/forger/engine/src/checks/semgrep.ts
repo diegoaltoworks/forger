@@ -49,9 +49,10 @@ export function gate(sarifPath: string, baselinePath: string): {code: number; li
   return {code: fresh.length ? 1 : 0, lines};
 }
 
-/* v8 ignore next 5 */
-if (import.meta.main) {
-  const {code, lines} = gate(process.argv[2], process.argv[3]);
-  for (const l of lines) console.log(l);
-  process.exit(code);
+export function main(argv: string[], print: (line: string) => void): number {
+  const {code, lines} = gate(argv[0], argv[1]);
+  for (const l of lines) print(l);
+  return code;
 }
+
+if (import.meta.main) process.exit(main(process.argv.slice(2), console.log));

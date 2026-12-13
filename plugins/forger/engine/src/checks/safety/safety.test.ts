@@ -99,6 +99,7 @@ describe('parseSafetyConfig', () => {
   test.each([
     ['not json', '{'],
     ['an array', '[]'],
+    ['an audit command that is not a string', '{"migration_paths":["a"],"data_test_paths":["a"],"audit_command":3}'],
     ['a missing list', '{"migration_paths":["a"]}'],
     ['an empty glob', '{"migration_paths":[""],"data_test_paths":["a"]}'],
   ])('rejects %s', (_n, text) => {

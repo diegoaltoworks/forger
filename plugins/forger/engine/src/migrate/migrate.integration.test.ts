@@ -7,7 +7,7 @@ import {join} from 'path';
 import {execRunner} from '../adapters';
 import {main} from '../cli';
 import {runDecisionsCheck} from '../checks';
-import {MigrateRefused, planMoves, runMigrate, trackedNames} from './migrate';
+import {MigrateRefused, formatMigrate, planMoves, runMigrate, trackedNames} from './migrate';
 
 const dirs: string[] = [];
 const startCwd = process.cwd();
@@ -119,5 +119,14 @@ describe('migrate', () => {
       console.log = origLog;
       process.exitCode = 0;
     }
+  });
+});
+
+describe('formatMigrate', () => {
+  test('lists each move, each kept name and each ignore line, or says there is nothing', () => {
+    expect(formatMigrate({status: 'nothing', moved: [], skipped: [], gitignoreAdded: []})).toBe('nothing to migrate');
+    expect(formatMigrate({status: 'migrated', moved: ['a.json'], skipped: ['b.json'], gitignoreAdded: ['.forger/x']})).toBe(
+      'moved   .claude/a.json -> .forger/a.json\nkept    .claude/b.json (.forger/b.json already exists)\nignored .forger/x'
+    );
   });
 });

@@ -4,6 +4,7 @@ import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
 
+import {claudeHarness} from '../adapters/claude';
 import type {TicketFacts} from '../catalogue';
 import {buildReport, checksToRun, CHECKS, formatReport, runChecks, ticketLookup, type CheckContext} from './checks';
 import {formatSummary} from './ci';
@@ -308,5 +309,65 @@ describe('the accessibility audit in the umbrella check', () => {
     });
     expect((await umbrella(project(['ui'], [waived]), unrun)).staleWaivers).toEqual([]);
     expect((await umbrella(project(['ui'], [{...waived, path: '/gone'}]), browser(violating('serious')))).staleWaivers).toHaveLength(1);
+  });
+});
+
+describe('the checks of the registry', () => {
+  const dirs: string[] = [];
+  afterEach(() => {
+    for (const d of dirs.splice(0)) rmSync(d, {recursive: true, force: true});
+  });
+  function project(files: Record<string, string> = {}): string {
+    const root = mkdtempSync(join(tmpdir(), 'forger-registry-'));
+    dirs.push(root);
+    for (const [name, body] of Object.entries(files)) {
+      mkdirSync(join(root, name, '..'), {recursive: true});
+      writeFileSync(join(root, name), body);
+    }
+    return root;
+  }
+  const run: CommandRunner = cmd => (cmd.startsWith('git merge-base') ? 'abc123' : '');
+  const pluginRoot = join(import.meta.dir, '../../..');
+
+  test.each([
+    ['arch', '.forger/architecture.json'],
+    ['safety', '.forger/safety.json'],
+    ['delivery', '.forger/deliver.json'],
+    ['journeys', '.forger/journeys.json'],
+    ['tests', '.forger/testing.json'],
+    ['coverage', '.forger/testing.json'],
+    ['structure', '.forger/structure.json'],
+    ['ui', '.forger/ui.json'],
+  ])('%s with no config is an error naming %s, never a pass', async (id, config) => {
+    await expect(Promise.resolve().then(() => CHECKS[id]({projectRoot: project(), run}))).rejects.toThrow(config);
+  });
+
+  test('a repository with nothing recorded passes the checks that have nothing to read', async () => {
+    for (const id of ['decisions', 'guards', 'budgets', 'models', 'tracker', 'commands']) {
+      const out = await CHECKS[id]({projectRoot: project(), run});
+      expect(Array.isArray(out) ? out : out.findings).toEqual([]);
+    }
+  });
+
+  test('the structure check returns its findings and gaps', async () => {
+    const out = await CHECKS.structure({projectRoot: project({'.forger/structure.json': '{}'}), run});
+    expect(Array.isArray(out)).toBe(false);
+    expect(out).toMatchObject({findings: [], gaps: expect.any(Array)});
+  });
+
+  test('the hooks check says a missing policy is a finding', async () => {
+    const out = await CHECKS.hooks({projectRoot: project(), run});
+    expect(Array.isArray(out) ? out.map(f => f.rule) : []).toEqual(['policy-missing']);
+  });
+
+  test('the commands check compares the harness command files with the plugin when it knows both', async () => {
+    const out = await CHECKS.commands({projectRoot: project(), run, pluginRoot, harness: claudeHarness});
+    expect(Array.isArray(out)).toBe(true);
+  });
+
+  test('the tracker check reports each failing line of a Jira tracker as a finding', async () => {
+    const config = JSON.stringify({tracker: {kind: 'jira', jira: {site: 'https://example.invalid', project: 'ABC'}}});
+    const out = await CHECKS.tracker({projectRoot: project({'.forger/workloop.config.json': config}), run});
+    expect(Array.isArray(out) ? out.map(f => f.opinion) : []).toContain('base.tracker-ready');
   });
 });

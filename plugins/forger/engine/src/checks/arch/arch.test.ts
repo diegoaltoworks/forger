@@ -56,6 +56,10 @@ describe('tsExtractor', () => {
     expect(kinds(src)).toEqual([]);
   });
 
+  test('a string left open at the end of the file does not hide the imports before it', () => {
+    expect(kinds("import a from './a';\nconst s = 'open")).toEqual([['./a', 'static', 1]]);
+  });
+
   test('a real dynamic import on the line after such a string is still reported', () => {
     expect(kinds(`const s = "import('./no')";\nawait import('./yes');`)).toEqual([['./yes', 'dynamic', 2]]);
   });

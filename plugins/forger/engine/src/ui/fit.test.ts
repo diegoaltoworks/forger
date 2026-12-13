@@ -1,7 +1,7 @@
 import {describe, expect, test} from 'bun:test';
 
 import type {AppServer, PageModel, ShotRequest, Screenshotter} from '../ports';
-import {longestString, runFit} from './fit';
+import {formatFitReport, longestString, runFit, type FitReport, type FitRow} from './fit';
 import {parseUiConfig} from './ui-config';
 
 const config = parseUiConfig(
@@ -72,5 +72,30 @@ describe('measure', () => {
     const s: AppServer = {async start() {}, async waitReady() {}, async stop() { calls.push('stop'); }};
     await expect(runFit(config, '/', 'h1', s, {async capture() { throw new Error('boom'); }})).rejects.toThrow('boom');
     expect(calls).toEqual(['stop']);
+  });
+});
+
+describe('formatFitReport', () => {
+  const row = (over: Partial<FitRow>): FitRow => ({viewport: 'phone', scale: 100, element: 0, textWidth: 80, availableWidth: 100, headroom: 20, wraps: false, clipped: false, ...over});
+  const report = (rows: FitRow[]): FitReport => ({target: '/', selector: '.title', rows, fits: rows.every(r => !r.wraps && !r.clipped)});
+
+  test('no match says so', () => {
+    expect(formatFitReport(report([]))).toBe('/: nothing matches .title');
+  });
+
+  test('one line per row, worst first, with the state, the locale and the signed headroom', () => {
+    const text = formatFitReport(report([row({locale: 'de', scale: 200, textWidth: 160, availableWidth: 100, headroom: -60, wraps: true}), row({headroom: 20}), row({viewport: 'desktop', headroom: 0, clipped: true})]));
+    expect(text.split('\n')).toEqual([
+      '/ .title: worst case first',
+      'phone, de, 200%: text 160px of 100px available (-60px), wraps',
+      'phone, 100%: text 80px of 100px available (+20px), fits',
+      'desktop, 100%: text 80px of 100px available (+0px), clipped',
+    ]);
+  });
+
+  test('a selector with several matches names the match of each row', () => {
+    const text = formatFitReport(report([row({element: 0}), row({element: 1})]));
+    expect(text).toContain('fits, match 0');
+    expect(text).toContain('fits, match 1');
   });
 });

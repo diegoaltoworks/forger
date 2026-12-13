@@ -178,6 +178,11 @@ describe('a lockfile change', () => {
     expect(named(check(lockfileRun({branch: 'HEAD'}), labelled('dependencies'), CONFIG, {GITHUB_HEAD_REF: 'feat/issue-7'}))).toEqual([]);
   });
 
+  test('an event file that cannot be read gives no body', () => {
+    const env = {GITHUB_HEAD_REF: 'feat/issue-7', GITHUB_EVENT_PATH: join(repo({}), 'missing.json')};
+    expect(named(check(lockfileRun({branch: 'HEAD'}), labelled(), CONFIG, env))).toHaveLength(1);
+  });
+
   test('a ticket that cannot be read excuses nothing', () => {
     const broken = {
       labels: () => {
