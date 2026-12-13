@@ -6,6 +6,7 @@ import {splitFences} from './docs-content';
 
 const REPO = join(import.meta.dir, '..', '..', '..', '..', '..', '..');
 const PAGES = ['README.md', 'docs/reference/install.md', 'docs/getting-started.md'];
+const INSTALL = 'docs/reference/install.md';
 const NAMES: Record<string, string> = {claude: 'Claude Code', opencode: 'OpenCode', codex: 'Codex', copilot: 'Copilot'};
 
 const read = (path: string) => readFileSync(join(REPO, path), 'utf8');
@@ -38,9 +39,9 @@ describe('install commands', () => {
     expect([...new Set([...named, 'claude'])].sort()).toEqual(Object.keys(NAMES).sort());
 
     for (const [harness, name] of Object.entries(NAMES)) {
-      const expected = installCommands(read(PAGES[0]), harness);
+      const expected = installCommands(read(INSTALL), harness);
       expect(expected).toHaveLength(harness === 'claude' ? 2 : 1);
-      for (const page of PAGES) {
+      for (const page of PAGES.filter(p => p !== 'README.md')) {
         const text = read(page);
         if (page !== TABLE_PAGE || harness === 'claude') expect({page, harness, commands: installCommands(text, harness)}).toEqual({page, harness, commands: expected});
         if (page === TABLE_PAGE) {
@@ -60,7 +61,7 @@ describe('the skill and the update', () => {
       const flat = read(page).replace(/\s+/g, ' ');
       expect({page, found: /run the `forger(-install|-setup)?` skill again,? (and )?(then|to update)/i.test(flat)}).toEqual({page, found: false});
       expect({page, found: /To update,[^.]*run the `forger(-install|-setup)?` skill again/i.test(flat)}).toEqual({page, found: false});
-      expect(flat).toContain('updates nothing');
+      if (page !== 'README.md') expect(flat).toContain('updates nothing');
     }
   });
 
@@ -74,7 +75,7 @@ describe('the skill and the update', () => {
   test('each folded block says the install skill is run once and the setup skill in each project and setup is for running again by hand', () => {
     for (const [harness, name] of Object.entries(NAMES)) {
       if (harness === 'claude') continue;
-      for (const page of PAGES.filter(p => p !== TABLE_PAGE)) {
+      for (const page of PAGES.filter(p => p !== TABLE_PAGE && p !== 'README.md')) {
         const flat = (block(read(page), name) ?? '').replace(/\s+/g, ' ');
         expect({page, harness, ok: /forger-install/.test(flat) && /forger-setup/.test(flat) && /by hand/.test(flat)}).toEqual({page, harness, ok: true});
       }

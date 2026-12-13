@@ -49,6 +49,10 @@ The plugin carries the commands. In the repository, `setup` installs the loop's 
 <details>
 <summary><b>OpenCode</b></summary>
 
+Status: no real run has used this adapter yet.
+
+Commands: `/forger-setup`, `/forger-plan` and `/forger-work`.
+
 OpenCode needs no plugin. Run the skills command once, then the install skill once, then setup from the
 repository you want the loop to work on. The engine has no runtime
 dependencies, so there is no install step.
@@ -80,6 +84,10 @@ plugin and records the harness in the config.
 
 <details>
 <summary><b>Codex</b></summary>
+
+Status: no real run has used this adapter yet.
+
+Commands: `$forger-setup`, `$forger-plan` and `$forger-work`.
 
 Codex needs no plugin. Run the skills command once, then the install skill once, then setup from the
 repository you want the loop to work on. The engine has no runtime
@@ -113,6 +121,10 @@ records the harness in the config. Trust the project and review the hook with
 
 <details>
 <summary><b>Copilot</b></summary>
+
+Status: no real run has used this adapter yet.
+
+Commands: `/forger-setup`, `/forger-plan` and `/forger-work`.
 
 Copilot needs no plugin. Run the skills command once, then the install skill once, then setup from the
 repository you want the loop to work on. The engine has no runtime
