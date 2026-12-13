@@ -60,6 +60,17 @@ only its heading, and an item with nothing after the colon are findings, and a
 finding names the sensitive paths the diff touched. The check holds that the note
 exists and has its parts; whether it is right is for the verifier and the owner.
 
+## A change to a guard file is the owner's (guard_paths)
+
+The files that guard the project (the hook's configuration, the harness settings
+that install the hook, the gates and verify settings in the workloop
+configuration, the safety configuration and the CI workflows) are held for the
+owner: a pull request that touches one is not merged by the loop, whatever its
+ticket's Merge section says. List more as `"guard_paths"` in `.forger/safety.json`;
+the defaults stay whatever the list says. A worker also never approves a review,
+starts a workflow, sets a secret, edits an issue's text, labels or state, skips
+git's hooks, or posts the owner's approval; the hook refuses each.
+
 ## Access is reviewed (template: safety.access-reviewed)
 
 No check can decide who may read or change whose data; it takes a reviewer who
