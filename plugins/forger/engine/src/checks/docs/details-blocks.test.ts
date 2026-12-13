@@ -21,7 +21,7 @@ function detailsProblems(text: string): string[] {
   tags.forEach((line, i) => {
     if (line.includes('<details')) {
       open.push(i + 1);
-      if (!/^<summary>.+<\/summary>$/.test(raw[i + 1] ?? '')) out.push(`line ${i + 1}: no summary on the next line`);
+      if (!/^<summary>.+<\/summary>$/.test((raw[i + 1] ?? '').trim())) out.push(`line ${i + 1}: no summary on the next line`);
       else if (raw[i + 2] !== '') out.push(`line ${i + 2}: no blank line after the summary`);
     }
     if (line.includes('</details>')) {
@@ -42,6 +42,7 @@ describe('details blocks', () => {
   test('each way a block breaks is named', () => {
     const good = '<details>\n<summary><b>A</b></summary>\n\ntext\n\n</details>\n';
     expect(detailsProblems(good)).toEqual([]);
+    expect(detailsProblems(good.replace(/^(?=.)/gm, '   '))).toEqual([]);
     expect(detailsProblems('Use `<details>`.\n\n```\n<details>\n```\n')).toEqual([]);
     expect(detailsProblems('<details>\n\ntext\n\n</details>\n')).toEqual(['line 1: no summary on the next line']);
     expect(detailsProblems(good.replace('</details>\n', ''))).toEqual(['line 1: never closed']);

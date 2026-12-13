@@ -12,21 +12,31 @@ const pages = (dir: string): string[] =>
     return statSync(path).isDirectory() ? pages(path) : name.endsWith('.md') ? [path] : [];
   });
 
-/** The harness id each row of a table whose first header cell is "Harness" names, when it names one. */
-function harnessTables(text: string): string[][] {
-  const lines = text.split('\n');
-  const tables: string[][] = [];
+/** The harness ids each row of a table whose first header cell is "Harness" names, one list per row; a row may name several, comma separated, and a row naming anything else is not a harness row. */
+function harnessTables(text: string): string[][][] {
+  const lines = text.split('\n').map(l => l.trim());
+  const tables: string[][][] = [];
   for (let i = 0; i < lines.length; i++) {
     if (!/^\|\s*Harness\s*\|/.test(lines[i])) continue;
-    const ids: string[] = [];
+    const rows: string[][] = [];
     for (let j = i + 2; j < lines.length && lines[j].startsWith('|'); j++) {
-      const cell = lines[j].split('|')[1].trim().replace(/`/g, '').toLowerCase();
-      const id = ALIASES[cell] ?? cell;
-      if (ORDER.includes(id)) ids.push(id);
+      const ids = lines[j].split('|')[1].replace(/`/g, '').toLowerCase().split(',').map(c => ALIASES[c.trim()] ?? c.trim());
+      if (ids.every(id => ORDER.includes(id))) rows.push(ids);
     }
-    tables.push(ids);
+    tables.push(rows);
   }
   return tables;
+}
+
+/**
+ * The rows put in the agreed order: each row names its harnesses in the agreed order; the row naming the first
+ * harness leads, then rows naming several harnesses, then the harnesses that type something else, each by first harness.
+ */
+function agreed(rows: string[][]): string[][] {
+  const at = (id: string) => ORDER.indexOf(id);
+  const named = rows.map(r => ORDER.filter(id => r.includes(id)));
+  const tier = (r: string[]) => (r.includes(ORDER[0]) ? 0 : r.length > 1 ? 1 : 2);
+  return [...named].sort((x, y) => tier(x) - tier(y) || at(x[0]) - at(y[0]));
 }
 
 describe('harness tables', () => {
@@ -34,15 +44,28 @@ describe('harness tables', () => {
     const files = ['README.md', ...pages(join(REPO, 'docs')).map(p => p.slice(REPO.length + 1))];
     let seen = 0;
     for (const file of files) {
-      for (const ids of harnessTables(readFileSync(join(REPO, file), 'utf8'))) {
+      for (const rows of harnessTables(readFileSync(join(REPO, file), 'utf8'))) {
         seen++;
-        expect([file, ids]).toEqual([file, ORDER.filter(id => ids.includes(id))]);
+        expect([file, rows]).toEqual([file, agreed(rows)]);
       }
     }
     expect(seen).toBeGreaterThan(5);
   });
 
   test('a table out of order is caught', () => {
-    expect(harnessTables('| Harness | Command |\n|---|---|\n| OpenCode | `a` |\n| Claude Code | `b` |\n')).toEqual([['opencode', 'claude']]);
+    const [rows] = harnessTables('| Harness | Command |\n|---|---|\n| OpenCode | `a` |\n| Claude Code | `b` |\n');
+    expect(rows).toEqual([['opencode'], ['claude']]);
+    expect(agreed(rows)).not.toEqual(rows);
+  });
+
+  test('a row naming several harnesses is read in full, and a harness that types something else follows it', () => {
+    const [rows] = harnessTables('   | Harness | Command |\n   |---|---|\n   | Claude Code, Copilot, OpenCode | `a` |\n   | Codex | `b` |\n');
+    expect(rows).toEqual([['claude', 'copilot', 'opencode'], ['codex']]);
+    expect(agreed(rows)).toEqual(rows);
+    const plan: string[][] = [['claude'], ['copilot', 'opencode'], ['codex']];
+    expect(agreed(plan)).toEqual(plan);
+    expect(agreed([['codex'], ['copilot', 'opencode'], ['claude']])).toEqual(plan);
+    expect(agreed([['opencode', 'copilot']])).toEqual([['copilot', 'opencode']]);
+    expect(harnessTables('| Harness | How |\n|---|---|\n| Cursor, OpenCode, Copilot | `a` |\n')).toEqual([[]]);
   });
 });
