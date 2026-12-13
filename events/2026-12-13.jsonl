@@ -179,3 +179,4 @@
 {"event":"owner_told","at":"2026-12-13T14:06:26.914Z","iteration":0,"ticket":"issue-816","reason":"PR #822 feat: the owner-review hold reads the pull request and a checked approval, not the caller's environment: https://[redacted]/diegoaltoworks/forger/pull/822","item":"owner_review"}
 {"event":"merged","at":"2026-12-13T14:08:54.605Z","iteration":428,"ticket":"issue-803","reason":null}
 {"event":"picked","at":"2026-12-13T14:09:14.562Z","iteration":429,"ticket":"issue-804","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-13T14:10:47.539Z","iteration":429,"ticket":"issue-804","reason":"leave-worktree: cd /home/diego/work/forger/plugins/forger/engine/src 2>/dev/null || cd /home/diego/work/forger/.forger/worktrees/issue-804/plugins/forger/engine/src; grep -rn \"uncovered\" --include=*.ts . | grep -v test | head; "}
