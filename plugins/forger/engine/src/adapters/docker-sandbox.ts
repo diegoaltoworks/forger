@@ -38,6 +38,15 @@ export interface DockerSandboxOptions {
   now?: () => number;
 }
 
+/**
+ * A warning when the token a worker would receive is read from the engine's own environment: that is
+ * the owner's token, with every right the owner has. Null when the token is minted for the run or unset.
+ */
+export function ownerTokenWarning(github: {source: 'env' | 'app'; variable: string}, env: Record<string, string | undefined>): string | null {
+  if (github.source !== 'env' || !env[github.variable]) return null;
+  return `${github.variable} is passed into the container and is the token from this environment, with all the rights of its owner: give the worker a narrower one, a fine-grained token limited to this repository, or set credentials.github.source to "app" in .forger/workloop.config.json`;
+}
+
 function quote(s: string): string {
   return `'${s.replace(/'/g, `'\\''`)}'`;
 }
@@ -87,7 +96,7 @@ export function dockerSandbox(git: CapturingRunner, options: DockerSandboxOption
       const ticketFromPath = spec.cwd.split('/').pop() ?? 'worker';
       const branch = head !== '' && head !== 'HEAD' ? head : ticketBranch(ticketFromPath);
       const name = containerName(ticketFromPath, nonce());
-      const input = {name, image: image.image, repoKey: repoKey(url), origin: url, baseBranch, branch, command: spec.command, args: spec.args, passthrough, ref: spec.ref, limits: options.limits ?? DEFAULT_LIMITS};
+      const input = {name, image: image.image, repoKey: repoKey(url), origin: url, baseBranch, branch, command: spec.command, args: spec.args, passthrough, ref: spec.ref, readOnly: spec.readOnly, limits: options.limits ?? DEFAULT_LIMITS};
       const remove = () => void git(`docker rm -f ${quote(name)}`);
       const limits = options.limits ?? DEFAULT_LIMITS;
       // The docker client's own end does not always stop the container; stop it, then remove it, and say so.

@@ -6,7 +6,7 @@ import {join} from 'path';
 import type {CommandResult} from '../ports';
 import {cloneUrl, dockerCheck, imagePlan, parseJsonc, repoKey, runArgs} from './docker-plan';
 import {classifyExit} from '../loop';
-import {dockerSandbox} from './docker-sandbox';
+import {dockerSandbox, ownerTokenWarning} from './docker-sandbox';
 import {sandboxFor} from './sandboxes';
 
 const dirs: string[] = [];
@@ -107,6 +107,29 @@ describe('the docker sandbox', () => {
     expect(box.prepare({ticket: 'issue-7', baseBranch: 'main', stateDir: join(root, '.forger')}).ok).toBe(true);
     expect(calls.some(c => c.startsWith('docker build'))).toBe(false);
     expect(imagePlan(null, false, 'ghcr.io/acme/mine:2', 't')).toEqual({kind: 'image', image: 'ghcr.io/acme/mine:2'});
+  });
+
+  const base = {name: 'n', image: 'img', repoKey: 'k', origin: 'https://x/y', baseBranch: 'main', branch: 'feat/a', command: 'claude', args: [], passthrough: []};
+
+  test('the worker container drops capabilities and takes no new privileges', () => {
+    const args = runArgs(base);
+    expect(args[args.indexOf('--cap-drop') + 1]).toBe('ALL');
+    expect(args[args.indexOf('--security-opt') + 1]).toBe('no-new-privileges');
+  });
+
+  test('a read-only run does not share a cache volume with the worker', () => {
+    const sources = (a: string[]) => a.filter(x => x.startsWith('type=volume')).map(x => /source=([^,]+)/.exec(x)![1]);
+    const worker = sources(runArgs(base));
+    const verifier = sources(runArgs({...base, readOnly: true}));
+    expect(verifier.length).toBe(worker.length);
+    for (const v of verifier) expect(worker).not.toContain(v);
+  });
+
+  test('an owner token passed into the container is warned about', () => {
+    const github = {source: 'env' as const, variable: 'GH_TOKEN'};
+    expect(ownerTokenWarning(github, {GH_TOKEN: 'ghp_x'})).toContain('narrower');
+    expect(ownerTokenWarning(github, {})).toBeNull();
+    expect(ownerTokenWarning({source: 'app', variable: 'GH_TOKEN'}, {GH_TOKEN: 'ghp_x'})).toBeNull();
   });
 
   test('no argument mounts the host', () => {

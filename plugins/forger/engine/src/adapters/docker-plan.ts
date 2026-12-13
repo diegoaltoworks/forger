@@ -97,8 +97,9 @@ export const CACHES = [
 
 export const WORKDIR = '/work';
 
-export function cacheVolume(repoKey: string, name: string): string {
-  return `forger-cache-${repoKey}-${name}`;
+/** A read-only run (the verifier) has volumes of its own, so nothing a worker leaves in a cache is installed by the verifier. */
+export function cacheVolume(repoKey: string, name: string, readOnly = false): string {
+  return `forger-cache-${repoKey}${readOnly ? '-ro' : ''}-${name}`;
 }
 
 /** A short, docker-safe key for one repository, from its origin url. */
@@ -134,6 +135,7 @@ export interface RunInput {
   passthrough: string[];
   /** A ref of origin to check out detached, instead of the ticket branch. */
   ref?: string;
+  readOnly?: boolean;
   limits?: ContainerLimits;
 }
 
@@ -158,12 +160,14 @@ export function runArgs(input: RunInput): string[] {
     '-i',
     '--name',
     input.name,
+    '--cap-drop',
+    'ALL',
     '--security-opt',
     'no-new-privileges',
     ...limitArgs(input.limits ?? DEFAULT_LIMITS),
     '-w',
     WORKDIR,
-    ...CACHES.flatMap(c => ['--mount', `type=volume,source=${cacheVolume(input.repoKey, c.name)},target=${c.path}`]),
+    ...CACHES.flatMap(c => ['--mount', `type=volume,source=${cacheVolume(input.repoKey, c.name, input.readOnly)},target=${c.path}`]),
     ...env.flatMap(v => ['-e', v]),
     '-e',
     `FORGER_PLUGIN_ROOT=${PLUGIN_COPY}`,
