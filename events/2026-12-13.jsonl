@@ -186,3 +186,4 @@
 {"event":"merged","at":"2026-12-13T14:36:38.093Z","iteration":429,"ticket":"issue-804","reason":null}
 {"event":"picked","at":"2026-12-13T14:36:56.251Z","iteration":430,"ticket":"issue-806","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-13T14:51:53.245Z","iteration":430,"ticket":"issue-806","reason":"merge: gh pr checks 849 2>&1 | grep -vE \"pass\" | head; bun plugins/forger/bin/work.ts rebase --ticket issue-806 --json 2>&1 | tail -1; gh pr merge 849 --squash 2>&1 | tail -2; gh pr view 849 --json state -q .state"}
+{"event":"worker_denied","at":"2026-12-13T14:51:57.101Z","iteration":430,"ticket":"issue-806","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-806/plugins/forger"}
