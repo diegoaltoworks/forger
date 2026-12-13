@@ -294,7 +294,7 @@ Already-onboarded repos keep working with their files in `.claude/` (the legacy
 layout): every command prints one warning naming `migrate`, which moves them to
 `.forger/`. An old config without a `tracker` section gets the GitHub default on
 merge. Set `tracker.kind` to `local` or `none` in repos that should stay off
-GitHub Issues, and run `gh label create ready-for-agent` in repos that opt in.
+GitHub Issues. A repo that opts in gets the loop labels from `setup`.
 
 </details>
 
@@ -345,7 +345,7 @@ overwriting, and uses the starter's gates and packs.
 - It adds the docs check to the gates and gitignores the per-run state.
 - It installs the harness's guard (a hook or plugin, in the mechanism that harness documents, see [Adapters](adapters.md)). The guard refuses a worker's hand merge, base-branch or forced push, status write and state edit.
 
-Create the label with `gh label create ready-for-agent`.
+On a GitHub tracker it also creates the loop labels.
 
 </details>
 

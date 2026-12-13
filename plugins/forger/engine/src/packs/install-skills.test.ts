@@ -57,10 +57,12 @@ describe('what npx skills add offers', () => {
     }
   });
 
-  test('the install skill says what to do when the tagged engine has no link command', () => {
+  test('the install skill links the launcher without a hedge and sends a change of version to the update steps', () => {
     const text = readFileSync(join(REPO_ROOT, 'skills/forger-install/SKILL.md'), 'utf-8');
-    expect(text).toMatch(/does not know `link`/);
-    expect(text).toMatch(/later release/);
+    expect(text).toMatch(/work\.ts link/);
+    expect(text).not.toMatch(/later release/);
+    expect(text).not.toMatch(/when the tagged engine has that command/);
+    expect(text).toMatch(/update steps in `docs\/reference\/install\.md`/);
   });
 
   test('the install skill says what it installs in a harness with plugins before it acts', () => {

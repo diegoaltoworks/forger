@@ -59,12 +59,33 @@ The tool writes the config (with `check` appended to the gates),
 the ticket, PR, work order, report, retro and rule templates under
 `.forger/templates/`, and the per-run `.gitignore` lines. It never overwrites,
 and reports each file as `written` or `kept`; a second run writes nothing. The files
-come from opinion packs (`--packs`, default `base`), and `.forger/forger.lock.json`
+come from opinion packs (`--packs`, default base and structure), and `.forger/forger.lock.json`
 records what was installed.
 
 For each engine runtime file that git already tracks (an ignore line does not stop
 that), the report has a `tracked_runtime` list and a line naming the file and
 `git rm --cached <file>`. Relay it; setup never runs it.
+
+## 3. Label
+
+When the tracker is `github`, `setup` creates the loop labels itself. Relay the
+`labels` result it printed: each label created, or the error when it could not
+create them. Do not run `gh label create`. When the tracker is `jira`, no label is
+made; relay the tool's `jira` answer: the variables it names as missing, and
+that `check tracker` runs the checks once they are set.
+
+## 4. process.md
+
+Tell the user `.forger/process.md` still needs its project-specific sections
+filled in (what the repo is, the gotchas). Offer to draft "What this repo is"
+from the README now; leave the gotchas to them, since those are the things a
+careful reader would not guess.
+
+## 5. Report
+
+Relay the tool's written and kept lists, the tracker decision and why, and
+the next step: `/forger:plan` to plan the first tickets, or
+`/forger:work` if the backlog already has real tickets.
 
 ## Upgrading
 
@@ -82,29 +103,6 @@ the flag for the test command the tool recognised. Relay those lines, offer to e
 the gates to write the report, and once a report exists offer
 `check coverage --update` to set the first baseline. Do not guess a flag the
 tool did not give.
-
-## 3. Label
-
-When the tracker is `github`: create the intake label if missing:
-```
-gh label create ready-for-agent --description "Fully specified, ready for the work loop" --color 0E8A16 2>/dev/null || true
-```
-Only this label is the loop's concern. When the tracker is `jira`, no label is
-made; relay the tool's `jira` answer: the variables it names as missing, and
-that `check tracker` runs the checks once they are set.
-
-## 4. process.md
-
-Tell the user `.forger/process.md` still needs its project-specific sections
-filled in (what the repo is, the gotchas). Offer to draft "What this repo is"
-from the README now; leave the gotchas to them, since those are the things a
-careful reader would not guess.
-
-## 5. Report
-
-Relay the tool's written and kept lists, the tracker decision and why, and
-the next step: `/forger:plan` to plan the first tickets, or
-`/forger:work` if the backlog already has real tickets.
 
 ## Rules
 - Never overwrite an existing file; add, don't replace.

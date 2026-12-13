@@ -190,7 +190,7 @@ than stalling.
 
 When the user is ready, **write it down** - clarity is the deliverable, not just
 tickets. Create or update a short planning doc (e.g. `docs/plan-<slug>.md`)
-capturing (from `${CLAUDE_PLUGIN_ROOT}/templates/plan-doc.md`): the goal, what is in and out of scope, the build order, and any open
+capturing (from `${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/templates/plan-doc.md`): the goal, what is in and out of scope, the build order, and any open
 questions/blockers. Keep it durable and qualitative - no counts, dates, or
 transient specifics. When the intent is creative, the doc opens with the
 sections "Brief, verbatim" and "Interpretation of references" and carries
