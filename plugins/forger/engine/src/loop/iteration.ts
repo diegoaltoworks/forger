@@ -7,6 +7,7 @@
  */
 
 import {join} from 'path';
+import {quote} from '../tracker';
 import {existsSync, writeFileSync} from 'fs';
 import {inWorktree, ticketBranch, validTicket, worktreePath} from './worktree';
 
@@ -94,8 +95,8 @@ export interface Placement {
   finish(conflicted: boolean): void;
 }
 
-function lastCommits(git: CommandRunner, branch: string): string[] {
-  const out = git(`git log -3 --format="%h %s" ${branch}`);
+export function lastCommits(git: CommandRunner, branch: string): string[] {
+  const out = git(`git log -3 --format="%h %s" ${quote(branch)}`);
   return out === '' ? [] : out.split('\n');
 }
 
@@ -379,9 +380,9 @@ function handToOwnerOnStop(ctx: IterationContext, ticket: string | null, reason:
 }
 
 /** The head of the base branch on the remote; null when it cannot be read. */
-function remoteBaseHead(ctx: IterationContext): string | null {
+export function remoteBaseHead(ctx: IterationContext): string | null {
   try {
-    return ctx.gitRunner(`git ls-remote origin refs/heads/${ctx.config.base_branch}`).split(/\s/)[0] || null;
+    return ctx.gitRunner(`git ls-remote origin ${quote(`refs/heads/${ctx.config.base_branch}`)}`).split(/\s/)[0] || null;
   } catch {
     return null;
   }

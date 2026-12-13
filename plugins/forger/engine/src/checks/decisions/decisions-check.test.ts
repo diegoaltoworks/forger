@@ -30,7 +30,7 @@ function git(opts: {diff?: string; untracked?: string; base?: Record<string, str
     if (cmd.startsWith('git merge-base')) return opts.mergeBase ?? 'abc123';
     if (cmd.startsWith('git diff')) return opts.diff ?? '';
     if (cmd.startsWith('git ls-files')) return opts.untracked ?? '';
-    const shown = /^git show \S+:(.+)$/.exec(cmd);
+    const shown = /^git show '[^:]*:(.+)'$/.exec(cmd);
     return shown ? (opts.base?.[shown[1]] ?? '') : '';
   };
 }
@@ -109,7 +109,7 @@ describe('runDecisionsCheck', () => {
     const root = repo({'.forger/workloop.config.json': JSON.stringify({base_branch: 'develop'})});
     const seen: string[] = [];
     runDecisionsCheck(root, cmd => (seen.push(cmd), cmd.startsWith('git merge-base') ? 'abc' : ''));
-    expect(seen[0]).toBe('git merge-base develop HEAD');
+    expect(seen[0]).toBe("git merge-base 'develop' HEAD");
   });
 });
 

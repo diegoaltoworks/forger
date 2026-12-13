@@ -48,10 +48,10 @@ function sceneRunner(scene: GitScene, spawned: () => boolean) {
   return (cmd: string): string => {
     const after = spawned();
     if (cmd === 'git branch --show-current') return 'main';
-    if (scene.branch && cmd === `git log -3 --format="%h %s" ${scene.branch}`) return 'abc1234 third\ndef5678 second\n9990000 first';
-    if (cmd === 'git rev-parse origin/main') return after && scene.merge ? 'bbb' : 'aaa';
+    if (scene.branch && cmd === `git log -3 --format="%h %s" '${scene.branch}'`) return 'abc1234 third\ndef5678 second\n9990000 first';
+    if (cmd === "git rev-parse 'origin/main'") return after && scene.merge ? 'bbb' : 'aaa';
     if (cmd === 'git reflog --format="%H %gs"') return after && scene.merge ? 'own commit: feat: the ticket\nold checkout: moving' : 'old checkout: moving';
-    if (cmd === 'git merge-base --is-ancestor own bbb && echo yes') return 'yes';
+    if (cmd === "git merge-base --is-ancestor 'own' 'bbb' && echo yes") return 'yes';
     if (cmd === 'git reflog --format=%gs') {
       return after && scene.branch
         ? `checkout: moving from ${scene.branch} to main\ncheckout: moving from main to ${scene.branch}\nold`
@@ -69,7 +69,7 @@ function sceneRunner(scene: GitScene, spawned: () => boolean) {
         ],
       });
     }
-    if (scene.branch && cmd === `git ls-remote --heads origin ${scene.branch}`) {
+    if (scene.branch && cmd === `git ls-remote --heads origin '${scene.branch}'`) {
       return scene.pushed ? 'ccc' : '';
     }
     return '';
@@ -661,10 +661,10 @@ describe('AutomationRunner single runner', () => {
     );
     let spawned = 0;
     const git = (cmd: string): string => {
-      if (cmd === 'git rev-parse origin/main') return 'bbb';
+      if (cmd === "git rev-parse 'origin/main'") return 'bbb';
       if (cmd === 'git reflog --format=%gs') return 'checkout: moving from main to feat/the_ticket\nold';
       if (cmd === 'git reflog --format="%H %gs"') return 'own commit: feat: the ticket\nold checkout: moving';
-      if (cmd === 'git merge-base --is-ancestor own bbb && echo yes') return 'yes';
+      if (cmd === "git merge-base --is-ancestor 'own' 'bbb' && echo yes") return 'yes';
       if (cmd === 'git branch --show-current') return 'main';
       return '';
     };

@@ -253,10 +253,10 @@ describe('a run that ends with its pull request pushed', () => {
     const git = (cmd: string): string => {
       const after = calls.agent.length > 0;
       if (cmd === 'git branch --show-current') return 'main';
-      if (cmd === 'git rev-parse origin/main') return 'aaa';
+      if (cmd === "git rev-parse 'origin/main'") return 'aaa';
       if (cmd === 'git reflog --format=%gs') return after ? 'checkout: moving from feat/the_ticket to main\ncheckout: moving from main to feat/the_ticket\nold' : 'old';
       if (cmd.startsWith('gh pr view feat/the_ticket')) return pr;
-      if (cmd === 'git ls-remote --heads origin feat/the_ticket') return 'ccc';
+      if (cmd === "git ls-remote --heads origin 'feat/the_ticket'") return 'ccc';
       return '';
     };
     const {runner: r, root} = runner(undefined, calls, whenGreen, git);

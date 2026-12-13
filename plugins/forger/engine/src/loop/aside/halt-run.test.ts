@@ -34,7 +34,7 @@ function setup(count: number, output: (root: string, run: number) => string, rem
   const runner = new AutomationRunner(root, config, backlog, {
     stateStore: localStateFor(root, config),
     agent: {run: async () => ({exitCode: 0, signal: null, output: output(root, ++runs), timedOut: false})},
-    gitRunner: cmd => (cmd.startsWith('git ls-remote origin refs/heads/') ? `${remoteHead()}\trefs/heads/main` : ''),
+    gitRunner: cmd => (cmd.startsWith("git ls-remote origin 'refs/heads/") ? `${remoteHead()}\trefs/heads/main` : ''),
     sleep: async () => {},
   });
   const halted = () => existsSync(join(root, '.forger', 'HALT'));
