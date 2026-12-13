@@ -38,7 +38,7 @@ export interface CritiqueOptions {
   /** The command the harness is asked to run; it carries the critic's prompt. */
   critiqueCommand: string;
   /** The engine's plugin root, given to the critic's session. */
-  pluginRoot?: string;
+  pluginRoot?: string | undefined;
   timeoutMinutes: number;
   killGraceSeconds: number;
   sessionId: string;

@@ -154,7 +154,7 @@ export function runDocsCheck(
   run: CommandRunner,
   packs: string[] = installedPackIds(projectRoot),
   lookup?: (tickets: number[]) => TicketFacts | null,
-  help?: CommandHelp
+  help?: CommandHelp | undefined
 ): Finding[] {
   const denyFile = join(projectRoot, '.forger-denylist');
   const terms = existsSync(denyFile) ? parseDenylist(readFileSync(denyFile, 'utf-8')) : [];

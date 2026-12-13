@@ -140,7 +140,7 @@ export const resume: Command = {
   help: `  resume --cause <issue> | --not-a-defect "<why>"
                    Clear HALT and resume; the issue that fixes or tracks the cause, or why it was not a defect, is recorded with the failure`,
   run(ctx) {
-    const {runner, values, config} = ctx;
+    const {runner, values} = ctx;
     const parsed = parseHaltClear(values.cause, values['not-a-defect']);
     if (!parsed.ok) {
       console.error(`Not resuming: ${parsed.problem}. The halt stays. Give one of:\n  ${RESUME_FORMS}`);

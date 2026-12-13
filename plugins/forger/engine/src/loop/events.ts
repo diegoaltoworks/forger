@@ -75,7 +75,7 @@ export interface TerminalEvent {
   /** On `structure_tickets_filed` and `deps_filed`: the numbers of the tickets filed. */
   filed?: number[];
   /** On `sent_back`: the pull request's head when it was returned. */
-  head?: string;
+  head?: string | undefined;
 }
 
 export type EventExtra = Pick<TerminalEvent, 'cause' | 'not_a_defect' | 'decision' | 'commands' | 'parts' | 'item' | 'filed' | 'head'>;

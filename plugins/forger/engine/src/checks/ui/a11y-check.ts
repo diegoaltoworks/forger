@@ -5,7 +5,6 @@
  */
 
 import {existsSync, readFileSync} from 'fs';
-import {join} from 'path';
 
 import {UiInfrastructureError, type AccessibilityAuditor, type AppServer} from '../../ports';
 import {UI_PATH, parseUiConfig, planCaptures, type UiConfig} from '../../ui';

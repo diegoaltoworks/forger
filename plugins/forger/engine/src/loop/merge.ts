@@ -70,7 +70,7 @@ export interface MergeOptions {
   /** Called when this call is what merged the PR, not when it was found merged. */
   onMerged?: () => void;
   pollMs?: number;
-  sleep?: (ms: number) => Promise<void>;
+  sleep?: ((ms: number) => Promise<void>) | undefined;
 }
 
 function result(prNumber: number, pr: PrFact | null, reason: string | null): MergeResult {

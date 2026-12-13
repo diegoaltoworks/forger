@@ -35,7 +35,7 @@ import {pidAlive, RunnerLock} from './lock';
 import {draftAcceptanceRule} from './criteria';
 import {criterionOptions, refuseUncheckable} from './ticket-check';
 import {repoTree} from './ticket-size';
-import {eventLine, parseAllEvents, terminalEvent, type EventExtra, type EventKind, type TerminalEvent, type TerminalEventKind} from './events';
+import {eventLine, parseAllEvents, terminalEvent, type EventExtra, type EventKind, type TerminalEventKind} from './events';
 import {UNCAUSED, type HaltClearWhy} from './halt-clear';
 import {appendSchedule} from './schedule-log';
 import {buildStatus, type StatusReport} from './status-report';
@@ -54,11 +54,11 @@ export const DEFAULT_LEASE_TTL_SECONDS = 15 * 60;
 
 export interface RunnerDeps {
   /** Set when the state lives on the state branch: the runner then holds the lease while it runs. */
-  lease?: LeaseSettings;
+  lease?: LeaseSettings | undefined;
   /** The agent spawn; a runner built without one can report and watch, but refuses to run an iteration. */
   agent?: AgentRunner;
   /** Prepares and cleans up each worker's workspace; the git worktree when absent. */
-  sandbox?: WorkspaceSandbox;
+  sandbox?: WorkspaceSandbox | undefined;
   gitRunner: CommandRunner;
   /** Runs a ticket's probes on the host; without one a ticket's probes are not run. */
   probeRunner?: ProbeRunner;
@@ -79,18 +79,18 @@ export interface RunnerDeps {
   /** Clock and wait, injectable so a rate-limit wait runs in a test without waiting. */
   now?: () => number;
   /** The `halted` label on the pinned loop issue; omitted when the tracker is not GitHub. */
-  haltTracker?: TrackerHalt;
-  sleep?: (ms: number) => Promise<void>;
+  haltTracker?: TrackerHalt | undefined;
+  sleep?: ((ms: number) => Promise<void>) | undefined;
   /** The pipeline plan for a ticket, stored with the run; a failure to resolve leaves the run without one. */
-  resolvePlan?: (ticket: string | null) => StoredPlan | null;
+  resolvePlan?: ((ticket: string | null) => StoredPlan | null) | undefined;
   /** The plugin the engine runs from; workers get it as `FORGER_PLUGIN_ROOT`, which the committed gates name. */
-  pluginRoot?: string;
+  pluginRoot?: string | undefined;
   /** Where a worker started in `root` takes its commands from; omitted, a pick records none. */
   workerCommands?: (root: string) => 'engine' | 'other';
   /** Finds and finishes a picked ticket's open pull request before a worker starts. */
-  openPr?: OpenPrPorts;
+  openPr?: OpenPrPorts | undefined;
   /** The clock a run's phases are timed on; absent, the system's. */
-  clock?: PhaseClock;
+  clock?: PhaseClock | undefined;
 }
 
 /** How often a parallel loop looks for a finished worker or a HALT when none has finished. */

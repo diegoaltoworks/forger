@@ -58,21 +58,21 @@ export interface IterationContext {
   emit(kind: EventKind, iteration: number, ticket: string | null, reason: string | null, extra?: EventExtra): void;
   halt(reason: string, kind?: TerminalEventKind): void;
   /** Runs after a merged ticket is recorded; the structure review trigger. */
-  afterMerge?(iteration: number, ticket: string | null): void;
+  afterMerge?: ((iteration: number, ticket: string | null) => void) | undefined;
   /** The pipeline plan for a ticket; absent or null leaves the run without one. */
-  resolvePlan?(ticket: string | null): StoredPlan | null;
+  resolvePlan?: ((ticket: string | null) => StoredPlan | null) | undefined;
   /** Runs a probe command on the host; absent, probes are not run. */
-  probeRunner?: ProbeRunner;
+  probeRunner?: ProbeRunner | undefined;
   /** The events recorded so far, for the facts about a run that only a recorded event holds. */
-  events?(): {event: string; iteration: number; ticket: string | null; reason: string | null; head?: string}[];
+  events?: (() => {event: string; iteration: number; ticket: string | null; reason: string | null; head?: string | undefined}[]) | undefined;
   /** Exported to the worker, whose gates name it. */
-  pluginRoot?: string;
+  pluginRoot?: string | undefined;
   /** Where a worker started in `root` takes its commands from; absent, a pick records none. */
-  workerCommands?(root: string): 'engine' | 'other';
+  workerCommands?: ((root: string) => 'engine' | 'other') | undefined;
   /** Finds and finishes a picked ticket's open pull request before a worker; absent, every pick starts a worker. */
-  openPr?: OpenPrPorts;
+  openPr?: OpenPrPorts | undefined;
   /** The clock a run's phases are timed on; absent, the system's. */
-  clock?: PhaseClock;
+  clock?: PhaseClock | undefined;
 }
 
 /**
@@ -86,7 +86,7 @@ export interface Placement {
   /** Git calls that act on the worktree. */
   gitRunner: CommandRunner;
   /** Ends the worker's process group when aborted. */
-  abort?: AbortSignal;
+  abort?: AbortSignal | undefined;
   /** The files still in conflict with base after the worker's attempt; null when none. */
   conflicts(): string[] | null;
   /** Commits what the run left uncommitted to the ticket's branch; true when a commit was made. A failure is logged and keeps the worktree. */

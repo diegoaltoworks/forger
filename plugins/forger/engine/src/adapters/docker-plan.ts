@@ -134,9 +134,9 @@ export interface RunInput {
   /** Names of variables to pass through from the process that starts docker. */
   passthrough: string[];
   /** A ref of origin to check out detached, instead of the ticket branch. */
-  ref?: string;
-  readOnly?: boolean;
-  limits?: ContainerLimits;
+  ref?: string | undefined;
+  readOnly?: boolean | undefined;
+  limits?: ContainerLimits | undefined;
 }
 
 const SCRIPT = [

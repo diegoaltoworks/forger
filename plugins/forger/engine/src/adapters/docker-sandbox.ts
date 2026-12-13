@@ -25,15 +25,15 @@ export interface DockerSandboxOptions {
   image?: string | null;
   /** Names of the variables passed to the container; the harnesses' credentials by default. */
   passthrough?: string[];
-  nonce?: () => string;
+  nonce?: (() => string) | undefined;
   /** Which model variables and which GitHub token source a run gets; without it the harnesses' variables pass as set. */
-  credentials?: CredentialPlan;
-  limits?: ContainerLimits;
+  credentials?: CredentialPlan | undefined;
+  limits?: ContainerLimits | undefined;
   /** The project's extra variables for a worker, from `worker.env`. */
   workerEnv?: string[];
   /** Receives each token minted for a run, so the wrapper that redacts output knows it. */
   secrets?: Set<string>;
-  env?: Record<string, string | undefined>;
+  env?: Record<string, string | undefined> | undefined;
   api?: GithubApi;
   now?: () => number;
 }

@@ -26,7 +26,7 @@ export interface SupervisedOptions {
   args: string[];
   cwd: string;
   /** Added to the base environment. */
-  env?: Record<string, string>;
+  env?: Record<string, string> | undefined;
   /** The environment the worker starts from; the engine's own when absent. */
   baseEnv?: Record<string, string>;
   input: string;
@@ -36,10 +36,10 @@ export interface SupervisedOptions {
   /** How long to wait for the output pipes to close after the worker exits. */
   drainMs?: number;
   /** Stop the worker once the spend read from its output passes this limit. */
-  spendLimitUsd?: number;
-  spentUsd?: (output: string) => number | null;
+  spendLimitUsd?: number | undefined;
+  spentUsd?: ((output: string) => number | null) | undefined;
   /** Ends the group like a deadline does, without marking the run timed out. */
-  abort?: AbortSignal;
+  abort?: AbortSignal | undefined;
   /** Where the input file is written; the system temp directory by default. */
   inputDir?: string;
 }

@@ -33,7 +33,6 @@ function tracker(open = '[]') {
   const commands: string[] = [];
   return {commands, tracker: githubTracker((cmd: string): string => (commands.push(cmd), cmd.includes('issue list') ? open : ''))};
 }
-const OPEN = JSON.stringify([{number: 77, title: 'review'}]);
   const body = readFileSync(TEMPLATE, 'utf-8');
 const created = (t: {commands: string[]}) => t.commands.filter(c => c.includes('issue create'));
 

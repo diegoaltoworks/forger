@@ -23,8 +23,8 @@ export interface LoopFacts {
   clean: boolean;
   base_branch: string;
   origin_base_head: string | null;
-  issue?: IssueFact;
-  pr?: PrFact;
+  issue?: IssueFact | undefined;
+  pr?: PrFact | undefined;
 }
 
 /**
@@ -38,7 +38,7 @@ export function closingPrNumber(closedBy: number[]): number | null {
 
 export function gatherLoopFacts(
   run: CommandRunner,
-  opts: {tracker: Tracker; baseBranch: string; ignore: string[]; issue?: number; pr?: number; events?: TerminalEvent[]}
+  opts: {tracker: Tracker; baseBranch: string; ignore: string[]; issue?: number | undefined; pr?: number | undefined; events?: TerminalEvent[] | undefined}
 ): LoopFacts {
   const branch = run('git branch --show-current');
   run(`git fetch --quiet origin ${opts.baseBranch}`);

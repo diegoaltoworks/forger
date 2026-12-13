@@ -60,9 +60,9 @@ export interface FlavourUpgrade {
 export interface UpgradeResult {
   files: UpgradeEntry[];
   /** Set when the config's flavour is pinned to a version older than the plugin's. */
-  flavour?: FlavourUpgrade;
+  flavour?: FlavourUpgrade | undefined;
   /** Set when the config's gates named the plugin by absolute path and now name it by variable. */
-  gates?: 'rewritten';
+  gates?: 'rewritten' | undefined;
   /** Default packs the lock did not hold and this run installed. */
   added: string[];
   structure?: StructureSetup;

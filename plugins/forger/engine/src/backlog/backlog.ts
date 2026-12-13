@@ -14,13 +14,13 @@ export interface Ticket {
   status: string;
   priority?: string;
   /** Tracker issue number (GitHub) this ticket is published as. Set when the queue is in the tracker. */
-  issue?: number;
+  issue?: number | undefined;
   /** Ticket ids that must be `completed` before this one can start. */
   depends_on?: string[];
   /** If set and not config.repo, this loop tracks but does not work it. */
   repo?: string;
   /** Declared size; scales the budget via config.effort_multiplier. */
-  effort?: string;
+  effort?: string | undefined;
   /** The ticket text; its Knock-on section declares the footprint. */
   body?: string;
   /** Carries the `serial` label: runs alone (ADR 0011). */

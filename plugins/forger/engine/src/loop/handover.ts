@@ -16,7 +16,7 @@ export interface OpenCriterion {
   criterion: string;
   verdict: 'not_met' | 'cannot_tell';
   /** What a cannot_tell lacked; absent on a not_met and on records from before it was required. */
-  missing?: Missing;
+  missing?: Missing | undefined;
 }
 
 /** One open criterion as the owner reads it: the id, the verdict and, for a cannot_tell, what was missing. */

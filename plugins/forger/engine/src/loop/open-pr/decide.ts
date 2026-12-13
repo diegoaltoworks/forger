@@ -30,11 +30,11 @@ export type OpenPrMove =
 /** What the owner said when returning a pull request, and the head they said it of. */
 export interface SentBack {
   why: string;
-  head?: string;
+  head?: string | undefined;
 }
 
 /** The ticket's send-back that no later hand-over or merge has closed; null when there is none. */
-export function sentBackOf(events: {event: string; ticket: string | null; reason: string | null; head?: string}[], ticket: string): SentBack | null {
+export function sentBackOf(events: {event: string; ticket: string | null; reason: string | null; head?: string | undefined}[], ticket: string): SentBack | null {
   const closing = ['sent_back', 'owner_review', 'merged', 'owner_merged'];
   const last = events.findLast(e => e.ticket === ticket && closing.includes(e.event));
   if (last?.event !== 'sent_back') return null;

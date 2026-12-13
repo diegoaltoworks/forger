@@ -13,7 +13,7 @@ export interface SupervisedResult {
   output: string;
   timedOut: boolean;
   /** Set when the engine stopped the worker for passing its spend limit. */
-  overSpend?: {limitUsd: number; spentUsd: number} | null;
+  overSpend?: {limitUsd: number; spentUsd: number} | null | undefined;
   /** Why the prompt did not reach the worker's stdin; null or absent when it did. */
   inputError?: string | null;
 }
@@ -39,17 +39,17 @@ export interface AgentRunOptions {
   workerCommand: string;
   cwd: string;
   /** Added to the worker's environment: the engine names the worker's role and ticket there, for its hook. */
-  env?: Record<string, string>;
+  env?: Record<string, string> | undefined;
   timeoutMinutes: number;
   killGraceSeconds: number;
   /** Ends the worker's process group (SIGTERM, then SIGKILL after the grace) when aborted, as the loop does on HALT. */
-  abort?: AbortSignal;
+  abort?: AbortSignal | undefined;
   /** The run only reads: a sandbox gives it a GitHub token that cannot push or write. */
-  readOnly?: boolean;
+  readOnly?: boolean | undefined;
   /** A ref of origin (`pull/<n>/head`) the sandbox checks out instead of the ticket branch. */
-  ref?: string;
+  ref?: string | undefined;
   /** The engine's plugin root; a harness that loads a plugin for one session loads this one, so the worker's commands are the engine's own. */
-  pluginRoot?: string;
+  pluginRoot?: string | undefined;
 }
 
 /**

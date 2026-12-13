@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'bun:test';
 
-import {SpecOutputError, type CommandRunner, type RequirementModality, type RequirementState, type SpecProvider, type SpecReport, type Tracker} from '../../ports';
+import {SpecOutputError, type CommandRunner, type RequirementModality, type RequirementState, type SpecProvider, type SpecReport} from '../../ports';
 import {githubTracker} from '../../tracker';
 import {absentSpecProvider, decideSpec, issueFromBranch, parseSatisfies, summarize} from './spec';
 import {runSpecDecision} from './spec-check';

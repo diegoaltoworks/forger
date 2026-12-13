@@ -12,9 +12,9 @@ export interface SubjectInput {
   body: string;
   ticketNaming: 'closing-reference' | 'backlog-id' | 'key-in-title';
   /** The pull request's title; read first when tickets are named by a key in the title. */
-  title?: string;
+  title?: string | undefined;
   /** The ticket number a title's key names, or null. */
-  ticketOfTitle?: (title: string) => number | null;
+  ticketOfTitle?: ((title: string) => number | null) | undefined;
   /** Whether a backlog file has the ticket; only asked on a local or no tracker. */
   inBacklog: (ticket: string) => boolean;
 }

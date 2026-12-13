@@ -49,7 +49,7 @@ export interface Note {
   criterion: string;
   result: string;
   evidence: string[];
-  missing?: string;
+  missing?: string | undefined;
 }
 
 export type Noted = {kept: KeptJudgement} | {refused: string};

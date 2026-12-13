@@ -31,7 +31,7 @@ export interface VerdictEntry {
   verdict: Judgement;
   evidence: Evidence[];
   /** Required on `cannot_tell`: the capability the verifier lacked. */
-  missing?: Missing;
+  missing?: Missing | undefined;
 }
 
 export interface CheckedEntry extends VerdictEntry {
