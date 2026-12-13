@@ -145,3 +145,4 @@
 {"event":"owner_review","at":"2026-12-13T13:04:31.980Z","iteration":419,"ticket":"issue-816","reason":"PR #822"}
 {"event":"picked","at":"2026-12-13T13:04:56.440Z","iteration":420,"ticket":"issue-793","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-13T13:11:49.816Z","iteration":420,"ticket":"issue-793","reason":"merge: gh pr merge 833 --squash --delete-branch 2>&1 | tail -3; gh pr view 833 --json state -q .state"}
+{"event":"worker_denied","at":"2026-12-13T13:11:56.376Z","iteration":420,"ticket":"issue-793","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-793/plugins/forger"}
