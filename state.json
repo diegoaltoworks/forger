@@ -1,6 +1,6 @@
 {
-  "iteration": 393,
-  "status": "owner-review",
+  "iteration": 394,
+  "status": "running",
   "last_completed_at": "2026-12-13T00:54:14.076Z",
   "completed_iterations": 344,
   "failed_iterations": 14,
@@ -348,7 +348,15 @@
     "issue-770",
     "issue-771"
   ],
-  "in_flight": [],
+  "in_flight": [
+    {
+      "ticket": null,
+      "pid": null,
+      "session_id": "691ec565-5ae5-444e-b55b-c4ccddd09067",
+      "snapshot": null,
+      "started_at": "2026-12-13T08:52:35.448Z"
+    }
+  ],
   "last_error": null,
   "stall_count": 0,
   "declined_tasks": [
