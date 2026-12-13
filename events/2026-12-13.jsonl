@@ -8,3 +8,4 @@
 {"event":"worker_denied","at":"2026-12-13T00:23:24.173Z","iteration":385,"ticket":"issue-768","reason":"other-engine: merge from /home/diego/work/forger/.forger/worktrees/issue-768/plugins/forger"}
 {"event":"picked","at":"2026-12-13T00:24:03.806Z","iteration":386,"ticket":"issue-768","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-13T00:29:26.100Z","iteration":386,"ticket":"issue-768","reason":"merge: gh pr checks 769 2>&1 | grep -c fail; gh pr merge 769 --squash --delete-branch 2>&1 | tail -3; gh issue view 768 --json state -q .state"}
+{"event":"worker_denied","at":"2026-12-13T00:29:29.578Z","iteration":386,"ticket":"issue-768","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-768/plugins/forger"}
