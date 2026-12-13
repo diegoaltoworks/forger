@@ -1,6 +1,6 @@
 # The tracker
 
-How the engine reads GitHub Issues as the backlog.
+How the engine reads the backlog. The tracker is a port with GitHub, Jira and a local file as kinds ([ADR 0023](../adr/0023-the-tracker-is-a-port-with-an-adapter-per-kind.md)); this page describes the GitHub kind unless it says otherwise.
 
 ## The port and its adapters
 

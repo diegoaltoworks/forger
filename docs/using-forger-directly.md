@@ -75,7 +75,7 @@ When `FORGER_PLUGIN_ROOT` is set, the launcher runs the engine under that root, 
 |---|---|---|
 | `check` | Runs the checks of the installed packs; name one to run it alone (`structure`, `docs`, `guards`, `journeys` and the rest). | Only with `--update` or `--baseline` |
 | `contract` | Checks a skill's result against its output contract. | No |
-| `eval` | Runs a slot's skill on its cases and scores them. | No |
+| `eval` | Runs a slot's skill on its cases and scores them. | Writes scores |
 | `screenshot` | Captures every route and state of the app. | Writes captures |
 | `ui` | Approves committed captures as the baseline. | Yes |
 | `slice` | The spec slice a ticket satisfies. | No |
@@ -111,4 +111,4 @@ A person should not run these. Each acts on one ticket's pull request or the loo
 | `hook` | The harness's tool-call hook. |
 | `link-blockers` | Links an issue's blockers as native blocked-by. |
 
-Every flag of every command is in the [commands reference](reference/commands.md).
+The [commands reference](reference/commands.md) covers the commands; `<command> --help` lists the flags of one.

@@ -18,8 +18,8 @@ A command written `forger <name>` is the engine's command line, typed in a termi
 ## Command surface
 
 The commands split on one axis - **who invokes them** - and the naming encodes
-it. Commands without the infix are human entry points and carry
-`disable-model-invocation`, so only a person can fire them. The `-auto-` infix marks self-regulating commands the
+it. Most commands without the infix are human entry points and carry
+`disable-model-invocation`, so a person fires them; `/forger:verify` and `/forger:critique` are the exception, since the engine starts them. The `-auto-` infix marks self-regulating commands the
 loop drives with no human in the turn. All share the `forger:` prefix, so
 typing `/forger` in the harness surfaces the set.
 

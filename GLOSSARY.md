@@ -18,8 +18,12 @@ _Avoid_: supervisor (when meaning the session), orchestrator
 A long-running process with no AI in it that follows loops' events and acts by a fixed table.
 _Avoid_: manager (when meaning the process), orchestrator
 
+**Verifier**:
+A fresh agent session the engine starts on a pull request's head. It judges each acceptance criterion and records a verdict; nothing merges without a passing one.
+_Avoid_: reviewer (review is a separate step), tester
+
 **Engine**:
-The detached runner that picks the next ticket, starts one worker, enforces the budget and halts on trouble.
+The detached runner that picks the next ticket, starts workers (as many as `parallelism` allows), enforces the budget and halts on trouble.
 _Avoid_: runner, loop (when meaning the process itself)
 
 **Worker**:
@@ -49,7 +53,7 @@ Everything that waits for the owner, walked in one session. `desk` lists it with
 _Avoid_: inbox
 
 **Creative intent**:
-A planning request about how something looks, feels or plays rather than what it does, found by `work intent` from the request text and the repo's dependencies.
+A planning request about how something looks, feels or plays rather than what it does, found by `intent` from the request text and the repo's dependencies.
 
 **Brief**:
 The owner's creative request, recorded verbatim at the top of the plan doc. Later steps judge the work against it.

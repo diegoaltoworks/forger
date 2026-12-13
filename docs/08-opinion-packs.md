@@ -136,6 +136,9 @@ Files: [`plugins/forger/packs/structure/`](../plugins/forger/packs/structure/fil
 | `structure.shim` | a file that only re-exports from another file and is not an entry file |
 | `structure.baseline-ratchet` | a baseline that grows, with no decision of the owner naming the file |
 | `structure.file-length` | a file over its length indicator; a warning, never a failure |
+| `structure.boundary` | an import across groups that the importing group's `may_import` does not allow |
+| `structure.server-guard` | server-only code without its guard |
+| `structure.cycle` | a cycle of imports |
 
 A baseline records what a repository already has, so it warns and only new findings fail. A branch that grows it fails unless the ticket's Decisions name the file. Each rule is waivable by path in `.forger/waivers.json`.
 

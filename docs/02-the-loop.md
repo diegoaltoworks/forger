@@ -6,8 +6,10 @@
 |---|---|---|---|
 | **Owner** | the person the work is for | asks, decides, reviews designs, approves anything hard to undo | needs to babysit a run |
 | **Manager** | an interactive agent session with the owner | intake, ordering, dispatch, watching, verifying, reporting, refining the process | implement a ticket, edit product code |
-| **Engine** | a detached long-running process | picks the next ticket, starts one worker, enforces the budget, counts outcomes, halts | decide what a ticket means |
+| **Supervisor** | a long-running process with no AI in it | follows the loops' events and acts by a fixed approval table; queues the rest for the owner | decide anything the table does not name |
+| **Engine** | a detached long-running process | picks the next ticket, starts workers (as many as `parallelism` allows), enforces the budget, counts outcomes, halts | decide what a ticket means |
 | **Worker** | a headless agent session, one per ticket | reads the ticket and the code, builds, runs the gates, opens and merges the PR | pick a different ticket than the order says, bypass a gate |
+| **Verifier** | a fresh agent session the engine starts on a pull request's head | judges each acceptance criterion against the checked-out head and records a verdict | build, merge or edit the branch |
 
 The manager is a peer of the owner, not a worker. When it feels the urge to
 fix code itself, the fix belongs in a ticket.
@@ -24,9 +26,9 @@ chosen by the `harness` config key (ADR 0009).
 | File | In git | Owner of writes | Purpose |
 |---|---|---|---|
 | `process.md` | yes | manager (by PR), workers (gotchas, by PR) | the per-repo brain: what the repo is, the gates, the rules, what the gates miss, the ticket shape |
-| `backlog.json` | yes | manager (queueing, by PR), workers (status, in their PR) | the backlog when the tracker is not GitHub; on GitHub the issues are the backlog and a merged PR closing one is its completion |
+| `backlog.json` | yes | manager (queueing, by PR), workers (status, in their PR) | the backlog when the tracker kind is `local`; on GitHub and Jira the tracker's issues are the backlog and a merged PR closing one is its completion |
 | `workloop.config.json` | yes | owner | gates command, model roles and budgets, limits, parallelism, paths, tracker |
-| work order (`inbox/owner-work-order.md`) | no | manager | the owner's current priority, read by every worker first |
+| work order | no | manager | the owner's current priority, read by every worker first |
 | `state.json`, `work.log`, `output/` | no | engine | counters, logs, per-iteration output |
 | `HALT` | no | engine or worker | stops the loop until a person clears it |
 | `runner.lock` | no | engine | the pid of the one live engine; a second `run` refuses, a dead pid is taken over |
@@ -35,7 +37,7 @@ chosen by the `harness` config key (ADR 0009).
 | `checks.jsonl` | no | `check` | one record per opinion per `check` run inside a worker: ticket, iteration, check, and the count of failed and waived findings; a clean run is one record with no opinion |
 | `verdicts/` | no | `verify` | one verdict record per verified PR head commit: a judgement and evidence for each acceptance criterion; a push after it makes it stale |
 | `tmp/` | no | `verify`, `critique` | the disposable checkout of a PR's head each makes, removed when it finishes; kept out of the system temp folder, which may be small and shared |
-| `events.jsonl` | no | engine | append-only terminal events (completed, halted, stalled, timed out, too many failures, engine gone), one JSON line each, for watchers |
+| `events.jsonl` | no | engine | append-only log of every step the engine takes (picks, outcomes, merges, set-asides, halts, engine gone), one JSON line each, for watchers |
 | owner notes (`human.md`) | yes | workers and manager | what only the owner can do: switches, checks owed, open choices |
 | memory notes | no (user profile) | manager | durable preferences and lessons, one fact per file |
 
@@ -79,6 +81,7 @@ said to build straight after.
 | `deferred` | parked on purpose |
 | `needs_human` | only a person can do it; dependents wait |
 | `merged_open` | open, though a merged PR of the loop's names it; not picked, and not done |
+| `closed` | the issue was closed some way other than a merged PR (GitHub tracker only); neither done nor work to start |
 
 ```mermaid
 stateDiagram-v2
@@ -88,12 +91,14 @@ stateDiagram-v2
     not_started --> needs_human: only a person can do it
     deferred --> not_started: owner un-parks it
     needs_human --> not_started: person has done it
+    not_started --> merged_open: merged PR names it, still open
     not_started --> closed: issue closed without a merge
     completed --> [*]
     closed --> [*]
 ```
 
-`closed` exists only with the GitHub tracker: the issue was closed some other
+`merged_open` is a state of the status table, not of the diagram's moves: it
+leaves only when the issue is closed or the ticket changed. `closed` exists only with the GitHub tracker: the issue was closed some other
 way than by a merged PR, so it is neither done nor work to start.
 
 `completed` must mean merged. A worker that marks a ticket completed before its
@@ -232,5 +237,5 @@ The engine's hook layer is in [`reference/safety.md`](reference/safety.md#the-ho
 - Gates green before every commit and merge.
 - The base branch is protected; every change, the manager's included, goes
   through a PR.
-- A HALT is cleared only on the owner's word.
+- A HALT is cleared on the owner's word, except a known-recovery halt whose check passes, which the supervisor resumes alone and reports ([approval table](04-supervising.md)).
 - The run budget is not raised; the process is made faster.

@@ -12,6 +12,7 @@ This folder is the forger plugin: the commands, the engine, the packs and the sk
 | `evals/` | The cases that score a skill on a slot |
 | `flavours/` | The shipped skill flavours |
 | `pipeline/` | The pipeline definition |
-| `templates/` | The files that `setup` copies into `.forger/` |
+| `starters/` | The starter projects |
+| `templates/` | Templates the commands fill in, such as the plan doc and the default config; the files setup copies are under `packs/*/files` |
 
 The reference pages are in [`docs/reference/`](../../docs/reference/README.md).
