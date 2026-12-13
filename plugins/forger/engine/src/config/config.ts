@@ -190,6 +190,8 @@ export interface WorkloopConfig {
    * with the files the engine owns (`paths`). A directory covers what is under it.
    */
   local_only: string[];
+  /** Accounts besides the repository's owner whose approval of an `owner reviews` ticket counts. */
+  owners: string[];
   /**
    * Skill slot -> installed skill name, or `{file}` naming a SKILL.md (absolute, or
    * relative to an installed collection's root or the forger plugin root). An unmapped slot, or a skill that is not
@@ -244,6 +246,7 @@ export interface WorkloopConfigInput {
   guards?: string[] | null;
   state?: Partial<WorkloopConfig['state']>;
   local_only?: string[];
+  owners?: string[];
   skills?: Record<string, SkillMapping>;
   flavour?: string;
   model_names?: string[];
@@ -254,7 +257,7 @@ export const CONFIG_KEYS: readonly string[] = Object.keys({
   repo: 0, worker_command: 0, gates: 0, base_branch: 0, models: 0, model_by_priority: 0, model_prices: 0,
   effort_multiplier: 0, verifier: 0, verify: 0, harness: 0, allow_unguarded: 0, sandbox: 0, sandbox_image: 0,
   sandbox_engine_image: 0, sandbox_limits: 0, worker: 0, credentials: 0, parallelism: 0, limits: 0, paths: 0, tracker: 0,
-  release: 0, deps: 0, supervise: 0, measures: 0, criteria: 0, guards: 0, state: 0, local_only: 0, skills: 0,
+  release: 0, deps: 0, supervise: 0, measures: 0, criteria: 0, guards: 0, state: 0, local_only: 0, owners: 0, skills: 0,
   flavour: 0, model_names: 0,
 } satisfies Record<keyof WorkloopConfigInput, 0>);
 
@@ -336,6 +339,7 @@ export const DEFAULT_CONFIG: WorkloopConfig = {
   guards: null,
   state: {home: 'local', branch: 'forger-state'},
   local_only: [],
+  owners: [],
   skills: {},
   flavour: 'default',
   model_names: ['claude', 'anthropic', 'opus', 'sonnet', 'haiku', 'gpt', 'openai', 'gemini', 'llama', 'mistral'],

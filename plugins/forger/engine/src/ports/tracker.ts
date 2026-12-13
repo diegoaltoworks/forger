@@ -84,6 +84,24 @@ export interface TicketFact {
   mergedPr: number | null;
 }
 
+/** A text on the tracker with the account that wrote it, as the tracker reports it. */
+export interface AuthoredText {
+  author: string;
+  at: string;
+  text: string;
+}
+
+/** What proves an owner's approval of a ticket: who may approve, and who wrote what. */
+export interface ApprovalProof {
+  /** The accounts that may approve: the repository's owner and the config's `owners`. */
+  owners: string[];
+  comments: AuthoredText[];
+  /** The ticket's text as it is now. */
+  body: string;
+  /** Every version of the text with who wrote it, the original included. */
+  edits: AuthoredText[];
+}
+
 export interface Tracker {
   readonly queue: QueueHome;
   text(ticket: number): string;
@@ -107,6 +125,8 @@ export interface Tracker {
   ticketFacts(tickets: number[]): ReadonlyMap<number, TicketFact>;
   /** What a person runs to list the tickets that carry a label. */
   listCommand(label: string): string;
+  /** What proves an approval of the ticket, with `owners` added to those who may approve; null when this tracker cannot name who wrote it. */
+  approvalProof(ticket: number, owners: string[]): ApprovalProof | null;
   /** The labels the repository has. */
   repoLabels(): string[];
   /** The account the tracker acts as, such as the login that records a decision. */
