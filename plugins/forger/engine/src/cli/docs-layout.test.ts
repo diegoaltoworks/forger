@@ -181,7 +181,7 @@ describe('the root README', () => {
     FOLDED.forEach((h, i) => {
       const body = blocks[i + 1].body;
       expect(fencedCommands(body).join('\n')).toContain(`setup --harness ${h.id}`);
-      expect(body).toContain('Status: not yet proven by a real run.');
+      expect(body).toContain('Status: no real run has used this adapter yet.');
       const names = body.split('\n').find(l => l.startsWith('Commands:')) ?? '';
       expect(inlineCode(names)).toEqual(STEPS_SHOWN.map(step => `${START_PREFIX[h.id]}${step}`));
     });

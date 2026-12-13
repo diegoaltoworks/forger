@@ -49,7 +49,7 @@ The plugin carries the commands. In the repository, `setup` installs the loop's 
 <details>
 <summary><b>OpenCode</b></summary>
 
-Status: not yet proven by a real run.
+Status: no real run has used this adapter yet.
 
 Commands: `/forger-setup`, `/forger-plan` and `/forger-work`.
 
@@ -85,7 +85,7 @@ plugin and records the harness in the config.
 <details>
 <summary><b>Codex</b></summary>
 
-Status: not yet proven by a real run.
+Status: no real run has used this adapter yet.
 
 Commands: `$forger-setup`, `$forger-plan` and `$forger-work`.
 
@@ -122,7 +122,7 @@ records the harness in the config. Trust the project and review the hook with
 <details>
 <summary><b>Copilot</b></summary>
 
-Status: not yet proven by a real run.
+Status: no real run has used this adapter yet.
 
 Commands: `/forger-setup`, `/forger-plan` and `/forger-work`.
 
