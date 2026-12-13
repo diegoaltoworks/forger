@@ -137,3 +137,4 @@
 {"event":"picked","at":"2026-12-13T12:44:36.560Z","iteration":418,"ticket":"issue-778","reason":null,"commands":"engine"}
 {"event":"sent_back","at":"2026-12-13T12:45:23.399Z","iteration":0,"ticket":"issue-816","reason":"PR #822: The owner has not reviewed this yet and it now conflicts with main: the merge path changed under it when the ticket that pins the verified head commit and checks the base branch merged. Rebase on main and keep both: main's head-commit pin and base-branch check, and this pull request's ticket lookup and approval proof. Change nothing else.","head":"f639a74c8e7ca17f3648e1d14edf825aca94ed71"}
 {"event":"worker_denied","at":"2026-12-13T12:49:00.259Z","iteration":418,"ticket":"issue-778","reason":"other-engine: merge from /home/diego/work/forger/.forger/worktrees/issue-778/plugins/forger"}
+{"event":"merged","at":"2026-12-13T12:59:12.296Z","iteration":418,"ticket":"issue-778","reason":null}
