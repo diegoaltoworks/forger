@@ -1,1 +1,2 @@
 {"event":"engine_started","at":"2026-12-13T00:16:09.203Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-13T00:16:41.343Z","iteration":384,"ticket":"issue-766","reason":null,"commands":"engine"}
