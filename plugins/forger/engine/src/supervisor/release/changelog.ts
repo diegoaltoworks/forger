@@ -21,7 +21,7 @@ export function withEntry(existing: string | null, entry: string): string {
 
 export function firstEntryVersion(text: string | null): string | null {
   const m = text === null ? null : /^## (\S+)\s*$/m.exec(text);
-  return m ? m[1] : null;
+  return m?.[1] ?? null;
 }
 
 /** The body of the entry for a version, up to the next entry; null when the changelog has none for it. */

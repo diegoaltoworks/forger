@@ -4,6 +4,11 @@
       "name": "docs warnings",
       "command": "bun plugins/forger/bin/work.ts check docs 2>&1 | grep -c \"^warning\" || true",
       "direction": "down"
+    },
+    {
+      "name": "unchecked index errors",
+      "command": "cd plugins/forger/engine && bunx tsc --noEmit --noUncheckedIndexedAccess 2>&1 | grep -c \"error TS\" || true",
+      "direction": "down"
     }
   ]
 }

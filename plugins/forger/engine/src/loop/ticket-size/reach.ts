@@ -19,7 +19,9 @@ export function parseReaches(body: string): string[] {
     .flatMap(line => {
       const m = /^\s*(?:[-*]\s+)?Reach:\s*(.+?)\s*$/i.exec(line);
       if (!m) return [];
-      return [/^`([^`]+)`/.exec(m[1])?.[1] ?? m[1]];
+      const reach = m[1];
+      if (reach === undefined) return [];
+      return [/^`([^`]+)`/.exec(reach)?.[1] ?? reach];
     });
 }
 
@@ -72,6 +74,7 @@ export function readOnlySearch(command: string): Search {
   let pattern = false;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
+    if (arg === undefined) break;
     if (arg === '--') {
       operands.push(...args.slice(i + 1));
       break;
@@ -89,6 +92,7 @@ export function readOnlySearch(command: string): Search {
     }
     for (let j = 1; j < arg.length; j++) {
       const letter = arg[j];
+      if (letter === undefined) break;
       if (program.valued.includes(letter)) {
         pattern ||= letter === 'e';
         if (j === arg.length - 1) i++;

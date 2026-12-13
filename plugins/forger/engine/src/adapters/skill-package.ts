@@ -25,7 +25,7 @@ export function resolvePluginRoot(text: string, rootVar: string): string {
 /** Frontmatter reduced to `name` and the command's `description`; the body's plugin root is the harness's variable. */
 export function packageAsSkill(source: string, name: string, rootVar: string): string {
   const match = /^---\n([\s\S]*?)\n---\n/.exec(source);
-  const description = match?.[1].split('\n').find(l => l.startsWith('description:')) ?? `description: ${name}`;
+  const description = match?.[1]?.split('\n').find(l => l.startsWith('description:')) ?? `description: ${name}`;
   const body = match ? source.slice(match[0].length) : source;
   const text = `---\nname: ${name}\n${description}\n---\n${body}`;
   return resolvePluginRoot(text, rootVar);

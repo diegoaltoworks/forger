@@ -27,7 +27,7 @@ export function growthFrom(numstat: string): Map<string, number> {
   for (const line of numstat.split('\n')) {
     const m = /^(\d+)\t(\d+)\t(.+)$/.exec(line);
     if (!m) continue;
-    const path = m[3]
+    const path = (m[3] ?? '')
       .replace(/\{[^{}]* => ([^{}]*)\}/, '$1')
       .replace(/^.* => /, '')
       .replace('//', '/');

@@ -56,7 +56,8 @@ export function takeSnapshot(run: CommandRunner, baseBranch: string): RunSnapsho
 export function branchFromReflog(subjects: string[], baseBranch: string): string | null {
   for (const s of subjects) {
     const m = s.match(/^checkout: moving from \S+ to (\S+)$/);
-    if (m && m[1] !== baseBranch && !/^[0-9a-f]{7,40}$/.test(m[1])) return m[1];
+    const name = m?.[1];
+    if (name !== undefined && name !== baseBranch && !/^[0-9a-f]{7,40}$/.test(name)) return name;
   }
   return null;
 }
@@ -84,7 +85,7 @@ export function commitsMade(reflog: string[]): string[] {
   return reflog.flatMap(line => {
     const m = line.match(/^(\S+) (.*)$/);
     if (!m) return [];
-    const [, sha, subject] = m;
+    const [, sha = '', subject = ''] = m;
     const rebased = subject.match(/\(finish\): .* onto (\S+)$/);
     const made = /^(commit|cherry-pick)\b/.test(subject) || (rebased !== null && rebased[1] !== sha);
     return made ? [sha] : [];

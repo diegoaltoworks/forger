@@ -108,7 +108,7 @@ export function verifierTier(config: Pick<WorkloopConfig, 'verifier' | 'model_by
 export function extractVerdict(output: string): VerdictEntry[] | null {
   const text = output.trim();
   const fenced = /```(?:json)?\s*([\s\S]*?)```/g;
-  const candidates = [text, ...[...text.matchAll(fenced)].map(m => m[1].trim())];
+  const candidates = [text, ...[...text.matchAll(fenced)].map(m => (m[1] ?? '').trim())];
   const open = text.indexOf('{');
   const close = text.lastIndexOf('}');
   if (open >= 0 && close > open) candidates.push(text.slice(open, close + 1));

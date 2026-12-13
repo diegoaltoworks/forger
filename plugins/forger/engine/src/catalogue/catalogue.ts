@@ -51,7 +51,7 @@ const cells = (line: string): string[] =>
 function parseRow(line: string, i: number): Row | null {
   const [title, looks, by = ''] = cells(line);
   if (!title || /^-+$/.test(title) || title === 'Failure') return null;
-  const [issues, merged = ''] = by.split(MERGED_IN);
+  const [issues = '', merged = ''] = by.split(MERGED_IN);
   return {title, looks: looks ?? '', tickets: refs(issues), prs: refs(merged), line: i};
 }
 

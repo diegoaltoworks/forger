@@ -155,7 +155,7 @@ function tokenize(rawCommand: string, nested: string[]): Token[] {
       if (command[i] === '>') i++;
       if (command[i] === '|') i++;
       if (command[i] === '&') {
-        while (i + 1 < command.length && /[\d-]/.test(command[i + 1])) i++;
+        while (i + 1 < command.length && /[\d-]/.test(command[i + 1] ?? '')) i++;
         continue;
       }
       tokens.push({kind: 'redirect', text: '>'});
@@ -229,7 +229,7 @@ export function segments(command: string): Segment[] {
   }
   end();
   const bodies = heredocs(command)
-    .filter(h => segments(h.head).some(s => s.words.length > 0 && SHELLS.has(programName(s.words[0])) && scriptOf(s.words) === null && commandStringAt(s.words) === -1))
+    .filter(h => segments(h.head).some(s => s.words.length > 0 && SHELLS.has(programName(s.words[0] ?? '')) && scriptOf(s.words) === null && commandStringAt(s.words) === -1))
     .flatMap(h => segments(h.body));
   return [...out.flatMap(unwrap), ...nested.flatMap(segments), ...bodies];
 }
@@ -258,11 +258,12 @@ const WRAPPERS: Record<string, {valued: string[]}> = {
 
 /** The script file a shell is given to run, or null when it reads its commands from elsewhere. */
 export function scriptOf(words: string[]): string | null {
-  if (!SHELLS.has(programName(words[0]))) return null;
+  if (!SHELLS.has(programName(words[0] ?? ''))) return null;
   for (let i = 1; i < words.length; i++) {
-    if (/^-[a-zA-Z]*c[a-zA-Z]*$/.test(words[i])) return null;
-    if (words[i] === '-o' || words[i] === '+o') i++;
-    else if (!words[i].startsWith('-') && !words[i].startsWith('+')) return words[i];
+    const w = words[i] ?? '';
+    if (/^-[a-zA-Z]*c[a-zA-Z]*$/.test(w)) return null;
+    if (w === '-o' || w === '+o') i++;
+    else if (!w.startsWith('-') && !w.startsWith('+')) return w;
   }
   return null;
 }
@@ -272,9 +273,10 @@ export function commandStringAt(words: string[]): number {
   const c = words.findIndex((w, i) => i > 0 && /^-[a-zA-Z]*c[a-zA-Z]*$/.test(w));
   if (c === -1) return -1;
   for (let i = c + 1; i < words.length; i++) {
-    if (words[i] === '--') return i + 1 < words.length ? i + 1 : -1;
-    if (words[i] === '-o' || words[i] === '+o') i++;
-    else if (!words[i].startsWith('-') && !words[i].startsWith('+')) return i;
+    const w = words[i] ?? '';
+    if (w === '--') return i + 1 < words.length ? i + 1 : -1;
+    if (w === '-o' || w === '+o') i++;
+    else if (!w.startsWith('-') && !w.startsWith('+')) return i;
   }
   return -1;
 }
@@ -304,17 +306,18 @@ function unwrap(segment: Segment): Segment[] {
     ...(segment.piped ? {piped: true} : {}),
   });
   for (;;) {
-    while (words.length > 0 && (ASSIGNMENT.test(words[0]) || KEYWORDS.has(words[0]))) {
-      if (ASSIGNMENT.test(words[0])) assigns.push(name(words[0]));
-      words.splice(0, words[0] === 'function' ? 2 : 1);
+    for (let head = words[0]; head !== undefined && (ASSIGNMENT.test(head) || KEYWORDS.has(head)); head = words[0]) {
+      if (ASSIGNMENT.test(head)) assigns.push(name(head));
+      words.splice(0, head === 'function' ? 2 : 1);
     }
     if (words[0] === 'for' || words[0] === 'select' || words[0] === 'case' || words[0] === 'esac') words.length = 0;
     if (words.length === 0) return segment.redirects.length > 0 || segment.dynamic || assigns.length > 0 ? [keep([])] : [];
-    const program = programName(words[0]);
+    const first = words[0] ?? '';
+    const program = programName(first);
     if (DECLARERS.has(program)) assigns.push(...words.slice(1).filter(w => !w.startsWith('-')).map(name));
     if (SHELLS.has(program)) {
       const at = commandStringAt(words);
-      if (at !== -1) return [...segments(words[at]).map(s => (assigns.length || clearsEnv ? {...s, assigns: [...(s.assigns ?? []), ...assigns], ...(clearsEnv ? {clearsEnv} : {})} : s)), ...(segment.redirects.length || assigns.length || clearsEnv ? [keep([])] : [])];
+      if (at !== -1) return [...segments(words[at] ?? '').map(s => (assigns.length || clearsEnv ? {...s, assigns: [...(s.assigns ?? []), ...assigns], ...(clearsEnv ? {clearsEnv} : {})} : s)), ...(segment.redirects.length || assigns.length || clearsEnv ? [keep([])] : [])];
       const script = scriptOf(words);
       if (segment.input !== undefined && script === null) return [keep(words), ...segments(segment.input)];
       if ((script === null && segment.piped) || (script !== null && STREAMED.test(script))) return [{...keep(words), dynamic: true}];
@@ -325,12 +328,11 @@ function unwrap(segment: Segment): Segment[] {
     if (!wrapper) break;
     words.shift();
     if (program === 'timeout') {
-      while (words.length > 0 && words[0].startsWith('-')) words.splice(0, wrapper.valued.includes(words[0]) ? 2 : 1);
+      for (let head = words[0]; head !== undefined && head.startsWith('-'); head = words[0]) words.splice(0, wrapper.valued.includes(head) ? 2 : 1);
       words.shift();
       continue;
     }
-    while (words.length > 0 && (words[0].startsWith('-') || (program === 'env' && ASSIGNMENT.test(words[0])))) {
-      const w = words[0];
+    for (let w = words[0]; w !== undefined && (w.startsWith('-') || (program === 'env' && ASSIGNMENT.test(w))); w = words[0]) {
       if (w === '--') {
         words.shift();
         break;

@@ -28,7 +28,7 @@ function differs(a: DecodedPng, b: DecodedPng, x: number, y: number, pixel: numb
   if (x >= a.width || y >= a.height || x >= b.width || y >= b.height) return true;
   const i = (y * a.width + x) * 4;
   const j = (y * b.width + x) * 4;
-  for (let c = 0; c < 4; c++) if (Math.abs(a.data[i + c] - b.data[j + c]) > pixel) return true;
+  for (let c = 0; c < 4; c++) if (Math.abs((a.data[i + c] ?? 0) - (b.data[j + c] ?? 0)) > pixel) return true;
   return false;
 }
 
@@ -60,7 +60,7 @@ export function diffImage(baseline: DecodedPng, capture: DecodedPng, tolerance: 
       const b = pixel(capture, x, y);
       if (a) put(0, x, y, a);
       if (b) put(1, x, y, b);
-      put(2, x, y, differs(baseline, capture, x, y, tolerance.pixel) ? [255, 0, 0, 255] : b ? [b[0] / 4 + 191, b[1] / 4 + 191, b[2] / 4 + 191, 255] : BACKGROUND);
+      put(2, x, y, differs(baseline, capture, x, y, tolerance.pixel) ? [255, 0, 0, 255] : b ? [(b[0] ?? 0) / 4 + 191, (b[1] ?? 0) / 4 + 191, (b[2] ?? 0) / 4 + 191, 255] : BACKGROUND);
     }
   }
   return {width, height: h, data};

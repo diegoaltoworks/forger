@@ -74,6 +74,6 @@ export function formatPlan(plan: ReleasePlan): string {
 /** The version the files hold, or the files that disagree. */
 export function agreedVersion(held: {path: string; version: string}[]): {ok: true; version: string} | {ok: false; problem: string} {
   const versions = new Set(held.map(h => h.version));
-  if (versions.size === 1) return {ok: true, version: held[0].version};
+  if (versions.size === 1) return {ok: true, version: held[0]?.version ?? ''};
   return {ok: false, problem: `the version files disagree: ${held.map(h => `${h.path} holds ${h.version}`).join(', ')}`};
 }

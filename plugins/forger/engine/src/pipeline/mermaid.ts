@@ -3,7 +3,7 @@ import type {PipelinePlan, PlannedSlot} from './resolve';
 /** Escapes a label for a quoted mermaid node so a quote, bracket or pipe cannot end it early. */
 function escapeLabel(text: string): string {
   const map: Record<string, string> = {'#': '#35;', '"': '#quot;', '[': '#91;', ']': '#93;', '|': '#124;', '<': '#lt;', '>': '#gt;', '&': '#38;', '\n': ' ', '\r': ' '};
-  return text.replace(/[#"[\]|<>&\n\r]/g, c => map[c]);
+  return text.replace(/[#"[\]|<>&\n\r]/g, c => map[c] ?? c);
 }
 
 function base(path: string): string {

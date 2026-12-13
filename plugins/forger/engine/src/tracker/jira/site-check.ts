@@ -53,7 +53,7 @@ export function trackerLines(settings: JiraSettings | null, env: Env, capture: C
 
   const me = ask(capture, settings, '/rest/api/3/myself');
   lines.push(me.status >= 200 && me.status < 300 ? {ok: true, text: 'the site accepts the credential'} : {ok: false, text: me.status === 0 ? 'the site gave no answer' : `the site refused the credential (HTTP ${me.status})`});
-  if (!lines[lines.length - 1].ok) return [...lines, {ok: false, text: 'the project and the statuses were not checked'}];
+  if (!lines.at(-1)?.ok) return [...lines, {ok: false, text: 'the project and the statuses were not checked'}];
 
   const project = ask(capture, settings, `/rest/api/3/project/${encodeURIComponent(settings.project)}`);
   if (project.status < 200 || project.status >= 300) return [...lines, {ok: false, text: `the project ${settings.project} was not found (HTTP ${project.status})`}, {ok: false, text: 'the statuses were not checked'}];

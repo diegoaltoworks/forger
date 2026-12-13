@@ -152,7 +152,9 @@ export function checkNoNetwork(files: TestFile[], config: TestingConfig): Findin
       const seen = new Set<string>();
       for (const re of IMPORT_SPEC) {
         for (const m of line.matchAll(new RegExp(re.source, 'g'))) {
-          const name = moduleName(m[1]);
+          const spec = m[1];
+          if (spec === undefined) continue;
+          const name = moduleName(spec);
           if (!seen.has(name) && isForbiddenModule(name, config.network_modules)) {
             seen.add(name);
             findings.push({
@@ -194,7 +196,8 @@ export function parseLcovFiles(report: string, sourceRoot: string, projectRoot: 
   for (const line of report.split('\n')) {
     const sf = /^SF:(.+?)\s*$/.exec(line);
     if (sf) {
-      const rel = relative(projectRoot, isAbsolute(sf[1]) ? sf[1] : resolve(sourceRoot, sf[1]));
+      const sfPath = sf[1] ?? '';
+      const rel = relative(projectRoot, isAbsolute(sfPath) ? sfPath : resolve(sourceRoot, sfPath));
       if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) {
         current = null;
         continue;

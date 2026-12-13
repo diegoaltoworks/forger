@@ -100,7 +100,7 @@ export function toPhysical(layout: Layout, path: string): string {
 export function toLogical(path: string): string {
   if (!path.startsWith(`${LEGACY_DIR}/`)) return path;
   const rest = path.slice(LEGACY_DIR.length + 1);
-  const top = rest.split('/')[0];
+  const top = rest.split('/')[0] ?? '';
   return OWNED.includes(top) || top.endsWith('.upstream') ? `${FORGER_DIR}/${rest}` : path;
 }
 

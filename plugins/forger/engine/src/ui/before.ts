@@ -35,7 +35,10 @@ export function planBefore(config: UiConfig, scratch: string = BEFORE_SCRATCH): 
   const before = planCaptures(config, scratch);
   return {
     base: before,
-    pairs: after.map((c, i) => ({before: before[i].file, after: c.file, out: `${COMPARE_DIR}${basename(c.file)}`})),
+    pairs: after.flatMap((c, i) => {
+      const b = before[i];
+      return b ? [{before: b.file, after: c.file, out: `${COMPARE_DIR}${basename(c.file)}`}] : [];
+    }),
   };
 }
 

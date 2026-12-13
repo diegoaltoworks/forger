@@ -30,7 +30,7 @@ export function sectionText(body: string, name: string): string | null {
   for (const line of body.split(/\r?\n/)) {
     const heading = HEADING.exec(line);
     if (heading) {
-      inSection = !present && new RegExp(`^${name}\\b`, 'i').test(heading[1]);
+      inSection = !present && new RegExp(`^${name}\\b`, 'i').test(heading[1] ?? '');
       if (inSection) present = true;
       continue;
     }
@@ -56,7 +56,7 @@ export function placementFolders(body: string): string[] | null {
   if (text === null) return null;
   const folders: string[] = [];
   for (const m of text.matchAll(/`([^`\n]+)`/g)) {
-    const folder = folderOfPath(m[1]);
+    const folder = folderOfPath(m[1] ?? '');
     if (folder !== '' && !folders.includes(folder)) folders.push(folder);
   }
   return folders;

@@ -27,7 +27,8 @@ function readTranscript(sessionId: string): string | null {
   if (sessionId.length >= 8) {
     for (const dir of readdirSync(projects)) {
       const found = readdirSync(join(projects, dir)).filter(f => f.startsWith(sessionId) && f.endsWith('.jsonl'));
-      if (found.length === 1) return readFileSync(join(projects, dir, found[0]), 'utf-8');
+      const [only] = found;
+      if (found.length === 1 && only !== undefined) return readFileSync(join(projects, dir, only), 'utf-8');
     }
   }
   return null;

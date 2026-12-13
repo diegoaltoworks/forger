@@ -48,8 +48,13 @@ const TRACKER_SITE_RULE = 'tracker-site';
 /** The other rule no policy file turns off: a judgement of a verdict is the verifier's to report. */
 const VERIFY_NOTE_RULE = 'verify-note';
 
+/** The word at an index, empty when there is none. */
+function nth(words: string[], i: number): string {
+  return words[i] ?? '';
+}
+
 function reportsJudgement(words: string[]): boolean {
-  return words.some((w, i) => w === 'verify-note' && i > 0 && /(^|\/)work(\.ts)?$|^\$/.test(words[i - 1]));
+  return words.some((w, i) => w === 'verify-note' && i > 0 && /(^|\/)work(\.ts)?$|^\$/.test(nth(words, i - 1)));
 }
 
 /** A command that hides what it runs, or that a worker's hook cannot see into: also not turned off by a policy file. */
@@ -99,7 +104,7 @@ interface HttpCall {
 }
 
 function flagValue(words: string[], i: number, long: string, short?: string): string | null {
-  const w = words[i];
+  const w = nth(words, i);
   if (w === long || (short && w === short)) return words[i + 1] ?? null;
   if (w.startsWith(`${long}=`)) return w.slice(long.length + 1);
   if (short && w.startsWith(short) && w.length > short.length && !w.startsWith('--')) return w.slice(short.length);
@@ -109,7 +114,7 @@ function flagValue(words: string[], i: number, long: string, short?: string): st
 /** Skips gh's global flags to the subcommand words. */
 function ghArgs(words: string[]): string[] {
   const rest = words.slice(1);
-  while (rest.length > 0 && rest[0].startsWith('-')) rest.splice(0, rest[0] === '-R' || rest[0] === '--repo' ? 2 : 1);
+  while (rest.length > 0 && nth(rest, 0).startsWith('-')) rest.splice(0, nth(rest, 0) === '-R' || nth(rest, 0) === '--repo' ? 2 : 1);
   return rest;
 }
 
@@ -118,8 +123,9 @@ function ghCommand(words: string[]): string[] {
   const args = ghArgs(words);
   const out = args.slice(0, 1);
   for (let i = 1; i < args.length; i++) {
-    if (args[i] === '-R' || args[i] === '--repo') i++;
-    else if (!args[i].startsWith('--repo=') && !/^-R./.test(args[i])) out.push(args[i]);
+    const a = nth(args, i);
+    if (a === '-R' || a === '--repo') i++;
+    else if (!a.startsWith('--repo=') && !/^-R./.test(a)) out.push(a);
   }
   return out;
 }
@@ -134,7 +140,7 @@ function ghApi(words: string[]): HttpCall | null {
   let fields = false;
   let endpoint = '';
   for (let i = 1; i < args.length; i++) {
-    const w = args[i];
+    const w = nth(args, i);
     const m = flagValue(args, i, '--method', '-X');
     if (m !== null) method = m.toUpperCase();
     const name = w.includes('=') && w.startsWith('--') ? w.slice(0, w.indexOf('=')) : w;
@@ -151,13 +157,13 @@ function ghApi(words: string[]): HttpCall | null {
 const CURL_DATA = /^(-d|--data|--data-raw|--data-binary|--data-urlencode|--json|-F|--form|-T|--upload-file)/;
 
 function curl(words: string[]): HttpCall | null {
-  const program = programName(words[0]);
+  const program = programName(nth(words, 0));
   if (program !== 'curl' && program !== 'wget' && program !== 'http' && program !== 'https') return null;
   let method: string | null = null;
   let data = false;
   const urls: string[] = [];
   for (let i = 1; i < words.length; i++) {
-    const w = words[i];
+    const w = nth(words, i);
     const m = flagValue(words, i, '--request', '-X') ?? flagValue(words, i, '--method');
     if (m !== null) method = m.toUpperCase();
     if (CURL_DATA.test(w) || w.startsWith('--post-data') || w.startsWith('--body-data')) data = true;
@@ -168,7 +174,7 @@ function curl(words: string[]): HttpCall | null {
 }
 
 function httpCall(words: string[]): HttpCall | null {
-  const program = programName(words[0]);
+  const program = programName(nth(words, 0));
   if (program === 'gh') return ghApi(words);
   return curl(words);
 }
@@ -189,7 +195,7 @@ function isGraphql(call: HttpCall): boolean {
 }
 
 function breaksMerge(words: string[]): boolean {
-  if (programName(words[0]) === 'gh') {
+  if (programName(nth(words, 0)) === 'gh') {
     const args = ghCommand(words);
     if (args.slice(0, 2).some(w => EXPANDS.test(w))) return true;
     if (args[0] === 'pr' && args[1] === 'merge') return true;
@@ -216,13 +222,13 @@ const GIT_VALUED = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace
 
 /** The git subcommand and its arguments, the directories `-C` moves it through, and the repository `--git-dir` and `--work-tree` name. */
 function gitArgs(words: string[]): {args: string[]; dirs: string[]; gitDir?: string | undefined; workTree?: string | undefined} | null {
-  if (programName(words[0]) !== 'git') return null;
+  if (programName(nth(words, 0)) !== 'git') return null;
   const rest = words.slice(1);
   const dirs: string[] = [];
   let gitDir: string | undefined;
   let workTree: string | undefined;
-  while (rest.length > 0 && rest[0].startsWith('-')) {
-    const word = rest[0];
+  while (rest.length > 0 && nth(rest, 0).startsWith('-')) {
+    const word = nth(rest, 0);
     if (word === '-C') dirs.push(rest[1] ?? '.');
     if (word === '--git-dir') gitDir = rest[1];
     else if (word.startsWith('--git-dir=')) gitDir = word.slice('--git-dir='.length);
@@ -247,7 +253,7 @@ function breaksPush(words: string[], facts: WorkerFacts): boolean {
   const positionals: string[] = [];
   const args = git.args.slice(1);
   for (let i = 0; i < args.length; i++) {
-    const w = args[i];
+    const w = nth(args, i);
     if (w === '--force' || w === '--mirror' || w === '--all' || w === '--branches') return true;
     if (/^-[a-zA-Z]+$/.test(w) && w.includes('f')) return true;
     if (w === '--delete' || w === '-d') continue;
@@ -308,14 +314,14 @@ const MOVERS = new Set(['rm', 'mv', 'rmdir', 'rsync']);
 function writesTo(segment: Segment, target: (path: string) => boolean): boolean {
   if (segment.redirects.some(target)) return true;
   if (segment.words.length === 0) return false;
-  const program = programName(segment.words[0]);
+  const program = programName(nth(segment.words, 0));
   const operands = segment.words.slice(1).filter(w => !w.startsWith('-'));
   const operand = (w: string): boolean => target(w.replace(/^of=/, ''));
   if (WRITERS.has(program)) return operands.some(operand);
-  if (program === 'cp') return operands.length > 0 && operand(operands[operands.length - 1]);
+  if (program === 'cp') return operands.length > 0 && operand(nth(operands, operands.length - 1));
   if ((program === 'sed' || program === 'perl') && segment.words.some(w => /^-[a-zA-Z]*i/.test(w) || w.startsWith('--in-place'))) return operands.some(operand);
   const git = gitArgs(segment.words);
-  if (git && ['rm', 'mv', 'checkout', 'restore', 'add'].includes(git.args[0])) return git.args.slice(1).some(operand);
+  if (git && ['rm', 'mv', 'checkout', 'restore', 'add'].includes(nth(git.args, 0))) return git.args.slice(1).some(operand);
   return false;
 }
 
@@ -391,7 +397,7 @@ function holdsState(path: string, statePaths: string[], at?: {cwd: string; roots
 
 /** Whether a simple command only reads the files it names: a reader, `awk` not editing in place, or Python's JSON printer. */
 function reads(words: string[]): boolean {
-  const program = programName(words[0]);
+  const program = programName(nth(words, 0));
   if ((program === 'awk' || program === 'gawk') && words.some((w, i) => w === 'inplace' && words[i - 1] === '-i')) return false;
   if (/^python3?$/.test(program)) return words[1] === '-m' && words[2] === 'json.tool';
   return READERS.has(program);
@@ -400,7 +406,7 @@ function reads(words: string[]): boolean {
 function breaksState(segment: Segment, statePaths: string[], at?: {cwd: string; roots: string[]}): boolean {
   if (writesTo(segment, p => isStatePath(p, statePaths, at))) return true;
   if (segment.words.length === 0) return false;
-  const program = programName(segment.words[0]);
+  const program = programName(nth(segment.words, 0));
   if (MOVERS.has(program) || (program === 'git' && ['rm', 'mv'].includes(gitArgs(segment.words)?.args[0] ?? ''))) {
     if (segment.words.slice(1).some(w => !w.startsWith('-') && holdsState(w, statePaths, at))) return true;
   }
@@ -413,8 +419,8 @@ function hides(segment: Segment): boolean {
   const words = segment.words;
   if (segment.dynamic) return true;
   if (words.length === 0) return false;
-  if (/[$`]/.test(words[0])) return true;
-  const program = programName(words[0]);
+  if (/[$`]/.test(nth(words, 0))) return true;
+  const program = programName(nth(words, 0));
   if (program === 'alias') return words.slice(1).some(w => w.includes('='));
   if (program === 'gh') {
     const args = ghArgs(words);
@@ -443,7 +449,8 @@ function scriptFile(words: string[]): string | null {
   const given = scriptOf(words);
   if (given !== null) return given;
   if ((words[0] === 'source' || words[0] === '.') && words[1] !== undefined) return words[1];
-  return /^\.{0,2}\/|\.(sh|bash)$/.test(words[0]) && words[0].includes('/') ? words[0] : null;
+  const first = nth(words, 0);
+  return /^\.{0,2}\/|\.(sh|bash)$/.test(first) && first.includes('/') ? first : null;
 }
 
 /** A path at or under the loop's checkout and not at or under the worker's worktree; one the shell would expand cannot be read, so it is not outside. */
@@ -598,9 +605,9 @@ export function decideSupervisor(call: ToolCall, facts: SupervisorFacts): HookDe
     if (!git) continue;
     const dir = repositoryOf(git, cwd, facts.loopRoot);
     if (!within(dir, facts.loopRoot) || within(dir, facts.worktreesDir)) continue;
-    const sub = git.args[0];
+    const sub = nth(git.args, 0);
     if (!STATE_CHANGING_GIT.includes(sub)) continue;
-    if (sub === 'stash' && READ_ONLY_STASH.has(git.args[1])) continue;
+    if (sub === 'stash' && READ_ONLY_STASH.has(nth(git.args, 1))) continue;
     return {allow: false, rule: 'supervisor-git', message: SUPERVISOR_MESSAGE, command};
   }
   return ALLOW;

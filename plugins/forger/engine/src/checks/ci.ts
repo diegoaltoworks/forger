@@ -60,7 +60,7 @@ export function workflowRuns(yaml: string): string[] {
   for (const line of yaml.split('\n')) {
     const m = line.match(/^\s*(?:-\s+)?run:\s*(.*)$/);
     if (!m) continue;
-    const value = m[1].replace(/\s+#.*$/, '');
+    const value = (m[1] ?? '').replace(/\s+#.*$/, '');
     if (value === '' || value.startsWith('|') || value.startsWith('>')) continue;
     out.push(unquote(value));
   }
