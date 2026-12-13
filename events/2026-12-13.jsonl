@@ -33,3 +33,4 @@
 {"event":"engine_started","at":"2026-12-13T08:32:47.564Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
 {"event":"picked","at":"2026-12-13T08:33:17.720Z","iteration":390,"ticket":"issue-776","reason":null,"commands":"engine"}
 {"event":"picked","at":"2026-12-13T08:38:42.380Z","iteration":391,"ticket":"issue-776","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-13T08:39:06.154Z","iteration":391,"ticket":"issue-776","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-776/plugins/forger"}
