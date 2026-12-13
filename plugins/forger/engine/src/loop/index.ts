@@ -54,6 +54,7 @@ export * from './verdict-store';
 export * from './scratch';
 export * from './flaky-gate';
 export * from './verify';
+export * from './copy-command';
 export * from './verify-input';
 export * from './verify-status';
 export * from './verify-subject';

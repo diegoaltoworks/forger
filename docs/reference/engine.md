@@ -151,6 +151,9 @@ Before the model starts, the engine installs dependencies in that copy: the
 empty `verify.setup` turns setup off, and the verdict record names the command that ran
 and where it came from. When none of the three gives a command, no setup
 runs: the prompt says the copy has no dependencies, and `verify` warns on stderr.
+The setup, and the gates on a repository without CI, are the pull request's own
+code, so they run through the configured sandbox, as
+[safety](safety.md#a-pull-requests-code-runs-in-the-sandbox) tells.
 The model can then run the tests and the gates itself. A setup that
 fails is reported as an infrastructure error and records no verdict, so it is
 never mistaken for `cannot_tell` on a criterion. The engine never pushes or
