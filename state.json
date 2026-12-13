@@ -358,7 +358,10 @@
       "ticket": "issue-777",
       "pid": null,
       "session_id": "dc746f6a-5ff2-45c9-a947-f86768a83718",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-13T10:03:05.338Z",
       "plan": {
         "stages": [
