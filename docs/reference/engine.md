@@ -55,7 +55,7 @@ reason; `report` lists each uncaused clear under waiting on you.
 
 `measure --json` also reports `worker_denials` as `{total, by_rule, by_ticket}`: the `worker_denied` events of the runs in the period, the rule being the reason's text before its first colon. It is null, and the readable line says `unknown` with the reason, when the events file does not cover the period. The comparison report does not carry it.
 
-The engine records at each pick where the worker's commands come from, in the `commands` field of the `picked` event: `engine` when the harness loads the plugin from the engine's root for the session, or every command file `setup` installs for it is in the project and equal to what this engine's `setup` would write; `other` when one is missing or differs. An event written by an earlier engine has no field. `measure --json` reports `worker_commands` as `{from_engine, other_tickets, not_recorded}`, the last being runs with no `picked` event or one without `commands`; the readable output prints one line for it. `measure --report` prints no report and exits 1, naming the tickets, when a run in the period had `other`; otherwise the report carries `worker_commands` as `{from_engine, not_recorded}`. A run with no record is never counted under `from_engine`.
+The engine records at each pick where the worker's commands come from, in the `commands` field of the `picked` event: `engine` when the harness loads the plugin from the engine's root for the session, or every command file `setup` installs for it is in the project and equal to what this engine's `setup` would write; `other` when one is missing or differs. An event with no `commands` field counts as not recorded. `measure --json` reports `worker_commands` as `{from_engine, other_tickets, not_recorded}`, the last being runs with no `picked` event or one without `commands`; the readable output prints one line for it. `measure --report` prints no report and exits 1, naming the tickets, when a run in the period had `other`; otherwise the report carries `worker_commands` as `{from_engine, not_recorded}`. A run with no record is never counted under `from_engine`.
 
 `verify` and `merge` refuse a worker running them from another engine than the one that started it, and refuse a changed engine checkout; see [Verifying a PR](#verifying-a-pr). The loop halts on `engine_changed` and sets no ticket aside.
 
@@ -324,7 +324,7 @@ That is a failure that counts once, never a halt; the branch is dropped locally
 and on the remote, the ticket stays open, and a later run takes it again.
 
 A HALT stops new starts. Workers still running get `limits.killGraceSeconds`,
-then their process groups are ended. Infrastructure errors trip HALT as before.
+then their process groups are ended. Infrastructure errors trip HALT.
 
 A fetch the remote does not answer when a worker is placed is no such error: the
 worker waits with the backoff of an unreachable tracker, while the others run on.
@@ -359,50 +359,6 @@ per opinion that had a finding to `paths.checks`, under the loop's own root:
 appends one line with `clean: true` and no opinion. A failed write prints one
 warning and never changes the exit code. A worker may not write the file itself.
 
-## What `measure` reports
+## Measures and engine development
 
-`measure --json` reports, over all runs or the last N: runs and failures by cause, the share of runs that were off-pick or declined, how often the verifier blocked a PR and how often a PR it passed later failed, the terminal events, and the time, budget cap (`budget_cap_usd`), cost (`cost_usd`) and CI rounds per ticket (a `feat/issue-<n>` branch attaches to ticket `issue-<n>`). It also reports the merged tickets, the tickets that had to be redone and the events that stop the loop until a person acts, and the calls the worker's hook refused (`worker_denials`) by rule and by ticket.
-
-**Cost.** The work log names each worker's session id, the harness's transcript for that session holds the token usage per message, and a price table kept as data turns it into dollars. A project overrides or extends the default prices in `.forger/prices.json`, keyed by model name (a key matches any model id that contains it), each entry giving `input`, `output`, `cache_read` and `cache_write` in dollars per million tokens. A ticket whose session has no transcript, or whose model has no price, reports `cost_usd` as null: unknown, never zero and never the cap. A session's transcript is found from the full id in the work log, or from the shortened id older runs wrote.
-
-**Events.** `events.jsonl` also records what the owner-intervention and pick-versus-built measures need: `picked` (with the ticket), `approval_asked` (the action and who may do it), `halt_cleared` (the halt's reason), `lease_takeover` (the previous holder), `contract_attempt` (the slot, the attempt and the problems), `owner_told` (the kind, ticket and text of each item the supervisor told the owner) and `deps_filed` (the tickets filed by `deps --file`). `events` and `await-event` skip them, so a watcher wakes only on a terminal event or a mid-run `worker_denied` (a call the worker's hook refused, with the rule and the command).
-
-**Rework and escaped defects.** Per merged PR (ADR 0013), read from the tracker and git history. A PR is reworked when a later merge within a window of merges (`--window N`, default the five after it) deletes or replaces lines it added, or is a revert that names it. Context lines around a change, docs, lockfiles and the loop's own bookkeeping files do not count, and neither does a later PR that names the earlier one or its issue, which builds on it on purpose. An escaped defect is a `bug` issue that names a merged PR. A pick-versus-built mismatch is a `picked` event whose ticket differs from the issue the iteration's PR closed. When the tracker cannot be read the section reports unknown rather than zero.
-
-**Opinions.** `measure --opinions` reads the records `check` leaves in a worker and reports, for each installed opinion that has a check, the runs that failed, the tickets that failed and how each ended: fixed (the ticket's last run was clean and it merged), waived (the opinion's last record is a waiver) or still open. Opinions that never failed come last, which is where a rule that costs more than it catches shows up. It also counts, per section of the ticket template, the merged tickets that answered "none". With no records yet it says so and exits 0.
-
-**Comparison report.** `measure --report` folds the measures into the five-measure comparison report of ADR 0012, and `measure --diff A.json B.json` gives the per-measure delta between two saved reports. The report's cost per merged ticket is the session spend of every ticket in the period, merged or not, over the merged tickets; it is null when nothing merged or any ticket's cost is unknown, and `cost_unknown_tickets` counts those tickets. The budget cap is not part of it. A report saved before `worker_commands` existed has none, and `measure --diff` does not compare it.
-
-**Comparison record.** A comparison of two replays is recorded in `.forger/comparisons.json`, a list, oldest first, of `{engine, baseline, at}`: the full commit of the engine the later replay ran on, the full commit the earlier one ran on, and the date. The manager adds an entry by PR after it has run `measure --diff`. `report` then lists the changes to the engine's `packs`, `templates` and `commands` folders merged since the `engine` of the last entry, and asks the owner for a replay; it says so when no comparison is recorded.
-
-**What `report` shows the owner.** Cost per merged ticket (the mean over tickets whose cost is known, with how many are unknown), the rework rate, escaped defects and owner interventions, all from `measure`. `report --json` carries them under `measures`; an unreadable tracker reports them as null, not zero. Owner interventions are unknown, with the reason, when the events file has no record of any kind for a run in the period; the comparison report then carries a null total with the reason, and `measure --diff` gives no delta for it.
-
-**Workers side by side.** With workers side by side (ADR 0011) `measure` reports, from the iteration logs and the scheduling decisions the parallel loop records, never from a worker's account: merges per hour of wall time, split by the parallelism setting in force, with overlapping workers counted once; the conflict rate (conflicted runs over merged-or-conflicted runs) and the pairs of tickets that overlapped a conflicted run, which is evidence the rule paired tickets it should not have; rework, meaning tickets re-run after a conflict; and the rule's verdict mix, by reason, so a rule that answers `serial` almost always is seen as one that buys nothing. Keep parallelism above 1 while merges per hour rise and the conflict rate stays low; otherwise set it back to 1 in the config.
-
-## Engine development
-
-How to build and test the engine itself.
-
-The engine is a real, tested project under `plugins/forger/engine/`:
-
-```
-cd plugins/forger/engine
-bun install
-bun test          # unit tests for config merge, ticket selection, tiering,
-                  # prompt building, merge verification, run outcomes, and
-                  # stall detection
-bun run typecheck # tsc --noEmit
-```
-
-Layout - the source is one folder per domain, and the layer is in the path:
-the pure core, `adapters/` for the side effects the core is handed, and `cli/`
-which wires them together. `check arch` enforces the dependency rule through
-`.forger/architecture.json`. Start at [`engine/src/README.md`](../../plugins/forger/engine/src/README.md)
-for the folder map; each folder's README says what it owns, which files are
-pure, and what it may import. `plugins/forger/bin/work.ts` is the stable entry the plugin
-commands call.
-
-Forger runs its own packs. A change to a pack runs `bun plugins/forger/bin/work.ts setup --upgrade`
-in this repository in the same PR, and resolves every conflict it reports by hand. A test fails
-when the lock falls behind a pack's version or an `.upstream` file is left under `.forger/`.
-
+What `measure` reports is in [`commands.md`](commands.md#what-measure-reports). How to build and test the engine itself is in [`engine/src/README.md`](../../plugins/forger/engine/src/README.md#engine-development).

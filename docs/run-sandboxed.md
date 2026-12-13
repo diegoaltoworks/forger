@@ -4,17 +4,6 @@ A worker runs on the host by default. The sandbox is opt-in: you choose it, and 
 
 The image is yours. Forger publishes none. It gives you samples to copy and a command that tests your image.
 
-```mermaid
-flowchart LR
-  A[Choose a sample] --> B[Build the image]
-  B --> C[Set sandbox and sandbox_image]
-  C --> D[Choose a credential]
-  D --> E[check sandbox]
-  E --> F[run]
-```
-
-The diagram shows the order: choose, build, configure, pick a credential, test, run.
-
 ## 1. Choose a sample
 
 The samples are in [`examples/sandbox/`](../examples/sandbox/README.md).

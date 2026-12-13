@@ -194,7 +194,7 @@ loop's as an anomaly, and `backlog --json` lists the tickets such a PR holds
 closing reference or by the issue number in the title; the ticket waits on the
 owner, and `orient` names the PR. `backlog` names the account that opened it.
 
-When that account is one of the loop's, such as the one it ran as before, the
+When that account is one of the loop's, such as an earlier login of the loop, the
 owner adds it to `tracker.loop_logins` in the
 [config](reference/configuration.md): who counts as the loop is a trust
 decision. Otherwise triage the PR, and never run its code:
@@ -340,9 +340,8 @@ When the backlog empties, stop the cadence with a final list of owner items.
 After a halt, a timeout, a misbuilt ticket or an owner correction, and
 periodically: run the refinement loop in `05-refining-the-process.md`.
 
-A failure seen is added to [the failure catalogue](06-failure-catalogue.md): open
-an issue for it, then add the Open row that links it. `forger catalogue --update`
-moves the row to Fixed once the issue closes by a merged PR.
+A failure seen is added to [the failure catalogue](06-failure-catalogue.md),
+which describes the steps.
 
 To see which skill ran in which slot of a run, read its `plan` in `status --json`
 while it is in flight, or the per-ticket plan lines of `measure` afterwards.

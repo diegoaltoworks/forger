@@ -8,15 +8,16 @@ shapes each slot leaves behind.
 The roles, the lifecycle of a request, ticket statuses and the engine's
 outcome decision are drawn in [`docs/02-the-loop.md`](../02-the-loop.md).
 
-```
-intent                         plan                       build
-/forger:plan  ------------->  tickets + issues  ------>  /forger:work
-(interview, plan doc)         (ready-for-agent)          (worker per ticket,
-                                    ^                     PR closes the issue)
-                                    |
-                          /forger:auto-plan adopts
-                          a spec or ready issues
-```
+<p align="center">
+  <a href="../../assets/diagrams/forger-commands-light.svg">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="../../assets/diagrams/forger-commands-dark.svg">
+      <img alt="The loop's steps, each with the forger command that runs it." src="../../assets/diagrams/forger-commands-light.svg">
+    </picture>
+  </a>
+</p>
+
+<p align="center">Open at full size: <a href="../../assets/diagrams/forger-commands-light.svg">light</a>, <a href="../../assets/diagrams/forger-commands-dark.svg">dark</a></p>
 
 - **Plan**: `plan` grounds itself in the repo, interviews you in rounds over the
   frontier of open decisions (numbered questions, each with a recommendation),
