@@ -81,7 +81,9 @@ export function runGuardsCheck(projectRoot: string, run: CommandRunner, tracker?
 
   const guards = guardGlobs(projectRoot);
   const tests = testGlobs(projectRoot);
-  const added = new Set(changes.filter(c => c.status === 'added').map(c => c.path.split('/').pop()));
+  // A test renamed into an integration test is the same test: it still runs in the gates.
+  const moved = (path: string): string => (path.split('/').pop() ?? path).replace('.integration.', '.');
+  const added = new Set(changes.filter(c => c.status === 'added').map(c => moved(c.path)));
   const findings: Finding[] = [];
   for (const c of changes) {
     const disk = join(projectRoot, c.path);
@@ -89,7 +91,7 @@ export function runGuardsCheck(projectRoot: string, run: CommandRunner, tracker?
     const isTest = matches([c.path], tests).length > 0;
     if (c.status === 'deleted') {
       if (isGuard) findings.push(deletedFile(c.path, 'guard'));
-      else if (isTest && !added.has(c.path.split('/').pop())) findings.push(deletedFile(c.path, 'test'));
+      else if (isTest && !added.has(moved(c.path))) findings.push(deletedFile(c.path, 'test'));
       continue;
     }
     if (!existsSync(disk)) continue;
