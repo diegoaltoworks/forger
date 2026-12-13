@@ -92,3 +92,4 @@
 {"event":"merged","at":"2026-12-13T10:39:37.703Z","iteration":404,"ticket":"issue-792","reason":null}
 {"event":"picked","at":"2026-12-13T10:39:57.456Z","iteration":405,"ticket":"issue-812","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-13T10:47:12.092Z","iteration":405,"ticket":"issue-812","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-812/plugins/forger"}
+{"event":"merged","at":"2026-12-13T10:49:47.040Z","iteration":405,"ticket":"issue-812","reason":null}
