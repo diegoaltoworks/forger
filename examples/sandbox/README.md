@@ -44,7 +44,7 @@ Copy the sample into your repository. For the devcontainer, copy the `.devcontai
 Then test it:
 
 ```sh
-bun plugins/forger/bin/work.ts check sandbox
+forger check sandbox
 ```
 
 The full walk-through is in [Run sandboxed](../../docs/run-sandboxed.md).

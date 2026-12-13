@@ -35,7 +35,7 @@ A devcontainer needs no build step here: forger builds it from the repository.
 ## 3. Set the sandbox and the image
 
 ```sh
-bun plugins/forger/bin/work.ts setup --sandbox docker
+forger setup --sandbox docker
 ```
 
 Setup records `sandbox: docker` and checks that the Docker API answers. For a Dockerfile image, also set `sandbox_image` in `.forger/workloop.config.json`:
@@ -51,7 +51,7 @@ Pass `--credential api_key` or `--credential subscription` to setup. For a subsc
 ## 5. Test the image
 
 ```sh
-bun plugins/forger/bin/work.ts check sandbox
+forger check sandbox
 ```
 
 It prints one line for each item of the contract and exits 0 only when all pass.
@@ -59,7 +59,7 @@ It prints one line for each item of the contract and exits 0 only when all pass.
 ## 6. Run
 
 ```sh
-bun plugins/forger/bin/work.ts run
+forger run
 ```
 
 That runs one iteration in this terminal. For an unattended engine add `--continuous --detach`: a background job of a shell or agent session is not enough, because it is signalled when the session ends.
@@ -67,7 +67,7 @@ That runs one iteration in this terminal. For an unattended engine add `--contin
 To start the engine itself in a container, set `sandbox_engine_image` to an image built from `examples/sandbox/engine/Dockerfile`, then run:
 
 ```sh
-bun plugins/forger/bin/work.ts run --continuous --detach
+forger run --continuous --detach
 ```
 
 Without `sandbox_engine_image`, the start is refused and the message names the field.
