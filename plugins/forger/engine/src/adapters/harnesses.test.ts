@@ -174,6 +174,10 @@ describe('hooks', () => {
     expect(() => claudeHooks.install('{', command)).toThrow('.claude/settings.json is not valid JSON');
     expect(claudeHooks.installed('{')).toBe(false);
   });
+  test('settings that are not JSON fail closed to false, and a hook line that fails open is not closed', () => {
+    expect(claudeHooks.failsClosed('{')).toBe(false);
+    expect(claudeHooks.failsClosed(claudeHooks.install(null, command))).toBe(true);
+  });
   test('every shipped harness has a hook forger installs', () => {
     expect(HARNESSES.filter(h => h.hooks !== null).map(h => h.id)).toEqual(['claude', 'opencode', 'codex', 'copilot']);
   });

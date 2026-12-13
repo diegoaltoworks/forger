@@ -172,6 +172,35 @@ describe('gitStateStore refused write', () => {
     expect(() => store.writeState('{}')).toThrow(/identity in use is "someone-else".*scoped identity must be set/);
     expect(() => store.appendEvent('{}', at)).toThrow(/someone-else/);
   });
+  test('without an injected identity the one gh reports is named, and an unreadable one is said so', () => {
+    const bin = mkdtempSync(join(tmpdir(), 'forger-gh-'));
+    const path = process.env.PATH;
+    const withGh = (script: string, body: () => void) => {
+      writeFileSync(join(bin, 'gh'), `#!/bin/sh\n${script}\n`, {mode: 0o755});
+      process.env.PATH = `${bin}:${path}`;
+      try {
+        body();
+      } finally {
+        process.env.PATH = path;
+      }
+    };
+    try {
+      const s = scene();
+      const a = s.clone('a');
+      sh(s.remote, 'printf "#!/bin/sh\\nexit 1\\n" > hooks/pre-receive && chmod +x hooks/pre-receive');
+      const store = gitStateStore({repo: a, attempts: 1});
+      withGh('echo octo', () => expect(() => store.writeState('{}')).toThrow(/identity in use is "octo"/));
+      withGh('exit 1', () => expect(() => store.writeState('{}')).toThrow(/could not be read/));
+    } finally {
+      rmSync(bin, {recursive: true, force: true});
+    }
+  });
+  test('a file whose text cannot be written is refused, not thrown', () => {
+    const s = scene();
+    const a = s.clone('a');
+    const store = gitStateStore({repo: a, attempts: 1, identity: () => 'someone'});
+    expect(store.seed({'state.json': 5 as unknown as string}, 'seed')).toBe(false);
+  });
   test('an unreadable identity is said so', () => {
     const s = scene();
     const a = s.clone('a');

@@ -4,8 +4,8 @@ import {existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, chmodSync}
 import {tmpdir} from 'os';
 import {join} from 'path';
 
-import {isNetworkGit} from '../ports';
-import {execCapture, execRunner} from './exec';
+import {TIMED_OUT_EXIT, isNetworkGit} from '../ports';
+import {execCapture, execProbe, execRunner, logNetworkGit} from './exec';
 
 /** A `git` on PATH that records each call and then hangs in a child of its own, as a silent connection does. */
 function hangingGit(seconds: string): {dir: string; env: Record<string, string>; calls: () => string[]; pids: () => number[]} {
@@ -80,6 +80,40 @@ describe('execCapture', () => {
 
   test('a failure keeps its stderr and exit code', () => {
     expect(run("sh -c 'echo partial; echo why >&2; exit 3'")).toEqual({stdout: 'partial', stderr: 'why', exitCode: 3});
+  });
+});
+
+describe('logNetworkGit', () => {
+  test('says the message on stderr', () => {
+    const lines: unknown[] = [];
+    const real = console.error;
+    console.error = (...args: unknown[]) => void lines.push(...args);
+    try {
+      logNetworkGit('git fetch timed out');
+    } finally {
+      console.error = real;
+    }
+    expect(lines).toEqual(['git fetch timed out']);
+  });
+});
+
+describe('execProbe', () => {
+  test('a passing command gives trimmed stdout and exit 0', () => {
+    expect(execProbe('echo hi', tmpdir(), 5000)).toEqual({stdout: 'hi', stderr: '', exitCode: 0});
+  });
+
+  test('a failing command keeps its output and exit code', () => {
+    expect(execProbe("sh -c 'echo partial; echo why >&2; exit 3'", tmpdir(), 5000)).toEqual({stdout: 'partial', stderr: 'why', exitCode: 3});
+  });
+
+  test('a command that outruns its limit is ended and reported as timed out', () => {
+    expect(execProbe('sleep 5', tmpdir(), 200)).toEqual({stdout: '', stderr: 'timed out after 0s', exitCode: TIMED_OUT_EXIT});
+  });
+
+  test('a command that cannot start in its directory fails with exit 1', () => {
+    const result = execProbe('echo hi', join(tmpdir(), 'forger-no-such-dir'), 5000);
+    expect(result.exitCode).toBe(1);
+    expect(result.stdout).toBe('');
   });
 });
 

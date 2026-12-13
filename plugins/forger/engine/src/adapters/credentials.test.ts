@@ -10,7 +10,7 @@ import {AutomationRunner} from '../loop';
 import type {Sandbox, SupervisedResult} from '../ports';
 import {localStateFor} from './local-state-store';
 import {allModelVariables, credentialPlan, modelCredential, redact, repoSlug} from './credentials';
-import {githubToken, type GithubApi} from './github-token';
+import {fetchGithubApi, githubToken, type GithubApi} from './github-token';
 import {agentFor, HARNESSES} from './harnesses';
 import {redactingSandbox} from './redacting-sandbox';
 import {claudeHarness} from './claude';
@@ -203,5 +203,36 @@ describe('the docker sandbox credentials', () => {
     const done = await dockerSandbox(git, {projectRoot: root, pluginRoot: '/p', baseBranch: 'main', image: 'w:1', credentials: plan}).start({command: 'codex', args: [], cwd: root, input: '', timeoutMs: 1000, graceMs: 10}).result;
     expect(done.exitCode).toBe(1);
     expect(done.output).toContain('codex');
+  });
+});
+
+describe('the GitHub API over fetch', () => {
+  const real = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = real;
+  });
+
+  test('a request carries the bearer, the version and the JSON body, and answers with status and parsed body', async () => {
+    let seen: {url: string; init: RequestInit} | undefined;
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      seen = {url, init};
+      return new Response(JSON.stringify({token: 't'}), {status: 201});
+    }) as unknown as typeof fetch;
+    const res = await fetchGithubApi.request('POST', '/app/installations/1/access_tokens', 'jwt', {repositories: ['r']});
+    expect(res).toEqual({status: 201, body: {token: 't'}});
+    expect(seen?.url).toBe('https://api.github.com/app/installations/1/access_tokens');
+    expect(seen?.init.method).toBe('POST');
+    expect((seen?.init.headers as Record<string, string>).Authorization).toBe('Bearer jwt');
+    expect(seen?.init.body).toBe('{"repositories":["r"]}');
+  });
+
+  test('a request with no body sends none, and an answer that is not JSON has a null body', async () => {
+    let init: RequestInit | undefined;
+    globalThis.fetch = (async (_url: string, i: RequestInit) => {
+      init = i;
+      return new Response('not json', {status: 404});
+    }) as unknown as typeof fetch;
+    expect(await fetchGithubApi.request('GET', '/x', 'jwt')).toEqual({status: 404, body: null});
+    expect(init?.body).toBeUndefined();
   });
 });

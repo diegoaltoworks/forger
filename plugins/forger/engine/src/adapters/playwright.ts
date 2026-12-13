@@ -18,7 +18,8 @@ export const PLAYWRIGHT_HINT = 'Playwright is not installed in this project; add
 interface PlaywrightPage {
   goto(url: string, opts: {waitUntil: 'networkidle'}): Promise<unknown>;
   screenshot(opts: {path?: string; fullPage?: boolean; clip?: Box; type?: 'png'}): Promise<unknown>;
-  on(event: 'console' | 'pageerror', handler: (arg: any) => void): void;
+  on(event: 'console', handler: (message: {type(): string; text(): string}) => void): void;
+  on(event: 'pageerror', handler: (error: Error) => void): void;
   addScriptTag(opts: {content: string}): Promise<unknown>;
   evaluate(expression: string): Promise<unknown>;
 }
