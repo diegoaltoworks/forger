@@ -94,10 +94,10 @@ export interface RunnerDeps {
 }
 
 /** How often a parallel loop looks for a finished worker or a HALT when none has finished. */
-export const PARALLEL_POLL_MS = 1000;
+const PARALLEL_POLL_MS = 1000;
 
 /** The folder map from the project's architecture map; empty when there is none. */
-export function loadFolderMap(projectRoot: string): FolderMap {
+function loadFolderMap(projectRoot: string): FolderMap {
   let architecture: {modules?: {paths?: string[]}} | null = null;
   try {
     architecture = JSON.parse(readFileSync(forgerPath(projectRoot, '.forger/architecture.json'), 'utf-8'));
@@ -951,7 +951,7 @@ export class AutomationRunner {
       }
       if (state.completed_tasks.length > 0) {
         console.log(`\n${colors.green}Completed tasks:${colors.reset}`);
-        state.completed_tasks.forEach(t => console.log(`  - ${t}`));
+        for (const t of state.completed_tasks) console.log(`  - ${t}`);
       }
       console.log('\nPress Ctrl+C to exit');
     };

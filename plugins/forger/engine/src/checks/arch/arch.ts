@@ -11,7 +11,7 @@ import {globToRegExp, type Finding} from '../waivers';
 export const ARCH_PATH = '.forger/architecture.json';
 export const ARCH_OPINION = 'architecture.dependency-rule';
 
-export interface Layer {
+interface Layer {
   name: string;
   paths: string[];
 }
@@ -24,7 +24,7 @@ export interface ArchConfig {
   modules?: ModuleConfig;
 }
 
-export interface ModuleConfig {
+interface ModuleConfig {
   /** Globs matching module folders, e.g. `src/*` or `src/*\/`; a trailing slash is allowed. */
   paths: string[];
   /** File inside a module that other modules import through. */
@@ -95,11 +95,11 @@ export function layerOf(file: string, config: ArchConfig): string | null {
   return null;
 }
 
-export function edgeAllowed(from: string, to: string, config: ArchConfig): boolean {
+function edgeAllowed(from: string, to: string, config: ArchConfig): boolean {
   return from === to || (config.allow[from] ?? []).includes(to);
 }
 
-export type ImportKind = 'static' | 'type' | 'dynamic' | 'reexport' | 'require';
+type ImportKind = 'static' | 'type' | 'dynamic' | 'reexport' | 'require';
 
 export interface ImportRef {
   specifier: string;

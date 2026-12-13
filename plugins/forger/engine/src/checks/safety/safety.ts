@@ -10,9 +10,9 @@ import type {Gap} from '../gaps';
 import {globToRegExp, type Finding} from '../waivers';
 
 export const SAFETY_PATH = '.forger/safety.json';
-export const SECRETS_OPINION = 'safety.secrets';
-export const DATA_FORWARD_OPINION = 'safety.data-forward';
-export const AUDIT_OPINION = 'safety.dependency-audit';
+const SECRETS_OPINION = 'safety.secrets';
+const DATA_FORWARD_OPINION = 'safety.data-forward';
+const AUDIT_OPINION = 'safety.dependency-audit';
 
 export interface SafetyConfig {
   /** Globs of migrations and stored-shape definitions. */

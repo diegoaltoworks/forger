@@ -15,7 +15,7 @@ export interface Waiver {
   approved_by: string;
 }
 
-export class WaiverError extends Error {
+class WaiverError extends Error {
   constructor(where: string, problem: string) {
     super(`${WAIVERS_PATH}: ${where} ${problem}`);
   }

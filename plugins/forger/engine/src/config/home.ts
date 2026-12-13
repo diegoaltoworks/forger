@@ -10,7 +10,7 @@ import {FORGER_DIR} from './layout';
 export type Home = 'main' | 'state' | 'tracker' | 'local';
 
 /** Top-level entries (files or folders) under `.forger/` and their home. */
-export const HOMES: Readonly<Record<string, Home>> = {
+const HOMES: Readonly<Record<string, Home>> = {
   'workloop.config.json': 'main',
   'process.md': 'main',
   opinions: 'main',

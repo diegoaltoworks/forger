@@ -11,7 +11,7 @@ import {checkVerdict, reduceVerdict, type CheckedEntry, type Criterion, type Dec
 import type {ChecksConclusion} from './pr-checks';
 import {keptSection, noteInstruction, type KeptJudgement} from './verify-progress/judgements';
 
-export interface GateResult {
+interface GateResult {
   checks: ChecksConclusion | 'unknown';
   failing_checks: string[];
 }

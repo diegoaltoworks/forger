@@ -3,7 +3,7 @@ import {globToRegExp} from '../checks';
 import {resolveSlot, SLOTS, type ResolvedSlot, type ResolveEnv, type SlotDefinition} from '../packs';
 import type {Candidate, Condition, Flavour, TicketFacts} from './types';
 
-export const DEFAULT_FLAVOUR = 'default';
+const DEFAULT_FLAVOUR = 'default';
 
 const CONDITION_KEYS = ['labels_any', 'labels_none', 'paths_any', 'packs_all'] as const;
 
@@ -93,7 +93,7 @@ function list(items: readonly string[]): string {
 }
 
 /** Why a candidate's conditions fail for the ticket, or null when every key holds. Pure. */
-export function candidateFailure(when: Condition | undefined, ticket: TicketFacts): string | null {
+function candidateFailure(when: Condition | undefined, ticket: TicketFacts): string | null {
   if (!when) return null;
   const has = (l: string): boolean => ticket.labels.includes(l);
   if (when.labels_any && !when.labels_any.some(has)) return `labels_any ${list(when.labels_any)} failed`;

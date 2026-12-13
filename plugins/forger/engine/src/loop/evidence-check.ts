@@ -37,7 +37,7 @@ const TAP_SKIPPED = /\s#\s*(?:skip|todo)\b/i;
 const VITEST_LINE = /^\s*([\u2713\u00d7\u2717\u2193])\s+(.+?)(?:\s+\d+(?:\.\d+)?m?s)?\s*$/;
 const VITEST_FILE_COUNT = /\(\d+ tests?\b[^)]*\)$/;
 const PLAYWRIGHT_LINE = /^\s*([\u2713\u2718-])\s+\d+\s+(?:\[[^\]]*\]\s+)?\u203a\s+(.+?)(?:\s+\(\d+(?:\.\d+)?m?s\))?\s*$/;
-// eslint-disable-next-line no-control-regex
+// biome-ignore lint/suspicious/noControlCharactersInRegex: the escape character is what an ANSI sequence starts with
 const ANSI = /\u001b\[[0-9;?]*[ -/]*[@-~]/g;
 
 /**
@@ -159,7 +159,7 @@ export function normalizeCommand(command: string, dir = '.', roots: string[] = [
 }
 
 /** Whether a cited command is a logged one: the same folder, inside the copy, and the same words. */
-export function sameCommand(cited: string, run: CommandRun, roots: string[] = [], citedDir = '.'): boolean {
+function sameCommand(cited: string, run: CommandRun, roots: string[] = [], citedDir = '.'): boolean {
   const a = normalizeCommand(cited, citedDir, roots);
   const b = normalizeCommand(run.command, run.dir ?? '.', roots);
   return !leavesCopy(a.dir) && a.dir === b.dir && a.words.length > 0 && a.words.length === b.words.length && a.words.every((w, i) => w === b.words[i]);
@@ -205,7 +205,7 @@ export function failedCitations(evidence: Evidence[], holds: (e: Evidence) => bo
   return evidence.filter(e => !holds(e)).map(e => `${e.kind} ${(e.ref ?? '').trim()}`.trim());
 }
 
-export const CUT_NOTE = ' (a command output in the log was cut to its limit; run the cited test file by itself)';
+const CUT_NOTE = ' (a command output in the log was cut to its limit; run the cited test file by itself)';
 
 /** Whether a logged run is one a citation points at: the cited command, or a run that reported the cited test. */
 function citationMatches(e: Evidence, run: CommandRun, roots: string[]): boolean {

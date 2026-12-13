@@ -70,7 +70,7 @@ function returnsToProject(call: ToolCall, cwd: string, env: Record<string, strin
 }
 
 /** The most of a script file the hook reads; a larger one is judged by what it can read of it. */
-export const SCRIPT_READ_LIMIT = 256 * 1024;
+const SCRIPT_READ_LIMIT = 256 * 1024;
 
 /** A regular file's text, at most `limit` bytes of it; null for anything else or what cannot be read. */
 export function readRegularFile(path: string, limit: number = SCRIPT_READ_LIMIT): string | null {

@@ -89,7 +89,7 @@ export interface VerifyOptions {
 export type VerifyResult = VerdictRecord & {status?: VerifyStatusOutcome};
 
 /** The images a PR changed under docs/screenshots/, from `gh pr diff --name-only`. */
-export function changedScreenshots(nameOnly: string): string[] {
+function changedScreenshots(nameOnly: string): string[] {
   return nameOnly
     .split(/\r?\n/)
     .map(l => l.trim())
@@ -97,7 +97,7 @@ export function changedScreenshots(nameOnly: string): string[] {
 }
 
 /** A UI state the ticket names while the PR changed no screenshot cannot be seen, so it is cannot_tell. */
-export function unseenStates(states: Criterion[]): CheckedEntry[] {
+function unseenStates(states: Criterion[]): CheckedEntry[] {
   return states.map(c => ({criterion: c.id, verdict: 'cannot_tell', missing: 'no_state', evidence: [], demoted: 'the PR changed no screenshot under docs/screenshots/'}));
 }
 
@@ -107,7 +107,7 @@ export function unseenStates(states: Criterion[]): CheckedEntry[] {
  * Read through a capturing runner: git's own error line, left in the output, reads
  * as a failed `verify`.
  */
-export function baseBaselines(capture: CapturingRunner, base: string | undefined, warn?: (message: string) => void): BaselineManifest {
+function baseBaselines(capture: CapturingRunner, base: string | undefined, warn?: (message: string) => void): BaselineManifest {
   if (!base) return {approved: []};
   const shown = capture(`git show origin/${base}:${BASELINE_MANIFEST}`);
   try {
@@ -129,7 +129,7 @@ export function installStep(gates: string): string | null {
 }
 
 /** Where the setup command that ran came from. */
-export type SetupSource = 'configured' | 'gates' | 'lockfile';
+type SetupSource = 'configured' | 'gates' | 'lockfile';
 
 export interface SetupChoice {
   command: string;
@@ -163,7 +163,7 @@ export function chooseSetup(setup: string | null | undefined, gates: string, has
   return found ? {command: found.command, source: 'lockfile'} : null;
 }
 
-export const NO_SETUP_WARNING =
+const NO_SETUP_WARNING =
   "verify: no setup ran in the verifier's copy: verify.setup is unset, the gates name no install step and the copy has no recognised lockfile at its root; put one in verify.setup in .forger/workloop.config.json";
 
 /** The verifier could not be set up to run: an infrastructure fault, never a verdict on the ticket's criteria. */

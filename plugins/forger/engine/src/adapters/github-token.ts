@@ -7,7 +7,7 @@
 import type {WorkloopConfig} from '../config';
 import {appJwt, repoSlug} from './credentials';
 
-export interface GithubResponse {
+interface GithubResponse {
   status: number;
   body: unknown;
 }

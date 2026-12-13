@@ -9,11 +9,11 @@ import {toLogical} from '../../config';
 import {ARCH_PATH} from '../arch';
 import type {Finding} from '../waivers';
 
-export const DECISIONS_OPINION = 'architecture.decisions-recorded';
-export const NUMBERS_OPINION = 'architecture.decision-numbers-unique';
+const DECISIONS_OPINION = 'architecture.decisions-recorded';
+const NUMBERS_OPINION = 'architecture.decision-numbers-unique';
 export const ADR_DIR = 'docs/adr/';
 
-export type ChangeStatus = 'added' | 'modified' | 'deleted';
+type ChangeStatus = 'added' | 'modified' | 'deleted';
 
 export interface FileChange {
   path: string;
@@ -49,7 +49,7 @@ export function readPackageJson(text: string): Record<string, string> {
   return out;
 }
 
-export const MANIFEST_READERS: Record<string, ManifestReader> = {
+const MANIFEST_READERS: Record<string, ManifestReader> = {
   'package.json': readPackageJson,
 };
 

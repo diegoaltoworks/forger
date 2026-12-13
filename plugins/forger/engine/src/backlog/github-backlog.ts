@@ -83,7 +83,7 @@ export const ISSUES_QUERY = `query($owner: String!, $repo: String!, $label: Stri
   }
 }`;
 
-export function ticketId(issue: number): string {
+function ticketId(issue: number): string {
   return `issue-${issue}`;
 }
 
@@ -115,7 +115,7 @@ export function closedByMergedPr(issue: IssueNode): boolean {
 }
 
 /** The commit that closed the issue, when its last close event names one. */
-export function closingCommit(issue: IssueNode): string | null {
+function closingCommit(issue: IssueNode): string | null {
   const closer = lastCloser(issue);
   return closer?.__typename === 'Commit' ? (closer.oid ?? null) : null;
 }
@@ -261,7 +261,7 @@ export function parseIssuesResponse(raw: string): TrackedIssue[] {
 }
 
 /** The tickets whose blocker list the first query cut short; each is read whole by its own query. */
-export function cutShortBlockers(issues: TrackedIssue[]): TrackedIssue[] {
+function cutShortBlockers(issues: TrackedIssue[]): TrackedIssue[] {
   return issues.filter(issue => isTruncated(issue.blockedBy));
 }
 
@@ -295,7 +295,7 @@ export function issuesCommand(tracker: TrackerSettings): string {
 }
 
 /** Blockers read per request when one ticket's whole list is fetched. */
-export const BLOCKERS_PAGE = 25;
+const BLOCKERS_PAGE = 25;
 
 export const BLOCKERS_QUERY = `query($owner: String!, $repo: String!, $number: Int!, $endCursor: String) {
   repository(owner: $owner, name: $repo) {
@@ -322,7 +322,7 @@ export function blockersCommand(number: number): string {
  * Every blocker of one ticket from `gh api graphql --paginate --slurp`. Fewer
  * nodes than the ticket's totalCount throws: a shorter list would change the pick.
  */
-export function parseBlockersResponse(raw: string, number: number): Page<IssueNode> {
+function parseBlockersResponse(raw: string, number: number): Page<IssueNode> {
   const fail = (why: string): Error => new Error(`GitHub backlog: the blockers of #${number} ${why}`);
   if (raw.trim() === '') throw fail('could not be read: gh printed nothing');
   let pages: unknown;
@@ -365,7 +365,7 @@ export const RATE_LIMIT_COMMAND = 'gh api rate_limit';
  * RateLimitError carrying the reset, read from `gh api rate_limit` (which the
  * limit does not count).
  */
-export function ghFailure(run: CapturingRunner, exitCode: number, stderr: string): Error {
+function ghFailure(run: CapturingRunner, exitCode: number, stderr: string): Error {
   if (isRateLimited(stderr)) {
     const limits = run(RATE_LIMIT_COMMAND);
     return new RateLimitError('graphql', limits.exitCode === 0 ? parseRateLimit(limits.stdout, 'graphql') : null, stderr);
@@ -379,7 +379,7 @@ export function ghFailure(run: CapturingRunner, exitCode: number, stderr: string
  * The open PRs from other accounts. A PR list that cannot be read is not an
  * empty one: it is reported as an anomaly so the pick is not trusted silently.
  */
-export function readOutsidePrs(run: CapturingRunner, listed?: string[]): {prs: OpenPr[]; anomaly: string | null; accounts: string[]} {
+function readOutsidePrs(run: CapturingRunner, listed?: string[]): {prs: OpenPr[]; anomaly: string | null; accounts: string[]} {
   const viewer = run(VIEWER_COMMAND);
   const list = run(OPEN_PRS_COMMAND);
   const accounts = loopAccounts(viewer.exitCode === 0 ? viewer.stdout.trim() : '', listed);

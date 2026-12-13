@@ -17,7 +17,7 @@ function endsOccurrence(item: QueuedItem, e: TerminalEvent): boolean {
   return item.ticket !== null && e.ticket === item.ticket && (e.event === 'picked' || e.event === 'answered');
 }
 
-export function alreadyTold(item: QueuedItem, events: TerminalEvent[]): boolean {
+function alreadyTold(item: QueuedItem, events: TerminalEvent[]): boolean {
   const since = events.slice(events.findLastIndex(e => endsOccurrence(item, e)) + 1);
   const told = since.filter(e => e.event === 'owner_told' && e.item === item.kind && e.ticket === item.ticket);
   // Items with no ticket can stand side by side under one kind, so any of their texts counts.

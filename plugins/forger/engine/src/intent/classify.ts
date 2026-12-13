@@ -4,7 +4,7 @@
  * the repo and hands the facts in.
  */
 
-export type Intent = 'product' | 'creative';
+type Intent = 'product' | 'creative';
 
 export interface IntentFacts {
   request: string;
@@ -12,7 +12,7 @@ export interface IntentFacts {
   dependencies: string[];
 }
 
-export interface IntentSignal {
+interface IntentSignal {
   id: string;
   source: 'request' | 'repo';
   /** The text or dependency that matched. */

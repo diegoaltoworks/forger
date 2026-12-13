@@ -37,25 +37,25 @@ export function parseRequests(text: string): Parsed {
   const problems: string[] = [];
   const requests: Request[] = [];
   const seen = new Set<string>();
-  list.forEach((item: Record<string, unknown> | null, i) => {
+  for (const [i, item] of (list as Array<Record<string, unknown> | null>).entries()) {
     const at = `request ${i + 1}`;
-    if (!item || typeof item !== 'object') return void problems.push(`${at}: must be an object`);
+    if (!item || typeof item !== 'object') { problems.push(`${at}: must be an object`); continue; }
     if (!str(item.id)) problems.push(`${at}: id is required`);
     if (!str(item.title)) problems.push(`${at}: title is required`);
     if (item.body !== undefined && typeof item.body !== 'string') problems.push(`${at}: body must be text`);
     const blockedBy = item.blockedBy ?? [];
     if (!Array.isArray(blockedBy) || !blockedBy.every(str)) {
       problems.push(`${at}: blockedBy must be a list of ids`);
-      return;
+      continue;
     }
-    if (!str(item.id) || !str(item.title)) return;
+    if (!str(item.id) || !str(item.title)) continue;
     if (seen.has(item.id)) problems.push(`${at}: id "${item.id}" is used twice`);
     for (const b of blockedBy as string[]) {
       if (!seen.has(b)) problems.push(`${at}: blockedBy "${b}" is not an earlier request`);
     }
     seen.add(item.id);
     requests.push({id: item.id, title: item.title, body: (item.body as string | undefined) ?? '', blockedBy: blockedBy as string[]});
-  });
+  }
   return problems.length ? {ok: false, problems} : {ok: true, requests};
 }
 

@@ -8,7 +8,7 @@ import type {AppServer, ElementFit, PageModel, Screenshotter, ShotRequest} from 
 import {planCaptures, type Capture} from './plan';
 import {UiConfigError, type UiConfig} from './ui-config';
 
-export const TEXT_SCALES: readonly number[] = [1, 2];
+const TEXT_SCALES: readonly number[] = [1, 2];
 
 export interface FitRow {
   viewport: string;
@@ -41,7 +41,7 @@ interface FitShot {
 }
 
 /** The captures a route or a named state yields, in the first theme only: text width does not depend on colour. */
-export function fitTargets(config: UiConfig, target: string): Capture[] {
+function fitTargets(config: UiConfig, target: string): Capture[] {
   const theme = config.themes[0];
   const found = planCaptures(config).filter(c => c.theme === theme && (c.state === undefined ? c.route === target : c.state === target));
   if (found.length === 0) {
@@ -50,7 +50,7 @@ export function fitTargets(config: UiConfig, target: string): Capture[] {
   return found;
 }
 
-export function planFits(captures: Capture[], selector: string, text?: string): FitShot[] {
+function planFits(captures: Capture[], selector: string, text?: string): FitShot[] {
   return captures.flatMap(capture =>
     TEXT_SCALES.map(scale => ({
       capture,
@@ -82,11 +82,11 @@ function rowOf(shot: FitShot, fit: ElementFit, element: number): FitRow {
   };
 }
 
-export function rankRows(rows: FitRow[]): FitRow[] {
+function rankRows(rows: FitRow[]): FitRow[] {
   return [...rows].sort((a, b) => a.headroom - b.headroom || Number(b.clipped) - Number(a.clipped) || Number(b.wraps) - Number(a.wraps) || b.scale - a.scale);
 }
 
-export function buildFitReport(target: string, selector: string, shots: FitShot[], pages: Array<PageModel | undefined>): FitReport {
+function buildFitReport(target: string, selector: string, shots: FitShot[], pages: Array<PageModel | undefined>): FitReport {
   const rows = shots.flatMap((shot, i) => (pages[i]?.fits ?? []).map((fit, element) => rowOf(shot, fit, element)));
   return {target, selector, rows: rankRows(rows), fits: rows.every(r => !r.wraps && !r.clipped)};
 }

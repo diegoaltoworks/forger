@@ -239,10 +239,10 @@ function retroProposals(value: unknown): string[] {
 }
 
 /** The dimensions a critique scores, in the order they are reported. */
-export const CRITIQUE_DIMENSIONS = ['feel', 'readability', 'feedback', 'fidelity'] as const;
+const CRITIQUE_DIMENSIONS = ['feel', 'readability', 'feedback', 'fidelity'] as const;
 /** Finding severities, most severe first; a critique lists its findings in this order. */
 export const CRITIQUE_SEVERITIES = ['high', 'medium', 'low'] as const;
-export const CRITIQUE_SCORE_MAX = 5;
+const CRITIQUE_SCORE_MAX = 5;
 const CAPTURE_FILE = /\.(png|jpe?g|gif|webp|webm|mp4)$/i;
 
 function critique(value: unknown, f: ContractFacts): string[] {
@@ -280,7 +280,7 @@ function critique(value: unknown, f: ContractFacts): string[] {
 }
 
 /** What a triage may decide about a report. */
-export const TRIAGE_OUTCOMES = ['fix', 'already_fixed', 'not_a_defect', 'needs_more'] as const;
+const TRIAGE_OUTCOMES = ['fix', 'already_fixed', 'not_a_defect', 'needs_more'] as const;
 
 function triage(value: unknown, f: ContractFacts): string[] {
   if (!isObj(value)) return ['triage must be an object with an issue, an outcome and a reply'];
@@ -307,7 +307,7 @@ function triage(value: unknown, f: ContractFacts): string[] {
 }
 
 /** The contracts forger validates itself, as pure functions. The others are validated by the loop's validators. */
-export const VALIDATORS: Partial<Record<ContractName, (value: unknown, facts: ContractFacts) => string[]>> = {
+const VALIDATORS: Partial<Record<ContractName, (value: unknown, facts: ContractFacts) => string[]>> = {
   decisions: v => decisions(v),
   glossary_entries: glossaryEntries,
   wireframe,

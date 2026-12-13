@@ -7,7 +7,7 @@
 import {existsSync} from 'fs';
 import {join} from 'path';
 
-export type Bot = 'renovate' | 'dependabot';
+type Bot = 'renovate' | 'dependabot';
 
 const CONFIGS: Record<Bot, string[]> = {
   renovate: ['renovate.json', 'renovate.json5', '.renovaterc', '.renovaterc.json', '.github/renovate.json', '.github/renovate.json5', '.gitlab/renovate.json', '.gitlab/renovate.json5'],

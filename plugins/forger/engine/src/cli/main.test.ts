@@ -1803,6 +1803,7 @@ describe('report process changes', () => {
     process.chdir(root);
     return main(argv, {run, pluginRoot: join(root, 'plugins', 'forger')});
   };
+  // biome-ignore lint/suspicious/noExplicitAny: each test reads the fields of the JSON it expects
   async function report(root: string, run: CommandRunner): Promise<any> {
     const lines: string[] = [];
     const spy = spyOn(console, 'log').mockImplementation((...a: unknown[]) => void lines.push(a.join(' ')));

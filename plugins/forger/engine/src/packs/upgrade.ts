@@ -42,7 +42,7 @@ export function classify({lock, disk, upstream}: Hashes): UpgradeAction {
   return disk === upstream ? 'converged' : 'conflict';
 }
 
-export interface UpgradeEntry {
+interface UpgradeEntry {
   pack: string;
   path: string;
   action: UpgradeAction;
@@ -51,7 +51,7 @@ export interface UpgradeEntry {
 }
 
 /** A pinned flavour the plugin ships a newer version of; the owner takes it by changing the pin. */
-export interface FlavourUpgrade {
+interface FlavourUpgrade {
   name: string;
   pinned: number;
   available: number;
@@ -72,7 +72,7 @@ export interface UpgradeResult {
   review: string[];
 }
 
-export const UPSTREAM_SUFFIX = '.upstream';
+const UPSTREAM_SUFFIX = '.upstream';
 
 function hashOf(path: string): string | null {
   return existsSync(path) ? sha256(readFileSync(path)) : null;

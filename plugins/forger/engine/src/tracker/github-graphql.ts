@@ -16,13 +16,13 @@ export function parseOpenTickets(raw: string): OpenTicket[] {
   return nodes.map(n => ({number: n.number, body: n.body ?? '', native: (n.blockedBy?.nodes ?? []).map(b => b.number)}));
 }
 
-export const ISSUE_LINKS_QUERY = `query($owner: String!, $repo: String!, $number: Int!) {
+const ISSUE_LINKS_QUERY = `query($owner: String!, $repo: String!, $number: Int!) {
   repository(owner: $owner, name: $repo) {
     issue(number: $number) { id body blockedBy(first: 50) { nodes { number } } }
   }
 }`;
 
-export const ADD_BLOCKED_BY = `mutation($issue: ID!, $blocker: ID!) {
+const ADD_BLOCKED_BY = `mutation($issue: ID!, $blocker: ID!) {
   addBlockedBy(input: {issueId: $issue, blockingIssueId: $blocker}) { clientMutationId }
 }`;
 
@@ -51,7 +51,7 @@ interface IssueNode {
   timelineItems?: {nodes?: Array<{closer?: {__typename?: string; number?: number; merged?: boolean} | null}>};
 }
 
-export function factsQuery(numbers: number[]): string {
+function factsQuery(numbers: number[]): string {
   const field = (n: number): string =>
     `i${n}: issue(number: ${n}) { state timelineItems(itemTypes: [CLOSED_EVENT], last: 1) { nodes { ... on ClosedEvent { closer { __typename ... on PullRequest { number merged } } } } } }`;
   return `query($owner: String!, $repo: String!) { repository(owner: $owner, name: $repo) { ${numbers.map(field).join(' ')} } }`;

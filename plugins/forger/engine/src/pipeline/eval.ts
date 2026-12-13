@@ -7,7 +7,7 @@
 
 import {CONTRACT_FOR_SLOT, NO_FACTS, TEST_FILE, validateContract, type ContractFacts, type ContractName} from './contracts';
 
-export type Severity = 'low' | 'medium' | 'high' | 'critical';
+type Severity = 'low' | 'medium' | 'high' | 'critical';
 const ORDER: Severity[] = ['low', 'medium', 'high', 'critical'];
 
 /** A property a good result has. */
@@ -29,7 +29,7 @@ export interface EvalCase {
   properties: EvalProperty[];
 }
 
-export interface PropertyScore {
+interface PropertyScore {
   property: string;
   met: boolean;
 }
@@ -83,7 +83,7 @@ export function describeProperty(p: EvalProperty): string {
   return `at most ${p.count} finding(s) at ${p.minSeverity ?? 'low'}+`;
 }
 
-export function propertyMet(p: EvalProperty, value: unknown, raw: string): boolean {
+function propertyMet(p: EvalProperty, value: unknown, raw: string): boolean {
   if (p.kind === 'text') {
     const text = raw.toLowerCase();
     return p.terms.every(t => text.includes(t.toLowerCase()));

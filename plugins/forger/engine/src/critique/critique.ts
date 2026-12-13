@@ -9,7 +9,7 @@ import {CRITIQUE_SEVERITIES} from '../pipeline';
 
 export type Severity = (typeof CRITIQUE_SEVERITIES)[number];
 
-export interface Dimension {
+interface Dimension {
   name: string;
   score: number;
   reason: string;
@@ -32,7 +32,7 @@ export interface Critique {
 export const DEFAULT_THRESHOLD: Severity = 'medium';
 
 /** Globs that count as what the audience sees besides the project's UI paths: the captures themselves. */
-export const CAPTURE_GLOBS = ['docs/screenshots/**'];
+const CAPTURE_GLOBS = ['docs/screenshots/**'];
 
 /** Whether the change touches a path the audience sees. */
 export function isVisualChange(changed: string[], globs: string[]): boolean {

@@ -26,7 +26,7 @@ import {COMMANDS, findCommand, renderHelp} from './registry';
 import {openPrPorts} from './recover';
 
 /** The git top-level of a directory, or null when it is not inside a repository. */
-export function gitTopLevel(dir: string): string | null {
+function gitTopLevel(dir: string): string | null {
   const out = Bun.spawnSync(['git', 'rev-parse', '--show-toplevel'], {cwd: dir, stdout: 'pipe', stderr: 'ignore'});
   const top = out.exitCode === 0 ? out.stdout.toString().trim() : '';
   return top ? realpathSync(top) : null;

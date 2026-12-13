@@ -63,7 +63,7 @@ export function readOnlySearch(command: string): Search {
   const argv = words(command);
   if (argv === null) return no('it holds a pipe, a redirect, a substitution, an unquoted glob or an open quote');
   const name = argv[0] === 'git' ? argv.slice(0, 2).join(' ') : argv[0] ?? '';
-  const program = Object.prototype.hasOwnProperty.call(PROGRAMS, name) ? PROGRAMS[name] : null;
+  const program = Object.hasOwn(PROGRAMS, name) ? PROGRAMS[name] : null;
   if (!program) return no('only grep, git grep and rg are run');
   const args = argv.slice(name.split(' ').length);
   const operands: string[] = [];

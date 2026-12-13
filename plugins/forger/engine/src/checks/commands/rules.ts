@@ -2,10 +2,10 @@
 
 import type {Finding} from '../waivers';
 
-export const WORKER_COMMANDS_OPINION = 'base.worker-commands';
+const WORKER_COMMANDS_OPINION = 'base.worker-commands';
 
 /** What git and the disk say about one command file. */
-export type CommandFileState = 'tracked' | 'untracked' | 'ignored' | 'missing';
+type CommandFileState = 'tracked' | 'untracked' | 'ignored' | 'missing';
 
 export interface CommandFileFact {
   path: string;

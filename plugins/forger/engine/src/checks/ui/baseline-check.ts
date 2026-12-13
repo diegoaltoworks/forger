@@ -11,7 +11,7 @@ import {join} from 'path';
 import {BASELINE_MANIFEST, baselinePath, compareImages, decodePng, diffImage, encodePng, parseBaselines, type UiConfig} from '../../ui';
 import type {Finding} from '../waivers';
 
-export const BASELINE_OPINION = 'ui.baselines';
+const BASELINE_OPINION = 'ui.baselines';
 
 /** The diff image's path for a capture file. */
 export function diffPath(captureFile: string): string {

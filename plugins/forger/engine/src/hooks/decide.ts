@@ -43,17 +43,17 @@ export interface WorkerFacts {
 const ALLOW: HookDecision = {allow: true};
 
 /** The rule of the worker's hook that no policy file turns off: the tracker's site, which a worker reads through `work ticket`. */
-export const TRACKER_SITE_RULE = 'tracker-site';
+const TRACKER_SITE_RULE = 'tracker-site';
 
 /** The other rule no policy file turns off: a judgement of a verdict is the verifier's to report. */
-export const VERIFY_NOTE_RULE = 'verify-note';
+const VERIFY_NOTE_RULE = 'verify-note';
 
 function reportsJudgement(words: string[]): boolean {
   return words.some((w, i) => w === 'verify-note' && i > 0 && /(^|\/)work(\.ts)?$|^\$/.test(words[i - 1]));
 }
 
 /** A command that hides what it runs, or that a worker's hook cannot see into: also not turned off by a policy file. */
-export const HIDDEN_RULE = 'hidden-command';
+const HIDDEN_RULE = 'hidden-command';
 
 /** A worker whose working directory has no project root: nothing it does can be judged against the project. */
 export const NO_PROJECT_RULE = 'no-project';
@@ -215,7 +215,7 @@ function breaksStatus(words: string[]): boolean {
 const GIT_VALUED = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--exec-path', '--super-prefix', '--config-env']);
 
 /** The git subcommand and its arguments, the directories `-C` moves it through, and the repository `--git-dir` and `--work-tree` name. */
-export function gitArgs(words: string[]): {args: string[]; dirs: string[]; gitDir?: string | undefined; workTree?: string | undefined} | null {
+function gitArgs(words: string[]): {args: string[]; dirs: string[]; gitDir?: string | undefined; workTree?: string | undefined} | null {
   if (programName(words[0]) !== 'git') return null;
   const rest = words.slice(1);
   const dirs: string[] = [];
@@ -281,7 +281,7 @@ function normalise(path: string): string {
     .replace(/\/$/, '');
 }
 
-export function isStatePath(path: string, statePaths: string[], at?: {cwd: string; roots: string[]}): boolean {
+function isStatePath(path: string, statePaths: string[], at?: {cwd: string; roots: string[]}): boolean {
   if (at && at.roots.length > 0 && !UNRESOLVABLE.test(path)) {
     const p = resolve(at.cwd || '/', path);
     return at.roots.some(root => statePaths.some(s => within(p, resolve(root, s))));
@@ -460,7 +460,7 @@ function inputPath(input: Record<string, unknown>): string | null {
   return typeof p === 'string' ? p : null;
 }
 
-export function commandOf(call: ToolCall): string | null {
+function commandOf(call: ToolCall): string | null {
   if (call.tool_name !== 'Bash') return null;
   const c = call.tool_input.command;
   return typeof c === 'string' ? c : null;
@@ -544,7 +544,7 @@ function judgeCommand(policy: HookPolicy, command: string, facts: WorkerFacts, r
 // the supervisor
 
 /** Git subcommands that move HEAD, the index or the working tree. */
-export const STATE_CHANGING_GIT = ['checkout', 'switch', 'reset', 'stash', 'pull', 'merge', 'commit', 'rebase', 'restore', 'clean', 'cherry-pick', 'revert', 'am', 'apply'];
+const STATE_CHANGING_GIT = ['checkout', 'switch', 'reset', 'stash', 'pull', 'merge', 'commit', 'rebase', 'restore', 'clean', 'cherry-pick', 'revert', 'am', 'apply'];
 
 const READ_ONLY_STASH = new Set(['list', 'show']);
 
@@ -559,7 +559,7 @@ export interface SupervisorFacts {
   worktreesDir: string;
 }
 
-export const SUPERVISOR_MESSAGE =
+const SUPERVISOR_MESSAGE =
   'Refused: an engine is running in this checkout, and a state-changing git command here moves the ground under its worker. Read with `work facts --json`, `git log` or `git status`; let the engine finish, or stop it first.';
 
 function within(dir: string, root: string): boolean {

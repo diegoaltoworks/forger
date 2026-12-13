@@ -5,8 +5,8 @@ import {jiraCall, jqlString} from '../../tracker';
 
 type Tracker = WorkloopConfig['tracker'];
 
-export const SEARCH_PATH = '/rest/api/3/search/jql';
-export const PAGE_SIZE = 50;
+const SEARCH_PATH = '/rest/api/3/search/jql';
+const PAGE_SIZE = 50;
 
 /** The project and the open work, then the intake label or the configured jql in its place. */
 export function jiraQuery(tracker: Tracker): string {
@@ -16,14 +16,14 @@ export function jiraQuery(tracker: Tracker): string {
 }
 
 /** The fields the parser reads, with the effort field when one is configured. */
-export function jiraFields(tracker: Tracker): string[] {
+function jiraFields(tracker: Tracker): string[] {
   const fields = ['summary', 'description', 'labels', 'status', 'priority', 'issuelinks'];
   const effort = jiraOf(tracker).effort;
   if (effort) fields.push(effort.field);
   return fields;
 }
 
-export function searchPath(tracker: Tracker, nextPageToken?: string): string {
+function searchPath(tracker: Tracker, nextPageToken?: string): string {
   const params = [
     `jql=${encodeURIComponent(jiraQuery(tracker))}`,
     `fields=${encodeURIComponent(jiraFields(tracker).join(','))}`,

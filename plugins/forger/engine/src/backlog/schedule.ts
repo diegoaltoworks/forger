@@ -61,7 +61,7 @@ function looksLikePath(token: string): boolean {
 }
 
 /** The text under the ticket's `## Knock-on` heading, or null when there is none. */
-export function knockOnSection(body: string): string | null {
+function knockOnSection(body: string): string | null {
   const lines = body.split(/\r?\n/);
   const start = lines.findIndex(l => /^#{1,6}\s+knock-on\s*$/i.test(l.trim()));
   if (start < 0) return null;
@@ -139,7 +139,7 @@ export function isSerialClass(ticket: Schedulable, patterns: string[] = []): boo
 }
 
 /** True when `from` depends on `target`, directly or through other tickets. */
-export function dependsOn(
+function dependsOn(
   from: string,
   target: string,
   graph: Record<string, string[]> = {}

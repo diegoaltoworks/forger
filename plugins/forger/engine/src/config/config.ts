@@ -33,7 +33,7 @@ export type CredentialKind = 'api_key' | 'subscription';
 /** A skill slot maps to an installed skill name, or to a SKILL.md the worker reads and follows. */
 export type SkillMapping = string | {file: string};
 
-export interface SandboxLimits {
+interface SandboxLimits {
   memory: string;
   cpus: number;
   pids: number;
@@ -260,7 +260,7 @@ export const CONFIG_KEYS: readonly string[] = Object.keys({
 
 /** The model a role stands for; a name that is not a role is already a model id. Pure. */
 export function resolveModel(role: string, models: Record<string, string>): string {
-  return Object.prototype.hasOwnProperty.call(models, role) ? models[role] : role;
+  return Object.hasOwn(models, role) ? models[role] : role;
 }
 
 export const DEFAULT_CONFIG: WorkloopConfig = {
@@ -365,12 +365,12 @@ export function isLoopAccount(author: string, accounts: string[]): boolean {
 }
 
 /** A worker count the loop can honour: a whole number of at least one. Pure. */
-export function validParallelism(n: unknown): n is number {
+function validParallelism(n: unknown): n is number {
   return typeof n === 'number' && Number.isInteger(n) && n >= 1;
 }
 
 /** A state setting the loop can honour: a known home and a usable branch name. Throws otherwise. Pure. */
-export function validateState(state: WorkloopConfig['state']): void {
+function validateState(state: WorkloopConfig['state']): void {
   if (state.home !== 'local' && state.home !== 'branch') {
     throw new Error(`state.home must be "local" or "branch", got ${JSON.stringify(state.home)}`);
   }
@@ -380,7 +380,7 @@ export function validateState(state: WorkloopConfig['state']): void {
 }
 
 /** Credential settings the run can honour: a known GitHub source and a known kind per harness. Throws otherwise. Pure. */
-export function validateCredentials(c: WorkloopConfig['credentials']): void {
+function validateCredentials(c: WorkloopConfig['credentials']): void {
   if (c.github.source !== 'env' && c.github.source !== 'app') {
     throw new Error(`credentials.github.source must be "env" or "app", got ${JSON.stringify(c.github.source)}`);
   }
@@ -491,7 +491,7 @@ function mergeTracker(base: WorkloopConfig['tracker'], user: WorkloopConfigInput
 }
 
 /** Resolves every configured path to where this project keeps it (the legacy folder, until migrated). */
-export function resolvePaths(config: WorkloopConfig, projectRoot: string): WorkloopConfig {
+function resolvePaths(config: WorkloopConfig, projectRoot: string): WorkloopConfig {
   const layout = detectLayout(projectRoot);
   const paths = Object.fromEntries(Object.entries(config.paths).map(([k, v]) => [k, toPhysical(layout, v)])) as WorkloopConfig['paths'];
   return {...config, paths};

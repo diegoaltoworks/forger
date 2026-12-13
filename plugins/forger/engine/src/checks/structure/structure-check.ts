@@ -21,7 +21,7 @@ import {parseStructureConfig, STRUCTURE_PATH, type StructureConfig} from './conf
 import {growthFrom, measureLengths, type LengthWarning} from './length';
 import {observe, sourceFiles, toFinding, type Observation} from './structure';
 
-export const STRUCTURE_IMPORTS_OPINION = 'structure.import-rules';
+const STRUCTURE_IMPORTS_OPINION = 'structure.import-rules';
 
 export interface StructureOutput {
   findings: Finding[];

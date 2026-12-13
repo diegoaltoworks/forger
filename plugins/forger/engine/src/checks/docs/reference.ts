@@ -30,7 +30,7 @@ export function checkCommandMentions(file: string, text: string, help: CommandHe
       if (!m) continue;
       const [, command, rest] = m;
       const at = {file, line: i + 1, opinion: COMMANDS_OPINION};
-      if (!Object.prototype.hasOwnProperty.call(help, command)) {
+      if (!Object.hasOwn(help, command)) {
         out.push({...at, rule: 'unknown-command', detail: `\`${span[1]}\` names the command "${command}", which the help text does not list`});
         continue;
       }

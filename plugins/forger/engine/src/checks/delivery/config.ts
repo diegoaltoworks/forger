@@ -7,15 +7,15 @@ import type {Gap} from '../gaps';
 import type {Finding} from '../waivers';
 
 export const DELIVER_PATH = '.forger/deliver.json';
-export const CHECKED_OPINION = 'delivery.checked-after-merge';
-export const DEFAULT_TIMEOUT_SECONDS = 300;
+const CHECKED_OPINION = 'delivery.checked-after-merge';
+const DEFAULT_TIMEOUT_SECONDS = 300;
 
 /** The `check` the pack installs: it says the owner has not written one yet, so nothing runs it. */
 export const PLACEHOLDER_CHECK = 'echo replace-with-the-command-that-exits-0-when-the-delivered-build-works && false';
 
 export const NOT_CONFIGURED = `not configured: "check" is still the pack's placeholder; replace it with the project's own command that exits 0 when the delivered build works`;
 
-export const STEP_NAMES = ['deploy', 'check', 'rollback'] as const;
+const STEP_NAMES = ['deploy', 'check', 'rollback'] as const;
 export type StepName = (typeof STEP_NAMES)[number];
 
 export interface DeliverConfig {

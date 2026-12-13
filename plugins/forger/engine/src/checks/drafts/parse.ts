@@ -4,7 +4,7 @@
  * rule, handed in, so it is the same one a filed ticket meets.
  */
 
-export const DRAFTS_HEADING = 'Drafted tickets';
+const DRAFTS_HEADING = 'Drafted tickets';
 
 /** Where a review gives the status of the last review's tickets that are still open. */
 export const OPEN_FROM_LAST_HEADING = 'Open from the last review';
@@ -12,11 +12,11 @@ export const OPEN_FROM_LAST_HEADING = 'Open from the last review';
 /** In the order their tickets are built. */
 export const PHASES = ['enforcement', 'expand', 'migrate', 'contract'] as const;
 
-export type Phase = (typeof PHASES)[number];
+type Phase = (typeof PHASES)[number];
 
 export const DRAFT_SECTIONS = ['Problem', 'What to build', 'Acceptance', 'Knock-on', 'Blocked by'] as const;
 
-export type DraftSection = (typeof DRAFT_SECTIONS)[number];
+type DraftSection = (typeof DRAFT_SECTIONS)[number];
 
 export interface Draft {
   title: string;

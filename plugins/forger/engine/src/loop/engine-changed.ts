@@ -22,9 +22,9 @@ export function changedPaths(porcelain: string): string[] {
 }
 
 /** What the guard reports for an engine that is no checkout and has no recorded hash to compare with. */
-export const ENGINE_UNCHECKABLE = 'engine files (not a git checkout and no hash recorded at start: cannot be checked)';
+const ENGINE_UNCHECKABLE = 'engine files (not a git checkout and no hash recorded at start: cannot be checked)';
 /** What it reports for a plain copy whose files differ from the hash recorded at start. */
-export const ENGINE_COPY_CHANGED = 'engine files (differ from the hash recorded at start)';
+const ENGINE_COPY_CHANGED = 'engine files (differ from the hash recorded at start)';
 
 /** A content hash of the files under `root`, by relative path and bytes; `node_modules` and `.git` are left out. */
 export function engineHash(root: string): string {
@@ -73,7 +73,7 @@ export function engineChanges(run: CommandRunner, pluginRoot: string, recordedHa
 }
 
 /** The pause between two looks at the engine's checkout while a command waits for it to clear. */
-export const ENGINE_LOOK_PAUSE_MS = 5000;
+const ENGINE_LOOK_PAUSE_MS = 5000;
 
 /**
  * Looks at the engine's changes, and while there are some looks again after each

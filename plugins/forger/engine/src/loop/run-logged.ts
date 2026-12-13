@@ -48,7 +48,7 @@ export function commandLine(args: string[]): string {
  * failures only. With them set, the log holds no passed test, and no test the
  * verifier cites could check out.
  */
-export const QUIET_TEST_ENV = ['CLAUDECODE', 'REPL_ID', 'AGENT'];
+const QUIET_TEST_ENV = ['CLAUDECODE', 'REPL_ID', 'AGENT'];
 
 /**
  * The environment a logged command runs in: the caller's, without the quiet-output switches,

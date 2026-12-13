@@ -5,9 +5,9 @@
  * Pure over text; the iteration posts the comment and halts.
  */
 
-export const MAX_OPTIONS = 3;
+const MAX_OPTIONS = 3;
 
-export interface ConflictOption {
+interface ConflictOption {
   text: string;
   tradeoff: string;
 }

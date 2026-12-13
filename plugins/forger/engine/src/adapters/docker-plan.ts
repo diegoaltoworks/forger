@@ -95,7 +95,7 @@ export const CACHES = [
   {name: 'npm', path: '/cache/npm', env: 'npm_config_cache'},
 ];
 
-export const WORKDIR = '/work';
+const WORKDIR = '/work';
 
 /** A read-only run (the verifier) has volumes of its own, so nothing a worker leaves in a cache is installed by the verifier. */
 export function cacheVolume(repoKey: string, name: string, readOnly = false): string {
@@ -118,7 +118,7 @@ export interface ContainerLimits {
 export const DEFAULT_LIMITS: ContainerLimits = {memory: '4g', cpus: 2, pids: 512, tmp: '1g'};
 
 /** The `docker create` flags for the limits. Swap is capped with memory, so the memory limit is a real one. */
-export function limitArgs(l: ContainerLimits): string[] {
+function limitArgs(l: ContainerLimits): string[] {
   return ['--memory', l.memory, '--memory-swap', l.memory, '--cpus', String(l.cpus), '--pids-limit', String(l.pids), '--tmpfs', `/tmp:rw,size=${l.tmp}`];
 }
 

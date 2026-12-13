@@ -18,9 +18,9 @@ export interface JiraSettings {
   cloud_id?: string;
 }
 
-export const DEFAULT_JIRA_PRIORITY: Record<string, string> = {Highest: 'P0', High: 'P1', Medium: 'P2', Low: 'P3', Lowest: 'P3'};
+const DEFAULT_JIRA_PRIORITY: Record<string, string> = {Highest: 'P0', High: 'P1', Medium: 'P2', Low: 'P3', Lowest: 'P3'};
 
-export const DEFAULT_BLOCKS_LINK = 'Blocks';
+const DEFAULT_BLOCKS_LINK = 'Blocks';
 
 export function jiraDefaults(): JiraSettings {
   return {site: '', project: '', priority: {...DEFAULT_JIRA_PRIORITY}, blocks_link: DEFAULT_BLOCKS_LINK};

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "root": true,
+  "files": { "includes": ["**", "!**/node_modules", "!**/coverage"] },
+  "formatter": { "enabled": false },
+  "assist": { "enabled": false },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "none",
+      "correctness": { "preset": "recommended" },
+      // The code and its tests handle literal ${NAME} placeholders, so the rule that flags them is a false positive here.
+      "suspicious": { "preset": "recommended", "noTemplateCurlyInString": "off",
+        // Memoising with ??= and one-line test stubs are the codebase idiom; the rule targets a typo it does not make here.
+        "noAssignInExpressions": "off",
+        // The compiler already types a let from its assignments by control flow; an annotation would only repeat it.
+        "noImplicitAnyLet": "off" },
+      "security": { "preset": "recommended" }
+    }
+  }
+}

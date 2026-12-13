@@ -33,7 +33,7 @@ import {classifyGaps, gapsFail, gapsOpen, type Gap, type ReportedGap} from './ga
 /** `unmeasured`: nothing failed, but something could not be measured, so it is not a pass. */
 export type CheckStatus = 'passed' | 'failed' | 'waived' | 'unmeasured';
 
-export interface CheckResult {
+interface CheckResult {
   check: string;
   /** The installed opinions this check enforces, so a reader sees what is asserted, not just a status. */
   opinions: string[];

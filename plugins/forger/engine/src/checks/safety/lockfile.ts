@@ -6,8 +6,8 @@
 
 import type {Finding} from '../waivers';
 
-export const LOCKFILE_OPINION = 'safety.lockfile-change';
-export const DEPENDENCIES_LABEL = 'dependencies';
+const LOCKFILE_OPINION = 'safety.lockfile-change';
+const DEPENDENCIES_LABEL = 'dependencies';
 
 const LOCKFILES = new Set(['bun.lock', 'bun.lockb', 'package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', 'pnpm-lock.yaml', 'deno.lock', 'Cargo.lock', 'go.sum', 'poetry.lock', 'uv.lock', 'pdm.lock', 'Pipfile.lock', 'Gemfile.lock', 'composer.lock']);
 
@@ -16,7 +16,7 @@ export function lockfilesIn(paths: string[]): string[] {
 }
 
 /** A `Lockfile:` line with nothing after it gives no reason. */
-export function saysWhy(body: string): boolean {
+function saysWhy(body: string): boolean {
   return /^Lockfile:[ \t]*\S/m.test(body);
 }
 

@@ -7,7 +7,7 @@ import {PHASES, shellWords, type CommandRun, type Phases} from '../../loop';
 import type {IterationRecord} from '../measure';
 import type {Period} from '../waiting';
 
-export interface RepeatedCheck {
+interface RepeatedCheck {
   iteration: number;
   ticket: string | null;
   command: string;

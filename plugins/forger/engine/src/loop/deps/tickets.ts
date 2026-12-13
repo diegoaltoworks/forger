@@ -18,7 +18,7 @@ const COMBINED_TITLE = 'Update dependencies: patch and minor bumps';
 
 export const majorPrefix = (name: string): string => `Update ${name} to major `;
 
-export type PlannedTicket = {title: string} & ({kind: 'combined'; bumps: Move[]} | {kind: 'major'; move: Move});
+type PlannedTicket = {title: string} & ({kind: 'combined'; bumps: Move[]} | {kind: 'major'; move: Move});
 
 export interface TicketPlan {
   file: PlannedTicket[];

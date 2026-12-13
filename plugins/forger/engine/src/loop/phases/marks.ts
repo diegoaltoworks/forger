@@ -11,7 +11,7 @@ import type {VerifyRound} from './split';
 
 export type Mark = {step: 'verify-start'; at: number} | ({step: 'verify'} & VerifyRound) | {step: 'merge'; at: number};
 
-export function marksFile(outputDir: string, iteration: number): string {
+function marksFile(outputDir: string, iteration: number): string {
   return join(outputDir, `phases-${iteration}.jsonl`);
 }
 

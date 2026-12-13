@@ -45,7 +45,7 @@ function harnessCommands(text: string): Record<string, Record<string, string>> {
       const [names, ...cells] = lines[j].split('|').slice(1, -1).map(c => c.trim());
       for (const name of names.split(',').map(n => n.trim())) {
         out[name] ??= {};
-        headers.forEach((h, k) => (out[name][h] = cells[k].replace(/`/g, '')));
+        for (const [k, h] of headers.entries()) out[name][h] = cells[k].replace(/`/g, '');
       }
     }
   }

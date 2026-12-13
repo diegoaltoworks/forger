@@ -7,7 +7,7 @@
 import {SCREENSHOT_DIR, type UiConfig} from '../../ui';
 import {globToRegExp, type Finding} from '../waivers';
 
-export const TOKENS_OPINION = 'ui.tokens';
+const TOKENS_OPINION = 'ui.tokens';
 
 /** Files whose colours are worth checking; images and fonts under public/ are not text. */
 const SCANNED = /\.(css|scss|sass|less|tsx|jsx|ts|js|vue|svelte|html)$/;

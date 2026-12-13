@@ -14,7 +14,7 @@ import {forgerPath, readWorkspaces} from '../config';
 import type {CommandRunner} from '../ports';
 import {treeRules, SERVER_ONLY, type TreeRules} from './structure-setup';
 
-export interface WorkspacePackage {
+interface WorkspacePackage {
   /** Relative to the root, `/`-separated. */
   dir: string;
   /** Null when its package.json is missing, unreadable or unnamed. */
@@ -35,7 +35,7 @@ export interface StructureDefaults {
 
 const DEPENDENCY_KINDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
 
-export const SERVER_GUARD: ServerGuard = {files: '**/*.server.*', must_import: SERVER_ONLY};
+const SERVER_GUARD: ServerGuard = {files: '**/*.server.*', must_import: SERVER_ONLY};
 
 /** The settings the facts imply; pure. */
 export function structureDefaults(facts: StructureFacts): StructureDefaults {
@@ -50,7 +50,7 @@ export function structureDefaults(facts: StructureFacts): StructureDefaults {
 }
 
 /** The groups that may import each other, directly or through others; pure. */
-export function boundaryCycles(boundaries: Boundary[]): string[][] {
+function boundaryCycles(boundaries: Boundary[]): string[][] {
   return cyclesOf(new Map(boundaries.map(b => [b.name, b.may_import]))).map(group => [...group].sort());
 }
 
@@ -68,7 +68,7 @@ function dependencyNames(pkg: Record<string, unknown>, kinds: string[]): string[
   return kinds.flatMap(k => (typeof pkg[k] === 'object' && pkg[k] !== null && !Array.isArray(pkg[k]) ? Object.keys(pkg[k] as object) : []));
 }
 
-export function readStructureFacts(root: string): StructureFacts {
+function readStructureFacts(root: string): StructureFacts {
   const pkg = readManifest(root);
   const workspaces = readWorkspaces(root).dirs.map(dir => {
     const own = readManifest(join(root, dir));
@@ -125,7 +125,7 @@ export function applyStructureDefaults(root: string, run?: CommandRunner): Appli
 }
 
 const OPTIONAL_RULES = ['boundaries', 'server_guards', 'frozen'] as const;
-export type OffRule = (typeof OPTIONAL_RULES)[number];
+type OffRule = (typeof OPTIONAL_RULES)[number];
 
 function rulesOff(root: string): OffRule[] {
   try {

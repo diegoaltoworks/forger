@@ -5,13 +5,13 @@ import {dirname, join} from 'path';
 import {PLUGIN_COPY, credentialPlan, describeStart, dockerCheck, findHarness, parseEngineStart, planDetach, type EngineStart} from '../adapters';
 import type {CommandContext} from './command';
 
-export const ENGINE_START_FILE = 'engine-start.json';
+const ENGINE_START_FILE = 'engine-start.json';
 
 function shellQuote(s: string): string {
   return `'${s.replace(/'/g, `'\\''`)}'`;
 }
 
-export function startFile(ctx: Pick<CommandContext, 'projectRoot' | 'config'>): string {
+function startFile(ctx: Pick<CommandContext, 'projectRoot' | 'config'>): string {
   return join(ctx.projectRoot, ctx.config.paths.output, ENGINE_START_FILE);
 }
 

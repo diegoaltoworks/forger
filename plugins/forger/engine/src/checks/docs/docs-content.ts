@@ -16,8 +16,6 @@ export const DOCS_OPINIONS = {
   example: 'docs.examples-run',
 } as const;
 
-export type DocsRule = 'broken-link' | 'broken-anchor' | 'missing-image' | 'bad-diagram' | 'avoided-term' | 'example-failed' | 'example-timeout' | 'example-output';
-
 interface Fence {
   /** Info string after the opening fence, whole, e.g. `mermaid` or `sh run`. */
   info: string;

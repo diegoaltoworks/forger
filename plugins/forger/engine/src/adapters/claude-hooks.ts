@@ -9,7 +9,7 @@
 import {closedHookLine, EARLIER_HOOK_LINE, failsClosed} from '../hooks';
 import type {HarnessHooks} from '../ports';
 
-export const CLAUDE_SETTINGS = '.claude/settings.json';
+const CLAUDE_SETTINGS = '.claude/settings.json';
 
 /** The tools whose calls the hook judges: the shell and the editors. */
 export const HOOK_MATCHER = 'Bash|Edit|Write|MultiEdit|NotebookEdit';

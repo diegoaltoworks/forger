@@ -5,8 +5,11 @@
 
 import type {ModelPrice} from '../config';
 
-function events(output: string): Array<Record<string, any>> {
-  const found: Array<Record<string, any>> = [];
+// biome-ignore lint/suspicious/noExplicitAny: the shape of each harness's events is checked by the reader that uses them
+type Event = Record<string, any>;
+
+function events(output: string): Event[] {
+  const found: Event[] = [];
   for (const line of output.split('\n')) {
     if (!line.startsWith('{')) continue;
     try {
