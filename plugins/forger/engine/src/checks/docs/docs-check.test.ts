@@ -6,7 +6,7 @@ import {join} from 'path';
 import {CATALOGUE_OPINION, type TicketFacts} from '../../catalogue';
 import {DOCS_OPINIONS} from './docs-content';
 import {README_OPINIONS} from './docs-readme';
-import {installedPackIds, runDocsCheck, runDocsWarnings} from './docs-check';
+import {catalogueFindings, installedPackIds, roadmapFindings, runDocsCheck, runDocsWarnings} from './docs-check';
 import {REPEATED_OPINION} from './durable';
 import {ROADMAP_OPINION} from './docs-roadmap';
 import {COMMANDS_OPINION, CONFIG_KEYS_OPINION} from './reference';
@@ -128,6 +128,40 @@ describe('docs pack content rules', () => {
   test('resolve a link to a file the repo has', () => {
     const root = repo({'a.md': '[b](docs/b.md#h) ![i](img/p.png)', 'docs/b.md': '# H\n', 'img/p.png': ''});
     expect(runDocsCheck(root, lister(['a.md', 'docs/b.md']), ['docs'])).toEqual([]);
+  });
+});
+
+describe('the slots a shipped command file may name', () => {
+  const definition = JSON.stringify({stages: [{command: 'plan', slots: [{slot: 'interview'}]}]});
+  const files = (body: string) => ({'plugins/forger/pipeline/default.json': definition, 'plugins/forger/commands/plan.md': body});
+
+  test('a command file naming a slot its stages lack is a finding', () => {
+    const found = runDocsCheck(repo(files('uses the `review` slot\n')), lister(['plugins/forger/commands/plan.md']));
+    expect(found.map(f => f.rule)).toEqual(['command-slot']);
+  });
+
+  test('a command file naming a slot of its stages passes', () => {
+    expect(runDocsCheck(repo(files('uses the `interview` slot\n')), lister(['plugins/forger/commands/plan.md']))).toEqual([]);
+  });
+});
+
+describe('the catalogue and the roadmap without a tracker', () => {
+  const fixed = ['## Open', '', '| Failure | What it looks like | Issue |', '|---|---|---|', '', '## Fixed', '', '| Failure | What it looked like | Fixed by |', '|---|---|---|', '| A hang | hung | [#205](https://github.com/o/r/issues/205) - merged in [#9](https://github.com/o/r/pull/9) |', ''].join('\n');
+
+  test('a catalogue is read without ticket facts, and a missing page is no finding', () => {
+    expect(catalogueFindings(repo({'docs/06-failure-catalogue.md': fixed}), () => '')).toEqual([]);
+    expect(catalogueFindings(repo({}), () => '')).toEqual([]);
+  });
+
+  test('a roadmap item with no issue is a finding with no tracker to ask', () => {
+    expect(roadmapFindings(repo({'docs/07-roadmap.md': '## 1. Next\n\n- an item with no issue\n'})).map(f => f.rule)).toEqual(['roadmap-item-no-issue']);
+    expect(roadmapFindings(repo({}))).toEqual([]);
+  });
+
+  test('a roadmap item whose only issue the tracker says is closed is a finding, an open one is not', () => {
+    const page = repo({'docs/07-roadmap.md': '## 1. Next\n\n- done [#8](https://github.com/o/r/issues/8)\n- going [#9](https://github.com/o/r/issues/9)\n'});
+    const facts = new Map([[8, {closed: true, mergedPr: null}], [9, {closed: false, mergedPr: null}]]);
+    expect(roadmapFindings(page, () => facts).map(f => [f.line, f.rule])).toEqual([[3, 'roadmap-item-closed']]);
   });
 });
 

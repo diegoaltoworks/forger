@@ -13,6 +13,19 @@ describe('parseHookPolicy', () => {
     expect(parseHookPolicy('{}').rules).toEqual([...DEFAULT_RULES]);
   });
 
+  test('a deny rule with a valid pattern is kept, in order and with its text trimmed, beside the default rules', () => {
+    const policy = parseHookPolicy('{"deny": [{"id": "no-curl", "pattern": "curl ", "message": "m1"}, {"id": "no-wget", "pattern": "wget", "message": "m2"}]}');
+    expect(policy.deny).toEqual([
+      {id: 'no-curl', pattern: 'curl', message: 'm1'},
+      {id: 'no-wget', pattern: 'wget', message: 'm2'},
+    ]);
+    expect(policy.rules).toEqual([...DEFAULT_RULES]);
+  });
+
+  test('two deny rules cannot share an id', () => {
+    expect(() => parseHookPolicy('{"deny": [{"id": "x", "pattern": "a", "message": "m"}, {"id": "x", "pattern": "b", "message": "m"}]}')).toThrow('reuses the rule id x');
+  });
+
   test('a list that leaves defaults out drops them', () => {
     expect(droppedRules(parseHookPolicy('{"rules": ["merge"]}'))).toEqual(['push-base', 'status-write', 'state-edit', 'leave-worktree']);
   });

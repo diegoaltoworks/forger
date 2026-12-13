@@ -272,4 +272,10 @@ describe('coverage by file and function', () => {
   test('gap lines list each file below full coverage', () => {
     expect(gapLines(files())).toEqual(['src/a.ts: lines 8/10, functions 2/4']);
   });
+
+  test('gap lines put the file with most uncovered first and break a tie by path', () => {
+    const cov = (path: string, lines: number, functions: number) => ({path, lines: {found: 10, hit: 10 - lines}, functions: {found: 10, hit: 10 - functions}});
+    const out = gapLines([cov('b.ts', 1, 0), cov('c.ts', 5, 0), cov('a.ts', 1, 0), cov('d.ts', 0, 0)]);
+    expect(out.map(l => l.split(':')[0])).toEqual(['c.ts', 'a.ts', 'b.ts']);
+  });
 });

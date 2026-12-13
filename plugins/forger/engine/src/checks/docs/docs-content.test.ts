@@ -115,6 +115,9 @@ describe('checkLinks', () => {
   test('external links and mail links are not checked', () => {
     expect(rules('README.md', `[a](https://x.example/y) [b](mailto:${'someone'}${'@'}${'host.example'}) [c](//cdn.example/z)`)).toEqual([]);
   });
+  test('a malformed percent escape in a target is looked up as written', () => {
+    expect(rules('README.md', '[x](docs/%E0%A4%A.md)')).toEqual([[1, 'broken-link']]);
+  });
   test('a link out of the repo is broken', () => expect(rules('a.md', '[x](../up.md)')).toEqual([[1, 'broken-link']]));
   test('links inside code spans and fences are ignored', () => {
     expect(rules('README.md', '`[x](nope.md)`\n```\n[y](nope.md)\n```')).toEqual([]);

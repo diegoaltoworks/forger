@@ -80,6 +80,16 @@ describe('evaluating assertions', () => {
     expect(f.detail).toContain('400x300 viewport');
   });
 
+  test('an element that is missing, or has no box, cannot be in the viewport', () => {
+    const p = page({'#nobox': el({box: null}), '#gone': el({found: false, visible: false, box: null})});
+    const out = evaluateAssertions(parse({in_viewport: ['#nobox', '#gone', '#unknown']}), p);
+    expect(out.map(f => [f.assertion, f.detail])).toEqual([
+      ['in_viewport "#nobox"', 'no element matches'],
+      ['in_viewport "#gone"', 'no element matches'],
+      ['in_viewport "#unknown"', 'no element matches'],
+    ]);
+  });
+
   test('a box inside the viewport passes, edges included', () => {
     const p = page({'#v': el({box: {x: 0, y: 0, width: 400, height: 300}})});
     expect(evaluateAssertions(parse({in_viewport: '#v'}), p)).toEqual([]);

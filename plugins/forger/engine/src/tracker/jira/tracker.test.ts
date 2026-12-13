@@ -106,6 +106,40 @@ describe('the Jira tracker', () => {
     expect(seen[1]).toContain('"marks":[{"type":"code"}]');
   });
 
+  test('a close write makes no call, and a failed write throws naming the call', () => {
+    const t = jiraTracker(fake([[/issue\/ABC-3\/comment/, 'nope', 500]]), config());
+    expect(() => t.apply({kind: 'close', ticket: 3, comment: 'done'})).toThrow('a close write makes no call');
+    expect(() => t.apply({kind: 'comment', ticket: 3, body: 'c'})).toThrow(/Jira POST .*ABC-3\/comment/);
+    expect(t.apply({kind: 'comment', ticket: 3, body: 'c'}, {whole: true}).exitCode).not.toBe(0);
+  });
+
+  test('the title, the lists, the search address and the labels of the project', () => {
+    const issues = [issue('ABC-1', {labels: ['a']}), issue('ABC-2', {summary: undefined})];
+    const t = jiraTracker(fake([[/search\/jql/, {issues}], [/issue\/ABC-5/, issue('ABC-5')]]), config());
+    expect(t.title(5)).toBe('title ABC-5');
+    expect(t.list({state: 'open', label: 'ready', title: 'x'})).toEqual([
+      {number: 1, title: 'title ABC-1'},
+      {number: 2, title: ''},
+    ]);
+    expect(t.tickets({state: 'closed'}).map(x => [x.number, x.labels, x.body])).toEqual([
+      [1, ['a'], 'text of ABC-1'],
+      [2, ['P1'], 'text of ABC-2'],
+    ]);
+    expect(t.listCommand('ready')).toBe('https://example.invalid/issues/?jql=' + encodeURIComponent('project = "ABC" AND labels = "ready" ORDER BY key ASC'));
+    expect(t.repoLabels()).toContain('needs-human');
+  });
+
+  test('the account is the display name, else the account id, and a failed read throws', () => {
+    const named = jiraTracker(fake([[/myself/, {displayName: 'Bot', accountId: 'id1'}]]), config());
+    expect(named.account()).toBe('Bot');
+    expect(named.account({whole: true}).stdout).toBe('Bot');
+    expect(jiraTracker(fake([[/myself/, {accountId: 'id1'}]]), config()).account()).toBe('id1');
+    expect(jiraTracker(fake([[/myself/, {}]]), config()).account()).toBe('');
+    const down = jiraTracker(fake([[/myself/, 'denied', 401]]), config());
+    expect(() => down.account()).toThrow('Jira GET /rest/api/3/myself');
+    expect(down.account({whole: true}).exitCode).not.toBe(0);
+  });
+
   test('createLabel and pin make no call and succeed', () => {
     const seen: string[] = [];
     const t = jiraTracker(fake([], seen), config());

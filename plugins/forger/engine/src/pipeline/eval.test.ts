@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'bun:test';
 
-import {evalPrompt, scoreCase, summarise, type EvalCase} from './eval';
+import {describeProperty, evalPrompt, scoreCase, summarise, type EvalCase} from './eval';
 
 const reviewCase: EvalCase = {
   name: 'off-by-one',
@@ -40,6 +40,33 @@ describe('scoreCase', () => {
     const clean: EvalCase = {...reviewCase, properties: [{kind: 'at_most', count: 0, minSeverity: 'medium'}]};
     expect(scoreCase('review', clean, '[]').passed).toBe(true);
     expect(scoreCase('review', clean, JSON.stringify([found])).passed).toBe(false);
+  });
+
+  test('the case files back the glossary contract and the severity floor defaults per kind', () => {
+    const c: EvalCase = {
+      name: 'g',
+      input: 'x',
+      facts: {diffPaths: ['GLOSSARY.md'], files: {'GLOSSARY.md': 'Slot: a step'}},
+      properties: [{kind: 'at_most', count: 0}, {kind: 'finding', file: 'a.ts', line: 1}],
+    };
+    const ok = scoreCase('glossary', c, JSON.stringify([{term: 'Slot', file: 'GLOSSARY.md'}]));
+    expect(ok.contract.ok).toBe(true);
+    const missing = scoreCase('glossary', c, JSON.stringify([{term: 'Other', file: 'GLOSSARY.md'}]));
+    expect(missing.contract.ok).toBe(false);
+    expect(scoreCase('review', {...c, facts: {diffPaths: ['a.ts']}}, JSON.stringify([{severity: 'low', file: 'a.ts', line: 1, summary: 's', disposition: 'fixed'}])).properties[0]?.met).toBe(false);
+  });
+
+  test('the case files are what a wireframe path must exist in', () => {
+    const c: EvalCase = {name: 'w', input: 'x', facts: {files: {'a.html': '', 'a.png': ''}}, properties: []};
+    expect(scoreCase('design', c, JSON.stringify({html: 'a.html', png: 'a.png'})).contract.ok).toBe(true);
+    expect(scoreCase('design', c, JSON.stringify({html: 'b.html', png: 'a.png'})).contract.ok).toBe(false);
+  });
+
+  test('describes each kind of property', () => {
+    expect(describeProperty({kind: 'finding', file: 'a.ts', line: 3})).toBe('finds a medium+ defect at a.ts:3');
+    expect(describeProperty({kind: 'text', terms: ['a', 'b']})).toBe('mentions a, b');
+    expect(describeProperty({kind: 'text', terms: ['a'], label: 'says a'})).toBe('says a');
+    expect(describeProperty({kind: 'at_most', count: 2})).toBe('at most 2 finding(s) at low+');
   });
 
   test('a slot with no contract scores zero', () => {

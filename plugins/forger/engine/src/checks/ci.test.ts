@@ -5,7 +5,7 @@ import {join} from 'path';
 
 import {loadConfig} from '../config';
 import {buildReport} from './checks';
-import {compareToBaseline, gate, sarifFindings} from './semgrep';
+import {compareToBaseline, gate, main, sarifFindings} from './semgrep';
 import {formatSummary, gatesDrift, unwaitedMerges, WORKFLOW_PATH, workflowRuns} from './ci';
 import type {Finding, Waiver} from './waivers';
 
@@ -59,6 +59,19 @@ describe('formatSummary', () => {
   test('a waiver that matches nothing is marked stale', () => {
     const text = formatSummary(buildReport([{check: 'docs', findings: []}], [waiver], opinions));
     expect(text).toContain('`base.ascii-punctuation` (stale)');
+  });
+
+  test('warnings and open coverage gaps are listed, and a waived gap is not', () => {
+    const warning = {file: 'bun.lock', line: 1, rule: 'lockfile-without-reason', opinion: 'safety.lockfile-change', detail: 'no | reason'};
+    const gaps = [
+      {file: 'a.go', opinion: 'arch.layers', modality: 'SHOULD' as const, detail: 'imports are not read'},
+      {file: 'b.py', opinion: 'arch.layers', modality: 'SHOULD' as const, detail: 'waived one'},
+    ];
+    const gapWaiver: Waiver = {opinion: 'arch.layers', path: 'b.py', reason: 'r', approved_by: 'owner'};
+    const text = formatSummary(buildReport([{check: 'arch', findings: [], warnings: [warning], gaps}], [gapWaiver], opinions));
+    expect(text).toContain('### Warnings\n\n- `bun.lock:1` safety.lockfile-change: no \\| reason');
+    expect(text).toContain('- `a.go` arch.layers (SHOULD, warn): imports are not read');
+    expect(text).not.toContain('b.py` arch.layers (SHOULD');
   });
 
   test('no checks declared', () => {
@@ -162,6 +175,23 @@ describe('the workflows', () => {
     writeFileSync(join(d, 'ok.json'), JSON.stringify({accepted: [{rule: 'r', file: 'a.ts', reason: 'x'}]}));
     expect(gate(join(d, 's.json'), join(d, 'none.json')).code).toBe(1);
     expect(gate(join(d, 's.json'), join(d, 'ok.json'))).toEqual({code: 0, lines: []});
+  });
+
+  test('main prints the gate lines and returns its code', () => {
+    const d = mkdtempSync(join(tmpdir(), 'sg-'));
+    const sarif = {runs: [{results: [{ruleId: 'r', locations: [{physicalLocation: {artifactLocation: {uri: 'a.ts'}, region: {startLine: 2}}}]}]}]};
+    writeFileSync(join(d, 's.json'), JSON.stringify(sarif));
+    writeFileSync(join(d, 'none.json'), JSON.stringify({accepted: []}));
+    const printed: string[] = [];
+    expect(main([join(d, 's.json'), join(d, 'none.json')], l => printed.push(l))).toBe(1);
+    expect(printed[0]).toBe('a.ts:2 r');
+  });
+
+  test('gate names a baseline entry that matches no finding', () => {
+    const d = mkdtempSync(join(tmpdir(), 'sg-'));
+    writeFileSync(join(d, 's.json'), JSON.stringify({runs: []}));
+    writeFileSync(join(d, 'b.json'), JSON.stringify({accepted: [{rule: 'r', file: 'a.ts', reason: 'x'}]}));
+    expect(gate(join(d, 's.json'), join(d, 'b.json'))).toEqual({code: 0, lines: ['stale baseline entry: r in a.ts']});
   });
 
   test('sarifFindings reads rule, file and line', () => {

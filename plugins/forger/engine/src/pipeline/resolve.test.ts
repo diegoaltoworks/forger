@@ -2,7 +2,7 @@ import {describe, expect, test} from 'bun:test';
 import {join} from 'path';
 
 import {loadDefinition} from './load';
-import {resolvePipeline} from './resolve';
+import {failedCondition, resolvePipeline} from './resolve';
 import {NO_TICKET, type Definition, type Flavour} from './types';
 
 const NONE: Flavour = {name: 'default', version: 1, description: 'd', slots: {}};
@@ -93,5 +93,18 @@ describe('resolvePipeline', () => {
     const ui = resolvePipeline(def, undefined, NONE, {}, [], ticket(['ui']));
     expect(ui.stages[0]?.slots.map(s => s.slot)).toContain('design');
     expect(resolvePipeline(def, undefined, NONE, {}, [], NO_TICKET).stages[0]?.slots.map(s => s.slot)).not.toContain('design');
+  });
+});
+
+describe('failedCondition', () => {
+  const ticket = {id: null, labels: ['ui'], paths: ['src/a.ts'], packs: ['web']};
+  test('names the first key that fails, and none when every key holds', () => {
+    expect(failedCondition(undefined, ticket)).toBeNull();
+    expect(failedCondition({packs_all: ['web']}, ticket)).toBeNull();
+    expect(failedCondition({packs_all: ['web', 'api']}, ticket)).toBe('when packs_all [web, api] does not hold');
+    expect(failedCondition({labels_any: ['db']}, ticket)).toBe('when labels_any [db] does not hold');
+    expect(failedCondition({labels_none: ['ui']}, ticket)).toBe('when labels_none [ui] does not hold');
+    expect(failedCondition({paths_any: ['docs/**']}, ticket)).toBe('when paths_any [docs/**] does not hold');
+    expect(failedCondition({paths_any: ['src/**']}, ticket)).toBeNull();
   });
 });

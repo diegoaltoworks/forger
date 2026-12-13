@@ -2,6 +2,7 @@ import {describe, expect, test} from 'bun:test';
 
 import type {FolderMap, Schedulable, ScheduleReason} from './schedule';
 import {
+  footprintsShare,
   isSerialClass,
   parseFootprint,
   pick,
@@ -124,5 +125,16 @@ describe('pick', () => {
 
   test('a candidate that depends on a running ticket waits', () => {
     expect(pick([c], [a], 2, map, {graph: {c: ['a']}})).toEqual([]);
+  });
+});
+
+describe('footprintsShare', () => {
+  const fp = (paths: string[], modules: string[] = []) => ({paths, modules});
+  test('shares a path or a module name, and an undeclared footprint shares nothing', () => {
+    expect(footprintsShare(fp(['src/a']), fp(['src/a/b']))).toBe(true);
+    expect(footprintsShare(fp(['src/a'], ['loop']), fp(['lib/b'], ['loop']))).toBe(true);
+    expect(footprintsShare(fp(['src/a'], ['loop']), fp(['lib/b'], ['tracker']))).toBe(false);
+    expect(footprintsShare(null, fp(['src/a']))).toBe(false);
+    expect(footprintsShare(fp(['src/a']), null)).toBe(false);
   });
 });

@@ -110,6 +110,21 @@ describe('the ADF conversion', () => {
     expect(adfToMarkdown(doc(p(t('x', 'strong', 'em'))))).toBe('***x***');
   });
 
+  test('markers that do not close stay as typed text', () => {
+    for (const md of ['a `b', 'a ``b ` c', 'a **b', 'a ****', 'a *b', 'a * b *', 'a [b](c', 'a [](c)', 'a [[b]](c)']) {
+      expect(back(md)).toBe(md);
+      expect(JSON.stringify(markdownToAdf(md))).not.toMatch(/"type":"(strong|em|link|code)"/);
+    }
+  });
+
+  test('a list item keeps a continuation line, and a paragraph that follows its nested list', () => {
+    const cont = markdownToAdf('- a\n  more').content[0]?.content?.[0]?.content ?? [];
+    expect(cont[0]?.content?.map((n) => n.type)).toEqual(['text', 'hardBreak', 'text']);
+    const after = markdownToAdf('- a\n  - b\n  tail').content[0]?.content?.[0]?.content ?? [];
+    expect(after.map((n) => n.type)).toEqual(['paragraph', 'bulletList', 'paragraph']);
+    expect(back('- a\n  - b\n  tail')).toContain('tail');
+  });
+
   test('a line break inside a paragraph is a hard break both ways', () => {
     const parsed = markdownToAdf('one\ntwo');
     expect(parsed.content[0]?.content?.map((n) => n.type)).toEqual(['text', 'hardBreak', 'text']);

@@ -7,7 +7,7 @@ import {claudeHarness, codexHarness, copilotHarness, opencodeHarness} from '../a
 import {EARLIER_HOOK_LINE} from '../hooks';
 import {formatJiraSetupNote, jiraSetupNote} from '../tracker';
 import {sha256} from './packs';
-import {findBaseBranch, formatSetup, gitignoreLines, mergeGitignore, relocatableGates, renderConfig, runSetup, HOOK_COMMAND_LINE, trackedRuntimeFiles, formatTrackedRuntime, withCheck, workerCommandsSource, ownSessionNote} from './setup';
+import {commandFilePaths, findBaseBranch, formatSetup, gitignoreLines, mergeGitignore, relocatableGates, renderConfig, runSetup, HOOK_COMMAND_LINE, trackedRuntimeFiles, formatTrackedRuntime, withCheck, workerCommandsSource, ownSessionNote} from './setup';
 
 const PLUGIN_ROOT = resolve(import.meta.dir, '../../..');
 const dirs: string[] = [];
@@ -476,5 +476,25 @@ describe('setup for the tracker jira', () => {
     expect(existsSync(join(root, '.forger/workloop.config.json'))).toBe(true);
     const note = jiraSetupNote({});
     expect(formatJiraSetupNote(note).join('\n')).toContain('JIRA_EMAIL and JIRA_API_TOKEN not set: the checks have not run');
+  });
+});
+
+describe('commandFilePaths', () => {
+  test('lists the path of each command file setup installs for the harness', () => {
+    const paths = commandFilePaths(PLUGIN_ROOT, codexHarness);
+    expect(paths).toContain(codexHarness.commandPath('auto-ticket') as string);
+    expect(paths).toEqual([...paths].sort());
+  });
+});
+
+describe('formatSetup', () => {
+  const result = {files: [{path: '.forger/a.md', action: 'written' as const}], gitignore: {added: ['.forger/HALT'], kept: []}};
+  test('lists the files and the ignore lines, then each flavour on offer', () => {
+    expect(formatSetup(result, ['strict', 'lenient']).split('\n')).toEqual([
+      'written .forger/a.md',
+      'ignored .forger/HALT',
+      'flavour available: strict (setup --flavour strict)',
+      'flavour available: lenient (setup --flavour lenient)',
+    ]);
   });
 });
