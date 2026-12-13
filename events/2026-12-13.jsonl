@@ -108,3 +108,4 @@
 {"event":"worker_denied","at":"2026-12-13T11:23:21.645Z","iteration":409,"ticket":"issue-816","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-816/plugins/forger"}
 {"event":"owner_review","at":"2026-12-13T11:25:55.656Z","iteration":409,"ticket":"issue-816","reason":"PR #822"}
 {"event":"picked","at":"2026-12-13T11:26:20.439Z","iteration":410,"ticket":"issue-814","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-13T11:33:01.290Z","iteration":410,"ticket":"issue-814","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-814/plugins/forger"}
