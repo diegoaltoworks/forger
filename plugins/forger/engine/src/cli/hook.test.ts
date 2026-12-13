@@ -4,7 +4,7 @@ import {tmpdir} from 'os';
 import {join} from 'path';
 
 import {workerEnv} from '../loop';
-import {realHookIo, runHook, type HookIo} from './hook';
+import {readRegularFile, realHookIo, runHook, type HookIo} from './hook';
 import {main} from './main';
 
 const dirs: string[] = [];
@@ -121,6 +121,22 @@ describe('the hook for the supervisor', () => {
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'forger-hook-none-')));
     dirs.push(dir);
     expect(runHook(bash(dir, 'ls'), workerEnv('t', 1), io('main'))).toMatchObject({role: 'worker', decision: {allow: false, rule: 'no-project'}});
+  });
+
+  test('a worker with no project root may cd back into the project', () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'forger-hook-none-')));
+    dirs.push(dir);
+    const root = project();
+    expect(runHook(bash(dir, `cd ${root}`), workerEnv('t', 1), io('main')).decision).toEqual({allow: true});
+    expect(runHook(bash(dir, `cd ${root} && ls`), workerEnv('t', 1), io('main')).decision).toMatchObject({allow: false, rule: 'no-project'});
+  });
+
+  test('the script reader reads regular files only, up to its limit', () => {
+    const root = project();
+    writeFileSync(join(root, 'big.sh'), 'x'.repeat(100));
+    expect(readRegularFile(join(root, 'big.sh'), 10)).toBe('x'.repeat(10));
+    expect(readRegularFile(root)).toBeNull();
+    expect(readRegularFile(join(root, 'missing.sh'))).toBeNull();
   });
 
   test('a script file the worker wrote is judged by its content', () => {

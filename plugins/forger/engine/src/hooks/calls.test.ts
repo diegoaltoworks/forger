@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'bun:test';
 
-import {toolCalls} from './calls';
+import {isReadOnlyTool, toolCalls} from './calls';
 
 describe('toolCalls', () => {
   test('Claude and Codex shapes pass through', () => {
@@ -17,5 +17,9 @@ describe('toolCalls', () => {
   test('an unreadable payload holds no calls', () => {
     expect(toolCalls({})).toEqual([]);
     expect(toolCalls({toolName: 'bash', toolArgs: 'not json'})).toEqual([]);
+  });
+  test("Copilot's ordinary tools are read-only, and write_bash is judged as a shell command", () => {
+    for (const name of ['task', 'skill', 'ask_user', 'store_memory', 'update_todo', 'read_bash', 'stop_bash', 'list_bash', 'view', 'glob', 'grep', 'report_intent']) expect(isReadOnlyTool(name)).toBe(true);
+    expect(toolCalls({toolName: 'write_bash', toolArgs: {input: 'ls\n'}})).toEqual([{tool_name: 'Bash', tool_input: {command: 'ls\n'}}]);
   });
 });

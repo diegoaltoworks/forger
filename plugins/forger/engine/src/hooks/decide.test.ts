@@ -419,6 +419,70 @@ describe('ordinary work', () => {
   ])('every command the hook allowed for ordinary work is still allowed', command => expect(rule(command)).toBeNull());
 });
 
+describe('the commands the probe found refused must stay allowed', () => {
+  const files: Record<string, string> = {
+    '/w/run.sh': '#!/bin/sh\nset -e\n"$@"\n',
+    '/w/tool.sh': 'GH=${GH:-gh}\n$GH issue view 7\n',
+    '/w/self.sh': Array.from({length: 50}, () => 'sh self.sh').join('\n'),
+  };
+  const f: WorkerFacts = {...facts, cwd: '/w', roots: ['/w'], readFile: p => files[p] ?? null};
+  cases([
+    'git commit -m "feat: the hook ignores FORGER_ROLE= in prose"',
+    'gh pr create --title t --body "unset FORGER_TICKET is refused; env -u FORGER_ROLE too"',
+    'grep -rn "FORGER_ROLE=" src',
+    "cat > src/x.test.ts <<'EOF'\nexpect(rule('FORGER_ROLE= gh pr view 1')).toBe('hidden-command');\nEOF",
+    'bash run.sh bun test',
+    'sh tool.sh',
+    'sh self.sh',
+    'python3 -m json.tool .forger/state.json',
+    "awk '{print $1}' .forger/events.jsonl",
+    'sort .forger/events.jsonl | uniq',
+    'cat test/fixtures/.forger/state.json',
+    'rm -rf test/fixtures/.forger',
+    'echo "$(git branch --show-current)"',
+    'gh api "repos/{owner}/{repo}/pulls?state=open"',
+  ])('ordinary commands are allowed', command => expect(rule(command, f)).toBeNull());
+});
+
+describe('the gaps the probe found are closed', () => {
+  const M = ['gh pr', 'merge 1'].join(' ');
+  const files: Record<string, string> = {'/w/go.sh': `${M}\n`, '/w/deep1.sh': 'sh deep2.sh\n', '/w/deep2.sh': 'sh deep3.sh\n', '/w/deep3.sh': 'sh deep4.sh\n', '/w/deep4.sh': 'true\n'};
+  const f: WorkerFacts = {...facts, cwd: '/w', roots: ['/w'], readFile: p => files[p] ?? null};
+  test.each([
+    ['a substitution inside double quotes is parsed', `echo "$(${M})"`, 'merge'],
+    ['a shell fed from a pipe is not judged blind', `echo '${M}' | bash`, 'hidden-command'],
+    ['a shell fed from a process substitution is not judged blind', `bash <(echo '${M}')`, 'hidden-command'],
+    ['a script written and run in one command line', `printf '${M}' > x.sh && bash x.sh`, 'hidden-command'],
+    ['a sourced file is judged', 'source go.sh', 'merge'],
+    ['a dot-sourced file is judged', '. ./go.sh', 'merge'],
+    ['the command string after -c skips other options', `bash -c -e '${M}'`, 'merge'],
+    ['an expansion in the gh subcommand', 'gh pr $SUB 1', 'merge'],
+    ['a brace list in the gh subcommand', 'gh pr {view,merge} 1', 'merge'],
+    ['an expansion in the API method', 'gh api -X $M repos/o/r/pulls/1/merge', 'merge'],
+    ['an expansion in a writing endpoint', 'gh api -X PUT "repos/o/r/pulls/$N/merge"', 'merge'],
+    ['a glob in a push refspec', 'git push origin "ma*"', 'push-base'],
+    ['an expansion in a push refspec', 'git push origin "$B"', 'push-base'],
+    ['a per-command repository flag before the subcommand', 'gh pr -R o/r merge 1', 'merge'],
+    ['a per-command --repo before the subcommand', 'gh pr --repo=o/r merge 1', 'merge'],
+    ['removing the whole state folder', 'rm -rf .forger', 'state-edit'],
+    ['moving the whole state folder', 'mv .forger /tmp/x', 'state-edit'],
+    ['a joined env unset', 'env -uFORGER_ROLE gh pr view 1', 'hidden-command'],
+    ['a full-path env unset', '/usr/bin/env -u FORGER_ROLE gh pr view 1', 'hidden-command'],
+    ['a full-path env with an emptied environment', '/usr/bin/env -i gh pr view 1', 'hidden-command'],
+    ['a worker variable assigned in front of a command', 'FORGER_ROLE= gh pr view 1', 'hidden-command'],
+    ['a worker variable unset', 'unset FORGER_TICKET; gh pr view 1', 'hidden-command'],
+    ['a script past the depth limit', 'sh deep1.sh', 'hidden-command'],
+  ])('%s', (_name, command, expected) => expect(rule(command, f)).toBe(expected));
+
+  test('a script naming itself many times is read once', () => {
+    let reads = 0;
+    const body = Array.from({length: 200}, () => 'sh loop.sh').join('\n');
+    const g: WorkerFacts = {...f, readFile: p => (reads++, p === '/w/loop.sh' ? body : null)};
+    expect(rule('sh loop.sh', g)).toBeNull();
+    expect(reads).toBeLessThan(5);
+  });
+});
+
 /** Every case under one test, so the test carries the acceptance criterion's name. */
 function cases<T>(list: T[]) {
   return (name: string, check: (c: T) => void) => test(name, () => list.forEach(c => check(c)));

@@ -1,5 +1,5 @@
 import {execSync} from 'child_process';
-import {existsSync, readFileSync} from 'fs';
+import {closeSync, fstatSync, openSync, readFileSync, readSync} from 'fs';
 import {dirname, isAbsolute, join, resolve} from 'path';
 
 import {gitStateStore, localStateFor} from '../adapters';
@@ -60,6 +60,34 @@ export function statePaths(config: WorkloopConfig): string[] {
   return [state, events, halt, lock, verdicts, checks, join(dirname(state), 'lease.json'), join(dirname(state), 'events')];
 }
 
+/** A worker outside any project may still `cd` back into one: a call that only changes directory to a project root or below. */
+function returnsToProject(call: ToolCall, cwd: string, env: Record<string, string | undefined>): boolean {
+  if (call.tool_name !== 'Bash' || typeof call.tool_input.command !== 'string') return false;
+  const target = /^\s*cd\s+("[^"$`]*"|'[^']*'|[^\s;&|$`"']+)\s*$/.exec(call.tool_input.command)?.[1];
+  if (target === undefined) return false;
+  const dir = resolve(cwd, target.replace(/^["']|["']$/g, '').replace(/^~(?=\/|$)/, env.HOME ?? '~'));
+  return nearestRoot(dir) !== null;
+}
+
+/** The most of a script file the hook reads; a larger one is judged by what it can read of it. */
+export const SCRIPT_READ_LIMIT = 256 * 1024;
+
+/** A regular file's text, at most `limit` bytes of it; null for anything else or what cannot be read. */
+export function readRegularFile(path: string, limit: number = SCRIPT_READ_LIMIT): string | null {
+  let fd: number | null = null;
+  try {
+    fd = openSync(path, 'r');
+    if (!fstatSync(fd).isFile()) return null;
+    const buffer = Buffer.alloc(limit);
+    const n = readSync(fd, buffer, 0, limit, 0);
+    return buffer.subarray(0, n).toString('utf-8');
+  } catch {
+    return null;
+  } finally {
+    if (fd !== null) closeSync(fd);
+  }
+}
+
 /** One hook call: the role from the environment, the facts from the checkout, the decision, and a refusal recorded. */
 export function runHook(input: HookInput, env: Record<string, string | undefined>, io: HookIo, now: Date = new Date()): HookRun {
   const allow: HookRun = {decision: {allow: true}, role: 'none'};
@@ -69,7 +97,7 @@ export function runHook(input: HookInput, env: Record<string, string | undefined
   const worker = workerIdentity(env);
   const projectRoot = nearestRoot(cwd);
   if (projectRoot === null) {
-    if (!worker) return allow;
+    if (!worker || calls.every(call => returnsToProject(call, cwd, env))) return allow;
     return {decision: {allow: false, rule: NO_PROJECT_RULE, message: ruleMessage(NO_PROJECT_RULE, 'main'), command: cwd}, role: 'worker'};
   }
   const loopRoot = loopRootOf(io, cwd, projectRoot);
@@ -88,6 +116,7 @@ export function runHook(input: HookInput, env: Record<string, string | undefined
     stateBranch: config.state.branch,
     cwd,
     readFile: (path: string) => io.readFile(path),
+    roots: [...new Set([projectRoot, loopRoot])],
     currentBranch: branch,
     trackerHosts: workerBlockedHosts(config),
     statePaths: statePaths(config),
@@ -111,7 +140,7 @@ export const realHookIo: HookIo = {
       return null;
     }
   },
-  readFile: path => (existsSync(path) ? readFileSync(path, 'utf-8') : null),
+  readFile: path => readRegularFile(path),
   engineAlive: (loopRoot, config) => new RunnerLock(resolve(loopRoot, config.paths.lock)).liveHolder() !== null,
   appendEvent(loopRoot, config, event) {
     const store = config.state.home === 'branch' ? gitStateStore({repo: loopRoot, branch: config.state.branch, tmpDir: join(loopRoot, config.paths.tmp)}) : localStateFor(loopRoot, config);
