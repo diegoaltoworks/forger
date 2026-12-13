@@ -28,3 +28,4 @@
 {"event":"picked","at":"2026-12-13T00:54:30.642Z","iteration":389,"ticket":"issue-772","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-13T00:57:58.994Z","iteration":389,"ticket":"issue-772","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-772/plugins/forger"}
 {"event":"owner_review","at":"2026-12-13T01:06:18.977Z","iteration":389,"ticket":"issue-772","reason":"PR #775"}
+{"event":"completed","at":"2026-12-13T01:06:37.949Z","iteration":389,"ticket":null,"reason":null}
