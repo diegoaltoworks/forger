@@ -373,7 +373,10 @@
       "ticket": "issue-797",
       "pid": null,
       "session_id": "4ae6dcf7-0d98-4747-9aa4-9d2f3d0fe154",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-13T13:35:58.238Z",
       "plan": {
         "stages": [
