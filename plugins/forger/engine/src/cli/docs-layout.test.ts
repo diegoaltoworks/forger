@@ -283,7 +283,6 @@ describe('section emoji and link titles', () => {
     const about = emojiOf('ABOUT.md');
     expect(about.get('Read in this order')).toBe(root.get('Learn more'));
     expect(emojiOf('docs/getting-started.md').get('Next')).toBe(root.get('Learn more'));
-    expect(about.get('Bring your own skills')).toBe(about.get('Skills from the community'));
     for (const file of ['ABOUT.md', 'docs/getting-started.md']) {
       expect(sectionHeadings(read(file)).filter(h => !EMOJI.test(h))).toEqual([]);
     }
@@ -316,7 +315,7 @@ describe('docs/getting-started.md', () => {
 
 /** Every section heading (below the title) the two READMEs carried before they became launch pads. */
 const FORMER_HEADINGS = {
-  'README.md': ['Skills from the community', 'Quality is asserted by commands', 'The three layers', 'Bring your own skills', 'Read in this order', 'Status', 'Licence'],
+  'README.md': ['Skills from the community', 'Quality is asserted by commands', 'Bring your own skills', 'Read in this order', 'Licence'],
   'plugins/forger/README.md': [
     'Command surface',
     'Human entry points',

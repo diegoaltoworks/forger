@@ -1,7 +1,7 @@
 # About forger
 
 This page explains the ideas behind forger. To install and start, read the
-[the README](README.md) and [Getting started](docs/getting-started.md).
+[README](README.md) and [Getting started](docs/getting-started.md).
 
 Deterministic tools and skills that let any model forge ahead reliably:
 an unattended development loop in which a worker builds one ticket at a time, a
@@ -14,24 +14,29 @@ needed, between hard boundaries the tools enforce. Because the decisions live in
 the tools, the model and the harness that runs it are interchangeable. See
 [Principles](docs/01-principles.md), principles 0 and 0a.
 
-```mermaid
-flowchart LR
-    A[owner request] --> B[model: what it means]
-    B --> C{{tool: ticket, order, status --json}}
-    C --> D[model: how to build the slice]
-    D --> E{{tool: gates, check, outcome}}
-    E --> F[model: which rule a lesson becomes]
-    F --> G{{tool: PR, merge, measure --json}}
-```
+<p align="center">
+  <a href="assets/diagrams/forger-commands-light.svg">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/forger-commands-dark.svg">
+      <img alt="Forger Commands: the loop's steps, each with the forger command that runs it, around the backlog and the event log." src="assets/diagrams/forger-commands-light.svg">
+    </picture>
+  </a>
+</p>
 
-Hexagons are tools: tested commands with machine-readable output that the model
-calls and cannot talk its way around. Rectangles are judgement. The loop's steps and the commands behind them are in the [README](README.md#-forger-commands).
+<p align="center">Open at full size: <a href="assets/diagrams/forger-commands-light.svg">light</a>, <a href="assets/diagrams/forger-commands-dark.svg">dark</a></p>
+
+The loop's steps are shown with the forger command behind each. Tools are tested commands with machine-readable output that the model calls and cannot talk its way around; the model's own work is judgement between them. Read [The loop](docs/02-the-loop.md) and [Commands](docs/reference/commands.md).
+
+The goal is a loop that heals itself, learns and adapts: each lesson climbs from
+a note to a rule, a template, a check and finally a tool, until it holds without
+anyone remembering it, and the process is measured by commands, not claims.
 
 ## 🧩 Skills from the community
 
 Forger carries its own step for every judgement point, and it incorporates the
 skill collections you already use. Install one, pick its flavour, and the loop
-runs its skills at the stages they fit, unattended.
+runs its skills at the stages they fit, unattended. The points where a model does
+judgement work are named skill slots, and each flavour maps a collection onto them.
 
 | Collection | What it is | Stance | Slots it fills | Harnesses |
 |---|---|---|---|---|
@@ -45,11 +50,7 @@ them. Forger holds the process, so it takes the skills and never their routers o
 loops. A `mixed` flavour takes the strongest fit per slot across all three.
 
 Pages: [agent-skills](docs/skills/agent-skills.md), [mattpocock-skills](docs/skills/mattpocock-skills.md), [pstack](docs/skills/pstack.md), and
-[automating the skills through the factory](docs/skills/README.md).
-
-The goal is a loop that heals itself, learns and adapts: each lesson climbs from
-a note to a rule, a template, a check and finally a tool, until it holds without
-anyone remembering it, and the process is measured by commands, not claims.
+[automating the skills through the factory](docs/skills/README.md). The slots, the config and the presets are in the [Skill slots reference](docs/reference/skill-slots.md).
 
 ## 💡 Quality is asserted by commands
 
@@ -62,42 +63,29 @@ sees which opinions hold, not just a green tick. The worker merges only through
 `merge --pr <n>`, which waits for every check to finish and refuses a red PR;
 a merge that lands on red anyway halts the loop.
 
-```mermaid
-flowchart LR
-    A[worker: builds the ticket] --> B{{tool: gates, locally}}
-    B --> C{{tool: push and PR}}
-    C --> D{{tool: the same gates in CI}}
-    D --> E{{tool: merge --pr, waits for every check}}
-    E --> F{{tool: squash merge, only when all passed}}
-    D -. failure .-> G[worker: reads the log, fixes the cause]
-    G --> B
-```
+## 👀 Who watches the loop
 
-## 🧱 The three layers
+<p align="center">
+  <a href="assets/diagrams/forger-events-light.svg">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/forger-events-dark.svg">
+      <img alt="Forger Events: the loop writes each step to an append-only event log that the supervisor and the manager read." src="assets/diagrams/forger-events-light.svg">
+    </picture>
+  </a>
+</p>
 
-| Layer | Who runs it | What it does | Where it lives here |
-|---|---|---|---|
-| **Engine and worker** | a detached engine, headless sessions | picks the next ticket, runs one worker per ticket under a budget, counts outcomes, halts on trouble | `plugins/forger/` |
-| **Manager** | an interactive session with the owner | intake, ordering, dispatch, watching, verifying, reporting | `docs/04-supervising.md` |
-| **Refinement** | the manager, within the owner's approval policy | turns corrections, failures and friction into rules, templates, checks and tools | `docs/05-refining-the-process.md` |
+<p align="center">Open at full size: <a href="assets/diagrams/forger-events-light.svg">light</a>, <a href="assets/diagrams/forger-events-dark.svg">dark</a></p>
 
-## 🧩 Bring your own skills
+The loop writes each step to an append-only event log, and the supervisor and the manager read it. The supervisor is a process with no AI: it starts and restarts engines and tells the owner when something waits. More: [Managing the loop](docs/04-supervising.md).
 
-Forger depends on no skill collection, and it incorporates any you install. The
-points where a model does judgement work (interview, glossary, test-first,
-review, diagnosis, merge conflicts) are named **skill slots**. Each has a
-built-in forger step, and you map an installed skill onto a slot in the `skills`
-section of `.forger/workloop.config.json`. The commands never name a skill: they
-ask `skills --json` what each slot resolves to, and fall back to the built-in
-step when a slot is unmapped or its skill is missing.
-
-Each collection above has a ready-made preset (a flavour) that maps it onto the
-slots, and `/forger:setup` offers it when the collection is installed. The slots, the config and the preset are described in
-[Skill slots reference](docs/reference/skill-slots.md).
+The roles and what each one does and never does are in the [roles table](docs/02-the-loop.md#roles).
 
 ## 📚 Read in this order
 
-0. [Reference index](docs/reference/README.md) - the plugin: commands, configuration, tracker, skill slots, install.
+- [Getting started](docs/getting-started.md) - from nothing to a running loop.
+- [A worked example](docs/worked-example.md) - one ticket, from the request to the merge.
+- [Reference index](docs/reference/README.md) - the plugin: commands, configuration, tracker, skill slots, install.
+
 1. [Principles](docs/01-principles.md) - the few ideas everything else follows from.
 2. [The loop](docs/02-the-loop.md) - roles, files, states and invariants.
 3. [Tickets](docs/03-tickets.md) - what a good ticket and a good PR carry.
@@ -106,19 +94,8 @@ slots, and `/forger:setup` offers it when the collection is installed. The slots
 6. [Failure catalogue](docs/06-failure-catalogue.md) - failures seen in real runs, their causes and their fixes.
 7. [Roadmap](docs/07-roadmap.md) - what to build next.
 8. [Opinion packs](docs/08-opinion-packs.md) - opinions as packs, the lock and the ladder.
+9. [Structure decays between tickets](docs/09-structure.md) - why gates per ticket miss structure, and what prevents it.
 
-[Glossary](GLOSSARY.md) holds the vocabulary; [Decision records](docs/adr/README.md) the
-decisions; [Plans](docs/plans.md) the open plans; [Foundation plan](docs/archive/plan-foundation.md) the plan the
-foundation was built from. `plugins/forger/packs/` holds the opinion packs a repository adopts: the `base` pack carries
-the ticket and PR shapes, the work order, the report, the retro and the rule record, and the `docs` pack carries
-the docs habits with checks for links, images, diagrams and glossary terms, and the `architecture` pack carries
-the functional-core habits with the dependency rule enforced by `check arch` and decisions recorded as ADRs by `check decisions`, the `safety` pack carries
-the never-commit-a-secret and carry-stored-data-forward habits enforced by `check safety`, and the `testing` pack carries
-the tables, fixtures, fix-with-a-test and coverage-ratchet habits enforced by `check tests` and `check coverage`, and the `ui` pack carries
-the screenshots-from-a-command habit, with `check ui` requiring them when UI files change, `check ui` also keeping colour literals out of components, and `check a11y` running axe-core. The `spec` pack keeps requirements checked after merge with `check spec`.
+[Product brief](docs/product.md) says who forger is for; [Changelog](CHANGELOG.md) lists what changed in each release; [Glossary](GLOSSARY.md) holds the vocabulary; [Decision records](docs/adr/README.md) the decisions; [Plans](docs/plans.md) the open plans; [Foundation plan](docs/archive/plan-foundation.md) the plan the foundation was built from.
 
-## 🚦 Status
-
-Early. The engine and commands in `plugins/forger/` work and carry the defects
-listed in the failure catalogue; the roadmap and the backlog say what is being
-built next.
+The opinion packs a repository adopts are in `plugins/forger/packs/`, described in [Opinion packs](docs/08-opinion-packs.md).
