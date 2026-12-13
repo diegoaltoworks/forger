@@ -9,7 +9,7 @@ This folder holds the reference pages for forger users and contributors. Read
 | [`commands.md`](commands.md) | The slash commands and the engine CLI |
 | [`configuration.md`](configuration.md) | Every field of `.forger/workloop.config.json` |
 | [`release.md`](release.md) | What a version means, how the bump is decided, the release command |
-| [`tracker.md`](tracker.md) | GitHub Issues as the backlog |
+| [`tracker.md`](tracker.md) | The tracker port and its kinds: GitHub, Jira, a local file |
 | [`skill-slots.md`](skill-slots.md) | Skill slots, flavours and skill evals |
 | [`pipeline.md`](pipeline.md) | The stages, the pipeline as data and the output contracts |
 | [`adapters.md`](adapters.md) | The harnesses and models forger runs with |

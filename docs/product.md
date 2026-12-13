@@ -19,4 +19,4 @@ Tickets merge without the owner; a halt names its cause and one recommended acti
 
 ## Out
 
-Deploying or operating the product; holding production secrets; deciding for the owner what is hard to undo; a hosted service.
+Deploy logic and production secrets (forger holds neither, and after a merge runs only the project's own delivery commands); deciding for the owner what is hard to undo; a hosted service in this version, which the roadmap lists as later work.

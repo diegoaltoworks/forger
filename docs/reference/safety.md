@@ -2,7 +2,7 @@
 
 What keeps an unattended worker within bounds.
 
-The worker runs headless with `--dangerously-skip-permissions`. Keep the repo's
+The worker runs headless. The `claude` adapter passes `--dangerously-skip-permissions` and the `codex` adapter `--dangerously-bypass-approvals-and-sandbox`; the other adapters pass no such flag. Keep the repo's
 data-safety and write-scope rules in `.forger/process.md` explicit and enforced
 by tests, not convention - the loop will do exactly what the backlog tells it to.
 
