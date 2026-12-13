@@ -83,4 +83,14 @@ describe('what npx skills add offers', () => {
     expect(plugin.name).toBe('forger');
     for (const step of ['plan', 'work']) expect(existsSync(join(PLUGIN_ROOT, 'commands', `${step}.md`))).toBe(true);
   });
+
+  test('the install skill compares the fetched commit with the release tag before it links anything', () => {
+    const text = readFileSync(join(REPO_ROOT, 'skills/forger-install/SKILL.md'), 'utf-8');
+    const compare = text.indexOf('git ls-remote');
+    expect(compare).toBeGreaterThan(-1);
+    expect(text).toMatch(/rev-parse HEAD/);
+    expect(text).toMatch(/the tag is not found, or the two commits differ, say so and stop/);
+    expect(compare).toBeLessThan(text.indexOf('work.ts link'));
+    expect(compare).toBeLessThan(text.indexOf('4. In a harness'));
+  });
 });

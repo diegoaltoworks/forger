@@ -58,3 +58,13 @@ makes that tag on the pushed commit and publishes a release of that name whose t
 the contents and nothing else, makes no commit and pushes to no branch. The tag marks
 the commit that holds the version, so `release --plan` counts the next changes from it,
 and an installed copy can be pinned to a tag.
+
+## Protecting release tags
+
+An installed copy trusts the tag, so a tag must never move. Release tags are protected by a
+tag ruleset on the repository that lets no one update or delete a tag matching `v*`, the
+workflow that creates it included once it exists. Creating the ruleset is a step for the
+owner, in the repository settings under rules; forger cannot make it. The install skill checks
+the fetched commit against the tag as the host reports it (see
+[`install.md`](install.md)), so a moved tag is caught on the machine even when the ruleset is
+missing.

@@ -54,6 +54,8 @@ Install, update and onboard in detail. The short path is in
 
    </details>
 
+Before it links or installs anything, step two compares the commit it fetched with the commit of the release tag as the host reports it (`git ls-remote`). When the tag is not found or the commits differ, it stops and says so. Release tags are protected as described in [`release.md`](release.md).
+
 In Claude Code, step two also installs the forger plugin with its own plugin commands. Restart Claude Code after it. The plan and work commands come from the plugin, and setup writes no copy into the repository.
 
 The skills tool reports installs by default; set `DISABLE_TELEMETRY=1` to turn that off.
