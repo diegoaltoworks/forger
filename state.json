@@ -1,8 +1,8 @@
 {
   "iteration": 411,
   "status": "completed",
-  "last_completed_at": "2026-12-13T11:51:34.324Z",
-  "completed_iterations": 356,
+  "last_completed_at": "2026-12-13T11:51:48.626Z",
+  "completed_iterations": 357,
   "failed_iterations": 14,
   "consecutive_failures": 0,
   "completed_tasks": [
@@ -358,7 +358,8 @@
     "issue-779",
     "issue-812",
     "issue-815",
-    "issue-795"
+    "issue-795",
+    "issue-814"
   ],
   "in_flight": [],
   "last_error": null,
@@ -397,7 +398,6 @@
   ],
   "consecutive_declines": 0,
   "owner_review_tasks": [
-    "issue-814",
     "issue-816"
   ],
   "set_aside_tasks": [],
