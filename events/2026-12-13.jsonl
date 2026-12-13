@@ -163,3 +163,4 @@
 {"event":"merged","at":"2026-12-13T13:43:18.196Z","iteration":424,"ticket":"issue-797","reason":null}
 {"event":"picked","at":"2026-12-13T13:43:37.087Z","iteration":425,"ticket":"issue-798","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-13T13:48:40.313Z","iteration":425,"ticket":"issue-798","reason":"merge: bun plugins/forger/bin/work.ts rebase --ticket issue-798 --json 2>&1 | tail -1; gh pr merge 846 --squash --delete-branch 2>&1 | tail -3; gh pr view 846 --json state -q .state"}
+{"event":"worker_denied","at":"2026-12-13T13:48:45.920Z","iteration":425,"ticket":"issue-798","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-798/plugins/forger"}
