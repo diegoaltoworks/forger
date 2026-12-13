@@ -380,7 +380,10 @@
       "ticket": "issue-783",
       "pid": null,
       "session_id": "bbeea58b-3730-44c8-8ef4-a27937e7773b",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-13T15:17:41.506Z",
       "plan": {
         "stages": [
