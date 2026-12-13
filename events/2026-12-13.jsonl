@@ -122,3 +122,4 @@
 {"event":"merged","at":"2026-12-13T12:01:50.799Z","iteration":412,"ticket":"issue-799","reason":null}
 {"event":"picked","at":"2026-12-13T12:02:08.846Z","iteration":413,"ticket":"issue-800","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-13T12:11:15.247Z","iteration":413,"ticket":"issue-800","reason":"merge: cd /home/diego/work/forger/.forger/worktrees/issue-800; git log --oneline -1; git status -sb | head -2; gh pr merge 827 --squash --delete-branch 2>&1 | tail -3"}
+{"event":"worker_denied","at":"2026-12-13T12:11:18.995Z","iteration":413,"ticket":"issue-800","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-800/plugins/forger"}
