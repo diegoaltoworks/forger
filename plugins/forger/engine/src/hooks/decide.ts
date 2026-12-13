@@ -8,7 +8,8 @@
 import {resolve} from 'path';
 
 import type {DefaultRule, HookPolicy} from './policy';
-import {programName, segments, type Segment} from './shell';
+import {isReadOnlyTool} from './calls';
+import {programName, scriptOf, segments, type Segment} from './shell';
 
 export interface ToolCall {
   tool_name: string;
@@ -29,6 +30,12 @@ export interface WorkerFacts {
   trackerHosts?: string[];
   /** Whether this session is the verifier of a running `verify`. */
   verifier?: boolean;
+  /** The branch the engine keeps its state on; a worker never pushes to it. */
+  stateBranch?: string;
+  /** Where the call runs, to find a script file a command runs. */
+  cwd?: string;
+  /** Reads a script file a command runs, so its content is judged; null when there is none. */
+  readFile?: (path: string) => string | null;
 }
 
 const ALLOW: HookDecision = {allow: true};
@@ -43,24 +50,37 @@ function reportsJudgement(words: string[]): boolean {
   return words.some((w, i) => w === 'verify-note' && i > 0 && /(^|\/)work(\.ts)?$|^\$/.test(words[i - 1]));
 }
 
-type BuiltinRule = DefaultRule | typeof TRACKER_SITE_RULE | typeof VERIFY_NOTE_RULE;
+/** A command that hides what it runs, or that a worker's hook cannot see into: also not turned off by a policy file. */
+export const HIDDEN_RULE = 'hidden-command';
+
+/** A worker whose working directory has no project root: nothing it does can be judged against the project. */
+export const NO_PROJECT_RULE = 'no-project';
+
+/** The variables that say a process is a worker; clearing one in front of a command would make the hook treat it as the owner's. */
+const WORKER_VARS = /\bFORGER_(ROLE|TICKET|ITERATION|WORKTREE|VERIFY_RUN)\b/;
+
+type BuiltinRule = DefaultRule | typeof TRACKER_SITE_RULE | typeof VERIFY_NOTE_RULE | typeof HIDDEN_RULE | typeof NO_PROJECT_RULE;
 
 export function ruleMessage(rule: BuiltinRule, baseBranch: string): string {
   switch (rule) {
     case 'merge':
       return 'Refused: a worker does not merge by hand. Stop at PR open and green: `work verify --pr <n>`, then `work merge --pr <n>`, which merges only on green checks and a passing verdict.';
     case 'push-base':
-      return `Refused: never push to ${baseBranch} and never force a push. Push your own feat branch (\`git push -u origin <branch>\`); after \`work rebase\`, update it with \`git push --force-with-lease\`.`;
+      return `Refused: never push to ${baseBranch} or the engine's state branch, and never force a push. Push your own feat branch (\`git push -u origin <branch>\`); after \`work rebase\`, update it with \`git push --force-with-lease\`.`;
     case 'status-write':
-      return 'Refused: commit statuses and check runs are the engine\'s. `work verify --pr <n>` records the verdict and sets forger/verify.';
+      return "Refused: commit statuses and check runs are the engine's, and branch protection and rulesets are the owner's. `work verify --pr <n>` records the verdict and sets forger/verify.";
     case 'state-edit':
-      return 'Refused: the engine\'s state under .forger/ (state, events, verdicts, HALT, lock) is written by the engine only. Use the work commands (`work decline`, `work verify`) instead.';
+      return "Refused: the engine's state under .forger/ (state, events, verdicts, HALT, lock) is written by the engine only. Use the work commands (`work decline`, `work verify`) instead.";
     case 'leave-worktree':
-      return 'Refused: this path is in the loop\'s checkout, outside your worktree. All work happens in your worktree; read the loop\'s checkout by path, never enter or write it.';
+      return "Refused: this path is in the loop's checkout, outside your worktree. All work happens in your worktree; read the loop's checkout by path, never enter or write it.";
     case TRACKER_SITE_RULE:
-      return 'Refused: a worker never calls the tracker\'s site. Read a ticket with `work ticket <n>`; the engine reads and moves the issues.';
+      return "Refused: a worker never calls the tracker's site. Read a ticket with `work ticket <n>`; the engine reads and moves the issues.";
     case VERIFY_NOTE_RULE:
       return 'Refused: only the verifier of a running verify reports a judgement. Run `work verify --pr <n>`, which starts it.';
+    case HIDDEN_RULE:
+      return 'Refused: the hook cannot tell what this runs. Name the program plainly: no variable or substitution as the command word, no alias for a tool, no change to the FORGER_ variables, and no tool the hook does not know.';
+    case NO_PROJECT_RULE:
+      return 'Refused: a worker works inside its project. Run from your worktree.';
   }
 }
 
@@ -140,7 +160,8 @@ function httpCall(words: string[]): HttpCall | null {
 const MERGE_ENDPOINT = /(^|\/)pulls\/[^/\s]+\/merge\/?(\s|$|\?)/;
 const MERGE_MUTATION = /\b(mergePullRequest|enablePullRequestAutoMerge|mergeBranch)\b/;
 const STATUS_ENDPOINT = /(^|\/)(statuses|check-runs|check-suites)(\/|\s|$|\?)/;
-const STATUS_MUTATION = /\b(createCheckRun|updateCheckRun|createCheckSuite|rerequestCheckSuite|createCommitStatus)\b/;
+const STATUS_MUTATION = /\b(createCheckRun|updateCheckRun|createCheckSuite|rerequestCheckSuite|createCommitStatus|(create|update|delete)BranchProtectionRule|(create|update|delete)RepositoryRuleset)\b/;
+const PROTECTION_ENDPOINT = /(^|\/)(branches\/[^\s?]+\/protection|rulesets)(\/|\s|$|\?)/;
 
 function isGraphql(call: HttpCall): boolean {
   return /(^|\/)graphql(\s|$|\?)/.test(call.endpoint);
@@ -161,7 +182,7 @@ function breaksStatus(words: string[]): boolean {
   const call = httpCall(words);
   if (!call) return false;
   if (isGraphql(call)) return call.words.some(w => STATUS_MUTATION.test(w));
-  return call.method !== 'GET' && STATUS_ENDPOINT.test(call.endpoint);
+  return call.method !== 'GET' && (STATUS_ENDPOINT.test(call.endpoint) || PROTECTION_ENDPOINT.test(call.endpoint));
 }
 
 // ---------------------------------------------------------------------------
@@ -213,13 +234,14 @@ function breaksPush(words: string[], facts: WorkerFacts): boolean {
     if (w.startsWith('-')) continue;
     positionals.push(w);
   }
+  const guarded = (branch: string | null): boolean => branch !== null && (branch === facts.baseBranch || branch === facts.stateBranch);
   const refspecs = positionals.slice(1);
-  if (refspecs.length === 0) return facts.currentBranch === facts.baseBranch;
+  if (refspecs.length === 0) return guarded(facts.currentBranch);
   return refspecs.some(spec => {
     if (spec.startsWith('+')) return true;
     const colon = spec.indexOf(':');
     const dest = colon === -1 ? spec : spec.slice(colon + 1);
-    return branchOf(dest === '' ? spec.slice(0, colon) : dest, facts.currentBranch) === facts.baseBranch;
+    return guarded(branchOf(dest === '' ? spec.slice(0, colon) : dest, facts.currentBranch));
   });
 }
 
@@ -227,7 +249,11 @@ function breaksPush(words: string[], facts: WorkerFacts): boolean {
 // the engine's state
 
 function normalise(path: string): string {
-  return path.replace(/\\/g, '/').replace(/\/+/g, '/').replace(/(^|\/)\.\//g, '$1').replace(/\/$/, '');
+  return path
+    .replace(/\\/g, '/')
+    .replace(/\/+/g, '/')
+    .replace(/(^|\/)\.\//g, '$1')
+    .replace(/\/$/, '');
 }
 
 export function isStatePath(path: string, statePaths: string[]): boolean {
@@ -261,8 +287,93 @@ function writesTo(segment: Segment, target: (path: string) => boolean): boolean 
   return false;
 }
 
+/** Programs that only read the files they name, so naming a state file is no write. */
+const READERS = new Set([
+  'cat',
+  'less',
+  'more',
+  'head',
+  'tail',
+  'grep',
+  'egrep',
+  'rg',
+  'jq',
+  'wc',
+  'ls',
+  'stat',
+  'file',
+  'diff',
+  'echo',
+  'printf',
+  'test',
+  '[',
+  'find',
+  'tree',
+  'du',
+  'md5sum',
+  'sha256sum',
+  'realpath',
+  'readlink',
+  'dirname',
+  'basename',
+  'bun',
+  'cd',
+  'pushd',
+  'git',
+  'gh',
+  'cp',
+]);
+
 function breaksState(segment: Segment, statePaths: string[]): boolean {
-  return writesTo(segment, p => isStatePath(p, statePaths));
+  if (writesTo(segment, p => isStatePath(p, statePaths))) return true;
+  if (segment.words.length === 0 || READERS.has(programName(segment.words[0]))) return false;
+  return segment.words.slice(1).some(w => isStatePath(w.replace(/^[^=]*=/, ''), statePaths));
+}
+
+/** The tools whose alias or configuration a worker could use to run a guarded call under another name. */
+const GUARDED_TOOLS = /^(gh|git|curl|wget|http|https|bash|sh|zsh|dash|ksh|env|eval|sudo|rm|mv|cp)$/;
+
+/** Whether a simple command hides what it runs: a variable or substitution as its command word, or an alias of a guarded tool. */
+function hides(segment: Segment): boolean {
+  const words = segment.words;
+  if (segment.dynamic) return true;
+  if (words.length === 0) return false;
+  if (/[$`]/.test(words[0])) return true;
+  const program = programName(words[0]);
+  if (program === 'alias') return words.slice(1).some(w => w.includes('='));
+  if (program === 'gh') {
+    const args = ghArgs(words);
+    if (args[0] === 'alias' && (args[1] === 'set' || args[1] === 'import')) return true;
+  }
+  const git = gitArgs(words);
+  if (git) {
+    const configs = words.filter((w, i) => (words[i - 1] === '-c' || words[i - 1] === '--config-env' || w.startsWith('--config-env=')) && i <= words.length - git.args.length);
+    if (configs.some(c => /^(--config-env=)?alias\./i.test(c))) return true;
+    if (git.args[0] === 'config' && git.args.slice(1).some(w => /^alias\./i.test(w))) return true;
+  }
+  return false;
+}
+
+/** Whether the command clears or changes a variable that says the process is a worker. */
+function tampersWithWorker(command: string): boolean {
+  if (!WORKER_VARS.test(command)) return /(^|[\s;&|(`])env\s+(-[a-zA-Z]*i\b|--ignore-environment\b|-\s)/.test(command);
+  return (
+    new RegExp(`${WORKER_VARS.source}\\s*\\+?=`).test(command) ||
+    /(^|[\s;&|(`])(unset|export|declare|typeset|readonly|local)\b[^\n;&|]*\bFORGER_/.test(command) ||
+    /(^|[\s;&|(`])env\b[^\n;&|]*(-u\s*|--unset[=\s]+)FORGER_/.test(command) ||
+    /(^|[\s;&|(`])env\s+(-[a-zA-Z]*i\b|--ignore-environment\b|-\s)/.test(command)
+  );
+}
+
+/** How deep a script that runs a script is read. */
+const SCRIPT_DEPTH = 3;
+
+/** The script file a simple command runs: one given to a shell, or one run by its path. */
+function scriptFile(words: string[]): string | null {
+  if (words.length === 0) return null;
+  const given = scriptOf(words);
+  if (given !== null) return given;
+  return /^\.{0,2}\/|\.(sh|bash)$/.test(words[0]) && words[0].includes('/') ? words[0] : null;
 }
 
 /** A path at or under the loop's checkout and not at or under the worker's worktree; one the shell would expand cannot be read, so it is not outside. */
@@ -295,18 +406,35 @@ export function decideWorker(policy: HookPolicy, call: ToolCall, facts: WorkerFa
     if (path !== null && policy.rules.includes('state-edit') && isStatePath(path, facts.statePaths)) return refuse('state-edit', `${call.tool_name} ${path}`);
     return ALLOW;
   }
+  if (call.tool_name !== 'Bash') return isReadOnlyTool(call.tool_name) ? ALLOW : refuse(HIDDEN_RULE, call.tool_name);
   const command = commandOf(call);
   if (command === null) return ALLOW;
-  let cwd = leave?.cwd ?? '';
+  const judged = judgeCommand(policy, command, facts, refuse, leave, 0);
+  if (judged.allow && tampersWithWorker(command)) return refuse(HIDDEN_RULE, command);
+  return judged;
+}
+
+function judgeCommand(policy: HookPolicy, command: string, facts: WorkerFacts, refuse: (rule: BuiltinRule, command: string) => HookDecision, leave: WorkerFacts['worktree'], depth: number): HookDecision {
+  let cwd = leave?.cwd ?? facts.cwd ?? '';
   for (const segment of segments(command)) {
     const words = segment.words;
+    if (hides(segment)) return refuse(HIDDEN_RULE, command);
+    const script = scriptFile(words);
+    if (script !== null && facts.readFile && depth < SCRIPT_DEPTH && !UNRESOLVABLE.test(script)) {
+      const body = facts.readFile(resolve(cwd || '/', script));
+      if (body !== null) {
+        const inner = judgeCommand(policy, body, facts, refuse, leave, depth + 1);
+        if (!inner.allow) return {...inner, command};
+        if (tampersWithWorker(body)) return refuse(HIDDEN_RULE, command);
+      }
+    }
     let wandered = false;
     if (leave) {
       if (words[0] === 'cd' || words[0] === 'pushd') {
         if (words[1] !== undefined && isOutside(words[1], cwd, leave)) wandered = true;
         else if (words[1] !== undefined && !UNRESOLVABLE.test(words[1])) cwd = resolve(cwd, words[1]);
       } else wandered = writesTo(segment, p => isOutside(p, cwd, leave));
-    }
+    } else if ((words[0] === 'cd' || words[0] === 'pushd') && words[1] !== undefined && !UNRESOLVABLE.test(words[1])) cwd = resolve(cwd || '/', words[1]);
     for (const rule of policy.rules) {
       const broken =
         rule === 'leave-worktree'

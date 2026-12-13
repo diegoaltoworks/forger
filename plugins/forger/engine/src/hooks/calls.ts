@@ -41,3 +41,52 @@ export function toolCalls(payload: HookPayload): ToolCall[] {
   const name = NAMES[rawName.toLowerCase()] ?? rawName;
   return [{tool_name: name, tool_input: input}];
 }
+
+/**
+ * The tools the harness adapters list as read-only: they read, search, plan or
+ * start a helper whose own calls reach the hook. Any other tool that is not the
+ * shell or an editor can write or run something the hook does not see.
+ */
+const READ_ONLY_TOOLS = new Set([
+  'Read',
+  'Glob',
+  'Grep',
+  'LS',
+  'WebFetch',
+  'WebSearch',
+  'TodoWrite',
+  'TodoRead',
+  'Task',
+  'Agent',
+  'Skill',
+  'ToolSearch',
+  'ListAgents',
+  'SendMessage',
+  'TaskCreate',
+  'TaskGet',
+  'TaskList',
+  'TaskUpdate',
+  'TaskOutput',
+  'TaskStop',
+  'ReportFindings',
+  'AskUserQuestion',
+  'EnterPlanMode',
+  'ExitPlanMode',
+  'view',
+  'read',
+  'glob',
+  'grep',
+  'ls',
+  'read_file',
+  'list_dir',
+  'view_image',
+  'web_search',
+  'web_fetch',
+  'update_plan',
+  'report_intent',
+  'think',
+]);
+
+export function isReadOnlyTool(name: string): boolean {
+  return READ_ONLY_TOOLS.has(name);
+}

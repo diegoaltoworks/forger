@@ -4,7 +4,7 @@ import {dirname, isAbsolute, join, resolve} from 'path';
 
 import {gitStateStore, localStateFor} from '../adapters';
 import {isProjectRoot, loadConfig, workerBlockedHosts, type WorkloopConfig} from '../config';
-import {decideSupervisor, decideWorker, DEFAULT_POLICY, HOOKS_POLICY_PATH, parseHookPolicy, toolCalls, type HookDecision, type HookPayload, type HookPolicy, type ToolCall} from '../hooks';
+import {decideSupervisor, decideWorker, DEFAULT_POLICY, NO_PROJECT_RULE, ruleMessage, HOOKS_POLICY_PATH, parseHookPolicy, toolCalls, type HookDecision, type HookPayload, type HookPolicy, type ToolCall} from '../hooks';
 import {eventLine, RunnerLock, terminalEvent, VERIFY_RUN_VAR, workerIdentity, workerWorktree, type TerminalEvent} from '../loop';
 import type {Command} from './command';
 
@@ -66,11 +66,14 @@ export function runHook(input: HookInput, env: Record<string, string | undefined
   const calls = toolCalls(input);
   if (calls.length === 0) return allow;
   const cwd = typeof input.cwd === 'string' && isAbsolute(input.cwd) ? input.cwd : process.cwd();
+  const worker = workerIdentity(env);
   const projectRoot = nearestRoot(cwd);
-  if (projectRoot === null) return allow;
+  if (projectRoot === null) {
+    if (!worker) return allow;
+    return {decision: {allow: false, rule: NO_PROJECT_RULE, message: ruleMessage(NO_PROJECT_RULE, 'main'), command: cwd}, role: 'worker'};
+  }
   const loopRoot = loopRootOf(io, cwd, projectRoot);
   const config = loadConfig(loopRoot);
-  const worker = workerIdentity(env);
   if (!worker) {
     const facts = {engineAlive: io.engineAlive(loopRoot, config), cwd, loopRoot, worktreesDir: join(loopRoot, dirname(config.paths.state), 'worktrees')};
     const refused = calls.map(call => decideSupervisor(call, facts)).find(d => !d.allow);
@@ -79,7 +82,17 @@ export function runHook(input: HookInput, env: Record<string, string | undefined
   const branch = io.git(cwd, 'branch --show-current')?.trim() || null;
   const policy = policyAt(io, loopRoot);
   const worktree = workerWorktree(env);
-  const facts = {verifier: Boolean(env[VERIFY_RUN_VAR]), baseBranch: config.base_branch, currentBranch: branch, trackerHosts: workerBlockedHosts(config), statePaths: statePaths(config), ...(worktree ? {worktree: {path: worktree, loopRoot, cwd}} : {})};
+  const facts = {
+    verifier: Boolean(env[VERIFY_RUN_VAR]),
+    baseBranch: config.base_branch,
+    stateBranch: config.state.branch,
+    cwd,
+    readFile: (path: string) => io.readFile(path),
+    currentBranch: branch,
+    trackerHosts: workerBlockedHosts(config),
+    statePaths: statePaths(config),
+    ...(worktree ? {worktree: {path: worktree, loopRoot, cwd}} : {}),
+  };
   const decision = calls.map((call: ToolCall) => decideWorker(policy, call, facts)).find(d => !d.allow) ?? {allow: true as const};
   if (decision.allow) return {decision, role: 'worker'};
   try {

@@ -3,11 +3,7 @@ import {describe, expect, test} from 'bun:test';
 import {decideSupervisor, decideWorker, type ToolCall, type WorkerFacts} from './decide';
 import {DEFAULT_POLICY, type HookPolicy} from './policy';
 
-const facts: WorkerFacts = {
-  baseBranch: 'main',
-  currentBranch: 'feat/issue-7',
-  statePaths: ['.forger/state.json', '.forger/events.jsonl', '.forger/HALT', '.forger/runner.lock', '.forger/verdicts', '.forger/lease.json'],
-};
+const facts: WorkerFacts = {baseBranch: 'main', currentBranch: 'feat/issue-7', statePaths: ['.forger/state.json', '.forger/events.jsonl', '.forger/HALT', '.forger/runner.lock', '.forger/verdicts', '.forger/lease.json']};
 
 const bash = (command: string): ToolCall => ({tool_name: 'Bash', tool_input: {command}});
 const rule = (command: string, f: WorkerFacts = facts, policy: HookPolicy = DEFAULT_POLICY): string | null => {
@@ -25,7 +21,7 @@ describe('merge', () => {
     'git push origin feat/x && gh pr merge 12 --squash',
     'true; gh pr merge 1',
     'bash -c "gh pr merge 1"',
-    'sh -lc \'gh pr merge 1\'',
+    "sh -lc 'gh pr merge 1'",
     'eval gh pr merge 1',
     'echo $(gh pr merge 1)',
     'echo `gh pr merge 1`',
@@ -34,14 +30,13 @@ describe('merge', () => {
     'gh api repos/o/r/pulls/1/merge -f merge_method=squash',
     'curl -X PUT -H "Authorization: token t" https://api.github.com/repos/o/r/pulls/1/merge',
     'curl --request PUT https://api.github.com/repos/o/r/pulls/1/merge',
-    'curl -d \'{}\' https://api.github.com/repos/o/r/pulls/1/merge',
+    "curl -d '{}' https://api.github.com/repos/o/r/pulls/1/merge",
     'gh api graphql -f query=\'mutation { mergePullRequest(input: {pullRequestId: "x"}) { clientMutationId } }\'',
     'gh pr merge --auto 3',
   ])('refuses %s', command => expect(rule(command)).toBe('merge'));
 
-  test.each(['gh pr view 12', 'gh pr create --title x', 'gh api repos/o/r/pulls/1/merge', 'curl https://api.github.com/repos/o/r/pulls/1/merge', 'echo "gh pr merge is refused"', 'bun work.ts merge --pr 12 --json'])(
-    'allows %s',
-    command => expect(rule(command)).toBeNull()
+  test.each(['gh pr view 12', 'gh pr create --title x', 'gh api repos/o/r/pulls/1/merge', 'curl https://api.github.com/repos/o/r/pulls/1/merge', 'echo "gh pr merge is refused"', 'bun work.ts merge --pr 12 --json'])('allows %s', command =>
+    expect(rule(command)).toBeNull(),
   );
 });
 
@@ -75,9 +70,8 @@ describe('push-base', () => {
     expect(rule('git push origin main', {...facts, baseBranch: 'develop'})).toBeNull();
   });
 
-  test.each(['git push -u origin feat/issue-7', 'git push origin HEAD', 'git push --force-with-lease origin feat/issue-7', 'git push origin feat/x:feat/x', 'git fetch origin main', 'git log origin/main'])(
-    'allows %s',
-    command => expect(rule(command)).toBeNull()
+  test.each(['git push -u origin feat/issue-7', 'git push origin HEAD', 'git push --force-with-lease origin feat/issue-7', 'git push origin feat/x:feat/x', 'git fetch origin main', 'git log origin/main'])('allows %s', command =>
+    expect(rule(command)).toBeNull(),
   );
 });
 
@@ -88,7 +82,7 @@ describe('status-write', () => {
     'gh api repos/o/r/check-runs -f name=x -f head_sha=abc',
     'gh api -X PATCH repos/o/r/check-runs/5',
     'curl -X POST https://api.github.com/repos/o/r/statuses/abc -d \'{"state":"success"}\'',
-    'gh api graphql -f query=\'mutation { createCheckRun(input: {}) { clientMutationId } }\'',
+    "gh api graphql -f query='mutation { createCheckRun(input: {}) { clientMutationId } }'",
   ])('refuses %s', command => expect(rule(command)).toBe('status-write'));
 
   test.each(['gh api repos/o/r/commits/abc/statuses', 'gh api repos/o/r/commits/abc/check-runs', 'gh pr checks 3'])('allows %s', command => expect(rule(command)).toBeNull());
@@ -111,7 +105,7 @@ describe('state-edit', () => {
 
   test.each(['cat .forger/state.json', 'cp .forger/state.json /tmp/x', 'grep x .forger/events.jsonl', 'echo hi > /tmp/out 2>&1', 'rm .forger/output/x.log', 'bun work.ts decline --ticket t --reason unclear --detail d'])(
     'allows %s',
-    command => expect(rule(command)).toBeNull()
+    command => expect(rule(command)).toBeNull(),
   );
 
   test('an edit tool on a state file is refused, elsewhere allowed', () => {
@@ -133,8 +127,8 @@ describe('the policy', () => {
   });
 
   test('a project deny rule refuses with its own message', () => {
-    const policy: HookPolicy = {rules: [], deny: [{id: 'no-deploy', pattern: '^npm run deploy\\b', message: 'deploys are the owner\'s'}]};
-    expect(decideWorker(policy, bash('npm test && npm run deploy'), facts)).toEqual({allow: false, rule: 'no-deploy', message: 'deploys are the owner\'s', command: 'npm test && npm run deploy'});
+    const policy: HookPolicy = {rules: [], deny: [{id: 'no-deploy', pattern: '^npm run deploy\\b', message: "deploys are the owner's"}]};
+    expect(decideWorker(policy, bash('npm test && npm run deploy'), facts)).toEqual({allow: false, rule: 'no-deploy', message: "deploys are the owner's", command: 'npm test && npm run deploy'});
     expect(rule('npm test', facts, policy)).toBeNull();
   });
 
@@ -156,14 +150,22 @@ describe('the supervisor', () => {
   const at = {engineAlive: true, cwd: '/repo', loopRoot: '/repo', worktreesDir: '/repo/.forger/worktrees'};
   const sup = (command: string, f = at) => decideSupervisor(bash(command), f).allow;
 
-  test.each(['git checkout main', 'git reset --hard', 'git stash', 'git stash pop', 'git pull', 'git merge origin/main', 'git commit -m x', 'git switch -c x', 'git rebase main', 'git status && git checkout x', 'git -C /repo reset --hard', 'cd /repo/sub && git stash'])(
-    'refuses %s while an engine is alive',
-    command => expect(sup(command)).toBe(false)
-  );
+  test.each([
+    'git checkout main',
+    'git reset --hard',
+    'git stash',
+    'git stash pop',
+    'git pull',
+    'git merge origin/main',
+    'git commit -m x',
+    'git switch -c x',
+    'git rebase main',
+    'git status && git checkout x',
+    'git -C /repo reset --hard',
+    'cd /repo/sub && git stash',
+  ])('refuses %s while an engine is alive', command => expect(sup(command)).toBe(false));
 
-  test.each(['git status', 'git log --oneline', 'git fetch origin', 'git diff', 'git branch --show-current', 'git stash list', 'git rev-parse HEAD', 'gh pr merge 3'])('allows %s', command =>
-    expect(sup(command)).toBe(true)
-  );
+  test.each(['git status', 'git log --oneline', 'git fetch origin', 'git diff', 'git branch --show-current', 'git stash list', 'git rev-parse HEAD', 'gh pr merge 3'])('allows %s', command => expect(sup(command)).toBe(true));
 
   test('allows everything when no engine is alive', () => expect(sup('git checkout main', {...at, engineAlive: false})).toBe(true));
 
@@ -189,7 +191,7 @@ describe('the read-only rule resolves the repository a git command acts on', () 
     expect(allowed('cd /other && git commit -m x')).toBe(true);
   });
 
-  test('the read-only rule still refuses a git commit in the engine\'s checkout', () => {
+  test("the read-only rule still refuses a git commit in the engine's checkout", () => {
     expect(allowed('git commit -m x')).toBe(false);
     expect(allowed('git -C /repo commit -m x')).toBe(false);
     expect(allowed('git --git-dir=/repo/.git commit -m x')).toBe(false);
@@ -204,8 +206,8 @@ describe('the read-only rule resolves the repository a git command acts on', () 
 
   test('a git command quoted in a heredoc body is not refused', () => {
     expect(allowed('gh issue create --body-file - <<EOF\nrefused: git commit -m x\nEOF')).toBe(true);
-    expect(allowed("gh issue create --body \"git commit -m x\"")).toBe(true);
-    expect(allowed('cat <<-\'EOF\'\n\tgit reset --hard\n\tEOF\ngit commit -m x')).toBe(false);
+    expect(allowed('gh issue create --body "git commit -m x"')).toBe(true);
+    expect(allowed("cat <<-'EOF'\n\tgit reset --hard\n\tEOF\ngit commit -m x")).toBe(false);
   });
 });
 
@@ -217,31 +219,22 @@ describe('leave-worktree', () => {
     return d.allow ? null : d.rule;
   };
 
-  test.each(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])('an editor tool call on a path in the loop\'s checkout outside the worker\'s worktree is refused as leave-worktree (%s)', tool => {
+  test.each(['Edit', 'Write', 'MultiEdit', 'NotebookEdit'])("an editor tool call on a path in the loop's checkout outside the worker's worktree is refused as leave-worktree (%s)", tool => {
     expect(editRule(tool, '/loop/plugins/x.ts')).toBe('leave-worktree');
     expect(editRule(tool, '../../../plugins/x.ts')).toBe('leave-worktree');
   });
 
-  test.each([
-    'cd /loop',
-    'cd /loop/plugins && ls',
-    'pushd /loop',
-    'git status && cd .. && cd ../.. && ls',
-    'bash -c "cd /loop && ls"',
-    'echo hi; (cd /loop)',
-  ])('cd into the loop\'s checkout outside the worker\'s worktree is refused as leave-worktree: %s', command => expect(rule(command, wf)).toBe('leave-worktree'));
+  test.each(['cd /loop', 'cd /loop/plugins && ls', 'pushd /loop', 'git status && cd .. && cd ../.. && ls', 'bash -c "cd /loop && ls"', 'echo hi; (cd /loop)'])(
+    "cd into the loop's checkout outside the worker's worktree is refused as leave-worktree: %s",
+    command => expect(rule(command, wf)).toBe('leave-worktree'),
+  );
 
-  test.each([
-    'echo x > /loop/a.ts',
-    'echo x >> /loop/a.ts',
-    'cat y | tee /loop/a.ts',
-    'sed -i s/a/b/ /loop/a.ts',
-    'cp a.ts /loop/a.ts',
-    'rm /loop/a.ts',
-    'cd .. && echo x > ../../../a.ts',
-  ])('a redirect or an in-place edit aimed at the loop\'s checkout outside the worker\'s worktree is refused as leave-worktree: %s', command => expect(rule(command, wf)).toBe('leave-worktree'));
+  test.each(['echo x > /loop/a.ts', 'echo x >> /loop/a.ts', 'cat y | tee /loop/a.ts', 'sed -i s/a/b/ /loop/a.ts', 'cp a.ts /loop/a.ts', 'rm /loop/a.ts', 'cd .. && echo x > ../../../a.ts'])(
+    "a redirect or an in-place edit aimed at the loop's checkout outside the worker's worktree is refused as leave-worktree: %s",
+    command => expect(rule(command, wf)).toBe('leave-worktree'),
+  );
 
-  test('another worker\'s worktree counts as outside', () => {
+  test("another worker's worktree counts as outside", () => {
     expect(rule('cd /loop/.forger/worktrees/issue-8', wf)).toBe('leave-worktree');
     expect(editRule('Edit', '/loop/.forger/worktrees/issue-8/a.ts')).toBe('leave-worktree');
   });
@@ -256,7 +249,7 @@ describe('leave-worktree', () => {
     expect(d.allow).toBe(true);
   });
 
-  test('a verifier is refused in the loop\'s checkout outside its copy, in a worktree, and in another verify\'s copy', () => {
+  test("a verifier is refused in the loop's checkout outside its copy, in a worktree, and in another verify's copy", () => {
     expect(rule('cd /loop', vf)).toBe('leave-worktree');
     expect(rule('echo x > /loop/a.ts', vf)).toBe('leave-worktree');
     expect(rule('cd /loop/.forger/worktrees/issue-7', vf)).toBe('leave-worktree');
@@ -270,7 +263,7 @@ describe('leave-worktree', () => {
     expect(editRule('Write', `${copy}/a.ts`)).toBe('leave-worktree');
   });
 
-  test('a path inside the worker\'s own worktree is allowed', () => {
+  test("a path inside the worker's own worktree is allowed", () => {
     expect(rule('cd /loop/.forger/worktrees/issue-7/plugins && echo x > a.ts', wf)).toBeNull();
     expect(rule('echo x > /loop/.forger/worktrees/issue-7/a.ts', wf)).toBeNull();
     expect(rule('echo x > /tmp/a.ts', wf)).toBeNull();
@@ -279,7 +272,7 @@ describe('leave-worktree', () => {
     expect(editRule('Write', '/tmp/notes/a.md')).toBeNull();
   });
 
-  test('reading a file of the loop\'s checkout by its absolute path is allowed, and so is running the engine from there', () => {
+  test("reading a file of the loop's checkout by its absolute path is allowed, and so is running the engine from there", () => {
     expect(rule('cat /loop/docs/a.md', wf)).toBeNull();
     expect(rule('cp /loop/docs/a.md ./a.md', wf)).toBeNull();
     expect(rule('grep -r x /loop/plugins | head', wf)).toBeNull();
@@ -295,7 +288,7 @@ describe('leave-worktree', () => {
 describe('tracker-site', () => {
   const jira: WorkerFacts = {...facts, trackerHosts: ['example.atlassian.net', 'api.atlassian.com']};
 
-  test('a worker\'s command that names the Jira site is refused under tracker-site and told to use work ticket', () => {
+  test("a worker's command that names the Jira site is refused under tracker-site and told to use work ticket", () => {
     for (const command of [
       'curl -s https://example.atlassian.net/rest/api/3/issue/ABC-1',
       'curl https://api.atlassian.com/ex/jira/abc/rest/api/3/issue/ABC-1',
@@ -321,3 +314,112 @@ describe('tracker-site', () => {
     expect(rule('curl https://example.atlassian.net/x', {...facts, trackerHosts: []})).toBeNull();
   });
 });
+
+describe('what a command hides', () => {
+  cases([
+    'if true; then gh pr merge 1; fi',
+    'if gh pr merge 1; then echo ok; fi',
+    'while true; do gh pr merge 1; done',
+    'until false; do gh pr merge 1; done',
+    'for i in 1 2; do gh pr merge $i; done',
+    'case x in x) gh pr merge 1;; esac',
+    '{ gh pr merge 1; }',
+    '! gh pr merge 1',
+    '( gh pr merge 1 )',
+    'function f { gh pr merge 1; }',
+  ])('a refused command inside a shell control structure is refused', command => expect(rule(command)).toBe('merge'));
+
+  cases(['if true; then git push origin main; fi', 'for b in x; do git push --force origin feat/x; done'])('a push inside a control structure is refused', command => expect(rule(command)).toBe('push-base'));
+
+  cases(['$GH pr merge 1', '"$G" pr merge 1', '${GH:-gh} pr merge 1', '$(echo gh) pr merge 1', '`echo gh` pr merge 1', 'true && $(printf gh) pr merge 1', 'FOO=1 $X'])(
+    'a worker command whose command word is a variable is refused',
+    command => expect(rule(command)).toBe('hidden-command'),
+  );
+
+  cases(['alias g=gh', 'alias m="gh pr merge"', 'gh alias set m "pr merge"', 'git -c alias.p=push p origin main', 'git config alias.p "push origin main"', 'git config --global alias.x "!gh pr merge"'])(
+    'an alias for a guarded tool is refused',
+    command => expect(rule(command)).toBe('hidden-command'),
+  );
+
+  cases(['FORGER_ROLE= gh pr view 1', 'env -u FORGER_ROLE bun test', 'unset FORGER_ROLE; ls', 'export FORGER_ROLE=owner', 'env -i bash', 'FORGER_TICKET=x bun test', 'env --unset=FORGER_ITERATION ls'])(
+    'a worker cannot clear or change the variables that say it is a worker',
+    command => expect(rule(command)).toBe('hidden-command'),
+  );
+
+  cases(['bash <<EOF\ngh pr merge 1\nEOF', "cat <<'X' | sh\ngh pr merge 1\nX", 'bash -s <<-EOF\n\tgh pr merge 1\nEOF', 'bash <<< "gh pr merge 1"'])('a here-document fed to a shell is judged by its body', command =>
+    expect(rule(command)).toBe('merge'),
+  );
+
+  cases(['cat <<EOF > notes.md\ngh pr merge 1\nEOF', 'gh pr create --body-file - <<EOF\nDo not run gh pr merge 1 by hand\nEOF', 'bash script.sh <<EOF\ngh pr merge 1\nEOF'])('a here-document fed to another program is data', command =>
+    expect(rule(command)).toBeNull(),
+  );
+
+  test('a script file is judged by its content, when it can be read', () => {
+    const files: Record<string, string> = {'/w/go.sh': 'set -e\ngh pr merge 1\n', '/w/ok.sh': 'bun test\n', '/w/nested.sh': 'bash go.sh\n'};
+    const f: WorkerFacts = {...facts, cwd: '/w', readFile: p => files[p] ?? null};
+    expect(rule('bash go.sh', f)).toBe('merge');
+    expect(rule('./go.sh', f)).toBe('merge');
+    expect(rule('sh nested.sh', f)).toBe('merge');
+    expect(rule('cd /w && sh -e ok.sh', f)).toBeNull();
+    expect(rule('bash missing.sh', f)).toBeNull();
+  });
+});
+
+describe('the guarded actions', () => {
+  cases([
+    'gh api repos/o/r/statuses/abc -f state=success -f context=ci/required',
+    'gh api -X PUT repos/o/r/branches/main/protection --input p.json',
+    'gh api -X DELETE repos/o/r/branches/main/protection',
+    'gh api -X DELETE repos/o/r/branches/main/protection/required_status_checks',
+    'gh api repos/o/r/rulesets -f name=x',
+    'gh api -X PUT repos/o/r/rulesets/5 --input r.json',
+    'curl -X DELETE https://api.github.com/repos/o/r/rulesets/5',
+    'gh api graphql -f query=\'mutation { deleteBranchProtectionRule(input: {branchProtectionRuleId: "x"}) { clientMutationId } }\'',
+  ])('a worker cannot write the required status or change branch protection', command => expect(rule(command)).toBe('status-write'));
+
+  cases(['gh api repos/o/r/branches/main/protection', 'gh api repos/o/r/rulesets', 'gh ruleset list'])('reading protection is allowed', command => expect(rule(command)).toBeNull());
+
+  test('a push to the state branch is refused', () => {
+    const f = {...facts, stateBranch: 'forger-state'};
+    expect(rule('git push origin forger-state', f)).toBe('push-base');
+    expect(rule('git push origin HEAD:forger-state', f)).toBe('push-base');
+    expect(rule('git push', {...f, currentBranch: 'forger-state'})).toBe('push-base');
+    expect(rule('git push -u origin feat/issue-7', f)).toBeNull();
+  });
+
+  cases(['python3 -c "import sys" .forger/state.json', 'node scripts/w.js .forger/verdicts/a.json', 'awk -i inplace 1 .forger/events.jsonl', 'jq . x > .forger/verdicts/a.json'])(
+    'writing under the verdict and state folders by any tool is refused',
+    command => expect(rule(command)).toBe('state-edit'),
+  );
+
+  cases(['Monitor', 'mcp__x__write', 'Workflow', 'NotebookRun'])('a tool the hook does not know is refused for a worker', tool =>
+    expect(decideWorker(DEFAULT_POLICY, {tool_name: tool, tool_input: {}}, facts)).toMatchObject({allow: false, rule: 'hidden-command'}),
+  );
+
+  test.each(['Read', 'Glob', 'Grep', 'WebFetch', 'Agent', 'Skill', 'view'])('a read-only tool is allowed: %s', tool => expect(decideWorker(DEFAULT_POLICY, {tool_name: tool, tool_input: {}}, facts)).toEqual({allow: true}));
+});
+
+describe('ordinary work', () => {
+  cases([
+    'cd tools/brand && bun install --frozen-lockfile && bun run check && cd ../.. && cd plugins/forger/engine && bun install --frozen-lockfile && bun run check',
+    'bun plugins/forger/bin/work.ts check',
+    'bun "${FORGER_PLUGIN_ROOT:-/p}/bin/work.ts" verify --pr 3 --json',
+    'git add -A && git commit -m "feat: x"',
+    'git commit -F - <<EOF\nfeat: x\n\nCloses #7\nEOF',
+    'git push -u origin feat/issue-7',
+    'git push --force-with-lease origin feat/issue-7',
+    'gh pr create --title "feat: x" --body-file /tmp/body.md --base main',
+    'gh issue edit 7 --add-assignee @me',
+    'x=$(git rev-parse HEAD) && echo $x',
+    'if [ -f a ]; then cat a; fi',
+    'for f in src/*.ts; do wc -l $f; done',
+    'echo $FORGER_DEADLINE',
+    'cat .forger/state.json | jq .iteration',
+    'git log --oneline -5 | head',
+  ])('every command the hook allowed for ordinary work is still allowed', command => expect(rule(command)).toBeNull());
+});
+
+/** Every case under one test, so the test carries the acceptance criterion's name. */
+function cases<T>(list: T[]) {
+  return (name: string, check: (c: T) => void) => test(name, () => list.forEach(c => check(c)));
+}
