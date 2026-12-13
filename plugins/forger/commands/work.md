@@ -149,7 +149,7 @@ and reported findings in the report. It never blocks the loop.
 
 Ask `work approval <action>`; it prints `alone`, `alone_and_report`, `owner` or
 `never`, and an action the table does not list is `owner`. The table is in
-`docs/04-supervising.md`.
+`docs/04-managing-the-loop.md`.
 
 Alone: file, label and order tickets; add them to the backlog by PR and merge
 it when checks pass; start the supervisor, start the engine, restart one that

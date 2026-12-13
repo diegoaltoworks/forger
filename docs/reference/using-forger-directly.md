@@ -11,7 +11,7 @@ Forger's point is that a model session drives and answers to a deterministic pro
 | Launcher | The `forger` file in the plugin's `bin` folder. `forger <command>` runs the engine command. | The owner in a terminal. |
 | Long path | `bun <plugin>/bin/work.ts <command>`, which the launcher runs. Every command file and skill keeps it, because a worker must run the engine that started it. | A session, a worker or the engine. |
 
-The roles are the [glossary](../GLOSSARY.md)'s: the owner decides, the manager works with the owner, the engine picks and runs, a worker builds one ticket, the supervisor follows loops with no AI in it.
+The roles are the [glossary](../../GLOSSARY.md)'s: the owner decides, the manager works with the owner, the engine picks and runs, a worker builds one ticket, the supervisor follows loops with no AI in it.
 
 ## Link the launcher
 
@@ -27,7 +27,7 @@ When `FORGER_PLUGIN_ROOT` is set, the launcher runs the engine under that root, 
 
 ## Which commands change anything
 
-[The commands reference](reference/commands.md) lists every engine command with what it does. This page adds which of them change something.
+[The commands reference](commands.md) lists every engine command with what it does. This page adds which of them change something.
 
 **Look at a loop with no session.** These read and change nothing: `status`, `watch`, `events`, `await-event`, `orient`, `desk`, `pipeline`, `skills`, `backlog`, `ticket`, `facts`, `packs`, `opinions`, `measure`, `contract`, `slice`, `intent` and `pr-body`. `status` shows liveness, any halt, the counters, the current ticket and the next pick; `watch` follows several loops. `report` changes only the marker of the report it printed, and `retro` writes the record or draft it is asked for.
 
@@ -61,4 +61,4 @@ A person should not run these. Each acts on one ticket's pull request or the loo
 | `hook` | The harness's tool-call hook. |
 | `link-blockers` | Links an issue's blockers as native blocked-by. |
 
-The [commands reference](reference/commands.md) covers the commands; `<command> --help` lists the flags of one.
+The [commands reference](commands.md) covers the commands; `<command> --help` lists the flags of one.

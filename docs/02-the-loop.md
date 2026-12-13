@@ -64,7 +64,7 @@ sequenceDiagram
 
 The ticket is queued as the labelled issue on GitHub, else in `backlog.json` by PR.
 
-Upkeep takes the same path: [`deps --file`](04-supervising.md#dependency-upkeep)
+Upkeep takes the same path: [`deps --file`](04-managing-the-loop.md#dependency-upkeep)
 files dependency bumps as tickets. A pull request that is not a ticket's, such as
 a dependency bot's, the loop leaves alone.
 
@@ -224,7 +224,7 @@ is recorded as `waiting-verify`: not a failure, and it does not count towards th
 on consecutive failures. A ticket whose Merge section says `owner reviews` is never
 merged this way unless the owner approved it ahead of time with `approve <n>`; the
 `merged` event then says it was approved, and **Merged** in the report marks it.
-`docs/04-supervising.md` says whose pull requests this covers.
+`docs/04-managing-the-loop.md` says whose pull requests this covers.
 
 ## Engine reference
 
@@ -237,5 +237,5 @@ The engine's hook layer is in [`reference/safety.md`](reference/safety.md#the-ho
 - Gates green before every commit and merge.
 - The base branch is protected; every change, the manager's included, goes
   through a PR.
-- A HALT is cleared on the owner's word, except a known-recovery halt whose check passes, which the supervisor resumes alone and reports ([approval table](04-supervising.md)).
+- A HALT is cleared on the owner's word, except a known-recovery halt whose check passes, which the supervisor resumes alone and reports ([approval table](04-managing-the-loop.md)).
 - The run budget is not raised; the process is made faster.

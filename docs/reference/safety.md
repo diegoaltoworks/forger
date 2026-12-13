@@ -16,7 +16,7 @@ only named variables. [Adapters](adapters.md#credentials-in-a-sandbox) lists wha
 
 ## The container is narrow
 
-With the `docker` sandbox a worker's container drops all capabilities, takes no new privileges and runs as the image's non-root user. The read-only verifier uses package-cache volumes apart from the worker's, so a worker cannot leave something for the verifier's install to pick up. `check sandbox` warns when the token passed in is the owner's own from the environment. [Run sandboxed](../run-sandboxed.md) says how to give the worker a narrower one.
+With the `docker` sandbox a worker's container drops all capabilities, takes no new privileges and runs as the image's non-root user. The read-only verifier uses package-cache volumes apart from the worker's, so a worker cannot leave something for the verifier's install to pick up. `check sandbox` warns when the token passed in is the owner's own from the environment. [Run sandboxed](run-sandboxed.md) says how to give the worker a narrower one.
 
 ## A pull request's code runs in the sandbox
 

@@ -13,7 +13,7 @@ The slash commands a person or the loop runs, and the engine CLI behind them.
 
 <p align="center">Open at full size: <a href="../../assets/diagrams/forger-commands-light.svg">light</a>, <a href="../../assets/diagrams/forger-commands-dark.svg">dark</a></p>
 
-A command written `forger <name>` is the engine's command line, typed in a terminal. A command written `/forger:<name>` is typed in a session. A command written `/forger:auto-<name>` is started by the loop. Typing the engine's commands is covered in [Using forger directly](../using-forger-directly.md).
+A command written `forger <name>` is the engine's command line, typed in a terminal. A command written `/forger:<name>` is typed in a session. A command written `/forger:auto-<name>` is started by the loop. Typing the engine's commands is covered in [Using forger directly](using-forger-directly.md).
 
 ## Command surface
 
@@ -49,7 +49,7 @@ the harness processes the engine spawns, each running
 
 ## The engine CLI
 
-Commands come as slash commands and engine commands. A slash command is typed in a harness session: `/forger:work`. An engine command is typed in a terminal: `forger <command>`, once `forger link` has put the launcher on your path. [Using forger directly](../using-forger-directly.md) says which a person types and why most never do.
+Commands come as slash commands and engine commands. A slash command is typed in a harness session: `/forger:work`. An engine command is typed in a terminal: `forger <command>`, once `forger link` has put the launcher on your path. [Using forger directly](using-forger-directly.md) says which a person types and why most never do.
 
 ```
 $ forger status --json

@@ -1,12 +1,12 @@
 # Run sandboxed
 
-A worker runs on the host by default. The sandbox is opt-in: you choose it, and nothing changes until you do. In a sandbox, each worker runs in its own container. It cannot read your other repositories or your home folder ([ADR 0019](adr/0019-workers-run-in-a-sandbox-behind-an-adapter.md)).
+A worker runs on the host by default. The sandbox is opt-in: you choose it, and nothing changes until you do. In a sandbox, each worker runs in its own container. It cannot read your other repositories or your home folder ([ADR 0019](../adr/0019-workers-run-in-a-sandbox-behind-an-adapter.md)).
 
 The image is yours. Forger publishes none. It gives you samples to copy and a command that tests your image.
 
 ## 1. Choose a sample
 
-The samples are in [`examples/sandbox/`](../examples/sandbox/README.md).
+The samples are in [`examples/sandbox/`](../../examples/sandbox/README.md).
 
 - **The devcontainer.** Copy `examples/sandbox/devcontainer/.devcontainer/` to the root of your repository. Forger uses it, and so does your editor. This is the recommended path.
 - **A Dockerfile.** Use `node/` or `python/` when you do not want a devcontainer.
@@ -35,7 +35,7 @@ Setup records `sandbox: docker` and checks that the Docker API answers. For a Do
 
 ## 4. Choose a credential
 
-Pass `--credential api_key` or `--credential subscription` to setup. For a subscription, setup says how to make a token for headless use. Put the credential in the environment that starts the run. The [adapters reference](reference/adapters.md#credentials-in-a-sandbox) lists the variables for each harness.
+Pass `--credential api_key` or `--credential subscription` to setup. For a subscription, setup says how to make a token for headless use. Put the credential in the environment that starts the run. The [adapters reference](adapters.md#credentials-in-a-sandbox) lists the variables for each harness.
 
 ## 5. Test the image
 
