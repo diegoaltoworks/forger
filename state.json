@@ -367,7 +367,10 @@
       "ticket": "issue-800",
       "pid": null,
       "session_id": "4de8d0c8-ad42-4949-a367-61a08dc49e95",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-13T12:02:04.550Z",
       "plan": {
         "stages": [
