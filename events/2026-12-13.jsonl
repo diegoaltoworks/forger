@@ -172,3 +172,4 @@
 {"event":"set_aside","at":"2026-12-13T13:53:28.667Z","iteration":427,"ticket":"issue-802","reason":"Agent signaled stop - blocked or no actionable work"}
 {"event":"picked","at":"2026-12-13T13:54:01.005Z","iteration":428,"ticket":"issue-803","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-13T13:56:09.620Z","iteration":428,"ticket":"issue-803","reason":"leave-worktree: cd /home/diego/work/forger/plugins/forger/engine/src && grep -rln \"appServer\\|app-server'\" --include=*.test.ts . | head; sed -n 1,25p adapters/app-server.ts; sed -n 45,73p adapters/app-server.ts; grep -rln \"githubToken\\|fetchGithubApi\" --include=*.test.ts .; grep -n \"closedHookLine\\|install(\" adapters/claude-hooks.ts | head; sed -n 1,20p adapters/claude-hooks.ts"}
+{"event":"worker_denied","at":"2026-12-13T14:06:06.217Z","iteration":428,"ticket":"issue-803","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-803/plugins/forger"}
