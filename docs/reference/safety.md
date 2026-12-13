@@ -95,7 +95,10 @@ by the guarded actions it names plainly. The default rules:
   does not leave the hook. It is always on.
 
 A refusal tells the worker what to do instead, and is appended to the event
-file as `worker_denied`, with the ticket, the rule and the refused command. A
+file as `worker_denied`, with the ticket, the rule and the refused command. The command is recorded
+with the value of every credential variable replaced by `[redacted]`: the model
+and GitHub variables, the Jira API token and the GitHub App's private key. Worker
+output is redacted for the same names before the engine records it. A
 project adds rules of its own in `deny` (an id, a regular expression over each
 simple command, and the message). The defaults ship on: a policy may drop one,
 but `check hooks` fails until a waiver on `base.worker-hooks` records who
