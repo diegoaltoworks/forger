@@ -28,6 +28,7 @@ import {resolveSubject} from './verify-subject';
 import {dropKept, judgementsFile, readKept, VERIFY_RUN_VAR, type VerifyRun} from './verify-progress';
 import {verifierDiff} from './verify-diff';
 import {setVerifyStatus, withoutVerifyStatus, type VerifyStatusOutcome} from './verify-status';
+import {hostCopyCommand, type CopyCommand} from './copy-command';
 
 export interface VerifyOptions {
   pr: number;
@@ -71,6 +72,8 @@ export interface VerifyOptions {
   verifyNote?: string;
   /** The configured gates command; run in the copy to decide "Gates green" on a repository without CI. */
   gates?: string;
+  /** Runs the setup and the gates in the copy: the pull request's own code. The engine's runner on the host when absent. */
+  inCopy?: CopyCommand;
   /** How long the criteria that need the checks wait for unfinished ones before they are cannot_tell; 0 or absent does not wait. */
   checksTimeoutMs?: number;
   /** Told when no setup ran in the copy, or the base's baselines could not be read. */
@@ -296,19 +299,17 @@ async function decideGates(run: CommandRunner, opts: VerifyOptions, criteria: Cr
 /** A repository without CI: the gates command in the copy, and once more when it fails. */
 async function gatesCommandEntry(run: CommandRunner, opts: VerifyOptions, c: Criterion, dir: string, head: string, marker: string): Promise<CheckedEntry> {
   if (!opts.gates) return stillPending(c);
-  const attempt = (): string | null => {
-    try {
-      run(`cd ${shellQuote(dir)} && ${opts.gates}`);
-      return null;
-    } catch (e) {
-      return (e as Error).message;
-    }
+  const gates = opts.gates;
+  const inCopy = opts.inCopy ?? hostCopyCommand(run);
+  const attempt = async (): Promise<string | null> => {
+    const done = await inCopy(gates, dir);
+    return done.ok ? null : done.output;
   };
-  const first = attempt();
+  const first = await attempt();
   if (first === null) return fromGatesCommand(c, opts.gates, true);
   if (alreadyRerun(marker)) return fromGatesCommand(c, opts.gates, false);
   markRerun(marker);
-  if (attempt() !== null) return fromGatesCommand(c, opts.gates, false);
+  if ((await attempt()) !== null) return fromGatesCommand(c, opts.gates, false);
   opts.onFlaky?.({pr: opts.pr, head, check: 'the gates command', tests: failedTests(first)});
   return {...fromGatesCommand(c, opts.gates, true), evidence: [{kind: 'command', ref: opts.gates}, {kind: 'command', ref: 'failed, then passed on a rerun with no change'}]};
 }
@@ -344,11 +345,8 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
     const setup = chooseSetup(opts.setup, opts.gates ?? '', name => existsSync(join(dir, name)));
     if (!setup && opts.setup === null) opts.warn?.(NO_SETUP_WARNING);
     if (setup) {
-      try {
-        run(`cd ${shellQuote(dir)} && ${setup.command}`);
-      } catch (e) {
-        throw new VerifyInfraError(`setup failed in the verifier's copy (${setup.command}): ${(e as Error).message}`);
-      }
+      const done = await (opts.inCopy ?? hostCopyCommand(run))(setup.command, dir);
+      if (!done.ok) throw new VerifyInfraError(`setup failed in the verifier's copy (${setup.command}): ${done.output}`);
     }
     let report: SpecReport | null = null;
     try {

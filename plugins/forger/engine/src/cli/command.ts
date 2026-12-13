@@ -8,13 +8,15 @@
 import type {Backlog} from '../backlog';
 import type {WorkloopConfig} from '../config';
 import type {AutomationRunner} from '../loop';
-import type {AgentRunner, CapturingRunner, CommandRunner, StateStore, Tracker} from '../ports';
+import type {AgentRunner, CapturingRunner, CommandRunner, Sandbox, StateStore, Tracker} from '../ports';
 import type {FlagName, Values} from './flags';
 
 export interface CliDeps {
   run?: CommandRunner;
   /** Stands in for the harness's agent, so a command that spawns one can be tested. */
   agent?: AgentRunner;
+  /** Stands in for the configured sandbox the verifier runs a pull request's commands in. */
+  sandbox?: Sandbox;
   /** Stands in for the store the loop's state is read from. */
   stateStore?: StateStore;
   /** Stands in for the plugin folder the engine runs from. */

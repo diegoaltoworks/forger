@@ -14,6 +14,14 @@ pushes with, its forger variables, and the names the project adds in `worker.env
 private key and every other variable of the engine stay out. The verifier's run is built the same way, and a container receives
 only named variables. [Adapters](adapters.md#credentials-in-a-sandbox) lists what passes.
 
+## A pull request's code runs in the sandbox
+
+When `verify` runs a pull request's own commands - the setup of its copy and, on a repository without CI, the gates - it runs
+them through the configured sandbox with a read-only token, never as the engine's own commands. With the `docker` sandbox
+they run in a container that clones the pull request's ref, away from the engine's credentials and the container socket. The
+`host` sandbox gives no isolation from a pull request's code: it runs on the engine's machine with a worker's environment, so
+choose `docker` when the code a worker writes must not reach the host.
+
 ## The hook layer
 
 Layers hold a worker to its boundaries, earliest first: a harness hook

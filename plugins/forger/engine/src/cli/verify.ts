@@ -4,8 +4,8 @@ import {randomUUID} from 'crypto';
 
 import {agentFor, execCapture, findHarness, sandboxFor, sandboxSite, slcrProvider} from '../adapters';
 import {CONFIG_FILE, detectLayout, publishesVerifyStatus, queueHome, resolveModel, ticketNaming} from '../config';
-import {appendMark, runCommandsFile, shellQuote, issueOfTicket, awaitCleanEngine, engineChangedMessage, engineChanges, eventLine, flakyReason, loopRootOf, otherEngine, otherEngineMessage, otherEngineReason, otherEngineRun, terminalEvent, ticketFlaky, verdictsHome, verifierTier, verifyPr, workerIdentity, type Mark, type VerifyResult} from '../loop';
-import type {StatusEvent} from '../ports';
+import {appendMark, runCommandsFile, shellQuote, issueOfTicket, awaitCleanEngine, engineChangedMessage, engineChanges, eventLine, flakyReason, loopRootOf, otherEngine, otherEngineMessage, otherEngineReason, otherEngineRun, terminalEvent, ticketFlaky, verdictsHome, verifierTier, sandboxCopyCommand, verifyPr, workerIdentity, type Mark, type VerifyResult} from '../loop';
+import type {Sandbox, StatusEvent} from '../ports';
 import {titleReader} from '../tracker';
 import type {Command, CommandContext} from './command';
 
@@ -94,7 +94,11 @@ function runLogFlag(ctx: CommandContext): string {
 export function verifyOne(ctx: CommandContext, pr: number): Promise<VerifyResult> {
   const {config, projectRoot} = ctx;
   const tier = verifierTier(config);
-  return verifyPr(ctx.run(), ctx.deps.agent ?? agentFor(findHarness(config.harness), config.model_prices, sandboxFor(config.sandbox, execCapture(projectRoot), sandboxSite(config, projectRoot, ctx.pluginRoot))), {
+  let made: Sandbox | undefined;
+  const sandbox = () => (made ??= ctx.deps.sandbox ?? sandboxFor(config.sandbox, execCapture(projectRoot), sandboxSite(config, projectRoot, ctx.pluginRoot)));
+  // A stand-in agent without a stand-in sandbox keeps the copy's commands on the stand-in runner.
+  const inCopy = ctx.deps.agent && !ctx.deps.sandbox ? undefined : sandboxCopyCommand(sandbox(), {ref: `pull/${pr}/head`, timeoutMs: config.limits.timeoutMinutes * 60_000, graceMs: config.limits.killGraceSeconds * 1000});
+  return verifyPr(ctx.run(), ctx.deps.agent ?? agentFor(findHarness(config.harness), config.model_prices, sandbox()), {
     pr,
     queue: queueHome(config),
     tracker: ctx.tracker(),
@@ -115,6 +119,7 @@ export function verifyOne(ctx: CommandContext, pr: number): Promise<VerifyResult
     timeoutMinutes: config.limits.timeoutMinutes,
     killGraceSeconds: config.limits.killGraceSeconds,
     gates: config.gates,
+    inCopy,
     onFlaky: flaky => {
       ctx.stateStore.appendEvent(eventLine(terminalEvent('flaky_gate', 0, null, flakyReason(flaky))), new Date());
       if (ctx.tracker().queue === 'tracker') ticketFlaky(ctx.tracker(), flaky, config.tracker.label);
