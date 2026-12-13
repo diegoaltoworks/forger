@@ -6,6 +6,14 @@ The worker runs headless. The `claude` adapter passes `--dangerously-skip-permis
 data-safety and write-scope rules in `.forger/process.md` explicit and enforced
 by tests, not convention - the loop will do exactly what the backlog tells it to.
 
+## What a worker receives
+
+A worker steered by text in an issue or a repository can read whatever is in its environment, so it is never given the engine's.
+On the host it starts from a built environment: the basics any process needs, its harness's credential, the GitHub token it
+pushes with, its forger variables, and the names the project adds in `worker.env`. The tracker's token, the GitHub App's
+private key and every other variable of the engine stay out. The verifier's run is built the same way, and a container receives
+only named variables. [Adapters](adapters.md#credentials-in-a-sandbox) lists what passes.
+
 ## The hook layer
 
 Layers hold a worker to its boundaries, earliest first: a harness hook

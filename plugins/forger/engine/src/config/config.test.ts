@@ -11,6 +11,12 @@ describe('mergeConfig', () => {
     expect(() => mergeConfig({sandbox_limits: {cpus: 0}})).toThrow('sandbox_limits.cpus');
   });
 
+  test('worker.env takes variable names and refuses anything else', () => {
+    expect(mergeConfig({worker: {env: ['PROJECT_DB_URL']}}).worker.env).toEqual(['PROJECT_DB_URL']);
+    expect(() => mergeConfig({worker: {env: ['A=B']}})).toThrow('worker.env');
+    expect(() => mergeConfig({worker: {env: 'A' as unknown as string[]}})).toThrow('worker.env');
+  });
+
   test('empty user config yields the defaults', () => {
     expect(mergeConfig({})).toEqual(DEFAULT_CONFIG);
   });

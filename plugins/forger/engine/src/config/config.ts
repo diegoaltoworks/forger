@@ -112,6 +112,8 @@ export interface WorkloopConfig {
    * `cpus` is a number of CPUs, `pids` the most processes.
    */
   sandbox_limits: SandboxLimits;
+  /** `env` names variables, beyond the built-in list, that a worker receives from the engine's environment. */
+  worker: {env: string[]};
   /**
    * What a sandboxed run is given (ADR 0019). `github` names where the one repository-scoped token
    * comes from: `env` reads the variable `variable` (a read-only run, the verifier's, reads `read_variable` and never the write token); `app` mints an installation token per run from the
@@ -228,6 +230,7 @@ export interface WorkloopConfigInput {
   sandbox_image?: string | null;
   sandbox_engine_image?: string | null;
   sandbox_limits?: Partial<SandboxLimits>;
+  worker?: Partial<WorkloopConfig['worker']>;
   credentials?: {github?: Partial<WorkloopConfig['credentials']['github']>; model?: Record<string, CredentialKind>};
   parallelism?: number;
   limits?: Partial<WorkloopConfig['limits']>;
@@ -250,7 +253,7 @@ export interface WorkloopConfigInput {
 export const CONFIG_KEYS: readonly string[] = Object.keys({
   repo: 0, worker_command: 0, gates: 0, base_branch: 0, models: 0, model_by_priority: 0, model_prices: 0,
   effort_multiplier: 0, verifier: 0, verify: 0, harness: 0, allow_unguarded: 0, sandbox: 0, sandbox_image: 0,
-  sandbox_engine_image: 0, sandbox_limits: 0, credentials: 0, parallelism: 0, limits: 0, paths: 0, tracker: 0,
+  sandbox_engine_image: 0, sandbox_limits: 0, worker: 0, credentials: 0, parallelism: 0, limits: 0, paths: 0, tracker: 0,
   release: 0, deps: 0, supervise: 0, measures: 0, criteria: 0, guards: 0, state: 0, local_only: 0, skills: 0,
   flavour: 0, model_names: 0,
 } satisfies Record<keyof WorkloopConfigInput, 0>);
@@ -271,6 +274,7 @@ export const DEFAULT_CONFIG: WorkloopConfig = {
   sandbox_image: null,
   sandbox_engine_image: null,
   sandbox_limits: {memory: '4g', cpus: 2, pids: 512, tmp: '1g'},
+  worker: {env: []},
   credentials: {
     github: {source: 'env', variable: 'GH_TOKEN', read_variable: 'GH_READ_TOKEN', app_id_variable: 'FORGER_APP_ID', app_key_variable: 'FORGER_APP_PRIVATE_KEY'},
     model: {},
@@ -396,6 +400,12 @@ function validateSandboxLimits(l: SandboxLimits): void {
   if (!Number.isInteger(l.pids) || l.pids < 1) throw new Error(`sandbox_limits.pids must be a positive integer, got ${JSON.stringify(l.pids)}`);
 }
 
+const VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+function validateWorker(w: WorkloopConfig['worker']): void {
+  if (!Array.isArray(w.env) || !w.env.every(v => typeof v === 'string' && VARIABLE_NAME.test(v))) throw new Error(`worker.env must be a list of variable names, got ${JSON.stringify(w.env)}`);
+}
+
 function validateDeps(d: WorkloopConfig['deps']): void {
   if (!Number.isInteger(d.cooldown_days) || d.cooldown_days < 0) throw new Error(`deps.cooldown_days must be a whole number of 0 or more, got ${JSON.stringify(d.cooldown_days)}`);
   if (!Number.isInteger(d.max_tickets) || d.max_tickets < 1) throw new Error(`deps.max_tickets must be a positive integer, got ${JSON.stringify(d.max_tickets)}`);
@@ -424,6 +434,8 @@ export function mergeConfig(
   validateCredentials(credentials);
   const sandboxLimits = {...base.sandbox_limits, ...(user.sandbox_limits ?? {})};
   validateSandboxLimits(sandboxLimits);
+  const worker = {...base.worker, ...(user.worker ?? {})};
+  validateWorker(worker);
   const deps = {...base.deps, ...(user.deps ?? {})};
   validateDeps(deps);
   const supervise = {...base.supervise, ...(user.supervise ?? {})};
@@ -456,6 +468,7 @@ export function mergeConfig(
     },
     verify,
     sandbox_limits: sandboxLimits,
+    worker,
     limits: {...base.limits, ...(user.limits ?? {})},
     paths: {...base.paths, ...(user.paths ?? {})},
     tracker: mergeTracker(base.tracker, user.tracker),

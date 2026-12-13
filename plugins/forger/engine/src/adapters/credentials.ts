@@ -75,3 +75,22 @@ export function credentialPlan(config: Pick<WorkloopConfig, 'credentials'>, harn
   const chosen = modelCredential(harness, kind);
   return chosen.ok ? {github: config.credentials.github, variables: chosen.variables, error: null} : {github: config.credentials.github, variables: [], error: chosen.error};
 }
+
+/** Which of the engine's variables a worker receives: `names` by name, the forger prefix, never a name in `deny`. */
+export interface WorkerAllowance {
+  names: string[];
+  prefix: string;
+  deny: string[];
+}
+
+/** The environment a worker starts from: only the allowed variables that are set in `env`. */
+export function workerEnvironment(env: Record<string, string | undefined>, allow: WorkerAllowance): Record<string, string> {
+  const named = new Set(allow.names);
+  const denied = new Set(allow.deny);
+  const out: Record<string, string> = {};
+  for (const [name, value] of Object.entries(env)) {
+    if (value === undefined || denied.has(name)) continue;
+    if (named.has(name) || name.startsWith(allow.prefix)) out[name] = value;
+  }
+  return out;
+}
