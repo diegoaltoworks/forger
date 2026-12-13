@@ -20,11 +20,15 @@ Forger runs an unattended development loop that builds your backlog one ticket a
 You need [Bun](https://bun.sh), `gh` and one supported harness.
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/forger-install-dark.svg">
-    <img alt="The three install steps: add the skills in a terminal, install forger once in a session, set up each project in a session" src="assets/diagrams/forger-install-light.svg">
-  </picture>
+  <a href="assets/diagrams/forger-install-light.svg">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/forger-install-dark.svg">
+      <img alt="The three install steps: add the skills in a terminal, install forger once in a session, set up each project in a session" src="assets/diagrams/forger-install-light.svg">
+    </picture>
+  </a>
 </p>
+
+<p align="center">Open at full size: <a href="assets/diagrams/forger-install-light.svg">light</a>, <a href="assets/diagrams/forger-install-dark.svg">dark</a></p>
 
 1. Add the skills, in a terminal, once. It leaves the forger skills in your harness.
 
@@ -77,22 +81,30 @@ What each step prints, and what to do on a halt: [Getting started](docs/getting-
 ## 🧭 Forger Commands
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/forger-commands-dark.svg">
-    <img alt="Forger Commands: the loop's steps, each with the forger command that runs it, around the backlog and the event log." src="assets/diagrams/forger-commands-light.svg">
-  </picture>
+  <a href="assets/diagrams/forger-commands-light.svg">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/forger-commands-dark.svg">
+      <img alt="Forger Commands: the loop's steps, each with the forger command that runs it, around the backlog and the event log." src="assets/diagrams/forger-commands-light.svg">
+    </picture>
+  </a>
 </p>
+
+<p align="center">Open at full size: <a href="assets/diagrams/forger-commands-light.svg">light</a>, <a href="assets/diagrams/forger-commands-dark.svg">dark</a></p>
 
 The owner says what to build and the manager writes tickets into the backlog. The loop runs unattended: the engine picks a ticket and a worker builds it. The project's gates and CI check it, and the verifier judges it by the ticket. The merge refuses red or unverified work, and the engine reads the outcome from facts before the next pick. Red gates and an unmet verdict go back to the worker. Read [The loop](docs/02-the-loop.md) and [Commands](docs/reference/commands.md).
 
 ## 📡 Forger Events
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/forger-events-dark.svg">
-    <img alt="Forger Events: the loop writes each step to an append-only event log that the supervisor and the manager read." src="assets/diagrams/forger-events-light.svg">
-  </picture>
+  <a href="assets/diagrams/forger-events-light.svg">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/forger-events-dark.svg">
+      <img alt="Forger Events: the loop writes each step to an append-only event log that the supervisor and the manager read." src="assets/diagrams/forger-events-light.svg">
+    </picture>
+  </a>
 </p>
+
+<p align="center">Open at full size: <a href="assets/diagrams/forger-events-light.svg">light</a>, <a href="assets/diagrams/forger-events-dark.svg">dark</a></p>
 
 The loop writes each step to an append-only event log, and the supervisor and the manager read it. The supervisor restarts the loop and tells the owner when it needs input, and the owner's answers reach the log through the manager. More: [Managing the loop](docs/04-supervising.md).
 
