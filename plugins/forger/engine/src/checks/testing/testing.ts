@@ -5,6 +5,8 @@
  * lives in testing-check.ts.
  */
 
+import {isAbsolute, relative, resolve} from 'path';
+
 import {globToRegExp, type Finding} from '../waivers';
 
 export const TESTING_PATH = '.forger/testing.json';
@@ -21,8 +23,17 @@ export interface TestingConfig {
   network_modules: string[];
   /** The coverage report (lcov) the project's test command writes. */
   coverage_report: string;
-  /** The generated file holding the coverage floor. */
+  /** The generated file holding the coverage ratchet. */
   coverage_baseline: string;
+  /** A percentage for lines and for functions that every counted file must reach. */
+  coverage_floor?: {lines: number; functions: number};
+  /** Files the floor does not apply to, each with the reason. */
+  coverage_exclude: CoverageExclusion[];
+}
+
+export interface CoverageExclusion {
+  path: string;
+  reason: string;
 }
 
 export class TestingConfigError extends Error {
@@ -43,6 +54,29 @@ function text(v: unknown, name: string): string {
   return v.trim();
 }
 
+function percentOf(v: unknown, name: string): number {
+  if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 100) throw new TestingConfigError(`"${name}" must be a percentage from 0 to 100`);
+  return v;
+}
+
+function floorOf(v: unknown): TestingConfig['coverage_floor'] {
+  if (v === undefined) return undefined;
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) throw new TestingConfigError('"coverage_floor" must be an object with "lines" and "functions"');
+  const o = v as Record<string, unknown>;
+  return {lines: percentOf(o.lines, 'coverage_floor.lines'), functions: percentOf(o.functions, 'coverage_floor.functions')};
+}
+
+function exclusionsOf(v: unknown): CoverageExclusion[] {
+  if (v === undefined) return [];
+  if (!Array.isArray(v)) throw new TestingConfigError('"coverage_exclude" must be a list of {path, reason}');
+  return v.map((e, i) => {
+    const o = (typeof e === 'object' && e !== null ? e : {}) as Record<string, unknown>;
+    if (typeof o.path !== 'string' || o.path.trim() === '') throw new TestingConfigError(`"coverage_exclude[${i}]" needs a path`);
+    if (typeof o.reason !== 'string' || o.reason.trim() === '') throw new TestingConfigError(`"coverage_exclude[${i}]" (${o.path}) needs a reason: say why this file is not covered`);
+    return {path: o.path.trim(), reason: o.reason.trim()};
+  });
+}
+
 /** Parsed once at the boundary: a bad shape is an error, never a quiet pass. */
 export function parseTestingConfig(raw: string): TestingConfig {
   let parsed: unknown;
@@ -54,6 +88,8 @@ export function parseTestingConfig(raw: string): TestingConfig {
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new TestingConfigError('must be an object');
   const obj = parsed as Record<string, unknown>;
   return {
+    coverage_floor: floorOf(obj.coverage_floor),
+    coverage_exclude: exclusionsOf(obj.coverage_exclude),
     test_paths: strings(obj.test_paths, 'test_paths'),
     integration_paths: strings(obj.integration_paths, 'integration_paths'),
     network_modules: strings(obj.network_modules, 'network_modules'),
@@ -139,7 +175,65 @@ export interface Coverage {
   hit: number;
 }
 
-/** Line totals of an lcov report. A report with no instrumented lines is an error, not a pass. */
+/** One source file of an lcov report: its line and function totals. */
+export interface FileCoverage {
+  path: string;
+  lines: Coverage;
+  functions: Coverage;
+}
+
+/**
+ * The files of an lcov report that lie inside the repository. A path in the
+ * report is relative to the directory the tests ran in (`sourceRoot`); an entry
+ * that resolves outside `projectRoot`, such as a temporary file a test wrote,
+ * is not the project's source and is dropped.
+ */
+export function parseLcovFiles(report: string, sourceRoot: string, projectRoot: string): FileCoverage[] {
+  const files = new Map<string, FileCoverage>();
+  let current: FileCoverage | null = null;
+  for (const line of report.split('\n')) {
+    const sf = /^SF:(.+?)\s*$/.exec(line);
+    if (sf) {
+      const rel = relative(projectRoot, isAbsolute(sf[1]) ? sf[1] : resolve(sourceRoot, sf[1]));
+      if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) {
+        current = null;
+        continue;
+      }
+      const path = rel.split('\\').join('/');
+      current = files.get(path) ?? {path, lines: {found: 0, hit: 0}, functions: {found: 0, hit: 0}};
+      files.set(path, current);
+      continue;
+    }
+    const m = /^(LF|LH|FNF|FNH):(\d+)\s*$/.exec(line);
+    if (!m || current === null) continue;
+    const n = Number(m[2]);
+    if (m[1] === 'LF') current.lines.found += n;
+    else if (m[1] === 'LH') current.lines.hit += n;
+    else if (m[1] === 'FNF') current.functions.found += n;
+    else current.functions.hit += n;
+  }
+  return [...files.values()];
+}
+
+export interface CoverageTotals {
+  lines: Coverage;
+  functions: Coverage;
+}
+
+/** Totals over the counted files. A report with no instrumented lines is an error, not a pass. */
+export function totalsOf(files: FileCoverage[]): CoverageTotals {
+  const t: CoverageTotals = {lines: {found: 0, hit: 0}, functions: {found: 0, hit: 0}};
+  for (const f of files) {
+    t.lines.found += f.lines.found;
+    t.lines.hit += f.lines.hit;
+    t.functions.found += f.functions.found;
+    t.functions.hit += f.functions.hit;
+  }
+  if (t.lines.found === 0) throw new Error('The coverage report has no instrumented lines');
+  return t;
+}
+
+/** Line totals of an lcov report, every entry counted. */
 export function parseLcov(report: string): Coverage {
   let found = 0;
   let hit = 0;
@@ -153,13 +247,29 @@ export function parseLcov(report: string): Coverage {
   return {found, hit};
 }
 
-/** Line coverage in hundredths of a percent, rounded down so rounding never hides a drop. */
+/** Coverage in hundredths of a percent, rounded down so rounding never hides a drop. */
 export function basisPoints(c: Coverage): number {
   return Math.floor((c.hit * 10000) / c.found);
 }
 
+/** The two held figures in hundredths of a percent; functions is null when the report carries none. */
+export interface Measured {
+  lines: number;
+  functions: number | null;
+}
+
+export function measuredOf(t: CoverageTotals): Measured {
+  return {lines: basisPoints(t.lines), functions: t.functions.found === 0 ? null : basisPoints(t.functions)};
+}
+
 export interface Baseline {
   line_coverage: number;
+  /** Absent in a baseline written before functions were held; the next --update records it. */
+  function_coverage?: number;
+}
+
+function validPercent(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100;
 }
 
 export function parseBaseline(raw: string, path: string): Baseline {
@@ -169,40 +279,100 @@ export function parseBaseline(raw: string, path: string): Baseline {
   } catch {
     throw new Error(`${path} is not valid JSON; regenerate it with check coverage --update`);
   }
-  const v = (parsed as {line_coverage?: unknown} | null)?.line_coverage;
-  if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 100) {
+  const o = (parsed ?? {}) as {line_coverage?: unknown; function_coverage?: unknown};
+  if (!validPercent(o.line_coverage)) {
     throw new Error(`${path} must hold a "line_coverage" percentage; regenerate it with check coverage --update`);
   }
-  return {line_coverage: v};
+  if (o.function_coverage === undefined) return {line_coverage: o.line_coverage};
+  if (!validPercent(o.function_coverage)) {
+    throw new Error(`${path} "function_coverage" must be a percentage; regenerate it with check coverage --update`);
+  }
+  return {line_coverage: o.line_coverage, function_coverage: o.function_coverage};
 }
 
-export function renderBaseline(bp: number): string {
-  return `${JSON.stringify({line_coverage: bp / 100}, null, 2)}\n`;
+export function renderBaseline(b: {lines: number; functions: number | null}): string {
+  const out: Baseline = {line_coverage: b.lines / 100};
+  if (b.functions !== null) out.function_coverage = b.functions / 100;
+  return `${JSON.stringify(out, null, 2)}\n`;
 }
 
 function percent(bp: number): string {
   return (bp / 100).toFixed(2);
 }
 
-export function checkCoverage(current: number, baseline: Baseline | null, baselinePath: string): Finding[] {
+const bpOf = (pct: number): number => Math.round(pct * 100);
+
+export function checkCoverage(current: Measured, baseline: Baseline | null, baselinePath: string): Finding[] {
   if (baseline === null) {
     return [{file: baselinePath, line: 1, rule: 'no-baseline', opinion: COVERAGE_OPINION, detail: 'no coverage baseline; run check coverage --update to create it'}];
   }
-  const floor = Math.round(baseline.line_coverage * 100);
-  if (current >= floor) return [];
-  return [
-    {
+  const findings: Finding[] = [];
+  const held: Array<[string, string, number | null, number | undefined]> = [
+    ['line', 'coverage-dropped', current.lines, baseline.line_coverage],
+    ['function', 'function-coverage-dropped', current.functions, baseline.function_coverage],
+  ];
+  for (const [what, rule, now, was] of held) {
+    if (now === null || was === undefined || now >= bpOf(was)) continue;
+    findings.push({
       file: baselinePath,
       line: 1,
-      rule: 'coverage-dropped',
+      rule,
       opinion: COVERAGE_OPINION,
-      detail: `line coverage is ${percent(current)}%, below the baseline ${percent(floor)}%; add tests rather than lower the baseline`,
-    },
-  ];
+      detail: `${what} coverage is ${percent(now)}%, below the baseline ${percent(bpOf(was))}%; add tests rather than lower the baseline`,
+    });
+  }
+  return findings;
 }
 
-/** The baseline to write on --update: created if absent, raised if coverage rose, never lowered. */
-export function nextBaseline(current: number, baseline: Baseline | null): number | null {
+/** The baseline to write on --update: created if absent, raised if either figure rose or one is new, never lowered. */
+export function nextBaseline(current: Measured, baseline: Baseline | null): Measured | null {
   if (baseline === null) return current;
-  return current > Math.round(baseline.line_coverage * 100) ? current : null;
+  const lines = Math.max(current.lines, bpOf(baseline.line_coverage));
+  const was = baseline.function_coverage === undefined ? null : bpOf(baseline.function_coverage);
+  const functions = current.functions === null ? was : was === null ? current.functions : Math.max(current.functions, was);
+  if (lines === bpOf(baseline.line_coverage) && functions === was) return null;
+  return {lines, functions};
+}
+
+const ratio = (c: Coverage): number => (c.found === 0 ? 100 : (c.hit * 100) / c.found);
+
+/** Files outside the exclusions that miss the floor on lines or functions, each named once. */
+export function checkFloor(files: FileCoverage[], config: TestingConfig): Finding[] {
+  const floor = config.coverage_floor;
+  if (floor === undefined) return [];
+  const excluded = config.coverage_exclude.map(e => globToRegExp(e.path));
+  const findings: Finding[] = [];
+  for (const f of files) {
+    if (excluded.some(re => re.test(f.path))) continue;
+    const below: string[] = [];
+    if (ratio(f.lines) < floor.lines) below.push(`lines ${f.lines.hit}/${f.lines.found} (floor ${floor.lines}%)`);
+    if (ratio(f.functions) < floor.functions) below.push(`functions ${f.functions.hit}/${f.functions.found} (floor ${floor.functions}%)`);
+    if (below.length > 0) {
+      findings.push({file: f.path, line: 1, rule: 'below-coverage-floor', opinion: COVERAGE_OPINION, detail: `${below.join(', ')}; add tests, or list the file under coverage_exclude with a reason`});
+    }
+  }
+  return findings;
+}
+
+export function excludedFiles(files: FileCoverage[], config: TestingConfig): Array<{path: string; reason: string}> {
+  return files.flatMap(f => {
+    const hit = config.coverage_exclude.find(e => globToRegExp(e.path).test(f.path));
+    return hit ? [{path: f.path, reason: hit.reason}] : [];
+  });
+}
+
+/** Uncovered lines plus functions never called, over the files under `path`. */
+export function uncoveredUnder(files: FileCoverage[], path: string): number {
+  const prefix = path.replace(/\/+$/, '');
+  return files
+    .filter(f => prefix === '' || prefix === '.' || f.path === prefix || f.path.startsWith(`${prefix}/`))
+    .reduce((n, f) => n + (f.lines.found - f.lines.hit) + (f.functions.found - f.functions.hit), 0);
+}
+
+/** Files below full coverage, with their two counts, most uncovered first. */
+export function gapLines(files: FileCoverage[]): string[] {
+  return files
+    .filter(f => f.lines.hit < f.lines.found || f.functions.hit < f.functions.found)
+    .sort((a, b) => b.lines.found - b.lines.hit + (b.functions.found - b.functions.hit) - (a.lines.found - a.lines.hit + (a.functions.found - a.functions.hit)) || a.path.localeCompare(b.path))
+    .map(f => `${f.path}: lines ${f.lines.hit}/${f.lines.found}, functions ${f.functions.hit}/${f.functions.found}`);
 }

@@ -4,7 +4,7 @@ import {tmpdir} from 'os';
 import {join} from 'path';
 
 import type {CommandRunner} from '../../ports';
-import {runCoverageCheck, runTestsCheck, updateCoverageBaseline} from './testing-check';
+import {coverageGaps, runCoverageCheck, runTestsCheck, updateCoverageBaseline} from './testing-check';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -118,13 +118,33 @@ describe('coverage ratchet', () => {
   test('--update creates the baseline, raises it, and never lowers it', () => {
     const root = repo({'coverage/lcov.info': lcov(80)});
     const baseline = () => JSON.parse(readFileSync(join(root, 'baseline.json'), 'utf-8')).line_coverage;
-    expect(updateCoverageBaseline(root)).toBe(8000);
+    expect(updateCoverageBaseline(root)?.lines).toBe(8000);
     expect(baseline()).toBe(80);
     writeFileSync(join(root, 'coverage/lcov.info'), lcov(85));
-    expect(updateCoverageBaseline(root)).toBe(8500);
+    expect(updateCoverageBaseline(root)?.lines).toBe(8500);
     expect(baseline()).toBe(85);
     writeFileSync(join(root, 'coverage/lcov.info'), lcov(70));
     expect(updateCoverageBaseline(root)).toBeNull();
     expect(baseline()).toBe(85);
+  });
+});
+
+describe('coverage floor and gaps over a repository', () => {
+  const noGit: CommandRunner = () => '';
+  const report = 'SF:src/a.ts\nFNF:2\nFNH:1\nLF:10\nLH:10\nend_of_record\nSF:/elsewhere/x.mjs\nLF:5\nLH:0\nend_of_record\n';
+  const withFloor = JSON.stringify({...JSON.parse(CONFIG), coverage_floor: {lines: 100, functions: 100}});
+
+  test('the floor names the file and a project with no floor is unchanged', () => {
+    const files = {'coverage/lcov.info': report, 'baseline.json': '{"line_coverage":100}'};
+    expect(runCoverageCheck(repo(files), noGit)).toEqual([]);
+    const found = runCoverageCheck(repo(files, withFloor), noGit);
+    expect(found.map(f => [f.rule, f.file])).toEqual([['below-coverage-floor', 'src/a.ts']]);
+  });
+
+  test('coverageGaps prints one number or the files below full coverage', () => {
+    const root = repo({'coverage/lcov.info': report});
+    expect(coverageGaps(root, 'src')).toBe('1');
+    expect(coverageGaps(root, 'nowhere')).toBe('0');
+    expect(coverageGaps(root, null)).toBe('src/a.ts: lines 10/10, functions 1/2');
   });
 });

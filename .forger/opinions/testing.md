@@ -55,6 +55,23 @@ and jest equivalents), and `setup` says when it is missing. The number lives onl
 never in a doc. A drop that is deliberate is a recorded waiver, not an edited
 baseline.
 
+The check counts only files inside the repository: a report entry whose path
+lies outside it, such as a temporary file a test wrote, is ignored. It holds
+function coverage (`FNF`, `FNH`) with the same ratchet, in the same baseline
+file. Branch coverage is not measured, because the lcov report carries none.
+
+Two flags say where the gaps are. `check coverage --uncovered PATH` prints one
+number: the uncovered lines plus the functions never called, over the files
+under PATH. `check coverage --files` lists each file below full coverage with
+its line and function counts.
+
+`.forger/testing.json` may carry `coverage_floor`, `{"lines": N, "functions": N}`
+in percent, that every counted file must reach; below it the check fails and
+names the files, which an average cannot do. It may also carry
+`coverage_exclude`, a list of `{"path", "reason"}`: an entry with no reason is
+an error, and the excluded files are listed on every run. With neither key the
+check behaves as before.
+
 ## Any other number is held too (check: testing.budget-ratchet)
 
 `.forger/budgets.json` lists `{name, command, direction}` entries. `command`

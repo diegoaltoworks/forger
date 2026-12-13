@@ -13,6 +13,13 @@ import {
   parseLcov,
   parseTestingConfig,
   renderBaseline,
+  checkFloor,
+  excludedFiles,
+  gapLines,
+  measuredOf,
+  parseLcovFiles,
+  totalsOf,
+  uncoveredUnder,
   type TestingConfig,
 } from './testing';
 
@@ -22,6 +29,7 @@ const config: TestingConfig = {
   network_modules: ['http', 'https', 'child_process', 'axios'],
   coverage_report: 'coverage/lcov.info',
   coverage_baseline: '.forger/coverage-baseline.json',
+  coverage_exclude: [],
 };
 
 describe('parseTestingConfig', () => {
@@ -162,8 +170,8 @@ describe('coverage', () => {
   }
 
   test('renderBaseline writes the percentage with two decimals at most', () => {
-    expect(JSON.parse(renderBaseline(8731))).toEqual({line_coverage: 87.31});
-    expect(renderBaseline(8731).endsWith('\n')).toBe(true);
+    expect(JSON.parse(renderBaseline({lines: 8731, functions: null}))).toEqual({line_coverage: 87.31});
+    expect(renderBaseline({lines: 8731, functions: null}).endsWith('\n')).toBe(true);
   });
 
   const rows: Array<[string, number, number | null, string[]]> = [
@@ -174,15 +182,15 @@ describe('coverage', () => {
   ];
   for (const [name, current, base, rules] of rows) {
     test(`checkCoverage ${name}`, () => {
-      const found = checkCoverage(current, base === null ? null : {line_coverage: base}, 'b.json');
+      const found = checkCoverage({lines: current, functions: null}, base === null ? null : {line_coverage: base}, 'b.json');
       expect(found.map(f => f.rule)).toEqual(rules);
       expect(found.every(f => f.opinion === 'testing.coverage-ratchet' && f.file === 'b.json')).toBe(true);
     });
   }
 
   test('a drop reports both numbers', () => {
-    expect(checkCoverage(8000, {line_coverage: 87.31}, 'b.json')[0].detail).toContain('80.00%');
-    expect(checkCoverage(8000, {line_coverage: 87.31}, 'b.json')[0].detail).toContain('87.31%');
+    expect(checkCoverage({lines: 8000, functions: null}, {line_coverage: 87.31}, 'b.json')[0].detail).toContain('80.00%');
+    expect(checkCoverage({lines: 8000, functions: null}, {line_coverage: 87.31}, 'b.json')[0].detail).toContain('87.31%');
   });
 
   const next: Array<[string, number, number | null, number | null]> = [
@@ -192,6 +200,76 @@ describe('coverage', () => {
     ['leaves an equal baseline', 8731, 87.31, null],
   ];
   for (const [name, current, base, expected] of next) {
-    test(`nextBaseline ${name}`, () => expect(nextBaseline(current, base === null ? null : {line_coverage: base})).toBe(expected));
+    test(`nextBaseline ${name}`, () => expect(nextBaseline({lines: current, functions: null}, base === null ? null : {line_coverage: base})?.lines ?? null).toBe(expected));
   }
+});
+
+describe('coverage by file and function', () => {
+  const root = '/repo';
+  const report = [
+    'SF:src/a.ts', 'FNF:4', 'FNH:2', 'LF:10', 'LH:8', 'end_of_record',
+    'SF:src/ports/p.ts', 'FNF:2', 'FNH:2', 'LF:5', 'LH:5', 'end_of_record',
+    'SF:../../../../tmp/forger-guard-x/guard.mjs', 'FNF:9', 'FNH:0', 'LF:30', 'LH:0', 'end_of_record',
+    '',
+  ].join('\n');
+  const files = () => parseLcovFiles(report, root, root);
+
+  test('coverage ignores a report entry outside the repository', () => {
+    expect(files().map(f => f.path)).toEqual(['src/a.ts', 'src/ports/p.ts']);
+    expect(totalsOf(files()).lines).toEqual({found: 15, hit: 13});
+  });
+
+  test('function coverage is held by the same ratchet as line coverage', () => {
+    const m = measuredOf(totalsOf(files()));
+    expect(m.functions).toBe(6666);
+    const base = {line_coverage: 80, function_coverage: 70};
+    expect(checkCoverage(m, base, 'b.json').map(f => f.rule)).toEqual(['function-coverage-dropped']);
+    expect(checkCoverage(m, {line_coverage: 80, function_coverage: 66.66}, 'b.json')).toEqual([]);
+    expect(checkCoverage(m, {line_coverage: 80}, 'b.json')).toEqual([]);
+    expect(nextBaseline(m, {line_coverage: 80})).toEqual({lines: 8666, functions: 6666});
+    expect(nextBaseline(m, {line_coverage: 90, function_coverage: 80})).toBeNull();
+    expect(nextBaseline({lines: 10000, functions: 10000}, {line_coverage: 90, function_coverage: 80})).toEqual({lines: 10000, functions: 10000});
+    expect(JSON.parse(renderBaseline({lines: 8666, functions: 6666}))).toEqual({line_coverage: 86.66, function_coverage: 66.66});
+    expect(parseBaseline('{"line_coverage":1,"function_coverage":2}', 'b.json')).toEqual({line_coverage: 1, function_coverage: 2});
+    expect(() => parseBaseline('{"line_coverage":1,"function_coverage":200}', 'b.json')).toThrow('function_coverage');
+  });
+
+  test('a file below the coverage floor fails the check and is named', () => {
+    const cfg = {...config, coverage_floor: {lines: 90, functions: 90}};
+    const found = checkFloor(files(), cfg);
+    expect(found.map(f => f.file)).toEqual(['src/a.ts']);
+    expect(found[0].detail).toContain('lines 8/10');
+    expect(found[0].detail).toContain('functions 2/4');
+    expect(checkFloor(files(), config)).toEqual([]);
+    const excluded = {...cfg, coverage_exclude: [{path: 'src/a.ts', reason: 'entry point'}]};
+    expect(checkFloor(files(), excluded)).toEqual([]);
+    expect(excludedFiles(files(), excluded)).toEqual([{path: 'src/a.ts', reason: 'entry point'}]);
+  });
+
+  test('a coverage exclusion with no reason is an error', () => {
+    const raw = (e: unknown) => JSON.stringify({...config, coverage_exclude: e});
+    expect(() => parseTestingConfig(raw([{path: 'src/a.ts'}]))).toThrow('needs a reason');
+    expect(() => parseTestingConfig(raw([{path: 'src/a.ts', reason: ' '}]))).toThrow('needs a reason');
+    expect(() => parseTestingConfig(raw([{reason: 'x'}]))).toThrow('needs a path');
+    expect(() => parseTestingConfig(raw('x'))).toThrow('coverage_exclude');
+    expect(parseTestingConfig(raw([{path: 'src/a.ts', reason: 'entry point'}])).coverage_exclude).toEqual([{path: 'src/a.ts', reason: 'entry point'}]);
+  });
+
+  test('the floor must be percentages for lines and functions', () => {
+    const raw = (f: unknown) => JSON.stringify({...config, coverage_floor: f});
+    expect(() => parseTestingConfig(raw({lines: 90}))).toThrow('coverage_floor.functions');
+    expect(() => parseTestingConfig(raw(5))).toThrow('coverage_floor');
+    expect(parseTestingConfig(raw({lines: 90, functions: 80})).coverage_floor).toEqual({lines: 90, functions: 80});
+  });
+
+  test('uncovered counts missed lines and uncalled functions under a path', () => {
+    expect(uncoveredUnder(files(), 'src')).toBe(4);
+    expect(uncoveredUnder(files(), 'src/ports')).toBe(0);
+    expect(uncoveredUnder(files(), 'src/ports/')).toBe(0);
+    expect(uncoveredUnder(files(), 'srcx')).toBe(0);
+  });
+
+  test('gap lines list each file below full coverage', () => {
+    expect(gapLines(files())).toEqual(['src/a.ts: lines 8/10, functions 2/4']);
+  });
 });
