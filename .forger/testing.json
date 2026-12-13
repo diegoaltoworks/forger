@@ -23,6 +23,7 @@
     "undici",
     "got"
   ],
+  "runtime_calls": ["Bun.spawn", "Bun.spawnSync", "Bun.serve", "fetch"],
   "coverage_report": "plugins/forger/engine/coverage/lcov.info",
   "coverage_baseline": ".forger/coverage-baseline.json"
 }
