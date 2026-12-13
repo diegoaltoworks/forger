@@ -1,0 +1,7 @@
+* @diegoaltoworks
+
+/plugins/forger/engine/src/hooks/ @diegoaltoworks
+/plugins/forger/engine/src/loop/delivery/ @diegoaltoworks
+/plugins/forger/engine/src/loop/ci-proof/ @diegoaltoworks
+/plugins/forger/engine/src/supervisor/ @diegoaltoworks
+/.github/workflows/ @diegoaltoworks
