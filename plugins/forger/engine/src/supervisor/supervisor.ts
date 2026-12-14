@@ -33,10 +33,23 @@ export interface OrientInputs {
   hooksGate?: string | null;
   /** The base branch against its remote; undefined when not read. */
   baseSync?: BaseSync;
+  /** Why `git ls-remote origin <base>` failed, with the URL used; null or undefined when it succeeded or was not run. */
+  remote?: RemoteFailure | null;
   /** The signal stop no later run has followed; undefined when not read. */
   stopped?: TerminalEvent | null;
   /** The open issues labelled owner-review and the branches of the open pull requests; undefined when not read. */
   ownerReview?: {issues: number[]; prBranches: string[]} | undefined;
+}
+
+export interface RemoteFailure {
+  url: string;
+  /** git's first error line. */
+  error: string;
+}
+
+/** The anomaly `orient` names when git cannot reach the remote. */
+function remoteUnreachableAnomaly(r: RemoteFailure): string {
+  return `remote_unreachable: git cannot reach ${r.url}: ${r.error}; a host alias from ~/.ssh/config set as the remote's URL is the usual fix, and forger never tries keys itself`;
 }
 
 export interface OrientPlan {
@@ -76,6 +89,7 @@ export function orient(i: OrientInputs): OrientPlan {
   if (behind) anomalies.push(behind);
   const dirty = dirtyCheckoutAnomaly(i.baseSync, s.runner.alive);
   if (dirty) anomalies.push(dirty);
+  if (i.remote) anomalies.push(remoteUnreachableAnomaly(i.remote));
   if (i.requiresVerify === false) anomalies.push(missingVerifyStatusAnomaly(i.baseBranch));
   if (i.hooksGate) anomalies.push(i.hooksGate);
   anomalies.push(...(i.backlogAnomalies ?? []));
@@ -91,6 +105,9 @@ export function orient(i: OrientInputs): OrientPlan {
   }
   if (lease?.state === 'live_elsewhere') {
     return {action: 'nothing_to_do', reason: `another machine (${lease.host}) holds the loop lease (${lease.holder}) until ${lease.expires_at}; an engine started here is refused`, anomalies, blockers: [], lease: i.lease ?? null};
+  }
+  if (i.remote) {
+    return {action: 'nothing_to_do', reason: `git cannot reach the remote (${i.remote.url}); an engine started now would fail`, anomalies, blockers: [], lease: i.lease ?? null};
   }
   if (s.remaining === 0) {
     return {action: 'nothing_to_do', reason: 'the backlog has nothing left; plan the next work', anomalies, blockers: [], lease: i.lease ?? null};

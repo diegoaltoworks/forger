@@ -36,6 +36,21 @@ describe('orient', () => {
     const plan = orient({...base, status: status(), backlogAnomalies: ['#82 lists #81 under Blocked by but it is not linked as blocked-by']});
     expect(plan.anomalies).toEqual(['#82 lists #81 under Blocked by but it is not linked as blocked-by']);
   });
+  test('orient reports remote_unreachable with the URL and git\'s error when ls-remote fails', () => {
+    const remote = {url: 'ssh://github.com/acme/app.git', error: 'ERROR: Repository not found.'};
+    const plan = orient({...base, status: status(), remote});
+    expect(plan.anomalies).toHaveLength(1);
+    expect(plan.anomalies[0]).toContain('remote_unreachable');
+    expect(plan.anomalies[0]).toContain('ssh://github.com/acme/app.git');
+    expect(plan.anomalies[0]).toContain('ERROR: Repository not found.');
+    expect(plan.anomalies[0]).toContain('~/.ssh/config');
+    expect(plan.action).toBe('nothing_to_do');
+  });
+  test('orient reports no anomaly when ls-remote succeeds', () => {
+    const plan = orient({...base, status: status(), remote: null});
+    expect(plan.anomalies).toEqual([]);
+    expect(plan.action).toBe('start');
+  });
   test('no runner and work left starts one', () => {
     expect(orient({...base, status: status()}).action).toBe('start');
   });

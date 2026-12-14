@@ -16,6 +16,12 @@ describe('one tick of the supervisor', () => {
     expect(planTick(ready)).toEqual([{step: 'start'}]);
   });
 
+  test('the supervisor does not start an engine while the remote is unreachable', () => {
+    const anomaly = 'remote_unreachable: git cannot reach ssh://github.com/acme/app.git: ERROR: Repository not found.';
+    const steps = planTick({...ready, plan: {action: 'nothing_to_do', reason: 'git cannot reach the remote', anomalies: [anomaly]}, engineDied: true});
+    expect(steps).toEqual([{step: 'queue', item: {kind: 'remote_unreachable', ticket: null, text: anomaly}}]);
+  });
+
   test('a loop whose engine died without a halt gets a restart step', () => {
     expect(planTick({...ready, engineDied: true})).toEqual([{step: 'restart'}]);
   });

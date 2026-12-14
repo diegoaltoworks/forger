@@ -8,12 +8,12 @@ import type {TerminalEvent} from '../../loop';
 import type {CommandResult} from '../../ports';
 import type {ItemKind, QueuedItem} from './tick';
 
-const URGENT: readonly ItemKind[] = ['halt', 'timeout', 'start_failed', 'restart_limit'];
+const URGENT: readonly ItemKind[] = ['halt', 'timeout', 'start_failed', 'restart_limit', 'remote_unreachable'];
 
 /** Whether `e` ends the occurrence `item` was told about, so the same words later are news. */
 function endsOccurrence(item: QueuedItem, e: TerminalEvent): boolean {
   if (item.kind === 'halt' || item.kind === 'timeout') return e.event === 'halt_cleared' || e.event === 'recovered';
-  if (item.kind === 'start_failed' || item.kind === 'restart_limit') return e.event === 'picked' || e.event === 'merged';
+  if (item.kind === 'start_failed' || item.kind === 'restart_limit' || item.kind === 'remote_unreachable') return e.event === 'picked' || e.event === 'merged';
   return item.ticket !== null && e.ticket === item.ticket && (e.event === 'picked' || e.event === 'answered');
 }
 

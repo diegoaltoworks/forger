@@ -7,7 +7,7 @@
 import {mergedPrOf, reasonSummary, recommendationFor, recoveryFor, type GreenPr, type TerminalEvent} from '../../loop';
 import {approvalFor, type ApprovalAction, type Authority, type OrientAction} from '../supervisor';
 
-export type ItemKind = 'halt' | 'timeout' | 'start_failed' | 'set_aside' | 'owner_review' | 'needs_info' | 'restart_limit' | 'green_pr';
+export type ItemKind = 'halt' | 'timeout' | 'start_failed' | 'set_aside' | 'owner_review' | 'needs_info' | 'restart_limit' | 'green_pr' | 'remote_unreachable';
 
 export interface QueuedItem {
   kind: ItemKind;
@@ -30,7 +30,7 @@ interface HaltFacts {
 }
 
 export interface TickFacts {
-  plan: {action: OrientAction; reason: string};
+  plan: {action: OrientAction; reason: string; anomalies?: string[]};
   /** The lock names an engine that is gone. */
   engineDied: boolean;
   halt: HaltFacts | null;
@@ -84,6 +84,8 @@ function greenPrSteps(facts: TickFacts, authority: (action: ApprovalAction) => A
 export function planTick(facts: TickFacts, authority: (action: ApprovalAction) => Authority = a => approvalFor(a, 'supervisor')): Step[] {
   const steps: Step[] = [];
   const queue = (item: QueuedItem): number => steps.push({step: 'queue', item});
+  const unreachable = facts.plan.anomalies?.find(a => a.startsWith('remote_unreachable:'));
+  if (unreachable !== undefined) queue({kind: 'remote_unreachable', ticket: null, text: unreachable});
   const wanted = engineStep(facts);
   if (wanted !== null) {
     const answer = authority(ACTIONS[wanted]);
