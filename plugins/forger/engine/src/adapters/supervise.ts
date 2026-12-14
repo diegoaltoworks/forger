@@ -40,6 +40,8 @@ export interface SupervisedOptions {
   spentUsd?: ((output: string) => number | null) | undefined;
   /** Ends the group like a deadline does, without marking the run timed out. */
   abort?: AbortSignal | undefined;
+  /** Called with the worker's pid once it has started. */
+  onStart?: ((pid: number) => void) | undefined;
   /** Where the input file is written; the system temp directory by default. */
   inputDir?: string;
 }
@@ -83,6 +85,7 @@ export function runSupervised(opts: SupervisedOptions): Promise<SupervisedResult
       rmSync(inputDir, {recursive: true, force: true});
     }
     const pid = child.pid;
+    if (pid) opts.onStart?.(pid);
 
     let output = '';
     let timedOut = false;

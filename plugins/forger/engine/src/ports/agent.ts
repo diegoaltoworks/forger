@@ -44,6 +44,8 @@ export interface AgentRunOptions {
   killGraceSeconds: number;
   /** Ends the worker's process group (SIGTERM, then SIGKILL after the grace) when aborted, as the loop does on HALT. */
   abort?: AbortSignal | undefined;
+  /** Called with the worker's pid once it has started, so the run can be found if the engine goes. */
+  onStart?: ((pid: number) => void) | undefined;
   /** The run only reads: a sandbox gives it a GitHub token that cannot push or write. */
   readOnly?: boolean | undefined;
   /** A ref of origin (`pull/<n>/head`) the sandbox checks out instead of the ticket branch. */

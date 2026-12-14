@@ -44,6 +44,7 @@ describe('buildStatus', () => {
       },
       current_ticket: 'a',
       in_flight: [{ticket: 'a', pid: 91, session_id: 's1', started_at: 't0', alive: true, stale: false, plan: null}],
+      orphan_workers: [],
       next_pick: 'b',
       remaining: 4,
       workable: 2,
@@ -117,5 +118,16 @@ describe('buildStatus', () => {
       ]);
       expect(r.counters.stall_count).toBe(2);
     });
+  });
+
+  test('status lists a live worker of this repository when no engine is alive', () => {
+    const state = {...defaultState(), status: 'running' as const, in_flight: [
+      {ticket: 'a', pid: 5, session_id: 's1', snapshot: null, started_at: 't0'},
+      {ticket: 'b', pid: 6, session_id: 's2', snapshot: null, started_at: 't0'},
+      {ticket: 'c', pid: null, session_id: 's3', snapshot: null, started_at: 't0'},
+    ]};
+    const inputs = {state, isAlive: (pid: number) => pid === 5, runnerPid: 70, runnerAlive: false, halted: false, remaining: 1, workable: 1, next: null, maxStallIterations: 5, maxConsecutiveFailures: 3, spendLimit: 'none' as const};
+    expect(buildStatus(inputs).orphan_workers).toEqual([{ticket: 'a', pid: 5, end_with: 'kill -TERM -- -5'}]);
+    expect(buildStatus({...inputs, runnerAlive: true}).orphan_workers).toEqual([]);
   });
 });

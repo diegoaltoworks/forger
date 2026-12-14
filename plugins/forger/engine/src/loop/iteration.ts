@@ -208,6 +208,11 @@ export async function runIteration(
       timeoutMinutes,
       killGraceSeconds,
       abort: placement?.abort,
+      onStart: pid => {
+        const current = ctx.store.load();
+        updateRun(current, sessionId, {pid});
+        ctx.store.save(current);
+      },
       pluginRoot: ctx.pluginRoot,
     })
     .finally(() => watch.stop());

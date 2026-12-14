@@ -30,6 +30,8 @@ export interface SandboxStart {
   spentUsd?: ((output: string) => number | null) | undefined;
   /** Ends the worker like a deadline does, without marking the run timed out. */
   abort?: AbortSignal | undefined;
+  /** Called with the worker's pid once it has started. */
+  onStart?: ((pid: number) => void) | undefined;
   /** The run only reads: a sandbox that leaves the host gives it a GitHub token that cannot push or write. */
   readOnly?: boolean | undefined;
   /** A ref of origin to check out instead of the ticket branch. */

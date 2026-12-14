@@ -5,7 +5,7 @@ import {join} from 'path';
 
 import {type BacklogData, backlogFrom, githubBacklog} from '../backlog';
 import type {AgentResult, AgentRunOptions, ProbeRunner} from '../ports';
-import {localStateFor, memoryStateStore} from '../adapters';
+import {localStateFor, memoryStateStore, runSupervised} from '../adapters';
 import {mergeConfig} from '../config';
 import type {StoredPlan} from '../pipeline';
 import {parseIterationLog} from '../supervisor';
@@ -1546,5 +1546,61 @@ describe('AutomationRunner on a worker stop', () => {
     expect(backlog.next()).toBeNull();
     runner.clearHalt();
     expect(readState(root).consecutive_set_asides).toBe(0);
+  });
+});
+
+describe('AutomationRunner stopped by a signal', () => {
+  test("SIGTERM to the engine ends each worker's process group before the lock is released", async () => {
+    const root = mkdtempSync(join(tmpdir(), 'forger-runner-'));
+    dirs.push(root);
+    const config = mergeConfig({limits: {killGraceSeconds: 1, pauseBetweenIterations: 0, pauseAfterFailure: 0}});
+    const handlers = new Map<string, () => void>();
+    let workerPid = 0;
+    let childPid = 0;
+    const seen: {workerAlive: boolean | null; childAlive: boolean | null; lockHeld: boolean | null; code: number | null} = {workerAlive: null, childAlive: null, lockHeld: null, code: null};
+    const alive = (pid: number): boolean => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const pidFile = join(root, 'child.pid');
+    const runner = new AutomationRunner(root, config, backlogFrom(() => backlog, config), {
+      stateStore: localStateFor(root, config),
+      agent: {
+        run: async opts => {
+          const result = runSupervised({
+            command: 'sh',
+            args: ['-c', `sleep 60 & echo $! > ${pidFile}; wait`],
+            cwd: root,
+            input: '',
+            timeoutMs: 60_000,
+            graceMs: opts.killGraceSeconds * 1000,
+            abort: opts.abort,
+            onStart: pid => {
+              workerPid = pid;
+              opts.onStart?.(pid);
+            },
+          });
+          while (!existsSync(pidFile) || readFileSync(pidFile, 'utf-8').trim() === '') await new Promise(r => setTimeout(r, 20));
+          childPid = Number(readFileSync(pidFile, 'utf-8').trim());
+          setTimeout(() => handlers.get('SIGTERM')?.(), 0);
+          return result.then(r => ({...r, reply: '', harnessError: null}));
+        },
+      },
+      gitRunner: () => '',
+      onSignal: (signal, handler) => void handlers.set(signal, handler),
+      exit: code => {
+        seen.code = code;
+        seen.workerAlive = alive(workerPid);
+        seen.childAlive = alive(childPid);
+        seen.lockHeld = existsSync(join(root, config.paths.lock));
+      },
+    });
+    await runner.run(1);
+    expect(seen).toEqual({workerAlive: false, childAlive: false, lockHeld: false, code: 143});
+    expect(readState(root).in_flight.every((r: {pid: number | null}) => r.pid !== null)).toBe(true);
   });
 });
