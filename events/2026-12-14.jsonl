@@ -152,3 +152,4 @@
 {"event":"picked","at":"2026-12-14T09:17:11.513Z","iteration":469,"ticket":"issue-882","reason":null,"commands":"engine"}
 {"event":"picked","at":"2026-12-14T09:20:45.278Z","iteration":470,"ticket":"issue-882","reason":null,"commands":"engine"}
 {"event":"picked","at":"2026-12-14T09:21:39.568Z","iteration":471,"ticket":"issue-882","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-14T09:22:22.032Z","iteration":471,"ticket":"issue-882","reason":"merge: gh pr merge 908 --squash --delete-branch 2>&1 | tail -5; gh pr view 908 --json state,mergedAt"}
