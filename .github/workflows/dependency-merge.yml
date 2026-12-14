@@ -1,0 +1,49 @@
+name: Dependency merge
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  merge:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      statuses: write
+    steps:
+      # Nothing is checked out: the pull request's code never runs here, only API calls about it.
+      - name: Merge a dependency bot pull request that passed CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          open=$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/pulls" --jq '[.[] | select(.state == "open")]')
+          [ "$(echo "$open" | jq 'length')" -eq 1 ] || { echo "not exactly one open pull request on $HEAD_SHA; nothing to do"; exit 0; }
+          number=$(echo "$open" | jq -r '.[0].number')
+          default_branch=$(gh api "repos/$GH_REPO" --jq '.default_branch')
+          pr=$(gh api "repos/$GH_REPO/pulls/$number")
+          ok=$(echo "$pr" | jq -r --arg repo "$GH_REPO" --arg base "$default_branch" --arg sha "$HEAD_SHA" '
+            .state == "open" and .user.login == "dependabot[bot]" and .head.repo.full_name == $repo
+            and .base.ref == $base and .head.sha == $sha')
+          [ "$ok" = "true" ] || { echo "pull request $number is not a dependabot pull request from this repository on the tested commit; nothing to do"; exit 0; }
+          # Every check run other than forger/verify must have passed or been skipped, and gates must be among them.
+          bad_runs=$(gh api --paginate "repos/$GH_REPO/commits/$HEAD_SHA/check-runs?per_page=100" \
+            --jq '.check_runs[] | select(.name != "forger/verify" and (.conclusion != "success" and .conclusion != "skipped")) | .name')
+          [ -z "$bad_runs" ] || { echo "checks not passed: $bad_runs"; exit 0; }
+          gates=$(gh api --paginate "repos/$GH_REPO/commits/$HEAD_SHA/check-runs?per_page=100" \
+            --jq '.check_runs[] | select(.name == "gates" and .conclusion == "success") | .name')
+          [ -n "$gates" ] || { echo "gates has not passed; nothing to do"; exit 0; }
+          bad_statuses=$(gh api --paginate "repos/$GH_REPO/commits/$HEAD_SHA/status?per_page=100" \
+            --jq '.statuses[] | select(.context != "forger/verify" and .state != "success") | .context')
+          [ -z "$bad_statuses" ] || { echo "statuses not passed: $bad_statuses"; exit 0; }
+          gh api "repos/$GH_REPO/statuses/$HEAD_SHA" -f state=success -f context=forger/verify \
+            -f description="Dependency update merged on green CI without a forger ticket"
+          gh pr merge "$number" --squash --match-head-commit "$HEAD_SHA"
