@@ -21,6 +21,8 @@ The install skill puts `forger` on your path. To do it by hand, run `link` once 
 bun <plugin>/bin/work.ts link
 ```
 
+`install` installs forger on the machine or brings every part of it to one version: the engine clone, the launcher link, the harness's plugin, and a list of set-up repositories and loops on another version. It is the command to run to update.
+
 `link` puts a link named `forger` in `~/.local/bin`, or in the folder `--dir` names. It makes that link only and edits no shell profile. It says whether the folder is on `PATH` and prints the line to add when it is not. It refuses to replace a file that is not a link to a forger launcher, and a second run changes nothing. `unlink` removes the link when it points at a forger launcher.
 
 When `FORGER_PLUGIN_ROOT` is set, the launcher runs the engine under that root, so a worker that types `forger` runs the engine that started it. Run every command from the repository root, so the engine finds `.forger/`. `FORGER_DEBUG=1` shows the stack of an unexpected error.
@@ -37,7 +39,7 @@ When `FORGER_PLUGIN_ROOT` is set, the launcher runs the engine under that root, 
 
 **Check a repository.** `check` changes nothing except with `--update` or `--baseline`. `eval`, `screenshot` and `ui` write scores, captures or the baseline.
 
-**Set up and upgrade.** `setup`, `migrate`, `link` and `unlink` change files. `link` and `unlink` change one link only.
+**Set up and upgrade.** `setup`, `migrate`, `install`, `link` and `unlink` change files. `install` writes in the home folder and through the harness's plugin commands, and in a repository only with `--repos`, by pull request. `link` and `unlink` change one link only.
 
 **Change the tracker or the repository.** `release` and `replay` do. `catalogue` and `deps` only read, except with `--update`, `--file` or `--close-superseded`.
 

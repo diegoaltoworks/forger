@@ -21,7 +21,7 @@ import {halt, reset, resume, run, status, watch} from './loop';
 import {handover} from './handover';
 import {hook} from './hook';
 import {intent} from './intent';
-import {link, unlink} from './launcher';
+import {install, link, unlink} from './launcher';
 import {measure} from './measure';
 import {merge} from './merge';
 import {migrate} from './migrate';
@@ -55,6 +55,7 @@ const DECLARED: Command[] = [
   setup,
   link,
   unlink,
+  install,
   migrate,
   packs,
   opinions,
