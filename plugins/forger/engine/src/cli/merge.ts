@@ -1,5 +1,5 @@
 import {ticketNaming} from '../config';
-import {approvalProved, eventLine, guardFilesOfPr, issueOfTicket, mergeMode, mergePr, terminalEvent, ticketFromBranch, verdictsHome, workerIdentity, type MergeMode} from '../loop';
+import {gcBranches, worktreesDirOf, loopRootOf, approvalProved, eventLine, guardFilesOfPr, issueOfTicket, mergeMode, mergePr, terminalEvent, ticketFromBranch, verdictsHome, workerIdentity, type MergeMode} from '../loop';
 import type {CommandRunner} from '../ports';
 import type {Command, CommandContext} from './command';
 import {markRun, moveWorkerTicket, refuseChangedEngine, refuseOtherEngine} from './verify';
@@ -66,6 +66,19 @@ function recordOwnerMerge(ctx: CommandContext, pr: number): void {
   }
 }
 
+/** The merged ticket's worktree and local branch go when the branch still is what merged; what is kept is told on stderr. */
+function removeMergedTicket(ctx: CommandContext, pr: number, head: string): void {
+  try {
+    const run = ctx.run();
+    const branch = run(`gh pr view ${pr} --json headRefName --jq .headRefName`).trim();
+    const root = loopRootOf(run, ctx.projectRoot);
+    const report = gcBranches(run, {root, worktreesDir: worktreesDirOf(root, ctx.config.paths.state)}, {branch, mergedHead: head});
+    for (const l of [...report.removed, ...report.kept]) console.error(l.action === 'removed' ? `removed ${l.what}` : `kept ${l.what}: ${l.why}`);
+  } catch (e) {
+    console.error(`merge: PR #${pr} merged but its worktree and branch were not cleaned up: ${(e as Error).message}`);
+  }
+}
+
 export const merge: Command = {
   name: 'merge',
   needs: 'config',
@@ -95,7 +108,10 @@ export const merge: Command = {
       mode: prMergeMode(ctx, pr),
       delivered: {tracker: () => ctx.tracker(), intakeLabel: config.tracker.label},
       guardFiles: () => guardFilesOfPr(ctx.run(), ctx.projectRoot, pr),
-      onMerged: () => recordOwnerMerge(ctx, pr),
+      onMerged: head => {
+        recordOwnerMerge(ctx, pr);
+        removeMergedTicket(ctx, pr, head);
+      },
     });
     if (r.ticket_warning) console.error(r.ticket_warning);
     if (!r.merged) process.exitCode = 1;

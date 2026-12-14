@@ -1,7 +1,7 @@
 import {describe, expect, test} from 'bun:test';
 
-import type {CapturingRunner, CommandResult} from '../ports';
-import {createWorktree, worktreeAt, rebaseOnBase, removeWorktree, ticketBranch, validTicket, worktreePath} from './worktree';
+import type {CapturingRunner, CommandResult, CommandRunner} from '../ports';
+import {gcBranches, keepReason, parseWorktrees, renderGc, worktreesDirOf, createWorktree, worktreeAt, rebaseOnBase, removeWorktree, ticketBranch, validTicket, worktreePath} from './worktree';
 
 const O = {ticket: 'issue-9', baseBranch: 'main', stateDir: '/r/.forger'};
 const NO_BRANCH = {'rev-parse': {stdout: '', stderr: '', exitCode: 1}};
@@ -183,5 +183,92 @@ describe('rebaseOnBase', () => {
     const {run, calls} = fake({fetch: bad('offline')});
     expect(rebaseOnBase(run, O)).toMatchObject({status: 'error', error: 'fetch failed: offline'});
     expect(calls).toHaveLength(1);
+  });
+});
+
+const ROOT = '/r';
+const WT = '/r/.forger/worktrees';
+const GO = {root: ROOT, worktreesDir: WT};
+
+interface GcWorld {
+  branches: Record<string, {tip: string; prs: Array<{state: string; headRefOid: string}>; path?: string; dirty?: boolean}>;
+  extraWorktrees?: string;
+}
+
+function gcWorld(w: GcWorld): {run: CommandRunner; calls: string[]} {
+  const calls: string[] = [];
+  const run: CommandRunner = cmd => {
+    calls.push(cmd);
+    if (cmd.includes('worktree list')) {
+      const own = Object.entries(w.branches).filter(([, b]) => b.path).map(([n, b]) => `worktree ${b.path}\nHEAD x\nbranch refs/heads/${n}\n`);
+      return [`worktree ${ROOT}\nHEAD x\nbranch refs/heads/main\n`, ...own, w.extraWorktrees ?? ''].join('\n');
+    }
+    if (cmd.includes('for-each-ref')) return Object.keys(w.branches).join('\n');
+    const entry = Object.entries(w.branches).find(([n]) => cmd.includes(`'${n}'`) || cmd.includes(`'refs/heads/${n}'`));
+    if (cmd.includes('rev-parse') && entry) return `${entry[1].tip}\n`;
+    if (cmd.includes('gh pr list') && entry) return JSON.stringify(entry[1].prs);
+    if (cmd.includes('status --porcelain')) {
+      const b = Object.values(w.branches).find(x => x.path && cmd.includes(`'${x.path}'`));
+      return b?.dirty ? ' M f\n' : '';
+    }
+    return '';
+  };
+  return {run, calls};
+}
+
+const mergedPr = (head: string) => [{state: 'MERGED', headRefOid: head}];
+
+describe('keepReason', () => {
+  test('only a branch whose tip is a merged head, with nothing uncommitted, may go', () => {
+    const base = {tip: 'a', prs: [{state: 'MERGED', head: 'a'}], elsewhere: false, dirty: false};
+    expect(keepReason(base)).toBeNull();
+    expect(keepReason({...base, prs: []})).toBe('no merged pull request');
+    expect(keepReason({...base, prs: [{state: 'MERGED', head: 'a'}, {state: 'OPEN', head: 'b'}]})).toBe('an open pull request');
+    expect(keepReason({...base, tip: 'b'})).toBe('commits beyond the merged head');
+    expect(keepReason({...base, dirty: true})).toBe('uncommitted changes in its worktree');
+    expect(keepReason({...base, elsewhere: true})).toBe('checked out in another worktree');
+  });
+});
+
+describe('gcBranches', () => {
+  test("merge removes the ticket's worktree and its local branch when the tip equals the merged head", () => {
+    const {run, calls} = gcWorld({branches: {'feat/issue-9': {tip: 'h1', prs: [], path: `${WT}/issue-9`}}});
+    const r = gcBranches(run, GO, {branch: 'feat/issue-9', mergedHead: 'h1'});
+    expect(r.removed.map(l => l.what)).toEqual([`worktree ${WT}/issue-9`, 'branch feat/issue-9']);
+    expect(calls.some(c => c.includes('worktree remove') && c.includes(`${WT}/issue-9`))).toBe(true);
+    expect(calls.some(c => c.includes("branch -D 'feat/issue-9'"))).toBe(true);
+  });
+  test('gc keeps a branch with commits beyond the merged head and says why', () => {
+    const {run, calls} = gcWorld({branches: {'feat/issue-9': {tip: 'h2', prs: mergedPr('h1'), path: `${WT}/issue-9`}}});
+    const r = gcBranches(run, GO);
+    expect(r.removed).toEqual([]);
+    expect(r.kept).toEqual([{action: 'kept', what: 'branch feat/issue-9', why: 'commits beyond the merged head'}]);
+    expect(calls.some(c => c.includes('worktree remove') || c.includes('branch -D'))).toBe(false);
+    expect(renderGc(r)).toBe('kept branch feat/issue-9: commits beyond the merged head');
+  });
+  test('a worktree with uncommitted changes, an open pull request, or no pull request is kept whole', () => {
+    const {run, calls} = gcWorld({
+      branches: {
+        'feat/issue-1': {tip: 'a', prs: mergedPr('a'), path: `${WT}/issue-1`, dirty: true},
+        'feat/issue-2': {tip: 'b', prs: [{state: 'OPEN', headRefOid: 'b'}]},
+        'feat/issue-3': {tip: 'c', prs: []},
+      },
+    });
+    const r = gcBranches(run, GO);
+    expect(r.removed).toEqual([]);
+    expect(r.kept.map(l => l.why)).toEqual(['uncommitted changes in its worktree', 'an open pull request', 'no merged pull request']);
+    expect(calls.some(c => c.includes('worktree remove') || c.includes('branch -D'))).toBe(false);
+  });
+  test('a merged branch with no worktree loses only its branch', () => {
+    const {run} = gcWorld({branches: {'feat/issue-4': {tip: 'a', prs: mergedPr('a')}}});
+    expect(gcBranches(run, GO).removed.map(l => l.what)).toEqual(['branch feat/issue-4']);
+  });
+  test('a branch checked out in a worktree outside the ticket folder is kept', () => {
+    const {run} = gcWorld({branches: {'feat/issue-5': {tip: 'a', prs: mergedPr('a'), path: '/elsewhere/x'}}});
+    expect(gcBranches(run, GO).kept.map(l => l.why)).toEqual(['checked out in another worktree']);
+  });
+  test('the worktrees folder sits beside the state file', () => {
+    expect(worktreesDirOf('/r', '.forger/state.json')).toBe('/r/.forger/worktrees');
+    expect(parseWorktrees('worktree /a\nbranch refs/heads/x\n\nworktree /b\ndetached\n')).toEqual([{path: '/a', branch: 'x'}, {path: '/b', branch: null}]);
   });
 });

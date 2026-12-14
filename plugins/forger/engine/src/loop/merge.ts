@@ -71,7 +71,7 @@ export interface MergeOptions {
   /** Where the ticket is closed after a merge the code host will not close it for. */
   delivered?: {tracker: () => Pick<Tracker, 'state' | 'labels' | 'apply'>; intakeLabel: string};
   /** Called when this call is what merged the PR, not when it was found merged. */
-  onMerged?: () => void;
+  onMerged?: (head: string) => void;
   pollMs?: number;
   sleep?: ((ms: number) => Promise<void>) | undefined;
 }
@@ -178,7 +178,7 @@ export async function mergePr(run: CommandRunner, opts: MergeOptions): Promise<M
     const after = read();
     if (after?.merged) {
       const done = merged(run, opts, after);
-      opts.onMerged?.();
+      opts.onMerged?.(after.head ?? pr?.head ?? '');
       return done;
     }
     return result(opts.pr, after ?? pr,`gh pr merge did not merge PR #${opts.pr}`);
