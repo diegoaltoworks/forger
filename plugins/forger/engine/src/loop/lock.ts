@@ -41,6 +41,21 @@ export function pidAlive(pid: number): boolean {
   }
 }
 
+/** Polls until the pid is gone; false when the timeout passes first. */
+export async function waitForExit(
+  pid: number,
+  timeoutMs: number,
+  io: {isAlive?: (pid: number) => boolean; sleep: (ms: number) => Promise<void>; now: () => number; pollMs?: number}
+): Promise<boolean> {
+  const isAlive = io.isAlive ?? pidAlive;
+  const end = io.now() + timeoutMs;
+  while (isAlive(pid)) {
+    if (io.now() >= end) return false;
+    await io.sleep(io.pollMs ?? 500);
+  }
+  return true;
+}
+
 export type LockResult =
   | {ok: true; tookOver: number | null | undefined}
   | {ok: false; holder: number};

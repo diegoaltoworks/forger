@@ -3,12 +3,13 @@ import {watchRepos} from './multi';
 import {harnessOfRoot} from './harness-of';
 import {commandsGateProblems, commandsGateRefusal, hooksGateProblems, hooksGateRefusal, modelsGateRefusal, modelsProblems, readCatalogue} from '../checks';
 import {spawnSync} from 'child_process';
-import {relative} from 'path';
-import {greenPrLine, fastForwardRefusal, parseHaltClear, planBaseSync, readBaseSync, RESUME_FORMS, touchesPlugin} from '../loop';
+import {join, relative} from 'path';
+import {currentTicket, greenPrLine, parseWatchedEvents, RunnerLock, waitForExit, fastForwardRefusal, parseHaltClear, planBaseSync, readBaseSync, RESUME_FORMS, touchesPlugin} from '../loop';
 import {detectLayout} from '../config';
 import {cancelledReleaseLine, cancelledReleases, supervisorLine} from '../supervisor';
 import {gitignoreLines} from '../packs';
 import {detachEngine, engineStartLine, readEngineStart} from './detach';
+import type {AutomationState} from '../loop';
 import type {Command} from './command';
 import {engineFacts, engineLines} from './version/command';
 import {readSupervisor, supervisorEngineLine} from './supervise/lease';
@@ -168,9 +169,36 @@ export const resume: Command = {
 export const halt: Command = {
   name: 'halt',
   needs: 'loop',
-  flags: [],
-  help: '  halt [reason]    Manually halt automation',
-  run({positionals, runner}) {
-    runner.halt(positionals[1] || 'Manual halt');
+  flags: ['wait', 'timeout'],
+  help: `  halt [reason] [--wait [--timeout S]]
+                   Manually halt automation; with --wait, block until the runner has stopped and say which ticket it ended on (exit 1 at the timeout)`,
+  async run({positionals, runner, values, stateStore, config, projectRoot, deps}) {
+    const reason = positionals[1] || 'Manual halt';
+    const lock = new RunnerLock(join(projectRoot, config.paths.lock));
+    const pid = lock.liveHolder();
+    const stored = stateStore.readState();
+    const ticket = stored === null ? null : currentTicket(JSON.parse(stored) as AutomationState);
+    const seen = parseWatchedEvents(stateStore.readEvents()).length;
+    runner.halt(reason);
+    if (!values.wait) return;
+    if (pid === null) {
+      console.log('No runner is alive.');
+      return;
+    }
+    const stopped = await waitForExit(pid, parseInt(values.timeout as string, 10) * 1000, {
+      sleep: deps.sleep ?? (ms => new Promise(resolve => setTimeout(resolve, ms))),
+      now: deps.now ?? Date.now,
+    });
+    if (!stopped) {
+      console.error(`Runner pid ${pid} is still alive after ${values.timeout}s.`);
+      process.exitCode = 1;
+      return;
+    }
+    const ended = parseWatchedEvents(stateStore.readEvents())
+      .slice(seen)
+      .filter(e => !(e.event === 'halted' && e.reason === reason))
+      .at(-1);
+    const last = ended?.ticket ?? ticket;
+    console.log(`Runner pid ${pid} has stopped. Last ticket: ${last ?? 'none'}${ended ? `, ended ${ended.event}${ended.reason ? `: ${ended.reason}` : ''}` : ''}.`);
   },
 };

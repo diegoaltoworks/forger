@@ -416,3 +416,7 @@ never has an action the manager does not.
 | Change a principle, this table or a blocking check | `change_principle`, `change_approval_table`, `change_blocking_check` | `owner` | `owner` |
 | Approve or re-approve a screenshot baseline (`ui approve`) | `ui_approve` | `owner` | `owner` |
 | Raise the run budget | `raise_budget` | `never` | `never` |
+
+### Pausing the loop and knowing when it is safe
+
+`halt` writes the HALT file and returns; the Engine stops after the workers it is running. `halt --wait` blocks until the Engine named in the lock has exited and prints the ticket it was on and how that run ended, so the checkout is then safe to touch. It exits 1 if the Engine is still alive after `--timeout` seconds, and returns at once when none is alive.
