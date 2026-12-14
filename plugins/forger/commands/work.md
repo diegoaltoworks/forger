@@ -77,9 +77,10 @@ its `pid` and `host`, and start nothing. When it holds some of your loops and
 not others, `supervise --detach` refuses and names it: tell the owner, whose
 call it is to stop it and have one started over all of them.
 
-Forger installs nothing: surviving a restart of the machine takes the service
-definition `work supervise --unit --repos <path>,<path>` prints, and saving it
-is the owner's choice.
+Surviving a restart of the machine takes a service on the owner's host:
+`work supervise --install --repos <path>,<path>` writes and enables it, and
+writes a file holding the tracker token. Run it only when the owner asks;
+`--unit` prints the definition and writes nothing.
 
 ## 3. Watch when an approval waits on an event
 

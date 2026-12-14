@@ -33,7 +33,7 @@ When `FORGER_PLUGIN_ROOT` is set, the launcher runs the engine under that root, 
 
 **Answer the loop.** `approve`, `send-back`, `decide`, `resume`, `halt`, `reset` and `recover` record an answer or change the halt, so each changes the loop's state.
 
-**Run the loop.** `run` and `supervise` start work. `supervise --unit` prints the service definition and installs nothing.
+**Run the loop.** `run` and `supervise` start work. `supervise --install` writes and enables the service that restarts the supervisor after a reboot, `--uninstall` removes it, and `supervise --unit` prints the definition and installs nothing.
 
 **Check a repository.** `check` changes nothing except with `--update` or `--baseline`. `eval`, `screenshot` and `ui` write scores, captures or the baseline.
 

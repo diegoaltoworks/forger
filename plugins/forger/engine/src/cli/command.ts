@@ -38,6 +38,10 @@ export interface CliDeps {
   now?: () => number;
   /** Stands in for the host's platform, which decides the service definition `supervise --unit` prints. */
   platform?: string;
+  /** Stands in for the home directory the service definition and its environment file are written under. */
+  home?: string | undefined;
+  /** Runs a host service command (systemctl, launchctl, loginctl); the real one spawns it. */
+  service?: ((argv: string[]) => {exitCode: number; stdout: string; stderr: string}) | undefined;
   /** Starts a command in a new session and returns its pid; the real one spawns a detached process. */
   spawnSession?: ((argv: string[], cwd: string) => number) | undefined;
 }

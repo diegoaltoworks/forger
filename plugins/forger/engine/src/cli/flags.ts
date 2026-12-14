@@ -13,6 +13,8 @@ export const FLAGS = {
   wait: {type: 'boolean', default: false},
   once: {type: 'boolean', default: false},
   unit: {type: 'boolean', default: false},
+  install: {type: 'boolean', default: false},
+  uninstall: {type: 'boolean', default: false},
   json: {type: 'boolean', default: false},
   mermaid: {type: 'boolean', default: false},
   update: {type: 'boolean', default: false},
