@@ -276,6 +276,26 @@ push moved the head after the verdict. It also refuses, with a reason, a pull
 request whose base is not `base_branch` in `.forger/workloop.config.json`, or
 whose base it cannot read.
 
+## A pull request that is not a ticket's
+
+A person's fix pull request passes the same `forger/verify` gate as a ticket's. With no ticket to read, `verify` reads the criteria from the pull request's own body: the checkbox items under an `## Acceptance` heading, and nothing else in it. Checkboxes under any other heading are not criteria, and a body with no Acceptance heading is refused. The body must not hold a closing reference (`Closes #n`) or sit on a `feat/issue-<n>` branch, or verify takes that issue as the ticket instead.
+
+The smallest body verify accepts:
+
+```markdown
+## Acceptance
+
+- [ ] Test `the parser rejects an empty name` passes
+- [ ] `bun run check` exits 0
+```
+
+Each item takes one of the forms `check ticket` accepts: a named test, or a command with its expected result. Then run:
+
+```
+bun plugins/forger/bin/work.ts verify --pr N
+bun plugins/forger/bin/work.ts merge --pr N
+```
+
 ## Bounding the verify loop
 
 `handover --pr <n> --json` reads the PR's verdict records and says the next move.
