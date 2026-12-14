@@ -70,9 +70,10 @@ export interface KeptWork {
 
 /**
  * Commits what a run left uncommitted in its worktree to the ticket's branch,
- * so the retry starts from it and the folder can go. Never pushed. The
- * repository's hooks are switched off for this one commit: it is the engine's
- * safety copy, not the worker's change.
+ * and pushes the branch, so the retry starts from it wherever it runs and the
+ * folder can go. The repository's hooks run for the commit; one that refuses
+ * leaves the worktree as it is. A push that fails is an error too, with the
+ * branch named, and the commit stays local.
  */
 export function keepUncommittedWork(run: CapturingRunner, o: Pick<WorktreeOptions, 'ticket' | 'stateDir'>): KeptWork {
   const at = `git -C ${quote(worktreePath(o.stateDir, o.ticket))}`;
@@ -81,7 +82,10 @@ export function keepUncommittedWork(run: CapturingRunner, o: Pick<WorktreeOption
   if (status.stdout.trim() === '') return {kept: false, error: null};
   const added = run(`${at} add -A`);
   if (added.exitCode !== 0) return {kept: false, error: failure(added)};
-  const made = run(`${at} -c core.hooksPath=/dev/null commit -q -m ${quote(KEPT_WORK_MESSAGE)}`);
+  const made = run(`${at} commit -q -m ${quote(KEPT_WORK_MESSAGE)}`);
   if (made.exitCode !== 0) return {kept: false, error: failure(made)};
+  const branch = ticketBranch(o.ticket);
+  const pushed = run(`${at} push -u origin ${quote(branch)}`);
+  if (pushed.exitCode !== 0) return {kept: true, error: `push of ${branch} failed: ${failure(pushed)}`};
   return {kept: true, error: null};
 }

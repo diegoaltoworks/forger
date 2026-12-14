@@ -785,9 +785,9 @@ export class AutomationRunner {
         const kept = this.sandbox.keep?.(o) ?? {kept: false, error: null};
         if (kept.error) {
           keepFailed = kept.error;
-          this.logger.log('WARN', `Could not keep the uncommitted work of ${ticket}: ${kept.error}; the worktree stays`);
+          this.logger.log('WARN', `Could not keep the uncommitted work of ${ticket} on its branch: ${kept.error}; the worktree stays`);
         }
-        return kept.kept;
+        return kept.kept && !kept.error;
       },
       finish: conflicted => {
         if (keepFailed && !conflicted) return;

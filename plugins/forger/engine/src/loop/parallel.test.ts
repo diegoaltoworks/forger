@@ -94,9 +94,30 @@ describe('keepUncommittedWork', () => {
     expect(keepUncommittedWork(run, O)).toEqual({kept: true, error: null});
     expect(calls.some(c => c.includes(' add -A'))).toBe(true);
     const commit = calls.find(c => c.includes(' commit '))!;
-    expect(commit).toContain('core.hooksPath=/dev/null');
+    expect(commit).not.toContain('hooksPath');
+    expect(commit).not.toContain('--no-verify');
     expect(commit).toContain(KEPT_WORK_MESSAGE);
-    expect(calls.some(c => c.includes('push'))).toBe(false);
+    expect(calls.some(c => c.includes('push -u origin') && c.includes('feat/'))).toBe(true);
+  });
+  test('a run ended by its time limit leaves its changes committed and pushed on its branch', () => {
+    const {run, calls} = fake({'status --porcelain': ok(' M a.ts\n')});
+    expect(keepUncommittedWork(run, O).error).toBeNull();
+    const at = (what: string) => calls.findIndex(c => c.includes(what));
+    expect(at(' commit ')).toBeGreaterThan(at(' add -A'));
+    expect(at(' push ')).toBeGreaterThan(at(' commit '));
+    expect(calls.every(c => !c.includes('push') || !/ (main|origin\/main)\b/.test(c))).toBe(true);
+  });
+  test('a run ended by HALT or a signal does the same', () => {
+    const {run, calls} = fake({'status --porcelain': ok('?? new.ts\n')});
+    expect(keepUncommittedWork(run, O)).toEqual({kept: true, error: null});
+    expect(calls.filter(c => c.includes(' push '))).toHaveLength(1);
+  });
+  test('a push that fails is logged and the worktree is kept', () => {
+    const {run} = fake({'status --porcelain': ok(' M a.ts'), ' push ': {stdout: '', stderr: 'rejected', exitCode: 1}});
+    const kept = keepUncommittedWork(run, O);
+    expect(kept.kept).toBe(true);
+    expect(kept.error).toContain('push of');
+    expect(kept.error).toContain('rejected');
   });
   test('a worktree with no uncommitted change is removed with no commit made', () => {
     const {run, calls} = fake({'status --porcelain': ok('')});
