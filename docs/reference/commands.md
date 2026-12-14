@@ -57,14 +57,14 @@ $ forger status --json
 
 The launcher runs the long path, `bun <plugin>/bin/work.ts <command>`, and exits with its exit code. Run every command from the repository root, so the engine finds `.forger/`. Inside a harness a command file names every engine call by the long path, as `${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts`: a worker an engine started runs that engine (the engine exports its own root as `FORGER_PLUGIN_ROOT`, and the launcher honours it), any other session runs the plugin's own at `${CLAUDE_PLUGIN_ROOT}/bin/work.ts`; from a clone it is at `<clone>/plugins/forger/bin/work.ts`. Most commands take `--json` for machine-readable output.
 
-`forger --help` lists every command with its flags. The tables name each command and its main argument only.
+`forger --help` lists every command in one line under a heading. `forger <command> --help` prints one command's flags and full text. The tables name each command and its main argument only.
 
 ```sh run
-bun plugins/forger/bin/work.ts --help | grep -m1 'work loop'
+bun plugins/forger/bin/work.ts --help | grep -m1 'Getting started'
 ```
 
 ```output
-work loop runner
+Getting started:
 ```
 
 ### Run the loop

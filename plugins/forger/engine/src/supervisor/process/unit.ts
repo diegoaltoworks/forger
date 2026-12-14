@@ -99,6 +99,26 @@ function container(i: UnitInputs, image: string): string {
   ].join('\n');
 }
 
+/** Where the host reads the definition from, relative to the home directory; null for a container, which has no file. */
+export function unitFile(kind: UnitKind): string | null {
+  if (kind === 'systemd') return '.config/systemd/user/forger-supervisor.service';
+  if (kind === 'launchd') return 'Library/LaunchAgents/forger.supervisor.plist';
+  return null;
+}
+
+export const UNIT_NAME = 'forger-supervisor';
+export const LAUNCHD_LABEL = 'forger.supervisor';
+export const ENVIRONMENT_FILE_PATH = ENVIRONMENT_FILE;
+
+const PLAIN = /^[A-Za-z0-9_.\/:@%+=,-]+$/;
+
+/** One NAME=value line that systemd's EnvironmentFile and a POSIX shell read alike; null when no such quoting exists. */
+export function environmentLine(name: string, value: string): string | null {
+  if (PLAIN.test(value)) return `${name}=${value}`;
+  if (/['\n\r]/.test(value)) return null;
+  return `${name}='${value}'`;
+}
+
 export function planUnit(i: UnitInputs): UnitPlan {
   const done = (kind: UnitKind, text: string): UnitPlan => ({ok: true, kind, environment_file: `~/${ENVIRONMENT_FILE}`, text});
   if (i.container) return done('container', container(i, i.container.image));

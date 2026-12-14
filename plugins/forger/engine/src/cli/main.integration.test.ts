@@ -480,13 +480,17 @@ describe('setup --sandbox', () => {
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'forger-cli-setup-')));
     dirs.push(root);
     process.chdir(root);
-    const none = JSON.parse(await capture(['setup', '--json', '--gates', 'make test', '--tracker', 'local', '--sandbox', 'docker'], () => '27.0'));
+    const dockerOnly: CommandRunner = cmd => {
+      if (cmd.startsWith('git rev-parse --verify')) throw new Error('no commits');
+      return '27.0';
+    };
+    const none = JSON.parse(await capture(['setup', '--json', '--gates', 'make test', '--tracker', 'local', '--sandbox', 'docker'], dockerOnly));
     expect(none.sandbox.docker.image).toBe(false);
     expect(process.exitCode).toBe(1);
     process.exitCode = 0;
     mkdirSync(join(root, '.devcontainer'));
     writeFileSync(join(root, '.devcontainer', 'devcontainer.json'), '{"image": "mine:1"}');
-    const out = JSON.parse(await capture(['setup', '--json', '--gates', 'make test', '--tracker', 'local', '--sandbox', 'docker'], () => '27.0'));
+    const out = JSON.parse(await capture(['setup', '--json', '--gates', 'make test', '--tracker', 'local', '--sandbox', 'docker'], dockerOnly));
     expect(out.sandbox).toEqual({sandbox: 'docker', docker: {reachable: true, fix: [], image: true}});
     expect(process.exitCode ?? 0).toBe(0);
     await capture(['setup', '--json', '--sandbox', 'nope']);
@@ -583,39 +587,92 @@ describe('setup creates the loop labels', () => {
   });
 });
 
-describe('setup requires the forger/verify check', () => {
-  function inRepo(): void {
+describe('setup and branch protection', () => {
+  function inRepo(): string {
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'forger-cli-protect-')));
     dirs.push(root);
     process.chdir(root);
+    return root;
   }
 
-  test('adds it to the base branch required checks on a GitHub tracker', async () => {
-    inRepo();
-    const calls: string[] = [];
-    const run: CommandRunner = cmd => {
-      calls.push(cmd);
-      return cmd.endsWith('/protection/required_status_checks') ? JSON.stringify({contexts: ['gates']}) : '';
-    };
-    const out = JSON.parse(await capture(['setup', '--json'], run));
-    expect(out.verify_check).toEqual({required: true, added: true});
-    expect(calls).toContain("gh api -X POST repos/{owner}/{repo}/branches/main/protection/required_status_checks/contexts -f 'contexts[]=forger/verify'");
+  const onBranch = (branch: string, calls: string[] = []): CommandRunner => cmd => {
+    calls.push(cmd);
+    if (cmd.startsWith('git rev-parse --verify')) return 'abc123';
+    if (cmd === 'git symbolic-ref --short HEAD') return branch;
+    if (cmd === 'git symbolic-ref --short refs/remotes/origin/HEAD') return 'origin/main';
+    return cmd.endsWith('/protection/required_status_checks') ? JSON.stringify({contexts: ['gates']}) : '';
+  };
+
+  test('setup on the base branch refuses and writes nothing', async () => {
+    const root = inRepo();
+    const err = spyOn(console, 'error').mockImplementation(() => {});
+    const out = await capture(['setup', '--json'], onBranch('main'));
+    const message = err.mock.calls.map(c => c.join(' ')).join('\n');
+    err.mockRestore();
+    expect(process.exitCode).toBe(1);
+    process.exitCode = 0;
+    expect(out).toBe('');
+    expect(message).toContain('base branch');
+    expect(existsSync(join(root, '.forger'))).toBe(false);
+    expect(existsSync(join(root, '.gitignore'))).toBe(false);
   });
 
-  test('reports it when the token cannot change the protection', async () => {
+  test('setup on another branch writes as usual', async () => {
+    const root = inRepo();
+    const out = JSON.parse(await capture(['setup', '--json'], onBranch('forger-setup')));
+    expect(out.files.length).toBeGreaterThan(0);
+    expect(existsSync(join(root, '.forger'))).toBe(true);
+  });
+
+  test('a repository with no commits is set up on its first branch', async () => {
+    const root = inRepo();
+    const run: CommandRunner = cmd => {
+      if (cmd.startsWith('git rev-parse --verify')) throw new Error('no commits');
+      return cmd === 'git symbolic-ref --short HEAD' ? 'main' : '';
+    };
+    const out = JSON.parse(await capture(['setup', '--json'], run));
+    expect(out.files.length).toBeGreaterThan(0);
+    expect(existsSync(join(root, '.forger'))).toBe(true);
+  });
+
+  test('setup without --protect leaves branch protection alone and prints the command', async () => {
+    inRepo();
+    const calls: string[] = [];
+    const run = onBranch('forger-setup', calls);
+    const json = JSON.parse(await capture(['setup', '--json'], run));
+    expect(json.verify_check).toBeUndefined();
+    expect(calls.some(c => c.includes('/protection'))).toBe(false);
+    const text = await capture(['setup'], run);
+    expect(text).toContain('protection left alone: run setup --protect');
+    expect(text).toContain('forger/verify');
+    expect(calls.some(c => c.includes('/protection'))).toBe(false);
+  });
+
+  test('setup --protect reports the protection as a change', async () => {
+    inRepo();
+    const calls: string[] = [];
+    const run = onBranch('forger-setup', calls);
+    const json = JSON.parse(await capture(['setup', '--json', '--protect'], run));
+    expect(json.verify_check).toEqual({required: true, added: true});
+    expect(calls).toContain("gh api -X POST repos/{owner}/{repo}/branches/main/protection/required_status_checks/contexts -f 'contexts[]=forger/verify'");
+    expect(await capture(['setup', '--protect'], run)).toContain('changed  main now requires forger/verify');
+  });
+
+  test('setup --protect says what it could not change and why', async () => {
     inRepo();
     const run: CommandRunner = cmd => {
       if (cmd.includes('/protection')) throw new Error('gh: Must have admin rights to Repository. (HTTP 403)');
       return '';
     };
-    const out = JSON.parse(await capture(['setup', '--json'], run));
-    expect(out.verify_check).toMatchObject({required: false, added: false, error: expect.stringContaining('admin rights')});
+    const json = JSON.parse(await capture(['setup', '--json', '--protect'], run));
+    expect(json.verify_check).toMatchObject({required: false, added: false, error: expect.stringContaining('admin rights')});
+    expect(await capture(['setup', '--protect'], run)).toContain('! could not make main require forger/verify');
   });
 
   test('a local tracker leaves the protection alone', async () => {
     inRepo();
     const calls: string[] = [];
-    const out = JSON.parse(await capture(['setup', '--json', '--tracker', 'local'], cmd => (calls.push(cmd), '')));
+    const out = JSON.parse(await capture(['setup', '--json', '--protect', '--tracker', 'local'], cmd => (calls.push(cmd), '')));
     expect(out.verify_check).toBeUndefined();
     expect(calls.some(c => c.includes('/protection'))).toBe(false);
   });
@@ -1952,7 +2009,7 @@ describe('models gate', () => {
       return listing;
     }
     if (cmd.startsWith('git ls-files')) return cmd.split("'").filter(p => p.startsWith('.opencode/')).join('\n');
-    if (cmd.startsWith('git check-ignore')) throw new Error('exit 1');
+    if (cmd.startsWith('git check-ignore') || cmd.startsWith('git rev-parse --verify')) throw new Error('exit 1');
     return 'main';
   };
 
@@ -2019,6 +2076,55 @@ describe('models gate', () => {
     const text = await capture(['setup', '--no-starter', '--harness', 'opencode'], answers(''));
     expect(text).toContain('! model_by_priority.default.model resolves to "sonnet"');
     expect(text).toContain('opencode models');
+  });
+});
+
+describe('help', () => {
+  async function printed(argv: string[]): Promise<string> {
+    const lines: string[] = [];
+    const spy = spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
+      lines.push(args.join(' '));
+    });
+    try {
+      await main(argv, {});
+    } finally {
+      spy.mockRestore();
+    }
+    return lines.join('\n');
+  }
+
+  test('help with a command name prints only that command', async () => {
+    const out = await printed(['help', 'status']);
+    expect(out).toContain('forger status');
+    expect(out).not.toContain('forger setup');
+    expect(out).not.toContain('Getting started');
+  });
+
+  test("a command run with --help prints that command's help", async () => {
+    expect(await printed(['status', '--help'])).toBe(await printed(['help', 'status']));
+  });
+
+  test('help alone, --help and -h print the overview', async () => {
+    const overview = await printed(['--help']);
+    expect(overview).toContain('Getting started:');
+    expect(await printed(['help'])).toBe(overview);
+    expect(await printed(['-h'])).toBe(overview);
+  });
+
+  test('help for an unknown command says so and exits 2', async () => {
+    const lines: string[] = [];
+    const spy = spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+      lines.push(args.join(' '));
+    });
+    process.exitCode = 0;
+    try {
+      await main(['help', 'nosuch'], {});
+    } finally {
+      spy.mockRestore();
+    }
+    expect(lines.join('\n')).toContain('unknown command nosuch');
+    expect(process.exitCode).toBe(2);
+    process.exitCode = 0;
   });
 });
 
