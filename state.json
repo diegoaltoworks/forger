@@ -404,7 +404,10 @@
       "ticket": "issue-859",
       "pid": null,
       "session_id": "eb2de2a7-57e2-4884-a279-35b32506d0d1",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-14T09:00:08.330Z",
       "plan": {
         "stages": [
