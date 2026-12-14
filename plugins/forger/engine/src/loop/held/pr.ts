@@ -8,7 +8,7 @@ import type {CommandRunner} from '../../ports';
 import {guardFilesTouched} from './files';
 
 /** The project's own `guard_paths`; none when it has no safety file. */
-export function projectGuardPaths(projectRoot: string): string[] {
+function projectGuardPaths(projectRoot: string): string[] {
   const file = forgerPath(projectRoot, SAFETY_PATH);
   return existsSync(file) ? (parseSafetyConfig(readFileSync(file, 'utf-8')).guard_paths ?? []) : [];
 }

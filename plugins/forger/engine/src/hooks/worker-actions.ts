@@ -10,12 +10,12 @@
 
 import {programName} from './shell';
 
-export const REVIEW_RULE = 'review-write';
-export const WORKFLOW_RULE = 'workflow-run';
-export const REPO_CONFIG_RULE = 'repo-config';
-export const ISSUE_EDIT_RULE = 'issue-edit';
-export const GIT_HOOKS_RULE = 'git-hooks';
-export const APPROVAL_RULE = 'approval-post';
+const REVIEW_RULE = 'review-write';
+const WORKFLOW_RULE = 'workflow-run';
+const REPO_CONFIG_RULE = 'repo-config';
+const ISSUE_EDIT_RULE = 'issue-edit';
+const GIT_HOOKS_RULE = 'git-hooks';
+const APPROVAL_RULE = 'approval-post';
 
 export type WorkerActionRule = typeof REVIEW_RULE | typeof WORKFLOW_RULE | typeof REPO_CONFIG_RULE | typeof ISSUE_EDIT_RULE | typeof GIT_HOOKS_RULE | typeof APPROVAL_RULE;
 
@@ -32,7 +32,7 @@ export const WORKER_ACTION_MESSAGES: Record<WorkerActionRule, string> = {
 const APPROVAL_MARKER = /^\s*[-*]\s+\d{4}-\d{2}-\d{2},\s[^:]+:\s*(approved|approval withdrawn)\s*$/im;
 
 /** Whether text carries the owner's approval marker. */
-export function carriesApprovalMarker(text: string): boolean {
+function carriesApprovalMarker(text: string): boolean {
   return APPROVAL_MARKER.test(text);
 }
 
@@ -173,8 +173,8 @@ function gitSkipsHooks(words: string[], git: {args: string[]}): boolean {
 const HOOK_VARS = /^(HUSKY|HUSKY_SKIP_HOOKS|GIT_CONFIG_COUNT|GIT_CONFIG_PARAMETERS|GIT_CONFIG_GLOBAL|GIT_CONFIG_SYSTEM|GIT_CONFIG_NOSYSTEM|GIT_CONFIG_KEY_\d+|GIT_CONFIG_VALUE_\d+|GIT_TEMPLATE_DIR)$/;
 
 export interface ActionContext {
-  assigns?: string[];
-  readFile?: (path: string) => string | null;
+  assigns?: string[] | undefined;
+  readFile?: ((path: string) => string | null) | undefined;
   gitArgs: (words: string[]) => {args: string[]} | null;
 }
 
