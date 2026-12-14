@@ -4,3 +4,4 @@
 {"event":"engine_started","at":"2026-12-14T05:12:48.274Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
 {"event":"lease_held","at":"2026-12-14T05:13:02.226Z","iteration":437,"ticket":null,"reason":"the loop lease is held by Diego-X1:329856:7e551703 until 2026-12-14T05:27:52.764Z"}
 {"event":"picked","at":"2026-12-14T05:13:09.177Z","iteration":438,"ticket":"issue-816","reason":null,"commands":"engine"}
+{"event":"owner_told","at":"2026-12-14T05:13:25.462Z","iteration":0,"ticket":"issue-783","reason":"The sandbox and launcher pages live under reference, and the managing page is named for the manager","item":"needs_info"}
