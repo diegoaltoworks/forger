@@ -206,3 +206,4 @@
 {"event":"owner_told","at":"2026-12-14T13:27:39.118Z","iteration":0,"ticket":null,"reason":"PR #906 is green and merge refused it: GraphQL: 2 of 2 required status checks are expected. (mergePullRequest)","item":"green_pr"}
 {"event":"owner_told","at":"2026-12-14T13:27:39.118Z","iteration":0,"ticket":null,"reason":"PR #907 is green and merge refused it: GraphQL: 2 of 2 required status checks are expected. (mergePullRequest)","item":"green_pr"}
 {"event":"owner_told","at":"2026-12-14T13:27:39.118Z","iteration":0,"ticket":null,"reason":"PR #908 is green and merge refused it: GraphQL: 2 of 2 required status checks are expected. (mergePullRequest)","item":"green_pr"}
+{"event":"owner_review","at":"2026-12-14T13:31:30.626Z","iteration":479,"ticket":"issue-857","reason":"PR #905"}
