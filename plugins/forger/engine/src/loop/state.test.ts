@@ -53,8 +53,8 @@ describe('migrateState plan', () => {
     const run = {ticket: 'a', pid: 1, session_id: 's', snapshot: null, started_at: 't'};
     const plan = {stages: []};
     const s = migrateState({in_flight: [run, {...run, session_id: 's2', plan}]});
-    expect(s.in_flight[0].plan).toBeUndefined();
-    expect(s.in_flight[1].plan).toEqual(plan);
+    expect(s.in_flight[0]?.plan).toBeUndefined();
+    expect(s.in_flight[1]?.plan).toEqual(plan);
   });
 });
 

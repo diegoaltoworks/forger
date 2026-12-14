@@ -18,7 +18,7 @@ function fake(replies: Record<string, CommandResult>): {run: CapturingRunner; ca
     run: cmd => {
       calls.push(cmd);
       const key = Object.keys(replies).find(k => cmd.includes(k));
-      return key ? replies[key] : ok();
+      return key ? replies[key]! : ok();
     },
   };
 }

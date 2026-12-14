@@ -127,7 +127,7 @@ describe('a cited command', () => {
 
   test('a log line without a folder means the root, and the folder survives parsing', () => {
     expect(cites({fileLines: () => null, commands: parseCommandLog('{"command":"bun test","exit":0}\n')}, 'bun test')).toBe(true);
-    expect(parseCommandLog(logLine({command: 'x', exit: 0, output: '', dir: 'app'}))[0].dir).toBe('app');
+    expect(parseCommandLog(logLine({command: 'x', exit: 0, output: '', dir: 'app'}))[0]?.dir).toBe('app');
   });
 
   const inCopy = (command: string, dir: string): CopyRecord => ({...logged(command, dir), roots: ['/tmp/verify-1', '/private/tmp/verify-1']});
@@ -180,22 +180,22 @@ describe('output cut to the log limit', () => {
     expect(kept(long(['(pass) a'])).k.truncated).toBe(true);
     expect(keepOutput('short', 1000)).toEqual({output: 'short', truncated: false});
     const run = parseCommandLog(logLine({command: 'x', exit: 0, output: 'o', truncated: true}))[0];
-    expect(run.truncated).toBe(true);
+    expect(run?.truncated).toBe(true);
   });
 
   test('a cited test with no result in a log with a cut record is cannot_tell and the entry says the output was cut', () => {
     const {commands} = kept(long(['(pass) other test']));
     const entry = {criterion: '1', verdict: 'cannot_tell' as const, evidence: [{kind: 'test' as const, ref: 'missing test'}], demoted: `${EVIDENCE_DEMOTION}test missing test`};
-    expect(evidenceHolds(rec(commands), entry.evidence[0])).toBe(false);
+    expect(evidenceHolds(rec(commands), entry.evidence[0]!)).toBe(false);
     const [noted] = noteCutOutput([entry], commands);
-    expect(noted.verdict).toBe('cannot_tell');
-    expect(noted.demoted).toContain('was cut');
-    expect(noteCutOutput([entry], [{command: 'x', exit: 0, output: ''}])[0].demoted).toBe(entry.demoted);
+    expect(noted?.verdict).toBe('cannot_tell');
+    expect(noted?.demoted).toContain('was cut');
+    expect(noteCutOutput([entry], [{command: 'x', exit: 0, output: ''}])[0]?.demoted).toBe(entry.demoted);
   });
 
   test("the cut-output note is added only when the cited command's own record was cut", () => {
     const demoted = `${EVIDENCE_DEMOTION}test missing test`;
-    const noted = (refs: {kind: 'test' | 'command'; ref: string}[], commands: CopyRecord['commands']) => noteCutOutput([{evidence: refs, demoted}], commands, ['/tmp/verify-1'])[0].demoted !== demoted;
+    const noted = (refs: {kind: 'test' | 'command'; ref: string}[], commands: CopyRecord['commands']) => noteCutOutput([{evidence: refs, demoted}], commands, ['/tmp/verify-1'])[0]?.demoted !== demoted;
     const unreported = {kind: 'test' as const, ref: 'missing test'};
     const cmd = (ref: string) => ({kind: 'command' as const, ref});
     const log = [
@@ -206,7 +206,7 @@ describe('output cut to the log limit', () => {
     expect(noted([cmd('never run'), unreported], log)).toBe(false);
     expect(noted([{kind: 'test', ref: 'whole test'}], log)).toBe(false);
     expect(noted([cmd('bun run build'), unreported], log)).toBe(true);
-    expect(noted([cmd('cd /tmp/verify-1/app && bun test'), unreported], [{...log[0], truncated: true}])).toBe(true);
+    expect(noted([cmd('cd /tmp/verify-1/app && bun test'), unreported], [{...log[0]!, truncated: true}])).toBe(true);
   });
 
   test('a log record with no truncated field parses as before', () => {

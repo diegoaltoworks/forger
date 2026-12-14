@@ -60,7 +60,7 @@ describe('extractVerdict', () => {
     ['fenced', `Here you go:\n\`\`\`json\n${body}\n\`\`\`\nDone`],
     ['surrounded', `thinking... ${body} bye`],
   ])('%s', (_n, out) => {
-    expect(extractVerdict(out)?.[0].criterion).toBe('c1');
+    expect(extractVerdict(out)?.[0]?.criterion).toBe('c1');
   });
   test('garbage is null', () => {
     expect(extractVerdict('no json here')).toBeNull();

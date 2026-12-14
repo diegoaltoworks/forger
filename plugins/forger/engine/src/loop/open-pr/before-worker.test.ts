@@ -116,8 +116,8 @@ describe('an open pull request before a worker', () => {
     await r.runIteration(1);
     expect(calls.merge).toEqual([]);
     expect(calls.agent).toHaveLength(1);
-    expect(calls.agent[0].prompt).toContain('PR #75');
-    expect(calls.agent[0].prompt).toContain('verify said block');
+    expect(calls.agent[0]?.prompt).toContain('PR #75');
+    expect(calls.agent[0]?.prompt).toContain('verify said block');
   });
 
   test('a failed check starts a worker told which check failed, and nothing is verified', async () => {
@@ -125,7 +125,7 @@ describe('an open pull request before a worker', () => {
     const {runner: r} = runner(ports({...green, checks: 'failure', failing_checks: ['gates']}, 'pass', calls), calls);
     await r.runIteration(1);
     expect(calls.verify).toEqual([]);
-    expect(calls.agent[0].prompt).toContain('failing checks: gates');
+    expect(calls.agent[0]?.prompt).toContain('failing checks: gates');
   });
 
   test('the worker prompt for a ticket with a failing pull request names the check and its last log lines', async () => {
@@ -182,8 +182,8 @@ describe('a pull request behind its base', () => {
     await r.runIteration(1);
     expect(calls.steps).toEqual([]);
     expect(calls.agent).toHaveLength(1);
-    expect(calls.agent[0].prompt).toContain('PR #75');
-    expect(calls.agent[0].prompt).toContain('it conflicts with the base branch');
+    expect(calls.agent[0]?.prompt).toContain('PR #75');
+    expect(calls.agent[0]?.prompt).toContain('it conflicts with the base branch');
   });
 
   test('an update of a behind branch is recorded as a branch_updated event', async () => {
@@ -201,8 +201,8 @@ describe('a pull request behind its base', () => {
     await r.runIteration(1);
     expect(calls.verify).toEqual([]);
     expect(calls.merge).toEqual([]);
-    expect(calls.agent[0].prompt).toContain('failing checks: gates');
-    expect(calls.agent[0].prompt).toContain('fetch that branch');
+    expect(calls.agent[0]?.prompt).toContain('failing checks: gates');
+    expect(calls.agent[0]?.prompt).toContain('fetch that branch');
   });
 
   test('a failed update sends the ticket to a worker and records no event', async () => {
@@ -211,7 +211,7 @@ describe('a pull request behind its base', () => {
     const {runner: r, root} = runner(broken, calls);
     await r.runIteration(1);
     expect(calls.verify).toEqual([]);
-    expect(calls.agent[0].prompt).toContain('could not be updated from main');
+    expect(calls.agent[0]?.prompt).toContain('could not be updated from main');
     expect(events(root).filter(e => e.event === 'branch_updated')).toEqual([]);
   });
 
@@ -220,7 +220,7 @@ describe('a pull request behind its base', () => {
     const {runner: r} = runner(ports(behind, 'unclear', calls), calls);
     await r.runIteration(1);
     expect(calls.merge).toEqual([]);
-    expect(calls.agent[0].prompt).toContain('verify said unclear');
+    expect(calls.agent[0]?.prompt).toContain('verify said unclear');
   });
 
   test('an owner reviews ticket and another account are not updated', async () => {
@@ -301,9 +301,9 @@ describe('a sent back pull request', () => {
     const {runner: r, root} = runner(ports(behind, 'pass', calls), calls, ownerReviews);
     appendFileSync(join(root, mergeConfig({}).paths.events), eventLine(terminalEvent('sent_back', 0, 'the_ticket', 'PR #75: the wording is wrong', new Date(), {head: 'abc'})));
     await r.runIteration(1);
-    expect(calls.agent[0].prompt).toContain('PR #75 for this ticket is already open');
-    expect(calls.agent[0].prompt).toContain('the owner sent it back: the wording is wrong');
-    expect(calls.agent[0].prompt).toContain('Do not run `merge`');
+    expect(calls.agent[0]?.prompt).toContain('PR #75 for this ticket is already open');
+    expect(calls.agent[0]?.prompt).toContain('the owner sent it back: the wording is wrong');
+    expect(calls.agent[0]?.prompt).toContain('Do not run `merge`');
     expect([calls.update, calls.verify, calls.merge]).toEqual([[], [], []]);
   });
 
