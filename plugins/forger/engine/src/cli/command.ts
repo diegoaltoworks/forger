@@ -9,6 +9,7 @@ import type {Backlog} from '../backlog';
 import type {WorkloopConfig} from '../config';
 import type {AutomationRunner} from '../loop';
 import type {AgentRunner, CapturingRunner, CommandRunner, Sandbox, StateStore, Tracker} from '../ports';
+import type {Group} from './help';
 import type {FlagName, Values} from './flags';
 
 export interface CliDeps {
@@ -31,12 +32,18 @@ export interface CliDeps {
   restart?: () => number;
   /** Runs one of this engine's commands in a repository and waits for it; the real one spawns the plugin's CLI there. */
   engine?: (repo: string, args: string[]) => {exitCode: number; stdout: string; stderr: string};
+  /** Runs one program with its arguments, optionally in a folder, and waits for it; the real one spawns it. `install` runs git and the harness's plugin commands through it. */
+  shell?: (argv: string[], cwd?: string) => {exitCode: number; stdout: string; stderr: string};
   /** Registers what ends a long-running command; the real one listens for SIGTERM and SIGINT. */
   onStop?: (handler: (signal: string) => void) => void;
   /** Stands in for the clock, in milliseconds. */
   now?: () => number;
   /** Stands in for the host's platform, which decides the service definition `supervise --unit` prints. */
   platform?: string;
+  /** Stands in for the home directory: the service definition and its environment file are written under it, and the harness's plugin record is read from it. */
+  home?: string | undefined;
+  /** Runs a host service command (systemctl, launchctl, loginctl); the real one spawns it. */
+  service?: ((argv: string[]) => {exitCode: number; stdout: string; stderr: string}) | undefined;
   /** Starts a command in a new session and returns its pid; the real one spawns a detached process. */
   spawnSession?: ((argv: string[], cwd: string) => number) | undefined;
 }
@@ -73,9 +80,17 @@ export interface CommandContext {
 
 export interface Command {
   name: string;
+
   needs: Stage;
   flags: FlagName[];
   /** The command's lines in the usage text, verbatim. */
   help: string;
   run(ctx: CommandContext): void | Promise<void>;
+}
+
+/** A registered command: the command with its place in the overview `forger --help` prints. */
+export interface ListedCommand extends Command {
+  /** One sentence. */
+  summary: string;
+  group: Group;
 }

@@ -1,6 +1,9 @@
 import {execCapture} from '../adapters';
 import {capturing} from '../ports';
+import {homedir} from 'os';
 import {join} from 'path';
+
+import {dropGoneForgerEntries} from '../packs';
 
 import {gcBranches, gcVerifyCheckouts, loopRootOf, mergeReports, processAlive, createWorktree, rebaseOnBase, removeWorktree, renderGc, stateDirFor, worktreesDirOf} from '../loop';
 import type {Command} from './command';
@@ -62,7 +65,8 @@ export const gc: Command = {
   flags: ['json'],
   help: `  gc [--json]      Remove what merged tickets and dead verifies left behind: the worktree and local branch
                    of each ticket whose pull request merged and whose branch tip is that pull request's head,
-                   and each verify checkout whose verify process is not alive. Prints one line per thing
+                   and each verify checkout whose verify process is not alive, and each per-folder forger entry in the
+                   harness's plugin record whose folder is gone (a backup of the record is kept beside it). Prints one line per thing
                    removed and one per thing kept with why (an open pull request, commits beyond the merged
                    head, uncommitted changes, a running verify)`,
   run(ctx) {
@@ -72,6 +76,9 @@ export const gc: Command = {
       gcBranches(run, {root, worktreesDir: worktreesDirOf(root, ctx.config.paths.state)}),
       gcVerifyCheckouts(run, join(root, ctx.config.paths.tmp), {isAlive: processAlive})
     );
-    console.log(ctx.values.json ? JSON.stringify(report) : renderGc(report));
+    const pluginEntries = dropGoneForgerEntries(ctx.deps.home ?? homedir());
+    const entries = pluginEntries > 0 ? `removed ${pluginEntries} plugin record ${pluginEntries === 1 ? 'entry' : 'entries'} for folders that are gone` : '';
+    const text = renderGc(report);
+    console.log(ctx.values.json ? JSON.stringify({...report, pluginEntries}) : entries ? [text === 'nothing to remove' ? '' : text, entries].filter(Boolean).join('\n') : text);
   },
 };

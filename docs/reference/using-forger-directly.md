@@ -21,6 +21,8 @@ The install skill puts `forger` on your path. To do it by hand, run `link` once 
 bun <plugin>/bin/work.ts link
 ```
 
+`install` installs forger on the machine or brings every part of it to one version: the engine clone, the launcher link, the harness's plugin, and a list of set-up repositories and loops on another version. It is the command to run to update.
+
 `link` puts a link named `forger` in `~/.local/bin`, or in the folder `--dir` names. It makes that link only and edits no shell profile. It says whether the folder is on `PATH` and prints the line to add when it is not. It refuses to replace a file that is not a link to a forger launcher, and a second run changes nothing. `unlink` removes the link when it points at a forger launcher.
 
 When `FORGER_PLUGIN_ROOT` is set, the launcher runs the engine under that root, so a worker that types `forger` runs the engine that started it. Run every command from the repository root, so the engine finds `.forger/`. `FORGER_DEBUG=1` shows the stack of an unexpected error.
@@ -33,11 +35,11 @@ When `FORGER_PLUGIN_ROOT` is set, the launcher runs the engine under that root, 
 
 **Answer the loop.** `approve`, `send-back`, `decide`, `resume`, `halt`, `reset` and `recover` record an answer or change the halt, so each changes the loop's state.
 
-**Run the loop.** `run` and `supervise` start work. `supervise --unit` prints the service definition and installs nothing.
+**Run the loop.** `run` and `supervise` start work. `supervise --install` writes and enables the service that restarts the supervisor after a reboot, `--uninstall` removes it, and `supervise --unit` prints the definition and installs nothing.
 
 **Check a repository.** `check` changes nothing except with `--update` or `--baseline`. `eval`, `screenshot` and `ui` write scores, captures or the baseline.
 
-**Set up and upgrade.** `setup`, `migrate`, `link` and `unlink` change files. `link` and `unlink` change one link only.
+**Set up and upgrade.** `setup`, `migrate`, `install`, `link` and `unlink` change files. `install` writes in the home folder and through the harness's plugin commands, and in a repository only with `--repos`, by pull request. `link` and `unlink` change one link only.
 
 **Change the tracker or the repository.** `release` and `replay` do. `catalogue` and `deps` only read, except with `--update`, `--file` or `--close-superseded`.
 
@@ -56,7 +58,7 @@ A person should not run these. Each acts on one ticket's pull request or the loo
 | `critique` | Files the critic's findings as tickets. |
 | `approval` | Answers who may do an action, for the manager or the supervisor. |
 | `worktree` | Creates a ticket's worktree and branch. |
-| `gc` | Removes the worktrees, branches and verify checkouts that merged tickets and dead verifies left. |
+| `gc` | Removes the worktrees, branches and verify checkouts that merged tickets and dead verifies left, and the plugin-record entries of folders that are gone. |
 | `rebase` | Rebases a ticket's branch on the base branch. |
 | `run-logged` | Runs a command and appends its output to the log the verifier checks. |
 | `hook` | The harness's tool-call hook. |

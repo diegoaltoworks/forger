@@ -113,16 +113,30 @@ repository.
 
 ### How to keep it alive
 
-`supervise --unit --repos PATH,PATH` prints a service definition that restarts
-the supervisor when it fails: a systemd user unit on Linux, a launchd agent on
-macOS, and when a loop uses the docker sandbox a container command with a
-restart policy. It writes and installs nothing: what a machine runs at start is
-the owner's decision. Save the printed text where its first lines say.
+`supervise --install --repos PATH,PATH` makes the supervisor survive a restart
+of the machine: it writes a systemd user unit on Linux or a launchd agent on
+macOS, writes the environment file it reads, and enables the service. A halt is
+still respected: the service only restarts the supervisor, which starts no
+engine while a halt stands. It prints the names it wrote to the environment
+file, never a value, and how to check the service. It refuses to replace a
+definition of that name that differs unless you pass `--force`.
+`supervise --uninstall --repos PATH,PATH` disables the service and removes both
+files.
+
+On Linux it also says whether lingering is on for your user. Without it the
+user manager stops when you log out and starts no unit at boot. It prints the
+command that turns lingering on and does not run it: that is a system setting.
+
+`supervise --unit --repos PATH,PATH` prints the same definition and writes
+nothing, and when a loop uses the docker sandbox it prints a container command
+with a restart policy, which `--install` does not run.
 
 The definition reads its environment from `~/.config/forger/supervisor.env`.
 That file sets the plugin folder (`FORGER_PLUGIN_ROOT`), a `PATH` that finds
-`bun`, `git` and `gh`, the model credential and the tracker token. It holds a
-secret: keep it readable by its owner only, and never in a repository.
+`bun`, `git` and `gh`, the model credential, the tracker token and, when set,
+`GIT_SSH_COMMAND`, all taken from the environment you run `--install` in. It
+holds a secret, so it is readable by its owner only and `--install` refuses to
+write it inside a repository.
 
 A supervisor started with `--detach` does not come back after a restart of the
 machine until a manager starts it again. `status` and `orient` say when a
