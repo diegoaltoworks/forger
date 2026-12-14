@@ -233,3 +233,4 @@
 {"event":"picked","at":"2026-12-14T22:47:55.285Z","iteration":484,"ticket":"issue-884","reason":null,"commands":"engine"}
 {"event":"picked","at":"2026-12-14T23:01:36.405Z","iteration":485,"ticket":"issue-884","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-14T23:03:30.329Z","iteration":485,"ticket":"issue-884","reason":"merge: gh pr view 917 --json body -q .body | grep -c \"Closes #884\"; gh pr merge 917 --squash --delete-branch 2>&1 | tail -3; gh pr view 917 --json state -q .state"}
+{"event":"worker_denied","at":"2026-12-14T23:03:34.591Z","iteration":485,"ticket":"issue-884","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-884/plugins/forger"}
