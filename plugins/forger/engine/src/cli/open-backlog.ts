@@ -9,8 +9,8 @@ import type {Backlog} from '../backlog';
 import {backlogReader, type WorkloopConfig} from '../config';
 import {fileBacklog} from '../backlog';
 import {execCapture} from '../adapters';
-import {type CommandRunner, capturing} from '../ports';
-import {type JiraErrors, githubBacklog, jiraBacklog} from '../backlog';
+import {type CommandRunner, type Tracker, capturing} from '../ports';
+import {type JiraErrors, githubBacklog, jiraBacklog, linkBlockers} from '../backlog';
 import {RateLimitError, TrackerUnreachableError} from '../loop';
 
 export type BacklogSource = 'github' | 'jira' | 'file';
@@ -27,10 +27,11 @@ export function backlogSource(config: WorkloopConfig): BacklogSource {
 export function openBacklog(
   projectRoot: string,
   config: WorkloopConfig,
-  run?: CommandRunner | undefined
+  run: CommandRunner | undefined,
+  tracker: () => Tracker
 ): Backlog {
   const source = backlogSource(config);
   if (source === 'file') return fileBacklog(join(projectRoot, config.paths.backlog), config);
   const capture = run ? capturing(run) : execCapture(projectRoot);
-  return source === 'jira' ? jiraBacklog(capture, config, jiraErrors) : githubBacklog(capture, config);
+  return source === 'jira' ? jiraBacklog(capture, config, jiraErrors) : githubBacklog(capture, config, {link: issue => linkBlockers(tracker(), issue), log: line => console.error(line)});
 }

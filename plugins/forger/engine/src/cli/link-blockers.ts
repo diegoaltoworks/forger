@@ -20,7 +20,7 @@ export const linkBlockersCommand: Command = {
       console.log(
         values.json
           ? JSON.stringify(result)
-          : `#${issue}: linked ${result.linked.map(n => `#${n}`).join(', ') || 'nothing'}; already linked ${result.already.map(n => `#${n}`).join(', ') || 'nothing'}`
+          : `#${issue}: linked ${result.linked.map(n => `#${n}`).join(', ') || 'nothing'}; already linked ${result.already.map(n => `#${n}`).join(', ') || 'nothing'}${result.missing.length > 0 ? `; missing ${result.missing.map(n => `#${n}`).join(', ')}` : ''}`
       );
     } catch (e) {
       console.error((e as Error).message);

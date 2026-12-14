@@ -28,6 +28,8 @@ import {
 } from './github-backlog';
 import type {CommandResult} from '../ports';
 import {graphqlCost} from './graphql-cost';
+import {linkBlockers} from './link-blockers';
+import {githubTracker} from '../tracker';
 import {RateLimitError, openPrMove} from '../loop';
 import {OPEN_PRS_COMMAND, VIEWER_COMMAND, mergedPrNaming, mergedPrsCommand} from './outside-prs';
 
@@ -693,5 +695,60 @@ describe('tracker.loop_logins', () => {
     expect(report.anomalies).toEqual([expect.stringContaining('list it in tracker.loop_logins')]);
     expect(formatBacklogReport(report)).toContain('~ issue-3 waits on the owner: PR #40 from someone is open');
     expect(formatBacklogReport(report)).toContain('tracker.loop_logins');
+  });
+});
+
+describe('reading the backlog keeps the body and the native links agreeing', () => {
+  function upkept(issues: TrackedIssue[], known: Record<number, string>, native: Record<number, number[]> = {}) {
+    const mutations: string[] = [];
+    const logs: string[] = [];
+    const run = (cmd: string): string => {
+      const m = cmd.match(/-F number=(\d+)/);
+      if (m) {
+        const n = Number(m[1]);
+        const found = issues.find(i => i.number === n);
+        const id = known[n];
+        return JSON.stringify({
+          data: {repository: {issue: id ? {id, body: found?.body ?? '', blockedBy: {nodes: (native[n] ?? []).map(number => ({number}))}} : null}},
+        });
+      }
+      if (cmd.includes('addBlockedBy')) mutations.push(cmd);
+      return '{}';
+    };
+    const read = (cmd: string): CommandResult => {
+      if (cmd === VIEWER_COMMAND) return ok('loop\n');
+      if (cmd === OPEN_PRS_COMMAND || cmd === mergedPrsCommand('main')) return ok('[]');
+      return ok(JSON.stringify([page(issues)]));
+    };
+    const data = readIssueBacklog(read, tracker, 'main', new Set(), {
+      link: n => linkBlockers(githubTracker(run), n),
+      log: line => logs.push(line),
+    });
+    return {data, mutations, logs};
+  }
+
+  test('reading the backlog links a body\'s Blocked by that is not linked natively', () => {
+    const issues = [issue(5), issue(7, {body: '## Blocked by\n\n- #5\n'})];
+    const {data, mutations, logs} = upkept(issues, {5: 'I5', 7: 'I7'});
+    expect(mutations).toHaveLength(1);
+    expect(mutations[0]).toContain("-f issue='I7' -f blocker='I5'");
+    expect(logs).toEqual(['linked #5 as blocked-by of #7, as its body says']);
+    expect(data.anomalies ?? []).toEqual([]);
+    expect((data.features['issue-7'] as {depends_on?: string[]}).depends_on).toEqual(['issue-5']);
+  });
+
+  test('a link that already exists is not made again', () => {
+    const issues = [issue(5), issue(7, {body: '## Blocked by\n- #5', blockedBy: [issue(5)]})];
+    const {mutations, logs} = upkept(issues, {5: 'I5', 7: 'I7'});
+    expect(mutations).toEqual([]);
+    expect(logs).toEqual([]);
+  });
+
+  test('a Blocked by naming a missing issue is reported and not linked', () => {
+    const issues = [issue(7, {body: '## Blocked by\n- #999'})];
+    const {data, mutations, logs} = upkept(issues, {7: 'I7'});
+    expect(mutations).toEqual([]);
+    expect(logs).toEqual([]);
+    expect(data.anomalies).toContain('#7 lists #999 under Blocked by but that issue does not exist, so it is not linked');
   });
 });

@@ -87,7 +87,7 @@ export function contextFor(base: Pick<CommandContext, 'values' | 'positionals' |
       return config;
     },
     get backlog() {
-      return (backlog ??= openBacklog(ctx.projectRoot, ctx.config, base.deps.run));
+      return (backlog ??= openBacklog(ctx.projectRoot, ctx.config, base.deps.run, ctx.tracker));
     },
     get stateStore() {
       if (base.deps.stateStore) return base.deps.stateStore;

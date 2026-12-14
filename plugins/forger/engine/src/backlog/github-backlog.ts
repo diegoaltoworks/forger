@@ -9,7 +9,8 @@
  * recorded responses; the gh call goes through an injectable runner.
  */
 
-import {dependencyAnomalies, heldByClosedAnomalies, parseBlockedBy} from './blocked-by';
+import type {LinkResult} from './link-blockers';
+import {blockersToLink, dependencyAnomalies, heldByClosedAnomalies, parseBlockedBy} from './blocked-by';
 import {type Backlog, type BacklogData, type Ticket, backlogFrom} from './backlog';
 import {type WorkloopConfig, loopAccounts} from '../config';
 import {MERGED_LABEL, type CapturingRunner} from '../ports';
@@ -453,11 +454,46 @@ function holdMerged(run: CapturingRunner, data: BacklogData, issues: TrackedIssu
   return anomalies;
 }
 
+/** What reading the backlog may do beyond reading: link a body's Blocked by that is not linked natively. */
+export interface BacklogUpkeep {
+  link: (issue: number) => LinkResult;
+  log: (line: string) => void;
+}
+
+/**
+ * Links the declared blockers of each open ticket that are not linked natively,
+ * one log line per link. Returns the anomaly lines the link made stale, and the
+ * ones it could not resolve.
+ */
+function linkDeclared(issues: TrackedIssue[], tracker: TrackerSettings, upkeep: BacklogUpkeep): {stale: string[]; added: string[]} {
+  const stale: string[] = [];
+  const added: string[] = [];
+  for (const issue of issues) {
+    if (issue.state === 'CLOSED' || !isWork(issue, tracker) || issue.body === undefined) continue;
+    const native = (issue.blockedBy?.nodes ?? []).map(b => b.number);
+    if (blockersToLink(issue.number, parseBlockedBy(issue.body), native).length === 0) continue;
+    try {
+      const result = upkeep.link(issue.number);
+      for (const n of result.linked) {
+        upkeep.log(`linked #${n} as blocked-by of #${issue.number}, as its body says`);
+        stale.push(`#${issue.number} lists #${n} under Blocked by but it is not linked as blocked-by`);
+      }
+      for (const n of result.missing) {
+        added.push(`#${issue.number} lists #${n} under Blocked by but that issue does not exist, so it is not linked`);
+      }
+    } catch (e) {
+      added.push(`#${issue.number} lists blockers that could not be linked: ${(e as Error).message}`);
+    }
+  }
+  return {stale, added};
+}
+
 export function readIssueBacklog(
   run: CapturingRunner,
   tracker: TrackerSettings,
   base: string,
-  seen: Set<string> = new Set()
+  seen: Set<string> = new Set(),
+  upkeep?: BacklogUpkeep
 ): BacklogData {
   const result = run(issuesCommand(tracker));
   if (result.exitCode !== 0 || result.stdout.trim() === '') {
@@ -469,11 +505,13 @@ export function readIssueBacklog(
   const {prs, anomaly, accounts} = readOutsidePrs(run, tracker.loop_logins);
   const data = backlogFromIssues(issues, tracker, prs, commitsOnBase(run, base, seen));
   const merged = holdMerged(run, data, issues, tracker, base, accounts);
-  data.anomalies = [...(data.anomalies ?? []), ...merged, ...(anomaly ? [anomaly] : [])];
+  const upkept = upkeep ? linkDeclared(issues, tracker, upkeep) : {stale: [], added: []};
+  const kept = (data.anomalies ?? []).filter(a => !upkept.stale.includes(a));
+  data.anomalies = [...kept, ...merged, ...upkept.added, ...(anomaly ? [anomaly] : [])];
   return data;
 }
 
-export function githubBacklog(run: CapturingRunner, config: WorkloopConfig): Backlog {
+export function githubBacklog(run: CapturingRunner, config: WorkloopConfig, upkeep?: BacklogUpkeep): Backlog {
   const seen = new Set<string>();
-  return backlogFrom(() => readIssueBacklog(run, config.tracker, config.base_branch, seen), config);
+  return backlogFrom(() => readIssueBacklog(run, config.tracker, config.base_branch, seen, upkeep), config);
 }

@@ -27,14 +27,14 @@ describe('linkBlockers', () => {
       5: {id: 'I5'},
       6: {id: 'I6'},
     });
-    expect(linkBlockers(githubTracker(f.run), 7)).toEqual({issue: 7, linked: [5, 6], already: []});
+    expect(linkBlockers(githubTracker(f.run), 7)).toEqual({issue: 7, linked: [5, 6], already: [], missing: []});
     expect(f.mutations()).toHaveLength(2);
     expect(f.mutations()[0]).toContain("-f issue='I7' -f blocker='I5'");
   });
 
   test('does not link what is already linked', () => {
     const f = fake({7: {id: 'I7', body: '## Blocked by\n#5\n#6', native: [5]}, 6: {id: 'I6'}});
-    expect(linkBlockers(githubTracker(f.run), 7)).toEqual({issue: 7, linked: [6], already: [5]});
+    expect(linkBlockers(githubTracker(f.run), 7)).toEqual({issue: 7, linked: [6], already: [5], missing: []});
     expect(f.mutations()).toHaveLength(1);
   });
 
