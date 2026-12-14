@@ -247,7 +247,9 @@ The repository's own bot is configured in `.github/dependabot.yml`: weekly
 security and version updates for each Bun project and for GitHub Actions, with
 patch and minor updates grouped and each major alone. `deps` and the bot work
 together: the bot opens the pull requests, `deps` plans update tickets under the
-cooldown and closes the bot pull requests the base branch has overtaken. The
+cooldown and closes the bot pull requests the base branch has overtaken. A bot
+pull request merges on green CI through `.github/workflows/dependency-merge.yml`,
+and `forger/verify` on it is posted by that workflow, not the engine. The
 policy for reporting a vulnerability is `SECURITY.md`, and
 `.github/CODEOWNERS` names the owner of the hook, the merge and verify path, the
 supervisor and the workflows.
