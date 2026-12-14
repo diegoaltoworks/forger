@@ -2,3 +2,4 @@
 {"event":"sent_back","at":"2026-12-14T05:12:13.650Z","iteration":0,"ticket":"issue-783","reason":"PR #852: Conflicts with dev after the latest merges. Rebase on dev and resolve the conflicts only; no new changes. The owner has approved this PR for merge once it is green.","head":"faf595f720f18197306151e769af2a74297378a8"}
 {"event":"engine_started","at":"2026-12-14T05:12:26.141Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
 {"event":"engine_started","at":"2026-12-14T05:12:48.274Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"lease_held","at":"2026-12-14T05:13:02.226Z","iteration":437,"ticket":null,"reason":"the loop lease is held by Diego-X1:329856:7e551703 until 2026-12-14T05:27:52.764Z"}
