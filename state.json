@@ -402,7 +402,10 @@
       "ticket": "issue-879",
       "pid": null,
       "session_id": "a0d95629-cff1-40d9-9c02-7298ee642e2f",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-14T08:29:19.460Z",
       "plan": {
         "stages": [
