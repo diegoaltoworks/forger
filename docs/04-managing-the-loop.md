@@ -33,7 +33,12 @@ and refuses while a supervisor holds any of them, naming the holder.
 `supervise --once [--repos PATH,PATH]` is one tick of the supervisor, over those
 repositories or the current one. For each loop it starts the engine, restarts
 one that died without a halt, or runs `recover`, as far as the approval table
-lets the supervisor. Everything else it queues for the owner: a halt or a
+lets the supervisor. It also runs `verify --pr N` (when the head has no verdict)
+and then `merge --pr N` on each open ticket pull request whose checks are all
+green and that needs no owner review, so finished work lands when the engine did
+not pick that ticket again; `merge` still refuses without a passing verdict.
+`status` and `orient` list those pull requests, owner-review ones included, with
+how long each has been green and its verdict. Everything else it queues for the owner: a halt or a
 timeout it cannot recover, a start that failed, a ticket set aside or waiting
 for an answer, and a PR waiting for review. It exits 1 when a step failed or a
 loop could not be read. `recover` verifies an unverified merge with the
@@ -391,6 +396,7 @@ never has an action the manager does not.
 | Start the supervisor, detached, when none holds the loops (`supervise --detach`) | `start_supervisor` | `alone` | `never` |
 | Start the engine | `start_runner` | `alone` | `alone` |
 | Restart an engine that died without a halt | `restart_dead_runner` | `alone` | `alone` |
+| Verify and merge a green ticket pull request the engine did not pick, never an owner-review one (`verify --pr`, `merge --pr`) | `merge_green_ticket_pr` | `alone` | `alone` |
 | Attach a watcher | `attach_watcher` | `alone` | `owner` |
 | Record a note or a process rule by PR | `record_note_or_process_rule_by_pr` | `alone` | `owner` |
 | Stop an engine that is about to build on a wrong base (report at once) | `stop_runner_on_wrong_base` | `alone_and_report` | `owner` |

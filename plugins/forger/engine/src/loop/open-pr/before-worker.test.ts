@@ -12,7 +12,7 @@ import type {PrFact} from '../pr-checks';
 import {decideOutcome, type RunFacts} from '../outcome';
 import {AutomationRunner} from '../runner';
 import type {Decision} from '../verdict';
-import {beforeWorker, openPrMove, sentBackOf, verdictSinceSendBack, type FoundPr, type OpenPrPorts} from '.';
+import {beforeWorker, greenPrLine, greenPrs, openPrMove, sentBackOf, verdictSinceSendBack, type FoundPr, type OpenPrPorts} from '.';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -302,5 +302,34 @@ describe('a sent back pull request', () => {
     expect(verdictSinceSendBack('pass', 'abc', back)).toBeNull();
     expect(verdictSinceSendBack('pass', 'def', back)).toBe('pass');
     expect(verdictSinceSendBack('pass', 'abc', null)).toBe('pass');
+  });
+});
+
+describe('the green ticket pull requests', () => {
+  const NOW = Date.parse('2026-01-01T01:00:00Z');
+  const done = (conclusion: string, at = '2026-01-01T00:00:00Z') => ({__typename: 'CheckRun', name: 'gates', status: 'COMPLETED', conclusion, startedAt: at, completedAt: at});
+  const listed = (number: number, rollup: unknown[], over: Record<string, unknown> = {}) => ({number, headRefName: `feat/issue-${number}`, headRefOid: `h${number}`, author: {login: LOOP}, labels: [], statusCheckRollup: rollup, ...over});
+  const list = (prs: ReturnType<typeof listed>[], verdictOf: () => Decision | null = () => null) => greenPrs(prs, NOW, [LOOP], 'owner-review', verdictOf);
+
+  test('status lists an open ticket pull request that is green and unmerged', () => {
+    const [g] = list([listed(5, [done('SUCCESS')])], () => 'pass');
+    expect(g).toEqual({pr: 5, ticket: 'issue-5', head: 'h5', green_for_seconds: 3600, verdict: 'pass', owner_review: false});
+    expect(greenPrLine(g!)).toBe('PR #5 (issue-5) is green for 60 min and not merged: verdict pass');
+    expect(greenPrLine({...g!, verdict: null, owner_review: true, green_for_seconds: null})).toContain('no verdict for its head; waits for the owner');
+  });
+
+  test('a failing, pending or unchecked pull request, another account and a branch with no ticket are not listed', () => {
+    const prs = [
+      listed(1, [done('FAILURE')]),
+      listed(2, [{__typename: 'CheckRun', name: 'gates', status: 'IN_PROGRESS', startedAt: '2026-01-01T00:00:00Z'}]),
+      listed(3, []),
+      listed(4, [done('SUCCESS')], {author: {login: 'someone'}}),
+      listed(6, [done('SUCCESS')], {headRefName: 'fix/x'}),
+    ];
+    expect(list(prs)).toEqual([]);
+  });
+
+  test('the owner-review label is carried', () => {
+    expect(list([listed(5, [done('SUCCESS')], {labels: [{name: 'owner-review'}]})])[0]!.owner_review).toBe(true);
   });
 });

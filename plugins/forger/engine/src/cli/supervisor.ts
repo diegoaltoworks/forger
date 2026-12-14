@@ -2,7 +2,9 @@ import {hostname} from 'os';
 import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from 'fs';
 import {join, relative, isAbsolute} from 'path';
 
-import {readBaseSync, conflictAnswer, verdictFile, decideHalt, pidAlive, viewLease, standingHalt, signalStop, parseAllEvents, StatusIssueHalt, requiresVerifyStatus, handedOver, listRepoLabels, loopLabels, missingLabels, readAllVerdicts, failedDeliveries, verdictsHome, setAsideReasons, approvedByOwner, approvedMerges, issueOfTicket, ticketFromBranch, OWNER_REVIEW_LABEL} from '../loop';
+import {readBaseSync, conflictAnswer, verdictFile, decideHalt, pidAlive, viewLease, standingHalt, signalStop, parseAllEvents, StatusIssueHalt, requiresVerifyStatus, handedOver, listRepoLabels, loopLabels, missingLabels, readAllVerdicts, failedDeliveries, verdictsHome, setAsideReasons, approvedByOwner, approvedMerges, issueOfTicket, ticketFromBranch, OWNER_REVIEW_LABEL, greenPrs, greenPrLine, recordedDecision, readVerdicts, type GreenPr, type ListedPr} from '../loop';
+import {loopAccounts} from '../config';
+import {VIEWER_COMMAND} from '../backlog';
 import {describeBlocked} from '../backlog';
 import {detectLayout, forgerPath, jiraSettingsOf} from '../config';
 import {jiraTicketLabel} from '../tracker';
@@ -115,6 +117,19 @@ function ownerReviewFacts(ctx: CommandContext): {issues: number[]; prBranches: s
     return {issues, prBranches: prs.map(p => p.headRefName)};
   } catch {
     return undefined;
+  }
+}
+
+/** Open ticket pull requests that are green and unmerged; null when the code host cannot be read. */
+export function readGreenPrs(ctx: CommandContext): GreenPr[] | null {
+  try {
+    const run = ctx.run();
+    const prs = JSON.parse(run('gh pr list --state open --limit 100 --json number,headRefName,headRefOid,author,labels,statusCheckRollup')) as ListedPr[];
+    const accounts = loopAccounts(run(VIEWER_COMMAND).trim(), ctx.config.tracker.loop_logins);
+    const dir = verdictsHome(run, ctx.projectRoot, ctx.config.paths.verdicts);
+    return greenPrs(prs, Date.now(), accounts, OWNER_REVIEW_LABEL, (pr, head, passed) => recordedDecision(readVerdicts(dir, pr), head, passed));
+  } catch {
+    return null;
   }
 }
 
@@ -252,7 +267,8 @@ function supervise(which: 'orient' | 'report') {
     }
     const processChanges = which === 'report' ? readProcessChanges(ctx) : ({kind: 'unread'} as ProcessChangesRead);
     const supervisor = which === 'orient' ? readSupervisor(ctx) : null;
-    const out = which === 'orient' ? {...plan, cleared, engine_start: readEngineStart(ctx), supervisor, manager_step: managerStep(supervisor)} : buildReport({
+    const greenPrList = which === 'orient' && ctx.tracker().queue === 'tracker' ? readGreenPrs(ctx) : null;
+    const out = which === 'orient' ? {...plan, green_prs: greenPrList ?? [], cleared, engine_start: readEngineStart(ctx), supervisor, manager_step: managerStep(supervisor)} : buildReport({
           ...waitingInputs(ctx, oriented, processChanges),
           processChanges: processChanges.kind === 'changes' ? processChanges.value : null,
           merged,
@@ -269,7 +285,7 @@ function supervise(which: 'orient' | 'report') {
     }
     if (values.json) console.log(JSON.stringify(out));
     else if (which === 'report') console.log(formatReport(out as ReturnType<typeof buildReport>));
-    else console.log([...cleared.map(c => `cleared ${c}`), `${plan.action}: ${plan.reason}`, engineStartLine(ctx), supervisor ? supervisorLine(supervisor) : `manager step: ${managerStep(supervisor)} - no supervisor holds this loop; run \`supervise --repos ${projectRoot} --detach\``, ...plan.anomalies.map(a => `! ${a}`)].join('\n'));
+    else console.log([...cleared.map(c => `cleared ${c}`), `${plan.action}: ${plan.reason}`, ...(greenPrList ?? []).map(g => greenPrLine(g)), engineStartLine(ctx), supervisor ? supervisorLine(supervisor) : `manager step: ${managerStep(supervisor)} - no supervisor holds this loop; run \`supervise --repos ${projectRoot} --detach\``, ...plan.anomalies.map(a => `! ${a}`)].join('\n'));
   };
 }
 

@@ -148,7 +148,7 @@ describe('approval policy', () => {
 
 describe('approval policy by role', () => {
   const actions = Object.keys(APPROVAL_POLICY);
-  const supervisorAlone = ['start_runner', 'restart_dead_runner', 'resume_after_known_recovery'];
+  const supervisorAlone = ['start_runner', 'restart_dead_runner', 'merge_green_ticket_pr', 'resume_after_known_recovery'];
 
   test('the supervisor may alone start an engine and restart one that died without a halt', () => {
     expect(approvalFor('start_runner', 'supervisor')).toBe('alone');

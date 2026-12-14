@@ -6,7 +6,9 @@
  */
 
 import {isLoopAccount} from '../../config';
-import type {ChecksConclusion} from '../pr-checks';
+import {checksConclusion, greenSince, verifyStatusPassed, type ChecksConclusion} from '../pr-checks';
+import {ticketFromBranch} from '../run-facts';
+import type {Decision} from '../verdict';
 
 /** The picked ticket's open pull request, as the engine finds it. */
 export interface FoundPr {
@@ -80,4 +82,57 @@ export function openPrNote(pr: number, why: string, updated = false, ownerMerges
       : `Work on its branch: fix what refused it, run the gates, push, then run \`verify\` and \`merge\` on PR #${pr}. Do not open a second pull request.`,
     ...(updated ? ['The engine merged the base branch into the pull request\'s branch on the remote: fetch that branch and build on its new head.'] : []),
   ].join('\n');
+}
+
+/** An open pull request as `gh pr list` reports it. */
+export interface ListedPr {
+  number: number;
+  headRefName: string;
+  headRefOid: string;
+  author?: {login?: string} | null;
+  labels?: Array<{name: string}>;
+  statusCheckRollup?: unknown;
+}
+
+/** An open ticket pull request whose checks are all green and that nothing has merged. */
+export interface GreenPr {
+  pr: number;
+  ticket: string;
+  head: string;
+  /** Seconds since the last check finished; null when the checks carry no time. */
+  green_for_seconds: number | null;
+  /** The decision recorded for this head; null when there is none. */
+  verdict: Decision | null;
+  /** The ticket's pull request waits for the owner, so nothing merges it but the owner. */
+  owner_review: boolean;
+}
+
+/**
+ * The open pull requests of tickets with green checks, oldest number first.
+ * A pull request from another account, a branch that names no ticket and a
+ * pull request with failing, pending or no checks are not listed.
+ */
+export function greenPrs(prs: ListedPr[], now: number, accounts: string[], ownerReviewLabel: string, verdictOf: (pr: number, head: string, statusPassed: boolean) => Decision | null): GreenPr[] {
+  return [...prs]
+    .sort((a, b) => a.number - b.number)
+    .flatMap((p): GreenPr[] => {
+      const ticket = p.headRefName.startsWith('feat/') ? ticketFromBranch(p.headRefName) : null;
+      if (ticket === null || !isLoopAccount(p.author?.login ?? '', accounts)) return [];
+      if (checksConclusion(p.statusCheckRollup, true) !== 'success') return [];
+      const since = greenSince(p.statusCheckRollup);
+      return [{
+        pr: p.number,
+        ticket,
+        head: p.headRefOid,
+        green_for_seconds: since === null ? null : Math.max(0, Math.round((now - since) / 1000)),
+        verdict: verdictOf(p.number, p.headRefOid, verifyStatusPassed(p.statusCheckRollup)),
+        owner_review: (p.labels ?? []).some(l => l.name === ownerReviewLabel),
+      }];
+    });
+}
+
+export function greenPrLine(g: GreenPr): string {
+  const age = g.green_for_seconds === null ? 'for an unknown time' : `for ${Math.floor(g.green_for_seconds / 60)} min`;
+  const verdict = g.verdict === null ? 'no verdict for its head' : `verdict ${g.verdict}`;
+  return `PR #${g.pr} (${g.ticket}) is green ${age} and not merged: ${verdict}${g.owner_review ? '; waits for the owner' : ''}`;
 }
