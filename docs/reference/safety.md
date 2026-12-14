@@ -38,7 +38,7 @@ several, and the engine's facts and branch protection are the ones that hold.
 
 `setup` installs `forger hook` as a PreToolUse hook in the harness's project
 settings (`.claude/settings.json` for the default harness, which every worktree
-checks out with the code). The command it writes names `$FORGER_PLUGIN_ROOT`, which the engine exports to the worker,
+checks out with the code). The command it writes names the plugin folder as `${FORGER_PLUGIN_ROOT:-$HOME/.forger/engine/plugins/forger}`: a worker runs the engine that started it (the engine exports `FORGER_PLUGIN_ROOT`), any other session runs the installed engine,
 so the committed file holds no machine path. The engine names the worker's role, ticket and iteration in
 the worker's environment; the hook reads them and judges each shell and edit
 call against `.forger/hooks.json`. The decision is a pure function of the
@@ -130,12 +130,12 @@ project adds rules of its own in `deny` (an id, a regular expression over each
 simple command, and the message). The defaults ship on: a policy may drop one,
 but `check hooks` fails until a waiver on `base.worker-hooks` records who
 approved it, and it fails too when the harness's settings do not run the hook, or run it through a line that lets a call go
-through when the hook cannot run (`hook-fails-open`, fixed by `setup --upgrade`).
+through when the hook cannot run (`hook-fails-open`, fixed by `setup --upgrade`), when it names `FORGER_PLUGIN_ROOT` with no fallback (`hook-no-fallback`, fixed by `setup --upgrade`), or when the engine the line resolves to in the session running the check does not exist (`hook-engine-missing`).
 
 A hook that cannot run is not a hook that allows. The line `setup` installs passes the hook's exit status 0 and 2 through, and
 for any other status (a wrong engine path, no `bun`, a kill) refuses the call when the session is a worker, and says the
 session is not guarded and lets the call through otherwise. A payload the hook cannot read as JSON is refused for a worker
-too. A session the engine did not start is guarded only when its environment sets `FORGER_PLUGIN_ROOT` to the engine.
+too. A session the engine did not start runs the installed engine; when that folder holds no engine, the hook's message names the folder it looked in and the fix (set `FORGER_PLUGIN_ROOT` to the engine's plugin folder, or run `setup --upgrade`), and the session is not guarded.
 
 The same hook guards the manager: a call made without the worker role,
 while an engine holds the lock, may not run a state-changing git command

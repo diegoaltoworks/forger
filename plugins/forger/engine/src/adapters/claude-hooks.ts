@@ -6,7 +6,7 @@
  * hooks are kept as they are.
  */
 
-import {closedHookLine, EARLIER_HOOK_LINE, failsClosed} from '../hooks';
+import {closedHookLine, failsClosed, isBareHookLine} from '../hooks';
 import type {HarnessHooks} from '../ports';
 
 const CLAUDE_SETTINGS = '.claude/settings.json';
@@ -38,10 +38,10 @@ function hookCommands(settings: Record<string, unknown>): string[] {
   return preToolUse(settings).flatMap(e => (e.hooks ?? []).map(h => h.command)).filter((c): c is string => typeof c === 'string' && HOOK_COMMAND.test(c));
 }
 
-/** A settings file whose hook command is exactly the earlier line gets `closed` in its place; any other file is kept as it is. */
+/** A settings file whose hook command is exactly an earlier bare-variable line gets `closed` in its place; any other file is kept as it is. */
 function replaceEarlier(parsed: Record<string, unknown>, text: string, closed: string): string {
   let changed = false;
-  const entries = preToolUse(parsed).map(e => ({...e, hooks: (e.hooks ?? []).map(h => (h.command === EARLIER_HOOK_LINE ? ((changed = true), {...h, command: closed}) : h))}));
+  const entries = preToolUse(parsed).map(e => ({...e, hooks: (e.hooks ?? []).map(h => (isBareHookLine(h.command) ? ((changed = true), {...h, command: closed}) : h))}));
   if (!changed) return text;
   const existing = parsed.hooks as Record<string, unknown>;
   return JSON.stringify({...parsed, hooks: {...existing, PreToolUse: entries}}, null, 2) + '\n';

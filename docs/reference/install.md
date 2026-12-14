@@ -362,7 +362,7 @@ When `setup --upgrade` finds a file you refined and the pack changed too, it kee
 <summary><b>What if the hook line is old or my own?</b></summary>
 
 The hook line refuses a worker's call when the hook cannot run. `setup --upgrade`
-replaces the earlier hook line (the bare `work.ts hook` command) with it and
+replaces the earlier hook lines (the bare `work.ts hook` command, and the fail-closed line that names the bare `$FORGER_PLUGIN_ROOT` with no fallback) with it and
 reports the settings file as written. A project's own hook line is kept, and
 `check hooks` fails on it until it fails closed or a waiver covers it. Commit the
 changed settings file to the base branch: until then `check hooks` fails and

@@ -8,7 +8,7 @@ import {dirname, join} from 'path';
 
 import {readEngineVersion} from './engine-version';
 import {DEFAULT_PACKS, LOCK_PATH, loadPacks, mergeLock, parseLock, renderLock, selectPacks, sha256, type Lock, type LockedFile} from './packs';
-import {hookCommandLine} from '../hooks';
+import {HOOK_LINE, PLUGIN_FOLDER_REF} from '../hooks';
 import type {CommandRunner, Harness} from '../ports';
 import {installStarter, withStarterPacks, type StarterManifest} from './starter';
 import {finishStructure, formatStructureSetup, type StructureSetup} from './structure-defaults';
@@ -80,20 +80,18 @@ export function findBaseBranch(flag: string | undefined, run: CommandRunner | un
 
 const CHECK_MARKER = /\bwork\.ts\s+check\b|\bcheck docs\b/;
 
-/** The engine exports the plugin's root under this name to the processes that run the gates. */
-const PLUGIN_ROOT_VAR = 'FORGER_PLUGIN_ROOT'; // same name as loop/worker-env.ts, which exports it
+/** The check command the gates end with: the plugin folder is the variable the engine exports, with the installed engine as the fallback, so the committed line holds no machine path and runs outside a worker. */
+const CHECK_COMMAND = `bun "${PLUGIN_FOLDER_REF}/bin/work.ts" check`;
 
-/** The check command the gates end with: it names the variable, so the committed line holds no machine path. */
-const CHECK_COMMAND = 'bun "$' + PLUGIN_ROOT_VAR + '/bin/work.ts" check';
-
-/** The hook command the committed harness settings hold: it names the variable, so the file works on every clone, and it refuses a worker's call when the hook cannot run. */
-export const HOOK_COMMAND_LINE = hookCommandLine('bun "$' + PLUGIN_ROOT_VAR + '/bin/work.ts" hook');
+/** The hook command the committed harness settings hold: it works on every clone, and it refuses a worker's call when the hook cannot run. */
+export const HOOK_COMMAND_LINE = HOOK_LINE;
 
 const ABSOLUTE_CHECK = /\bbun\s+"?[/~][^\s"]*\/bin\/work\.ts"?\s+check\b/g;
+const BARE_CHECK = /\bbun\s+"\$FORGER_PLUGIN_ROOT\/bin\/work\.ts"\s+check\b/g;
 
-/** Gates written by an older setup name the plugin by absolute path; this swaps them for the variable form. */
+/** Gates written by an older setup name the plugin by absolute path or by the bare variable; this swaps them for the fallback form. */
 export function relocatableGates(gates: string): string {
-  return gates.replace(ABSOLUTE_CHECK, () => CHECK_COMMAND);
+  return gates.replace(ABSOLUTE_CHECK, () => CHECK_COMMAND).replace(BARE_CHECK, () => CHECK_COMMAND);
 }
 
 /** Per-run files a project never commits. */

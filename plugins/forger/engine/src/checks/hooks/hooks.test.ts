@@ -4,7 +4,7 @@ import {tmpdir} from 'os';
 import {join} from 'path';
 
 import {claudeHarness} from '../../adapters';
-import {renderHookPolicy} from '../../hooks';
+import {EARLIER_HOOK_LINE, HOOK_LINE, hookCommandLine, renderHookPolicy} from '../../hooks';
 import {applyWaivers} from '../waivers';
 import {hookFindings, WORKER_HOOKS_OPINION} from './hooks';
 import {runHooksCheck} from './hooks-check';
@@ -72,6 +72,82 @@ describe('a hook line that fails open', () => {
       expect(runHooksCheck(root, claudeHarness).map(f => f.rule)).toEqual(['hook-fails-open']);
     } finally {
       rmSync(root, {recursive: true, force: true});
+    }
+  });
+});
+
+describe('the folder a hook line runs', () => {
+  const settingsFor = (command: string): string => JSON.stringify({hooks: {PreToolUse: [{matcher: 'Bash', hooks: [{type: 'command', command}]}]}});
+
+  function project(command: string): string {
+    const root = mkdtempSync(join(tmpdir(), 'forger-hooks-'));
+    mkdirSync(join(root, '.forger'));
+    mkdirSync(join(root, '.claude'));
+    writeFileSync(join(root, '.forger', 'hooks.json'), renderHookPolicy());
+    writeFileSync(join(root, '.claude', 'settings.json'), settingsFor(command));
+    return root;
+  }
+
+  function engineAt(home: string): void {
+    mkdirSync(join(home, '.forger/engine/plugins/forger/bin'), {recursive: true});
+    writeFileSync(join(home, '.forger/engine/plugins/forger/bin/work.ts'), '');
+  }
+
+  test('check hooks fails on a hook line with no fallback for FORGER_PLUGIN_ROOT', () => {
+    const home = mkdtempSync(join(tmpdir(), 'forger-home-'));
+    const started = mkdtempSync(join(tmpdir(), 'forger-engine-'));
+    mkdirSync(join(started, 'bin'));
+    writeFileSync(join(started, 'bin/work.ts'), '');
+    try {
+      for (const bare of [EARLIER_HOOK_LINE, hookCommandLine(EARLIER_HOOK_LINE), 'bun "${FORGER_PLUGIN_ROOT}/bin/work.ts" hook']) {
+        const root = project(bare);
+        try {
+          expect(runHooksCheck(root, claudeHarness, {}, home).map(f => f.rule)).toContain('hook-no-fallback');
+          expect(runHooksCheck(root, claudeHarness, {FORGER_PLUGIN_ROOT: started}, home).map(f => f.rule)).toContain('hook-no-fallback');
+        } finally {
+          rmSync(root, {recursive: true, force: true});
+        }
+      }
+      const root = project(HOOK_LINE);
+      try {
+        engineAt(home);
+        expect(runHooksCheck(root, claudeHarness, {}, home)).toEqual([]);
+      } finally {
+        rmSync(root, {recursive: true, force: true});
+      }
+    } finally {
+      rmSync(home, {recursive: true, force: true});
+      rmSync(started, {recursive: true, force: true});
+    }
+  });
+
+  test('check hooks fails when the engine the line resolves to does not exist', () => {
+    const home = mkdtempSync(join(tmpdir(), 'forger-home-'));
+    const root = project(HOOK_LINE);
+    try {
+      const missing = runHooksCheck(root, claudeHarness, {}, home);
+      expect(missing.map(f => f.rule)).toEqual(['hook-engine-missing']);
+      expect(missing.map(f => f.detail).join()).toContain(join(home, '.forger/engine/plugins/forger'));
+      expect(runHooksCheck(root, claudeHarness, {FORGER_PLUGIN_ROOT: '/nowhere/forger'}, home).map(f => f.detail)[0]).toContain('/nowhere/forger');
+      engineAt(home);
+      expect(runHooksCheck(root, claudeHarness, {}, home)).toEqual([]);
+    } finally {
+      rmSync(root, {recursive: true, force: true});
+      rmSync(home, {recursive: true, force: true});
+    }
+  });
+
+  test('a line with its own fallback inside the project resolves against the project', () => {
+    const home = mkdtempSync(join(tmpdir(), 'forger-home-'));
+    const root = project('bun "${FORGER_PLUGIN_ROOT:-$CLAUDE_PROJECT_DIR/plugins/forger}/bin/work.ts" hook; forger_status=$?; echo "forger hook could not run"');
+    try {
+      expect(runHooksCheck(root, claudeHarness, {}, home).map(f => f.rule)).toEqual(['hook-engine-missing']);
+      mkdirSync(join(root, 'plugins/forger/bin'), {recursive: true});
+      writeFileSync(join(root, 'plugins/forger/bin/work.ts'), '');
+      expect(runHooksCheck(root, claudeHarness, {}, home)).toEqual([]);
+    } finally {
+      rmSync(root, {recursive: true, force: true});
+      rmSync(home, {recursive: true, force: true});
     }
   });
 });

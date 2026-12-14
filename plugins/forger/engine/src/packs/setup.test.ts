@@ -4,7 +4,7 @@ import {tmpdir} from 'os';
 import {join, resolve} from 'path';
 
 import {claudeHarness, codexHarness, copilotHarness, opencodeHarness} from '../adapters';
-import {EARLIER_HOOK_LINE} from '../hooks';
+import {EARLIER_HOOK_LINE, hookCommandLine} from '../hooks';
 import {formatJiraSetupNote, jiraSetupNote} from '../tracker';
 import {sha256} from './packs';
 import {commandFilePaths, findBaseBranch, formatSetup, gitignoreLines, mergeGitignore, relocatableGates, renderConfig, runSetup, HOOK_COMMAND_LINE, trackedRuntimeFiles, formatTrackedRuntime, withCheck, workerCommandsSource, ownSessionNote} from './setup';
@@ -115,7 +115,7 @@ describe('runSetup', () => {
     const root = emptyProject();
     runSetup(root, PLUGIN_ROOT, {gates: 'make test'});
     const config = JSON.parse(readFileSync(join(root, '.forger/workloop.config.json'), 'utf-8'));
-    expect(config.gates).toBe('make test && bun "$FORGER_PLUGIN_ROOT/bin/work.ts" check');
+    expect(config.gates).toBe('make test && bun "${FORGER_PLUGIN_ROOT:-$HOME/.forger/engine/plugins/forger}/bin/work.ts" check');
     expect(config.gates).not.toContain(PLUGIN_ROOT);
   });
 
@@ -339,12 +339,13 @@ describe('setup --harness', () => {
 
 describe('relocatableGates', () => {
   test('swaps an absolute check command for the variable form', () => {
-    expect(relocatableGates('make test && bun /opt/a/plug/bin/work.ts check')).toBe('make test && bun "$FORGER_PLUGIN_ROOT/bin/work.ts" check');
-    expect(relocatableGates('bun "/opt/p/bin/work.ts" check')).toBe('bun "$FORGER_PLUGIN_ROOT/bin/work.ts" check');
+    expect(relocatableGates('make test && bun /opt/a/plug/bin/work.ts check')).toBe('make test && bun "${FORGER_PLUGIN_ROOT:-$HOME/.forger/engine/plugins/forger}/bin/work.ts" check');
+    expect(relocatableGates('bun "/opt/p/bin/work.ts" check')).toBe('bun "${FORGER_PLUGIN_ROOT:-$HOME/.forger/engine/plugins/forger}/bin/work.ts" check');
   });
-  test('leaves a relative or variable form alone', () => {
+  test('swaps the bare variable form for the fallback form and leaves a relative or fallback form alone', () => {
+    expect(relocatableGates('bun "$FORGER_PLUGIN_ROOT/bin/work.ts" check')).toBe('bun "${FORGER_PLUGIN_ROOT:-$HOME/.forger/engine/plugins/forger}/bin/work.ts" check');
+    expect(relocatableGates('bun "${FORGER_PLUGIN_ROOT:-$HOME/.forger/engine/plugins/forger}/bin/work.ts" check')).toBe('bun "${FORGER_PLUGIN_ROOT:-$HOME/.forger/engine/plugins/forger}/bin/work.ts" check');
     expect(relocatableGates('bun plugins/forger/bin/work.ts check')).toBe('bun plugins/forger/bin/work.ts check');
-    expect(relocatableGates('bun "$FORGER_PLUGIN_ROOT/bin/work.ts" check')).toBe('bun "$FORGER_PLUGIN_ROOT/bin/work.ts" check');
   });
 });
 
@@ -450,6 +451,23 @@ describe('setup and the earlier hook line', () => {
     expect(kept.entry).toBe('kept');
     expect(readFileSync(join(kept.root, FILES.claude), 'utf-8')).toBe(own);
     expect(claudeHarness.hooks!.failsClosed(own)).toBe(false);
+  });
+
+  test('setup replaces a hook line that names the bare variable, in both forms, and keeps any other line', () => {
+    for (const bare of [EARLIER_HOOK_LINE, hookCommandLine(EARLIER_HOOK_LINE)]) {
+      for (const id of ['claude', 'codex', 'copilot']) {
+        const text = id === 'copilot' ? JSON.stringify({version: 1, hooks: {preToolUse: [{type: 'command', bash: bare, timeoutSec: 30}]}}) : JSON.stringify({hooks: {PreToolUse: [{matcher: 'Bash', hooks: [{type: 'command', command: bare}]}]}});
+        const {root, entry} = setup(id, text);
+        const written = readFileSync(join(root, FILES[id] ?? ''), 'utf-8');
+        expect(entry).toBe('written');
+        expect(written).toContain('${FORGER_PLUGIN_ROOT:-$HOME/.forger/engine/plugins/forger}');
+        expect(written).not.toContain('"$FORGER_PLUGIN_ROOT/bin');
+      }
+    }
+    const own = JSON.stringify({hooks: {PreToolUse: [{matcher: 'Bash', hooks: [{type: 'command', command: 'bun "$FORGER_PLUGIN_ROOT/bin/work.ts" hook --extra'}]}]}}, null, 2) + '\n';
+    const kept = setup('claude', own);
+    expect(kept.entry).toBe('kept');
+    expect(readFileSync(join(kept.root, FILES.claude ?? ''), 'utf-8')).toBe(own);
   });
 
   test('a fresh install writes the line that fails closed', () => {
