@@ -13,7 +13,7 @@ import {MERGED_LABEL_SPEC, deliveredLabels} from './labels';
 import {verdictRefusal, readVerdicts} from './verdict-store';
 import type {VerdictRecord} from './verify-input';
 import {guardHoldReason} from './held';
-import {issueOfTicket, ownerReviewRefusal, type MergeMode} from './owner-review';
+import {issueOfTicket, ownerReviewLabelCommands, ownerReviewRefusal, type MergeMode} from './owner-review';
 import {ticketFromBranch} from './run-facts';
 import {closingReferenceRefusal} from './verify-subject';
 import {ciConfigured, viewPr, type ChecksConclusion, type PrFact} from './pr-checks';
@@ -139,11 +139,37 @@ function merged(run: CommandRunner, opts: MergeOptions, pr: PrFact | null): Merg
   }
 }
 
+/** Makes the refusal's promise true: the pull request and its issue carry the owner-review label. A label that cannot be written is left for the next call. */
+function labelOwnerReview(run: CommandRunner, opts: MergeOptions): void {
+  let issue: number | null = null;
+  try {
+    const head = run(`gh pr view ${opts.pr} --json headRefName --jq .headRefName`).trim();
+    issue = issueOfTicket(ticketFromBranch(head || null));
+  } catch {
+    // The pull request is labelled without its issue.
+  }
+  const marks = ownerReviewLabelCommands(opts.pr, issue);
+  try {
+    run(marks.pullRequest);
+  } catch {
+    // Retried by the next merge.
+  }
+  if (!marks.issue || !opts.delivered) return;
+  try {
+    opts.delivered.tracker().apply(marks.issue);
+  } catch {
+    // Retried by the next merge.
+  }
+}
+
 export async function mergePr(run: CommandRunner, opts: MergeOptions): Promise<MergeResult> {
   const pollMs = opts.pollMs ?? 10_000;
   const sleep = opts.sleep ?? (ms => new Promise<void>(r => setTimeout(r, ms)));
   const owned = ownerReviewRefusal(opts.mode ?? 'when green', opts.pr);
-  if (owned) return result(opts.pr, null, owned);
+  if (owned) {
+    labelOwnerReview(run, opts);
+    return result(opts.pr, null, owned);
+  }
   if (opts.guardFiles) {
     let held: string | null;
     try {
