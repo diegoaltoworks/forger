@@ -19,7 +19,7 @@ import {closeSync, mkdtempSync, openSync, rmSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
 
-import {withoutQuietTestEnv} from '../loop/worker-env';
+import {withoutQuietTestEnv} from '../loop';
 import type {SupervisedResult} from '../ports';
 
 export interface SupervisedOptions {

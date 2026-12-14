@@ -8,7 +8,7 @@
 import {execFileSync, execSync, type ExecSyncOptionsWithStringEncoding} from 'child_process';
 
 import {DEFAULT_CONFIG} from '../config';
-import {withoutQuietTestEnv} from '../loop/worker-env';
+import {withoutQuietTestEnv} from '../loop';
 import {TIMED_OUT_EXIT, isNetworkGit, type CapturingRunner, type CommandResult, type CommandRunner, type NotifyRunner, type ProbeRunner} from '../ports';
 
 export interface NetworkGitLimit {
