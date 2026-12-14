@@ -10,7 +10,8 @@ import {detectLayout, forgerPath, jiraSettingsOf} from '../config';
 import {jiraTicketLabel} from '../tracker';
 import {gitignoreLines} from '../packs';
 import {engineStartLine, readEngineStart} from './detach';
-import {buildReport, formatReport, formatWaiting, mergedInPeriod, orient as orientPlan, failedDeliveryItems, proposedAdrs, reportPeriod, uncausedClearItems, deskIssues, deskItem, deskReviewPrs, ownerItem, planWaiting, OWNER_LABELS, lastComparedCommit, supervisorLine, managerStep, processChangeItems, processChangesFromLog, readComparisons, type ProcessChangesRead, type AdrText, type OwnerReviewPr, type MergedPrFact, type DeskItem, type WaitingIssue} from '../supervisor';
+import {quote} from '../tracker';
+import {buildReport, formatReport, formatWaiting, mergedInPeriod, orient as orientPlan, failedDeliveryItems, proposedAdrs, reportPeriod, uncausedClearItems, deskIssues, deskItem, deskReviewPrs, ownerItem, planWaiting, OWNER_LABELS, lastComparedCommit, supervisorLine, managerStep, processChangeItems, processChangesFromLog, readComparisons, type ProcessChangesRead, type RemoteFailure, type AdrText, type OwnerReviewPr, type MergedPrFact, type DeskItem, type WaitingIssue} from '../supervisor';
 import {hooksGateProblems, hooksGateRefusal} from '../checks';
 import type {Command, CommandContext} from './command';
 import {readSupervisor} from './supervise/lease';
@@ -133,6 +134,17 @@ export function readGreenPrs(ctx: CommandContext): GreenPr[] | null {
   }
 }
 
+/** Null when git reaches the remote, else the URL used and git's first error line. */
+function remoteFailure(ctx: CommandContext, base: string): RemoteFailure | null {
+  const capture = ctx.capture();
+  const url = capture('git remote get-url origin');
+  if (url.exitCode !== 0) return null;
+  const r = capture(`git ls-remote origin ${quote(`refs/heads/${base}`)}`);
+  if (r.exitCode === 0) return null;
+  const error = (r.stderr || r.stdout).split('\n').map(l => l.trim()).find(l => l !== '') ?? `exit ${r.exitCode}`;
+  return {url: url.stdout.trim(), error};
+}
+
 /** The facts and the decision of `orient`, which `supervise` acts on as well. */
 export function readOrient(ctx: CommandContext) {
   const {projectRoot, config, runner} = ctx;
@@ -163,6 +175,7 @@ export function readOrient(ctx: CommandContext) {
     ownerReview,
     requiresVerify,
     hooksGate: hooksGate(ctx),
+    remote: remoteFailure(ctx, config.base_branch),
     status,
     haltReason: haltReasonOf(
       existsSync(haltFile) ? readFileSync(haltFile, 'utf-8') : null,

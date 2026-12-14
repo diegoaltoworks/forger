@@ -180,6 +180,10 @@ Asked once, written down, refined later (see `05-refining-the-process.md`):
 - The base branch against its remote. `orient` lists a gap as an anomaly while no engine is alive, and a checkout with
   an uncommitted change besides the engine's runtime files by path; `run` closes the gap as
   [Before the first pick](02-the-loop.md#before-the-first-pick) tells.
+- Whether git can reach the remote. `orient` runs `git ls-remote origin <base>` once; when it fails, the anomaly
+  `remote_unreachable` names the URL used and git's first error line, and the supervisor starts no engine while it
+  stands and tells the owner once. A host alias from `~/.ssh/config` set as the remote's URL is the usual fix; forger
+  never changes the URL, the SSH configuration or the agent, and never tries keys itself.
 - The hooks gate. A repository set up before a gate existed fails it on a clean base branch, and a worker would
   spend an iteration to find out. `orient` lists it as an anomaly and `run` refuses to start; both name the fix,
   `work.ts setup` in the repository, which keeps the config and adds what is missing. Commit what it writes.
