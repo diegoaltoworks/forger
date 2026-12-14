@@ -9,11 +9,11 @@ import {toLogical} from '../../config';
 import {ARCH_PATH} from '../arch';
 import type {Finding} from '../waivers';
 
-export const DECISIONS_OPINION = 'architecture.decisions-recorded';
-export const NUMBERS_OPINION = 'architecture.decision-numbers-unique';
+const DECISIONS_OPINION = 'architecture.decisions-recorded';
+const NUMBERS_OPINION = 'architecture.decision-numbers-unique';
 export const ADR_DIR = 'docs/adr/';
 
-export type ChangeStatus = 'added' | 'modified' | 'deleted';
+type ChangeStatus = 'added' | 'modified' | 'deleted';
 
 export interface FileChange {
   path: string;
@@ -49,7 +49,7 @@ export function readPackageJson(text: string): Record<string, string> {
   return out;
 }
 
-export const MANIFEST_READERS: Record<string, ManifestReader> = {
+const MANIFEST_READERS: Record<string, ManifestReader> = {
   'package.json': readPackageJson,
 };
 
@@ -91,8 +91,8 @@ function sortKeys(v: unknown): unknown {
  * ones it adds over the deleted manifest of the same name that leaves the fewest.
  */
 export function diffAgainstMoved(after: string, deleted: string[], read: ManifestReader): DependencyDiff {
-  const candidates = [null, ...deleted].map(before => diffDependencies(before, after, read));
-  return deleted.length === 0 ? candidates[0] : candidates.slice(1).reduce((best, d) => (d.added.length < best.added.length ? d : best));
+  if (deleted.length === 0) return diffDependencies(null, after, read);
+  return deleted.map(before => diffDependencies(before, after, read)).reduce((best, d) => (d.added.length < best.added.length ? d : best));
 }
 
 export function hasAdr(changes: FileChange[]): boolean {
@@ -163,7 +163,7 @@ export function checkDecisionNumbers(names: string[]): Finding[] {
     .map(([number, files]) => {
       const sorted = files.slice().sort().map(f => `${ADR_DIR}${f}`);
       return {
-        file: sorted[0],
+        file: sorted[0] ?? '',
         line: 1,
         rule: 'decision-number-repeated',
         opinion: NUMBERS_OPINION,

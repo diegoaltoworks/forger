@@ -68,3 +68,18 @@ describe('setup with a starter', () => {
     expect(installStarter(root, PLUGIN_ROOT, starter()).every(e => e.action === 'kept')).toBe(true);
   });
 });
+
+describe('loadStarters', () => {
+  test('lists the starters by name and skips folders without a manifest', () => {
+    const root = project();
+    for (const name of ['zeta', 'alpha']) {
+      mkdirSync(join(root, 'starters', name), {recursive: true});
+      writeFileSync(join(root, 'starters', name, 'starter.json'), JSON.stringify({name}));
+    }
+    mkdirSync(join(root, 'starters', 'stray'), {recursive: true});
+    expect(loadStarters(root).map(s => s.name)).toEqual(['alpha', 'zeta']);
+  });
+  test('a plugin without a starters folder has none', () => {
+    expect(loadStarters(project())).toEqual([]);
+  });
+});

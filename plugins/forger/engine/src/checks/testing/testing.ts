@@ -10,9 +10,9 @@ import {isAbsolute, relative, resolve} from 'path';
 import {globToRegExp, type Finding} from '../waivers';
 
 export const TESTING_PATH = '.forger/testing.json';
-export const FIX_OPINION = 'testing.fix-with-test';
-export const NO_NETWORK_OPINION = 'testing.no-network';
-export const COVERAGE_OPINION = 'testing.coverage-ratchet';
+const FIX_OPINION = 'testing.fix-with-test';
+const NO_NETWORK_OPINION = 'testing.no-network';
+const COVERAGE_OPINION = 'testing.coverage-ratchet';
 
 export interface TestingConfig {
   /** Globs of test files. */
@@ -21,17 +21,19 @@ export interface TestingConfig {
   integration_paths: string[];
   /** Module names a unit test must not import. */
   network_modules: string[];
+  /** Runtime calls, such as `Bun.spawn` or `fetch`, a unit test must not make. */
+  runtime_calls: string[];
   /** The coverage report (lcov) the project's test command writes. */
   coverage_report: string;
   /** The generated file holding the coverage ratchet. */
   coverage_baseline: string;
   /** A percentage for lines and for functions that every counted file must reach. */
-  coverage_floor?: {lines: number; functions: number};
+  coverage_floor?: {lines: number; functions: number} | undefined;
   /** Files the floor does not apply to, each with the reason. */
   coverage_exclude: CoverageExclusion[];
 }
 
-export interface CoverageExclusion {
+interface CoverageExclusion {
   path: string;
   reason: string;
 }
@@ -93,6 +95,7 @@ export function parseTestingConfig(raw: string): TestingConfig {
     test_paths: strings(obj.test_paths, 'test_paths'),
     integration_paths: strings(obj.integration_paths, 'integration_paths'),
     network_modules: strings(obj.network_modules, 'network_modules'),
+    runtime_calls: obj.runtime_calls === undefined ? [] : strings(obj.runtime_calls, 'runtime_calls'),
     coverage_report: text(obj.coverage_report, 'coverage_report'),
     coverage_baseline: text(obj.coverage_baseline, 'coverage_baseline'),
   };
@@ -137,6 +140,14 @@ export function isForbiddenModule(spec: string, forbidden: string[]): boolean {
   return forbidden.some(m => name === m || name.startsWith(`${m}/`));
 }
 
+const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** A call to `name(`; a bare name is not a method of something else. */
+function callPattern(name: string): RegExp {
+  const lead = name.includes('.') ? '' : '(?<![\\w.$])';
+  return new RegExp(`${lead}${escapeRe(name)}\\s*\\(`);
+}
+
 export interface TestFile {
   path: string;
   content: string;
@@ -148,11 +159,26 @@ export function checkNoNetwork(files: TestFile[], config: TestingConfig): Findin
   const findings: Finding[] = [];
   for (const f of files) {
     if (!tests.some(re => re.test(f.path)) || integration.some(re => re.test(f.path))) continue;
+    const calls = config.runtime_calls.map(name => ({name, re: callPattern(name)}));
     f.content.split('\n').forEach((line, i) => {
+      if (!/^\s*(\/\/|\*|\/\*)/.test(line)) {
+        for (const c of calls) {
+          if (!c.re.test(line)) continue;
+          findings.push({
+            file: f.path,
+            line: i + 1,
+            rule: c.name,
+            opinion: NO_NETWORK_OPINION,
+            detail: `a unit test calls ${c.name}; use a fake, or move this test under ${config.integration_paths.join(', ')}`,
+          });
+        }
+      }
       const seen = new Set<string>();
       for (const re of IMPORT_SPEC) {
         for (const m of line.matchAll(new RegExp(re.source, 'g'))) {
-          const name = moduleName(m[1]);
+          const spec = m[1];
+          if (spec === undefined) continue;
+          const name = moduleName(spec);
           if (!seen.has(name) && isForbiddenModule(name, config.network_modules)) {
             seen.add(name);
             findings.push({
@@ -194,7 +220,8 @@ export function parseLcovFiles(report: string, sourceRoot: string, projectRoot: 
   for (const line of report.split('\n')) {
     const sf = /^SF:(.+?)\s*$/.exec(line);
     if (sf) {
-      const rel = relative(projectRoot, isAbsolute(sf[1]) ? sf[1] : resolve(sourceRoot, sf[1]));
+      const sfPath = sf[1] ?? '';
+      const rel = relative(projectRoot, isAbsolute(sfPath) ? sfPath : resolve(sourceRoot, sfPath));
       if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) {
         current = null;
         continue;

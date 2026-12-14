@@ -107,7 +107,7 @@ The `forger-install` skill installs the plugin for you with the commands above w
 <details>
 <summary><b>Codex</b></summary>
 
-Status: no real run has used this adapter yet.
+Whether a real run has used this adapter is in the [adapters reference](adapters.md#guards).
 
 Commands:
 
@@ -151,7 +151,7 @@ records the harness in the config. Trust the project and review the hook with
 <details>
 <summary><b>Copilot</b></summary>
 
-Status: no real run has used this adapter yet.
+Whether a real run has used this adapter is in the [adapters reference](adapters.md#guards).
 
 Commands:
 
@@ -194,7 +194,7 @@ records the harness in the config.
 <details>
 <summary><b>OpenCode</b></summary>
 
-Status: no real run has used this adapter yet.
+Whether a real run has used this adapter is in the [adapters reference](adapters.md#guards).
 
 Commands:
 
@@ -262,7 +262,7 @@ it is alive.
 The command files hold no path of this machine. A worker the engine starts gets
 the plugin's folder from the engine. In your own session set `FORGER_ROOT` to
 the clone's `plugins/forger` folder (`setup` prints it). `setup --upgrade`
-rewrites files of an earlier form that hold a path.
+rewrites a file that holds a path.
 
 </details>
 
@@ -294,7 +294,7 @@ Already-onboarded repos keep working with their files in `.claude/` (the legacy
 layout): every command prints one warning naming `migrate`, which moves them to
 `.forger/`. An old config without a `tracker` section gets the GitHub default on
 merge. Set `tracker.kind` to `local` or `none` in repos that should stay off
-GitHub Issues, and run `gh label create ready-for-agent` in repos that opt in.
+GitHub Issues. A repo that opts in gets the loop labels from `setup`.
 
 </details>
 
@@ -345,7 +345,14 @@ overwriting, and uses the starter's gates and packs.
 - It adds the docs check to the gates and gitignores the per-run state.
 - It installs the harness's guard (a hook or plugin, in the mechanism that harness documents, see [Adapters](adapters.md)). The guard refuses a worker's hand merge, base-branch or forced push, status write and state edit.
 
-Create the label with `gh label create ready-for-agent`.
+On a GitHub tracker it also creates the loop labels.
+
+</details>
+
+<details>
+<summary><b>What is a `.upstream` file?</b></summary>
+
+When `setup --upgrade` finds a file you refined and the pack changed too, it keeps your file and writes the pack's version beside it as `<file>.upstream`. Merge the two by hand, then run `setup --resolved <file>`: it records the pack's version in the lock and deletes the `.upstream` file, so the next upgrade keeps your merged file.
 
 </details>
 

@@ -90,7 +90,7 @@ export interface Outcome {
  * or are still running, so it merged before CI had passed. Null for a green
  * merge, or when there is no PR to read.
  */
-export function redMerge(pr: PrFact | null, baseBranch: string): string | null {
+function redMerge(pr: PrFact | null, baseBranch: string): string | null {
   if (!pr || pr.checks_ok) return null;
   const why =
     pr.checks === 'failure'
@@ -104,7 +104,7 @@ export function redMerge(pr: PrFact | null, baseBranch: string): string | null {
  * recorded for its head commit (ADR 0010). Null when it passed, or when there
  * is no PR to read.
  */
-export function unverifiedMerge(pr: PrFact | null, verdict: Decision | null, baseBranch: string): string | null {
+function unverifiedMerge(pr: PrFact | null, verdict: Decision | null, baseBranch: string): string | null {
   if (!pr || verdict === 'pass') return null;
   const why = verdict === null ? 'no verdict recorded for its head' : `a ${verdict} verdict for its head`;
   return `PR #${pr.number} merged into ${baseBranch} with ${why}. Nothing independent checked it; review what landed before more work does.`;
@@ -136,7 +136,7 @@ function divergence(f: RunFacts): string {
 }
 
 /** A run that built a ticket other than the engine's pick. */
-export function offPick(f: RunFacts): boolean {
+function offPick(f: RunFacts): boolean {
   return f.enginePick !== null && f.ticket !== null && f.ticket !== f.enginePick;
 }
 

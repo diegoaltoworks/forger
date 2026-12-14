@@ -11,7 +11,7 @@ import type {CommandRunner, Tracker} from '../ports';
 import {filedLabels} from '../tracker';
 
 /** The label on the ticket that makes a flaky test deterministic. */
-export const FLAKY_GATE_LABEL = 'flaky-gate';
+const FLAKY_GATE_LABEL = 'flaky-gate';
 
 export interface FlakyGate {
   pr: number;
@@ -39,7 +39,8 @@ export function failedTests(log: string): string[] {
   const names: string[] = [];
   for (const line of log.split('\n')) {
     const m = FAILED_TEST.exec(line.replace(/^[^\t]*\t[^\t]*\t/, '').replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z\s/, ''));
-    if (m && !names.includes(m[1])) names.push(m[1]);
+    const name = m?.[1];
+    if (name !== undefined && !names.includes(name)) names.push(name);
   }
   return names.slice(0, 20);
 }
@@ -92,7 +93,7 @@ export function flakyReason(f: FlakyGate): string {
   return `PR #${f.pr}: ${f.check}${f.tests.length > 0 ? ` (${f.tests.join(', ')})` : ''}`;
 }
 
-export function flakyTitle(check: string): string {
+function flakyTitle(check: string): string {
   return `Make the flaky gate "${check}" deterministic`;
 }
 

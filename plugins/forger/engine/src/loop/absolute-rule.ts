@@ -8,11 +8,11 @@ const ABSOLUTE = /\b(never (?:shrinks?|wraps?|truncates?|clips?|overflows?|scrol
 const MEASURED = /\bmeasure\b[\s\S]*\b\d+(?:\.\d+)?\s?(?:px|ch|em|rem|%)/i;
 
 /** The rule's own words when the ticket states one, else null. */
-export function absoluteRuleIn(body: string): string | null {
+function absoluteRuleIn(body: string): string | null {
   return ABSOLUTE.exec(body)?.[0] ?? null;
 }
 
-export function carriesMeasurement(body: string): boolean {
+function carriesMeasurement(body: string): boolean {
   return MEASURED.test(body);
 }
 

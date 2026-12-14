@@ -23,6 +23,7 @@ export function planDrafts(drafts: Draft[]): PlannedDraft[] {
     const titles = waiting.map(d => d.title);
     while (waiting.length > 0) {
       const next = waiting.find(d => !d.blockers.some(b => waiting.some(w => w.title === b))) ?? waiting[0];
+      if (next === undefined) break;
       planned.push({draft: next, blockers: [...new Set([...next.blockers, ...before])]});
       waiting = waiting.filter(d => d !== next);
     }

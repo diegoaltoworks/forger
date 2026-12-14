@@ -2,7 +2,7 @@
 
 export type Bump = 'patch' | 'minor' | 'major';
 
-export const BUMPS: readonly Bump[] = ['patch', 'minor', 'major'];
+const BUMPS: readonly Bump[] = ['patch', 'minor', 'major'];
 
 export interface Version {
   major: number;
@@ -34,7 +34,7 @@ export function parseVersion(text: string): Version | null {
   return m ? {major: Number(m[1]), minor: Number(m[2]), patch: Number(m[3])} : null;
 }
 
-export function formatVersion(v: Version): string {
+function formatVersion(v: Version): string {
   return `${v.major}.${v.minor}.${v.patch}`;
 }
 
@@ -43,12 +43,12 @@ export function isBump(text: string): text is Bump {
 }
 
 /** minor when a change is an enhancement, else patch; a breaking change is major, or minor while the version is below 1.0.0. */
-export function bumpOf(current: Version, changes: Change[]): Bump {
+function bumpOf(current: Version, changes: Change[]): Bump {
   if (changes.some(c => c.labels.includes('breaking'))) return current.major < 1 ? 'minor' : 'major';
   return changes.some(c => c.labels.includes('enhancement')) ? 'minor' : 'patch';
 }
 
-export function applyBump(v: Version, bump: Bump): Version {
+function applyBump(v: Version, bump: Bump): Version {
   if (bump === 'major') return {major: v.major + 1, minor: 0, patch: 0};
   if (bump === 'minor') return {major: v.major, minor: v.minor + 1, patch: 0};
   return {major: v.major, minor: v.minor, patch: v.patch + 1};
@@ -74,6 +74,6 @@ export function formatPlan(plan: ReleasePlan): string {
 /** The version the files hold, or the files that disagree. */
 export function agreedVersion(held: {path: string; version: string}[]): {ok: true; version: string} | {ok: false; problem: string} {
   const versions = new Set(held.map(h => h.version));
-  if (versions.size === 1) return {ok: true, version: held[0].version};
+  if (versions.size === 1) return {ok: true, version: held[0]?.version ?? ''};
   return {ok: false, problem: `the version files disagree: ${held.map(h => `${h.path} holds ${h.version}`).join(', ')}`};
 }

@@ -1,8 +1,10 @@
 import {describe, expect, test} from 'bun:test';
-import {readFileSync} from 'fs';
+import {existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'fs';
+import {tmpdir} from 'os';
 import {join} from 'path';
 
 import {SpecOutputError, type CapturingRunner, type CommandResult} from '../ports';
+import {execCapture} from './exec';
 import {slcrProvider} from './slcr';
 import {buildReport, parseCheckSpecs, parseModalities, toModality} from './slcr-report';
 
@@ -67,6 +69,42 @@ describe('buildReport', () => {
   test('the same id in two specs is refused', () => {
     const m = new Map([['A', 'MUST' as const]]);
     expect(() => buildReport([{spec, modalities: m}, {spec, modalities: m}])).toThrow(/more than one spec/);
+  });
+});
+
+describe('slcrProvider on a real repository', () => {
+  test('the base report reads the base branch exported to a scratch folder, which is removed afterwards', () => {
+    const root = mkdtempSync(join(tmpdir(), 'forger-slcr-'));
+    try {
+      const git = execCapture(root);
+      git('git init -q -b main');
+      writeFileSync(join(root, 'SLCR.toml'), 'on base');
+      git('git add . && git -c user.name=t -c user.email=t@t commit -qm base');
+      writeFileSync(join(root, 'SLCR.toml'), 'only in the working tree');
+      const seen: string[] = [];
+      const runIn = (cwd: string): CapturingRunner => cmd => {
+        if (cmd.startsWith('slcr check') && cwd !== root) seen.push(`${cwd}: ${readFileSync(join(cwd, 'SLCR.toml'), 'utf-8')}`);
+        return cmd.startsWith('slcr check') ? ok(fixture('check.json')) : cmd.startsWith('slcr query') ? ok(fixture('query-modality.json')) : ok('');
+      };
+      const report = slcrProvider({projectRoot: root, baseBranch: 'main', runIn}).report('base');
+      expect(report?.requirements.length).toBeGreaterThan(0);
+      expect(seen).toHaveLength(1);
+      expect(seen[0]).toContain('forger-spec-base-');
+      expect(seen[0]).toEndWith(': on base');
+      expect(existsSync(seen[0].split(': ')[0])).toBe(false);
+    } finally {
+      rmSync(root, {recursive: true, force: true});
+    }
+  });
+
+  test('a base branch that does not exist is an absent report', () => {
+    const root = mkdtempSync(join(tmpdir(), 'forger-slcr-'));
+    try {
+      execCapture(root)('git init -q -b main');
+      expect(slcrProvider({projectRoot: root, baseBranch: 'nope', runIn: () => () => ok('')}).report('base')).toBeNull();
+    } finally {
+      rmSync(root, {recursive: true, force: true});
+    }
   });
 });
 

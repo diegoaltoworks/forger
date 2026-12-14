@@ -22,12 +22,12 @@ export interface FollowOptions {
   emit: (line: string) => void;
   /** Events already in the files when the watch starts are not replayed. */
   timeoutMs: number;
-  sleep?: (ms: number) => Promise<void>;
+  sleep?: ((ms: number) => Promise<void>) | undefined;
   tickMs?: number;
   now?: () => string;
 }
 
-export function errorLine(repo: string, reason: string, at: string): string {
+function errorLine(repo: string, reason: string, at: string): string {
   return JSON.stringify({repo, event: 'watch_error', at, iteration: 0, ticket: null, reason});
 }
 

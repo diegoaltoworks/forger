@@ -27,6 +27,7 @@ const config: TestingConfig = {
   test_paths: ['**/*.test.ts', 'tests/**'],
   integration_paths: ['**/integration/**'],
   network_modules: ['http', 'https', 'child_process', 'axios'],
+  runtime_calls: ['Bun.spawn', 'Bun.serve', 'fetch'],
   coverage_report: 'coverage/lcov.info',
   coverage_baseline: '.forger/coverage-baseline.json',
   coverage_exclude: [],
@@ -123,6 +124,28 @@ describe('checkNoNetwork', () => {
       [4, 'axios'],
     ]);
     expect(found.every(f => f.opinion === 'testing.no-network' && f.file === 'src/a.test.ts')).toBe(true);
+  });
+
+  test('a unit test that calls the runtime\'s spawn is a finding', () => {
+    const call = ['Bun', 'spawn'].join('.');
+    const found = checkNoNetwork([file('a.test.ts', `const p = ${call}(['ls']);`)], config);
+    expect(found.map(f => [f.line, f.rule])).toEqual([[1, 'Bun.spawn']]);
+  });
+
+  test('a unit test that calls the global fetch is a finding', () => {
+    const found = checkNoNetwork([file('a.test.ts', `const r = await ${'fet' + 'ch'}('http://x');`)], config);
+    expect(found.map(f => f.rule)).toEqual(['fetch']);
+  });
+
+  test('a method named like a runtime call, a comment and an integration test are not findings', () => {
+    const f = 'fet' + 'ch';
+    expect(checkNoNetwork([file('a.test.ts', `await client.${f}(1);\n// ${f}(x)\nconst myspawn = 1;`)], config)).toEqual([]);
+    expect(checkNoNetwork([file('x/integration/a.test.ts', `${f}('u');`)], config)).toEqual([]);
+  });
+
+  test('a project that lists no runtime calls sees only the import rule', () => {
+    const none = {...config, runtime_calls: []};
+    expect(checkNoNetwork([file('a.test.ts', `${'fet' + 'ch'}('u');`)], none)).toEqual([]);
   });
 
   test('reports a module once per line', () => {
@@ -271,5 +294,11 @@ describe('coverage by file and function', () => {
 
   test('gap lines list each file below full coverage', () => {
     expect(gapLines(files())).toEqual(['src/a.ts: lines 8/10, functions 2/4']);
+  });
+
+  test('gap lines put the file with most uncovered first and break a tie by path', () => {
+    const cov = (path: string, lines: number, functions: number) => ({path, lines: {found: 10, hit: 10 - lines}, functions: {found: 10, hit: 10 - functions}});
+    const out = gapLines([cov('b.ts', 1, 0), cov('c.ts', 5, 0), cov('a.ts', 1, 0), cov('d.ts', 0, 0)]);
+    expect(out.map(l => l.split(':')[0])).toEqual(['c.ts', 'a.ts', 'b.ts']);
   });
 });

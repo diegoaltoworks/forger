@@ -9,7 +9,7 @@ import type {Finding} from '../waivers';
 
 export const BUDGETS_PATH = '.forger/budgets.json';
 export const BUDGETS_BASELINE_PATH = '.forger/budgets-baseline.json';
-export const BUDGET_OPINION = 'testing.budget-ratchet';
+const BUDGET_OPINION = 'testing.budget-ratchet';
 
 /** `down`: smaller is better. `up`: larger is better. */
 export type BudgetDirection = 'down' | 'up';
@@ -159,6 +159,7 @@ export function updateBaseline(budgets: Budget[], measures: Measure[], baseline:
   const refused: string[] = [];
   budgets.forEach((b, i) => {
     const m = measures[i];
+    if (m === undefined) return;
     if (!m.ok) {
       refused.push(`budget "${b.name}" not updated: ${m.reason}`);
       return;

@@ -4,7 +4,7 @@ import {tmpdir} from 'os';
 import {join} from 'path';
 
 import type {CommandRunner} from '../../ports';
-import {runUiCheck} from './ui-check';
+import {runUiCheck, runUiCheckOutput} from './ui-check';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -42,6 +42,29 @@ describe('runUiCheck', () => {
 
   test('an untracked screenshot counts as evidence', () => {
     expect(runUiCheck(repo(CONFIG), git('M\tsrc/App.tsx', 'docs/screenshots/index-phone-light.png'))).toEqual([]);
+  });
+
+  describe('with a screenshots branch', () => {
+    const BRANCHED = JSON.stringify({paths: ['src/**/*.tsx'], start: 's', screenshots_branch: 'screenshots'});
+    const withBody = (body: () => string): CommandRunner => cmd => (cmd.startsWith('gh pr view') ? body() : git('M\tsrc/App.tsx')(cmd));
+
+    test('a PR body linking an image on that branch is the evidence', () => {
+      const body = '![a](https://github.com/o/r/blob/screenshots/pr-1/a.png?raw=true)';
+      expect(runUiCheck(repo(BRANCHED), withBody(() => body))).toEqual([]);
+    });
+
+    test('a PR body that cannot be read counts as no evidence', () => {
+      const out = runUiCheck(repo(BRANCHED), withBody(() => {
+        throw new Error('no gh');
+      }));
+      expect(out.map(f => f.rule)).toEqual(['ui-without-screenshots']);
+    });
+  });
+
+  test('runUiCheckOutput returns the findings with the viewport gaps', () => {
+    const out = runUiCheckOutput(repo(CONFIG), git('M\tREADME.md'));
+    expect(out.findings).toEqual([]);
+    expect(Array.isArray(out.gaps)).toBe(true);
   });
 
   test('a branch with no UI change passes', () => {

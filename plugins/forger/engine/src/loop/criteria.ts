@@ -15,9 +15,9 @@ import {parseCriteria} from './verdict';
 import {absoluteRuleWarnings} from './absolute-rule';
 import {placementWarnings, sectionText} from './placement';
 
-export type CriterionForm = 'test' | 'command' | 'number' | 'ui';
+type CriterionForm = 'test' | 'command' | 'number' | 'ui';
 
-export const SUBJECTIVE_WORDS: readonly string[] = [
+const SUBJECTIVE_WORDS: readonly string[] = [
   'sharpen', 'sharpens', 'better', 'nice', 'nicer', 'looks right', 'looks good', 'feels right', 'fast', 'faster', 'quick', 'quickly',
   'smooth', 'smoother', 'clean', 'cleaner', 'intuitive', 'improved', 'polished', 'robust', 'reasonable', 'appropriate', 'properly',
 ];
@@ -94,9 +94,9 @@ export function classifyCriterion(text: string, options: CriterionOptions = {}):
 const TEXT_COMMAND = /^(?:grep|egrep|fgrep|ls|test\s+-[fe]|\[\s+-[fe]|cat\b.*\|\s*wc)\b/;
 
 /** Whether a criterion (whatever form the classifier gave a `test -f`) proves only that words or a file exist: a grep, a listing, a file test or a `cat | wc`. */
-export function isTextCheck(verdict: CriterionVerdict): boolean {
+function isTextCheck(verdict: CriterionVerdict): boolean {
   if (!verdict.ok) return false;
-  const commands = [...verdict.text.matchAll(/`([^`]+)`/g)].map(m => m[1].trim());
+  const commands = [...verdict.text.matchAll(/`([^`]+)`/g)].map(m => (m[1] ?? '').trim());
   return commands.length > 0 && commands.every(c => TEXT_COMMAND.test(c));
 }
 
@@ -107,11 +107,11 @@ function isNeutral(verdict: CriterionVerdict): boolean {
 
 /** Whether the Knock-on and Placement sections name Markdown files and nothing else. */
 function touchesOnlyMarkdown(body: string): boolean {
-  const paths = ['knock-on', 'placement'].flatMap(name => [...(sectionText(body, name) ?? '').matchAll(/`([^`\n]+)`/g)].map(m => m[1].trim()));
+  const paths = ['knock-on', 'placement'].flatMap(name => [...(sectionText(body, name) ?? '').matchAll(/`([^`\n]+)`/g)].map(m => (m[1] ?? '').trim()));
   return paths.length > 0 && paths.every(p => /\.md$/i.test(p));
 }
 
-export const TEXT_ONLY_WARNING = 'every criterion checks text; name a test or a journey that shows the behaviour';
+const TEXT_ONLY_WARNING = 'every criterion checks text; name a test or a journey that shows the behaviour';
 
 function textOnlyWarnings(body: string, criteria: CriterionVerdict[]): string[] {
   const counted = criteria.filter(c => c.ok && !isNeutral(c));

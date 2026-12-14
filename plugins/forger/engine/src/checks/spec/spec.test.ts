@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'bun:test';
 
-import {SpecOutputError, type CommandRunner, type RequirementModality, type RequirementState, type SpecProvider, type SpecReport, type Tracker} from '../../ports';
+import {SpecOutputError, type CommandRunner, type RequirementModality, type RequirementState, type SpecProvider, type SpecReport} from '../../ports';
 import {githubTracker} from '../../tracker';
 import {absentSpecProvider, decideSpec, issueFromBranch, parseSatisfies, summarize} from './spec';
 import {runSpecDecision} from './spec-check';
@@ -84,6 +84,9 @@ describe('runSpecDecision', () => {
   });
   test('with no provider it reports a gap', () => {
     expect(decide(gh('feat/issue-7', 'Satisfies: a'), absentSpecProvider).gaps.map(g => g.modality)).toContain('MUST');
+  });
+  test('the absent provider has no report and no slice', () => {
+    expect([absentSpecProvider.report('head'), absentSpecProvider.report('base'), absentSpecProvider.slice('a')]).toEqual([null, null, null]);
   });
   test('an unreadable issue is a gap, not a throw', () => {
     const boom = (cmd: string): string => {

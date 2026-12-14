@@ -12,7 +12,7 @@ export type Occupant = {kind: 'none'} | {kind: 'launcher'; target: string} | {ki
 export type LinkPlan = {action: 'create' | 'update' | 'unchanged'} | {action: 'refuse'; why: string};
 
 /** A file is a forger launcher when it is named `forger` and sits beside the engine's entry point. */
-export function isLauncherFile(path: string): boolean {
+function isLauncherFile(path: string): boolean {
   try {
     const real = realpathSync(path);
     return basename(real) === 'forger' && existsSync(join(dirname(real), 'work.ts'));

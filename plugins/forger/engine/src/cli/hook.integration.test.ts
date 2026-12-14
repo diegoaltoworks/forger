@@ -45,6 +45,16 @@ describe('the hook for a worker', () => {
     expect(inside.decision).toEqual({allow: true});
   });
 
+  test('a refused command that holds a credential value is recorded redacted', () => {
+    const root = project();
+    const appended: Array<{reason?: string}> = [];
+    const spy = {...io('feat/issue-7'), appendEvent: (_r: string, _c: unknown, e: never) => void appended.push(e)};
+    const env = {...workerEnv('issue-7', 3), GH_TOKEN: 'fixture-gh-value-1', JIRA_API_TOKEN: 'fixture-jira-value-2'};
+    runHook(bash(root, 'gh pr merge 7 --squash # fixture-gh-value-1 fixture-jira-value-2'), env, spy, now);
+    expect(appended).toHaveLength(1);
+    expect(appended[0].reason).toBe('merge: gh pr merge 7 --squash # [redacted] [redacted]');
+  });
+
   test('a refusal is recorded as worker_denied, and events --json lists it', async () => {
     const root = project();
     const run = runHook(bash(root, 'git status && gh pr merge 7 --squash'), workerEnv('issue-7', 3), io('feat/issue-7'), now);

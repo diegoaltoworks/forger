@@ -22,7 +22,7 @@ function installedPacks(ctx: CommandContext): string[] {
 }
 
 /** The plan for one ticket, or for a ticket with no labels and no paths when `issue` is null. */
-export function planFor(ctx: CommandContext, issue: number | null): PipelinePlan {
+function planFor(ctx: CommandContext, issue: number | null): PipelinePlan {
   const {config, pluginRoot, projectRoot} = ctx;
   const ticket = issue === null ? {...NO_TICKET, packs: installedPacks(ctx)} : {...ticketFacts(ctx, issue), packs: installedPacks(ctx)};
   return resolvePipeline(loadDefinition(pluginRoot), loadOverlay(forgerPath(projectRoot, '.forger')), loadFlavour(pluginRoot, forgerPath(projectRoot, '.forger'), config.flavour), config.skills, ctx.installedSkills(), ticket, {
@@ -41,7 +41,7 @@ export function storedPlanFor(ctx: CommandContext, ticket: string | null): Store
   }
 }
 
-export function formatPlan(plan: PipelinePlan): string {
+function formatPlan(plan: PipelinePlan): string {
   const lines: string[] = [`flavour ${plan.flavour}`];
   for (const s of plan.stages) {
     lines.push(`${s.id} (${s.command}) -> gate: ${s.gate}`);

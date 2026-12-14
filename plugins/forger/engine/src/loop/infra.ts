@@ -6,7 +6,7 @@
  * exit code and the output.
  */
 
-export type InfraCategory = 'authentication' | 'billing' | 'network' | 'delivery' | 'limit';
+type InfraCategory = 'authentication' | 'billing' | 'network' | 'delivery' | 'limit';
 
 export type ExitClass = {kind: 'worker'} | {kind: 'infrastructure'; category: InfraCategory; reason: string};
 
@@ -115,7 +115,7 @@ export class RateLimitError extends Error {
   }
 }
 
-export function rateLimitReason(resource: string, window: RateLimitWindow | null, stderr: string): string {
+function rateLimitReason(resource: string, window: RateLimitWindow | null, stderr: string): string {
   const limit = window ? `GitHub ${resource} rate limit (${window.limit} an hour)` : `GitHub ${resource} rate limit`;
   const reset = window ? `resets at ${new Date(window.resetAt).toISOString()}` : 'reset time unknown';
   return `Infrastructure error (rate_limit): ${limit} exhausted, ${reset}: ${stderr.trim()}`;
@@ -123,7 +123,7 @@ export function rateLimitReason(resource: string, window: RateLimitWindow | null
 
 /** Past the reset by a margin for clock skew; an unknown reset waits the fallback. */
 export const RATE_LIMIT_MARGIN_MS = 30_000;
-export const RATE_LIMIT_FALLBACK_MS = 15 * 60_000;
+const RATE_LIMIT_FALLBACK_MS = 15 * 60_000;
 
 export function rateLimitWaitMs(window: RateLimitWindow | null, now: number): number {
   if (!window) return RATE_LIMIT_FALLBACK_MS;

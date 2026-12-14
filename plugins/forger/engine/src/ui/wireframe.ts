@@ -6,12 +6,16 @@
 
 import type {UiConfig} from './ui-config';
 
-export const DESIGN_DIR = 'docs/design/';
-export const WIREFRAME_STYLESHEET = `${DESIGN_DIR}wireframe.css`;
+const DESIGN_DIR = 'docs/design/';
 
 const TICKET = /^[a-z0-9]+(?:[a-z0-9._-]*[a-z0-9])?$/;
 
-export class WireframeError extends Error {}
+export class WireframeError extends Error {
+  // Bun's coverage counts the implicit constructor of an empty subclass as a function that is never called.
+  constructor(message: string) {
+    super(message);
+  }
+}
 
 export interface WireframePlan {
   /** Repo-relative folder holding the ticket's index.html; also where the images land. */

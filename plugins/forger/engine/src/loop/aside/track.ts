@@ -43,7 +43,7 @@ export function isSetAsideHalt(text: string): boolean {
 
 /** The tickets a set-aside halt names. */
 export function haltedTickets(reason: string): string[] {
-  return [...reason.matchAll(/^- (.+?) \((?:shared|ticket)\):/gm)].map(m => m[1]);
+  return [...reason.matchAll(/^- (.+?) \((?:shared|ticket)\):/gm)].flatMap(m => (m[1] === undefined ? [] : [m[1]]));
 }
 
 /**

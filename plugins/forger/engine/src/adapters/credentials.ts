@@ -38,7 +38,8 @@ export function allModelVariables(harness: Harness): string[] {
 /** `owner` and `name` of a GitHub remote, in either the https or the ssh form; null for any other host or shape. */
 export function repoSlug(origin: string): {owner: string; name: string} | null {
   const m = /^(?:https?:\/\/(?:[^@/]+@)?github\.com\/|(?:ssh:\/\/)?git@github\.com[:/])([^/]+)\/(.+?)(?:\.git)?\/?$/.exec(origin.trim());
-  return m ? {owner: m[1], name: m[2]} : null;
+  const [, owner, name] = m ?? [];
+  return owner !== undefined && name !== undefined ? {owner, name} : null;
 }
 
 /** Secrets shorter than this are not scanned for: they would redact ordinary words. */

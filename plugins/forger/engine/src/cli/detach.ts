@@ -5,13 +5,13 @@ import {dirname, join} from 'path';
 import {PLUGIN_COPY, credentialPlan, describeStart, dockerCheck, findHarness, parseEngineStart, planDetach, type EngineStart} from '../adapters';
 import type {CommandContext} from './command';
 
-export const ENGINE_START_FILE = 'engine-start.json';
+const ENGINE_START_FILE = 'engine-start.json';
 
 function shellQuote(s: string): string {
   return `'${s.replace(/'/g, `'\\''`)}'`;
 }
 
-export function startFile(ctx: Pick<CommandContext, 'projectRoot' | 'config'>): string {
+function startFile(ctx: Pick<CommandContext, 'projectRoot' | 'config'>): string {
   return join(ctx.projectRoot, ctx.config.paths.output, ENGINE_START_FILE);
 }
 
@@ -52,7 +52,7 @@ export function detachEngine(ctx: CommandContext): void {
       return;
     }
     run(`docker rm -f ${shellQuote(decided.name)}`);
-    const steps = [
+    const steps: [string, string][] = [
       ['docker create', `docker ${decided.args.map(shellQuote).join(' ')}`],
       ['copying the plugin into the container', `docker cp ${shellQuote(pluginRoot)} ${shellQuote(`${decided.name}:${PLUGIN_COPY}`)}`],
       ['docker start', `docker start ${shellQuote(decided.name)}`],
@@ -71,14 +71,15 @@ export function detachEngine(ctx: CommandContext): void {
     return;
   }
   const spawnSession = ctx.deps.spawnSession ?? spawnInOwnSession;
-  const pid = spawnSession([process.argv[0], join(pluginRoot, 'bin', 'work.ts'), 'run', '--continuous'], projectRoot);
+  const pid = spawnSession([process.argv[0] ?? process.execPath, join(pluginRoot, 'bin', 'work.ts'), 'run', '--continuous'], projectRoot);
   record(ctx, {mode: 'session', pid});
   console.log(`engine started in its own session, pid ${pid}`);
 }
 
 /** A new session and process group, with no stdio tied to this one, so ending the caller's session leaves it running. */
 export function spawnInOwnSession(argv: string[], cwd: string): number {
-  const child = spawn(argv[0], argv.slice(1), {cwd, detached: true, stdio: 'ignore'});
+  const [command = '', ...args] = argv;
+  const child = spawn(command, args, {cwd, detached: true, stdio: 'ignore'});
   child.unref();
   return child.pid ?? 0;
 }

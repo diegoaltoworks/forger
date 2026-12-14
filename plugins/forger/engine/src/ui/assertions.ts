@@ -7,9 +7,9 @@
 import type {ElementModel, PageModel, Probe} from '../ports';
 
 /** A hue arc in degrees, clockwise from `from` to `to`; it may wrap past 360. */
-export type HueArc = [number, number];
+type HueArc = [number, number];
 
-export interface ColourAssertion {
+interface ColourAssertion {
   selector: string;
   /** The name or the numbers the config gave, for the failure message. */
   label: string;
@@ -33,7 +33,7 @@ export interface AssertionFailure {
   detail: string;
 }
 
-export const HUE_NAMES: Record<string, HueArc> = {
+const HUE_NAMES: Record<string, HueArc> = {
   red: [345, 15],
   orange: [15, 45],
   yellow: [45, 70],
@@ -67,8 +67,9 @@ function colour(v: unknown, where: string, fail: (m: string) => never): ColourAs
   if (typeof o.selector !== 'string' || o.selector.trim() === '') return fail(`${where}.selector must be one selector`);
   let arc: HueArc;
   let label: string;
-  if (typeof o.hue === 'string' && o.hue in HUE_NAMES) {
-    arc = HUE_NAMES[o.hue];
+  const named = typeof o.hue === 'string' && o.hue in HUE_NAMES ? HUE_NAMES[o.hue] : undefined;
+  if (typeof o.hue === 'string' && named !== undefined) {
+    arc = named;
     label = o.hue;
   } else if (Array.isArray(o.hue) && o.hue.length === 2 && degrees(o.hue[0]) && degrees(o.hue[1])) {
     arc = [o.hue[0], o.hue[1]];
@@ -116,7 +117,8 @@ const FLAT = 2;
 
 function isFlat(pixels: ElementModel['pixels']): boolean {
   const [first] = pixels;
-  return pixels.every(p => p.every((c, i) => Math.abs(c - first[i]) <= FLAT));
+  if (first === undefined) return true;
+  return pixels.every(p => p.every((c, i) => Math.abs(c - (first[i] ?? 0)) <= FLAT));
 }
 
 function hsl([r, g, b]: [number, number, number]): {h: number; s: number; l: number} {
@@ -144,7 +146,10 @@ export function dominantHue(pixels: ElementModel['pixels']): number | null {
   const coloured = pixels.map(hsl).filter(p => p.s >= MIN_SATURATION && p.l >= 0.08 && p.l <= 0.95);
   if (coloured.length === 0) return null;
   const bins = new Array<number>(360 / BIN).fill(0);
-  for (const p of coloured) bins[Math.min(bins.length - 1, Math.floor(p.h / BIN))]++;
+  for (const p of coloured) {
+    const bin = Math.min(bins.length - 1, Math.floor(p.h / BIN));
+    bins[bin] = (bins[bin] ?? 0) + 1;
+  }
   const centre = bins.indexOf(Math.max(...bins)) * BIN + BIN / 2;
   let x = 0;
   let y = 0;
@@ -158,7 +163,7 @@ export function dominantHue(pixels: ElementModel['pixels']): number | null {
 }
 
 /** Degrees from a hue to an arc; 0 inside it. */
-export function distanceToArc(h: number, [from, to]: HueArc): number {
+function distanceToArc(h: number, [from, to]: HueArc): number {
   const span = (to - from + 360) % 360;
   if ((h - from + 360) % 360 <= span) return 0;
   return Math.min(circularDistance(h, from), circularDistance(h, to));
@@ -203,7 +208,7 @@ export function evaluateAssertions(a: StateAssertions, page: PageModel): Asserti
     const e = shown(s);
     if (e === null) fail(`not_blank "${s}"`, 'no shown element matches');
     else if (e.pixels.length === 0) fail(`not_blank "${s}"`, 'no pixels were sampled');
-    else if (isFlat(e.pixels)) fail(`not_blank "${s}"`, `the region is one flat colour (rgb ${e.pixels[0].join(', ')})`);
+    else if (isFlat(e.pixels)) fail(`not_blank "${s}"`, `the region is one flat colour (rgb ${e.pixels[0]?.join(', ')})`);
   }
   for (const c of a.colour) {
     const name = `colour "${c.selector}"`;

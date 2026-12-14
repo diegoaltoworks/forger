@@ -5,7 +5,7 @@ export type DeliveryOutcome = 'delivered' | 'failed' | 'rolled_back';
 export const DELIVERY_FAILED_TITLE = 'Delivery failed after a merge';
 export const DELIVERY_LABEL = 'P0';
 /** How much of a failing command's output the issue carries. */
-export const OUTPUT_TAIL_LINES = 40;
+const OUTPUT_TAIL_LINES = 40;
 
 const DELIVERY_EVENTS: readonly string[] = ['delivered', 'delivery_failed', 'rolled_back', 'rollback_failed'];
 

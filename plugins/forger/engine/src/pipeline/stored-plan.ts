@@ -6,14 +6,14 @@
 
 import type {PipelinePlan} from './resolve';
 
-export interface StoredSlot {
+interface StoredSlot {
   slot: string;
   invoke: 'skill' | 'file' | 'builtin';
   target: string | null;
   on?: string;
 }
 
-export interface StoredStage {
+interface StoredStage {
   id: string;
   slots: StoredSlot[];
 }

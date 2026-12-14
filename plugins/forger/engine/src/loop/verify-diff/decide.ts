@@ -21,8 +21,8 @@ function unquoted(path: string): string {
   const named: Record<string, string> = {t: '\t', n: '\n', r: '\r', a: '\x07', b: '\b', f: '\f', v: '\v'};
   const parts = path.slice(1, -1).match(/\\[0-7]{3}|\\.|[^\\]+/g) ?? [];
   const bytes = parts.map(p => {
-    if (p[0] !== '\\') return Buffer.from(p);
-    return p.length === 4 ? Buffer.from([parseInt(p.slice(1), 8)]) : Buffer.from(named[p[1]] ?? p[1]);
+    if (p.charAt(0) !== '\\') return Buffer.from(p);
+    return p.length === 4 ? Buffer.from([parseInt(p.slice(1), 8)]) : Buffer.from(named[p.charAt(1)] ?? p.charAt(1));
   });
   return Buffer.concat(bytes).toString('utf-8');
 }
@@ -74,6 +74,7 @@ export function summariseDiff(diff: string, globs: string[], sizes: (file: DiffF
     if (!generated && !file.binary) return section;
     summarised.push(file.path);
     const {before, after} = sizes(file);
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: a control character in a path is what needs quoting
     const name = /[\x00-\x1f]/.test(file.path) ? JSON.stringify(file.path) : file.path;
     return `${name}: changed, content not shown (${file.binary ? 'binary' : 'generated'}), size before ${before}, after ${after}\n`;
   });

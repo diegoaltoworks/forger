@@ -7,7 +7,7 @@ import {execCapture, gitStateStore as realGitStateStore, type GitStateOptions} f
 const gitStateStore = (o: Omit<GitStateOptions, 'tmpDir'>) => realGitStateStore({tmpDir: join(o.repo, '.forger', 'tmp'), ...o});
 
 import {MigrateRefused} from './migrate';
-import {runMigrateState, splitEventsByDay} from './state';
+import {formatMigrateState, runMigrateState, splitEventsByDay} from './state';
 
 const root = mkdtempSync(join(tmpdir(), 'forger-migrate-state-'));
 afterAll(() => rmSync(root, {recursive: true, force: true}));
@@ -104,5 +104,17 @@ describe('runMigrateState', () => {
     const f = fixture();
     writeFileSync(join(f.remote, 'hooks', 'pre-receive'), '#!/bin/sh\nexit 1\n', {mode: 0o755});
     expect(() => runMigrateState({projectRoot: f.repo, branch: f.branch()})).toThrow(MigrateRefused);
+  });
+});
+
+describe('formatMigrateState', () => {
+  test('says what was done, or that nothing was', () => {
+    expect(formatMigrateState({status: 'nothing', branch: 'forger-state', seeded: []})).toBe('state already on the state branch');
+    expect(formatMigrateState({status: 'migrated', branch: 'forger-state', seeded: ['state.json', 'events.jsonl']})).toBe(
+      'committed forger-state:state.json\ncommitted forger-state:events.jsonl\nset state.home to branch'
+    );
+    expect(formatMigrateState({status: 'migrated', branch: 'forger-state', seeded: []})).toBe(
+      'kept forger-state (it already exists)\nset state.home to branch'
+    );
   });
 });

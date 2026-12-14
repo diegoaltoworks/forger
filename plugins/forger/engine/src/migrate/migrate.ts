@@ -34,7 +34,10 @@ export function trackedNames(lsFiles: string): Set<string> {
     .split('\n')
     .map(l => l.trim())
     .filter(l => l.startsWith(`${LEGACY_DIR}/`))
-    .map(l => l.slice(LEGACY_DIR.length + 1).split('/')[0]);
+    .flatMap(l => {
+      const top = l.slice(LEGACY_DIR.length + 1).split('/')[0];
+      return top === undefined ? [] : [top];
+    });
   return new Set(names);
 }
 
@@ -46,7 +49,12 @@ export interface MigrateResult {
   gitignoreAdded: string[];
 }
 
-export class MigrateRefused extends Error {}
+export class MigrateRefused extends Error {
+  // Bun's coverage counts the implicit constructor of an empty subclass as a function that is never called.
+  constructor(message: string) {
+    super(message);
+  }
+}
 
 function listing(dir: string): string[] {
   return existsSync(dir) ? readdirSync(dir) : [];

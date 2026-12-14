@@ -10,7 +10,7 @@ import {FORGER_DIR} from './layout';
 export type Home = 'main' | 'state' | 'tracker' | 'local';
 
 /** Top-level entries (files or folders) under `.forger/` and their home. */
-export const HOMES: Readonly<Record<string, Home>> = {
+const HOMES: Readonly<Record<string, Home>> = {
   'workloop.config.json': 'main',
   'process.md': 'main',
   opinions: 'main',
@@ -50,7 +50,7 @@ export const HOMES: Readonly<Record<string, Home>> = {
  */
 export function homeOf(path: string): Home {
   const rest = path.startsWith(`${FORGER_DIR}/`) ? path.slice(FORGER_DIR.length + 1) : path;
-  const top = rest.split('/')[0];
+  const top = rest.split('/')[0] ?? '';
   const home = Object.hasOwn(HOMES, top) ? HOMES[top] : top.endsWith('.upstream') ? 'main' : undefined;
   if (!home) throw new Error(`forger: no home for "${path}"; add it to HOMES in config/home.ts`);
   return home;

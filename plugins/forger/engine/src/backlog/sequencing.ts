@@ -28,7 +28,7 @@ function ordered(from: OpenTicket, to: OpenTicket): boolean {
 }
 
 /** What the two footprints share: paths (either contains the other) and module names. */
-export function sharedGround(a: string, b: string): string[] {
+function sharedGround(a: string, b: string): string[] {
   const fa = parseFootprint(a);
   const fb = parseFootprint(b);
   if (!fa || !fb) return [];

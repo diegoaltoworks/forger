@@ -14,24 +14,24 @@ import {finishStructure, formatStructureSetup, type StructureSetup} from './stru
 import {CONFIG_FILE, FORGER_DIR, detectLayout, forgerPath} from '../config';
 
 export interface SetupOptions {
-  gates?: string;
-  baseBranch?: string;
-  trackerKind?: string;
+  gates?: string | undefined;
+  baseBranch?: string | undefined;
+  trackerKind?: string | undefined;
   /** The Jira site and project key a `jira` tracker kind records. */
-  jiraSite?: string;
-  jiraProject?: string;
+  jiraSite?: string | undefined;
+  jiraProject?: string | undefined;
   /** The flavour to record in the config, as `<name>@<version>`. */
-  flavour?: string;
+  flavour?: string | undefined;
   /** Pack ids to install; defaults to DEFAULT_PACKS. */
   packs?: string[];
   /** The harness the worker runs in; its commands are installed where it reads them. */
-  harness?: Harness;
+  harness?: Harness | undefined;
   /** The harness whose settings get forger's tool-call hook, for workers and the supervisor alike. */
   hookHarness?: Harness;
   /** Lists the project's files; with it, installing the structure pack records its baseline. */
-  run?: CommandRunner;
+  run?: CommandRunner | undefined;
   /** A starter to copy first; its gates and packs apply unless the caller named its own. */
-  starter?: StarterManifest;
+  starter?: StarterManifest | undefined;
 }
 
 export interface SetupEntry {
@@ -44,7 +44,7 @@ export interface SetupResult {
   gitignore: {added: string[]; kept: string[]};
   structure?: StructureSetup;
   /** The starter copied, when one was. */
-  starter?: string;
+  starter?: string | undefined;
   /** The base branch the config written now records; absent when the config was kept. */
   base_branch?: BaseBranch;
 }
@@ -80,10 +80,10 @@ export function findBaseBranch(flag: string | undefined, run: CommandRunner | un
 const CHECK_MARKER = /\bwork\.ts\s+check\b|\bcheck docs\b/;
 
 /** The engine exports the plugin's root under this name to the processes that run the gates. */
-export const PLUGIN_ROOT_VAR = 'FORGER_PLUGIN_ROOT'; // same name as loop/worker-env.ts, which exports it
+const PLUGIN_ROOT_VAR = 'FORGER_PLUGIN_ROOT'; // same name as loop/worker-env.ts, which exports it
 
 /** The check command the gates end with: it names the variable, so the committed line holds no machine path. */
-export const CHECK_COMMAND = 'bun "$' + PLUGIN_ROOT_VAR + '/bin/work.ts" check';
+const CHECK_COMMAND = 'bun "$' + PLUGIN_ROOT_VAR + '/bin/work.ts" check';
 
 /** The hook command the committed harness settings hold: it names the variable, so the file works on every clone, and it refuses a worker's call when the hook cannot run. */
 export const HOOK_COMMAND_LINE = hookCommandLine('bun "$' + PLUGIN_ROOT_VAR + '/bin/work.ts" hook');

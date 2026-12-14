@@ -13,13 +13,13 @@ export function mergesFromLog(log: string): {pr: number; title: string}[] {
     .split('\n')
     .map(line => PR_AT_END.exec(line.split('\t')[1] ?? ''))
     .filter((m): m is RegExpExecArray => m !== null)
-    .map(m => ({pr: Number(m[2]), title: m[1].replace(/(\s*\(#\d+\))+$/, '')}));
+    .map(m => ({pr: Number(m[2]), title: (m[1] ?? '').replace(/(\s*\(#\d+\))+$/, '')}));
 }
 
 const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 
 /** The commit the range starts from: the tag of the current version, else the commit that last changed the version in the first file. */
-export function sinceRef(run: CommandRunner, current: string, firstFile: string): string | null {
+function sinceRef(run: CommandRunner, current: string, firstFile: string): string | null {
   const tag = `v${current}`;
   if (run(`git tag -l ${quote(tag)}`).trim() !== '') return tag;
   const sha = run(`git log -1 --format=%H -S${quote(`"${current}"`)} -- ${quote(firstFile)}`).trim();

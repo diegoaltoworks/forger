@@ -4,7 +4,6 @@ import {tmpdir} from 'os';
 import {join} from 'path';
 
 import {main} from './main';
-import type {CapturingRunner} from '../ports';
 
 const dirs: string[] = [];
 const startCwd = process.cwd();

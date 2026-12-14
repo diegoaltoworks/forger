@@ -14,13 +14,13 @@ export interface Ticket {
   status: string;
   priority?: string;
   /** Tracker issue number (GitHub) this ticket is published as. Set when the queue is in the tracker. */
-  issue?: number;
+  issue?: number | undefined;
   /** Ticket ids that must be `completed` before this one can start. */
   depends_on?: string[];
   /** If set and not config.repo, this loop tracks but does not work it. */
   repo?: string;
   /** Declared size; scales the budget via config.effort_multiplier. */
-  effort?: string;
+  effort?: string | undefined;
   /** The ticket text; its Knock-on section declares the footprint. */
   body?: string;
   /** Carries the `serial` label: runs alone (ADR 0011). */
@@ -43,7 +43,7 @@ export interface BacklogData {
 const PRIORITY_ORDER: Record<string, number> = {P0: 0, P1: 1, P2: 2, P3: 3};
 
 /** A ticket belongs to this loop if it has no `repo` or matches config.repo. */
-export function isThisRepo(ticket: Ticket, config: WorkloopConfig): boolean {
+function isThisRepo(ticket: Ticket, config: WorkloopConfig): boolean {
   if (!ticket.repo) return true;
   if (!config.repo) return true;
   return ticket.repo === config.repo;
@@ -151,7 +151,7 @@ export function workableCount(data: BacklogData | null, config: WorkloopConfig, 
 }
 
 /** The workable tickets in the engine's order, each with the footprint its text declares. */
-export function candidateTickets(data: BacklogData | null, config: WorkloopConfig, avoid: Footprint[] = [], skip: readonly string[] = []): Schedulable[] {
+function candidateTickets(data: BacklogData | null, config: WorkloopConfig, avoid: Footprint[] = [], skip: readonly string[] = []): Schedulable[] {
   const all = tickets(data);
   return workableTasks(data, config, avoid, skip).map(t => {
     const ticket = all[t.name];
@@ -160,7 +160,7 @@ export function candidateTickets(data: BacklogData | null, config: WorkloopConfi
 }
 
 /** Direct dependencies of every ticket, for following them transitively. */
-export function dependencyGraph(data: BacklogData | null): Record<string, string[]> {
+function dependencyGraph(data: BacklogData | null): Record<string, string[]> {
   const graph: Record<string, string[]> = {};
   for (const [id, ticket] of Object.entries(tickets(data))) {
     if (isTicket(ticket) && Array.isArray(ticket.depends_on)) graph[id] = ticket.depends_on;

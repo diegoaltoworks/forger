@@ -9,7 +9,7 @@ import type {AppServer, Screenshotter} from '../../ports';
 import {runStateAssertions, type UiConfig} from '../../ui';
 import type {Finding} from '../waivers';
 
-export const STATES_OPINION = 'ui.assertions';
+const STATES_OPINION = 'ui.assertions';
 
 export async function runStatesCheck(config: UiConfig, server: AppServer, shooter: Screenshotter): Promise<Finding[]> {
   const failures = await runStateAssertions(config, server, shooter);

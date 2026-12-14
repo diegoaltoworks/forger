@@ -31,13 +31,6 @@ export interface Definition {
   stages: Stage[];
 }
 
-/** What a project may change: disable a stage, add a slot to a stage, replace a gate. */
-export interface Overlay {
-  disable?: string[];
-  add?: Array<{stage: string; slot: StageSlot}>;
-  gates?: Record<string, string>;
-}
-
 /** The facts of one ticket a slot's condition reads. */
 export interface TicketFacts {
   id: string | null;

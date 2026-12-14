@@ -15,15 +15,15 @@ export interface TrackerLine {
 
 type Env = Record<string, string | undefined>;
 
-export const STATUS_EVENTS = ['started', 'review', 'done'] as const;
+const STATUS_EVENTS = ['started', 'review', 'done'] as const;
 
 /** The credential variables that are unset or empty. */
-export function missingVariables(env: Env): string[] {
+function missingVariables(env: Env): string[] {
   return [EMAIL_VARIABLE, TOKEN_VARIABLE].filter(v => (env[v] ?? '').trim() === '');
 }
 
 /** Each configured status that the project's statuses lack. Names compare without case. */
-export function lackedStatuses(configured: JiraSettings['statuses'], has: string[]): Array<{event: string; status: string}> {
+function lackedStatuses(configured: JiraSettings['statuses'], has: string[]): Array<{event: string; status: string}> {
   const known = new Set(has.map(s => s.toLowerCase()));
   return STATUS_EVENTS.flatMap(event => {
     const status = configured?.[event];
@@ -31,7 +31,7 @@ export function lackedStatuses(configured: JiraSettings['statuses'], has: string
   });
 }
 
-export function statusNames(body: string): string[] {
+function statusNames(body: string): string[] {
   const types = JSON.parse(body) as Array<{statuses?: Array<{name?: string}>}>;
   return [...new Set(types.flatMap(t => (t.statuses ?? []).map(s => s.name ?? '').filter(n => n !== '')))];
 }
@@ -53,7 +53,7 @@ export function trackerLines(settings: JiraSettings | null, env: Env, capture: C
 
   const me = ask(capture, settings, '/rest/api/3/myself');
   lines.push(me.status >= 200 && me.status < 300 ? {ok: true, text: 'the site accepts the credential'} : {ok: false, text: me.status === 0 ? 'the site gave no answer' : `the site refused the credential (HTTP ${me.status})`});
-  if (!lines[lines.length - 1].ok) return [...lines, {ok: false, text: 'the project and the statuses were not checked'}];
+  if (!lines.at(-1)?.ok) return [...lines, {ok: false, text: 'the project and the statuses were not checked'}];
 
   const project = ask(capture, settings, `/rest/api/3/project/${encodeURIComponent(settings.project)}`);
   if (project.status < 200 || project.status >= 300) return [...lines, {ok: false, text: `the project ${settings.project} was not found (HTTP ${project.status})`}, {ok: false, text: 'the statuses were not checked'}];

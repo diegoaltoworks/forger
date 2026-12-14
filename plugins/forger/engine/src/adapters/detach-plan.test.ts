@@ -12,7 +12,7 @@ describe('planDetach', () => {
     expect(plan.name).toContain('acme-widgets');
     expect(plan.args[0]).toBe('create');
     expect(plan.args.slice(plan.args.indexOf('--restart'), plan.args.indexOf('--restart') + 2)).toEqual(['--restart', 'unless-stopped']);
-    const mounts = plan.args.filter((a, i) => plan.args[i - 1] === '--mount');
+    const mounts = plan.args.filter((_a, i) => plan.args[i - 1] === '--mount');
     expect(mounts.some(m => m.includes('/var/run/docker.sock'))).toBe(true);
     expect(mounts.some(m => /\/home|~|source=\/(?!var\/run\/docker\.sock)/.test(m))).toBe(false);
   });

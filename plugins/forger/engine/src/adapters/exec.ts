@@ -15,7 +15,12 @@ export interface NetworkGitLimit {
   log: (message: string) => void;
 }
 
-let networkGit: NetworkGitLimit = {limitSeconds: DEFAULT_CONFIG.limits.networkGitTimeoutSeconds, log: message => console.error(message)};
+/** Where a network git command's timeout is said when the project has set no other place. */
+export function logNetworkGit(message: string): void {
+  console.error(message);
+}
+
+let networkGit: NetworkGitLimit = {limitSeconds: DEFAULT_CONFIG.limits.networkGitTimeoutSeconds, log: logNetworkGit};
 
 /** Set for the whole process, so that no runner built anywhere is left without the project's limit. */
 export function configureNetworkGit(next: NetworkGitLimit): void {

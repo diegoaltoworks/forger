@@ -49,11 +49,13 @@ export function botBumps(prs: OpenPr[], logins: string[]): BotBump[] {
     const manifests = pr.files.filter(f => /(^|\/)package\.json$/.test(f)).map(folder);
     const full = FROM_TO.exec(pr.title);
     if (full) {
-      const [, name, from, to, dir] = full;
+      const [, name = '', from = '', to = '', dir] = full;
       return [{pr: pr.number, name, from, to, dirs: dir === undefined ? manifests : [dir.replace(/^\/|\/$/g, '') || '.']}];
     }
     const short = TO.exec(pr.title);
-    return short ? [{pr: pr.number, name: short[1], from: null, to: short[2], dirs: manifests}] : [];
+    if (!short) return [];
+    const [, name = '', to = ''] = short;
+    return [{pr: pr.number, name, from: null, to, dirs: manifests}];
   });
 }
 

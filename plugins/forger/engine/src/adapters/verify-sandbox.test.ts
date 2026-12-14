@@ -41,7 +41,7 @@ describe('the verifier in a sandbox', () => {
   test('a read-only app token asks GitHub for read permissions only', async () => {
     const bodies: unknown[] = [];
     const api = {
-      async request(method: 'GET' | 'POST', path: string, _b: string, body?: unknown) {
+      async request(method: 'GET' | 'POST', _path: string, _b: string, body?: unknown) {
         if (method === 'GET') return {status: 200, body: {id: 9}};
         bodies.push(body);
         return {status: 201, body: {token: 'ro'}};

@@ -100,6 +100,42 @@ describe('runSupervised', () => {
     expect(await waitDead(grandchild)).toBe(true);
   });
 
+  test('an aborted worker that ignores SIGTERM is killed when the grace period ends', async () => {
+    const own = new AbortController();
+    const run = runSupervised({
+      command: 'bash',
+      args: ['-c', "trap '' TERM; echo ready; while :; do sleep 0.1; done"],
+      cwd: tmp(),
+      input: '',
+      timeoutMs: 20_000,
+      graceMs: 300,
+      abort: own.signal,
+    });
+    await new Promise(r => setTimeout(r, 400));
+    own.abort();
+    const r = await run;
+    expect(r.signal).toBe('SIGKILL');
+    expect(r.timedOut).toBe(false);
+  });
+
+  test('spend reported on stderr stops the worker as well', async () => {
+    const r = await runSupervised({
+      command: 'bash',
+      args: ['-c', 'echo "cost: 30.00" >&2; sleep 30'],
+      cwd: tmp(),
+      input: '',
+      timeoutMs: 20_000,
+      graceMs: 500,
+      spendLimitUsd: 18,
+      spentUsd: out => {
+        const m = [...out.matchAll(/cost: ([\d.]+)/g)].pop();
+        return m ? Number(m[1]) : null;
+      },
+    });
+    expect(r.overSpend).toEqual({limitUsd: 18, spentUsd: 30});
+    expect(r.output).toContain('spend limit $18 passed');
+  });
+
   test('a worker that exits on SIGTERM takes no SIGKILL', async () => {
     const r = await runSupervised({
       command: 'bash',

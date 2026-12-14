@@ -38,7 +38,7 @@ export function parseVerifyRun(value: string | undefined): VerifyRun | null {
 const CITABLE: readonly EvidenceKind[] = ['file', 'command', 'test', 'screenshot'];
 
 /** `kind:ref` as written on the command line; null for anything else. */
-export function parseEvidence(text: string): Evidence | null {
+function parseEvidence(text: string): Evidence | null {
   const at = text.indexOf(':');
   const kind = text.slice(0, at) as EvidenceKind;
   const ref = text.slice(at + 1).trim();
@@ -49,7 +49,7 @@ export interface Note {
   criterion: string;
   result: string;
   evidence: string[];
-  missing?: string;
+  missing?: string | undefined;
 }
 
 export type Noted = {kept: KeptJudgement} | {refused: string};
@@ -69,6 +69,7 @@ export function takeNote(run: VerifyRun, note: Note, resolves: (e: Evidence) => 
   const {problems, entries} = checkVerdict([criterion], [entry], resolves);
   if (problems.length > 0) return {refused: problems.join('; ')};
   const [checked] = entries;
+  if (checked === undefined) return {refused: `${id} was not judged`};
   if (checked.demoted) return {refused: `${id} does not count: ${checked.demoted}`};
   return {kept: {...checked, text: criterion.text}};
 }

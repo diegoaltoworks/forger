@@ -16,8 +16,6 @@ export const DOCS_OPINIONS = {
   example: 'docs.examples-run',
 } as const;
 
-export type DocsRule = 'broken-link' | 'broken-anchor' | 'missing-image' | 'bad-diagram' | 'avoided-term' | 'example-failed' | 'example-timeout' | 'example-output';
-
 interface Fence {
   /** Info string after the opening fence, whole, e.g. `mermaid` or `sh run`. */
   info: string;
@@ -35,13 +33,13 @@ export function splitFences(text: string): {fences: Fence[]; prose: string[]} {
   lines.forEach((line, i) => {
     const m = /^\s{0,3}(`{3,}|~{3,})\s*(.*)$/.exec(line);
     if (open) {
-      if (m && m[1][0] === open.marker[0] && m[1].length >= open.marker.length && m[2].trim() === '') {
+      if (m && m[1]?.[0] === open.marker[0] && (m[1]?.length ?? 0) >= open.marker.length && (m[2] ?? '').trim() === '') {
         fences.push({info: open.info, start: open.start, body: open.body.join('\n')});
         open = null;
       } else open.body.push(line);
       prose.push('');
     } else if (m) {
-      open = {marker: m[1], info: m[2].trim().replace(/\s+/g, ' '), start: i + 2, body: []};
+      open = {marker: m[1] ?? '', info: (m[2] ?? '').trim().replace(/\s+/g, ' '), start: i + 2, body: []};
       prose.push('');
     } else prose.push(line);
   });
@@ -66,7 +64,8 @@ export function extractLinks(text: string): LinkRef[] {
   const out: LinkRef[] = [];
   splitFences(text).prose.forEach((line, i) => {
     for (const m of blankCodeSpans(line).matchAll(LINK)) {
-      const raw = m[2].startsWith('<') ? m[2].slice(1, -1) : m[2];
+      const target = m[2] ?? '';
+      const raw = target.startsWith('<') ? target.slice(1, -1) : target;
       out.push({line: i + 1, target: raw, image: m[1] === '!'});
     }
   });
@@ -80,7 +79,7 @@ export function headingAnchors(text: string): string[] {
   for (const line of splitFences(text).prose) {
     const m = /^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$/.exec(line);
     if (!m) continue;
-    const base = m[1]
+    const base = (m[1] ?? '')
       .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
       .replace(/[`*_~]/g, '')
       .trim()
@@ -138,7 +137,7 @@ export function checkLinks(file: string, text: string, world: LinkWorld): Findin
     const hash = target.indexOf('#');
     const rawPath = hash < 0 ? target : target.slice(0, hash);
     const anchor = hash < 0 ? null : decode(target.slice(hash + 1)).toLowerCase();
-    const path = rawPath.split('?')[0];
+    const path = rawPath.split('?')[0] ?? '';
 
     if (path === '') {
       if (anchor && anchor !== 'top' && !own.includes(anchor)) {
@@ -205,7 +204,7 @@ function flowchartLineProblem(line: string): string | null {
   for (const ch of line) {
     if (ch === '"') quoted = !quoted;
     else if (quoted) continue;
-    else if (ch in OPENERS) stack.push(OPENERS[ch]);
+    else if (ch in OPENERS) stack.push(OPENERS[ch] ?? '');
     else if (CLOSERS.has(ch)) {
       if (stack.pop() !== ch) return `unbalanced "${ch}" in "${line.trim()}"`;
     }
@@ -230,8 +229,8 @@ export function mermaidProblem(code: string): string | null {
   const body = lines.map(l => l.trim()).filter(l => l !== '' && !l.startsWith('%%'));
   if (body.length === 0) return 'the diagram is empty';
 
-  const head = body[0].split(/[\s;]+/);
-  const type = head[0];
+  const head = (body[0] ?? '').split(/[\s;]+/);
+  const type = head[0] ?? '';
   if (!DIAGRAM_TYPES.includes(type)) return `unknown diagram type "${type}"`;
   if (body.length < 2 && type !== 'pie') return `a ${type} diagram has no content`;
 
@@ -277,10 +276,10 @@ export function parseGlossaryAvoid(glossary: string): AvoidedTerm[] {
   let use = '';
   for (const line of glossary.split('\n')) {
     const bold = /^\*\*(.+?)\*\*:?\s*$/.exec(line);
-    if (bold) use = bold[1];
+    if (bold) use = bold[1] ?? '';
     const m = /^_Avoid_:\s*(.*)$/.exec(line);
     if (!m || use === '') continue;
-    for (const raw of m[1].split(/,(?![^(]*\))/)) {
+    for (const raw of (m[1] ?? '').split(/,(?![^(]*\))/)) {
       const term = raw.trim();
       if (term === '' || term.includes('(')) continue;
       out.push({term, use});

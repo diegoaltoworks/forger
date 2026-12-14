@@ -5,7 +5,7 @@ import {dirname, relative} from 'path';
 import {commandLine, keepOutput, loggedEnv, logLine} from '../loop';
 import type {Command} from './command';
 
-export const MAX_OUTPUT = 200_000;
+const MAX_OUTPUT = 200_000;
 
 export const runLogged: Command = {
   name: 'run-logged',

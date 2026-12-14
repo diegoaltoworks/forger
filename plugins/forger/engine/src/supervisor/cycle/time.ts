@@ -7,7 +7,7 @@ import {PHASES, shellWords, type CommandRun, type Phases} from '../../loop';
 import type {IterationRecord} from '../measure';
 import type {Period} from '../waiting';
 
-export interface RepeatedCheck {
+interface RepeatedCheck {
   iteration: number;
   ticket: string | null;
   command: string;
@@ -39,8 +39,8 @@ function quantile(values: number[], q: number): number | null {
   if (values.length === 0) return null;
   const sorted = [...values].sort((a, b) => a - b);
   const at = (sorted.length - 1) * q;
-  const low = sorted[Math.floor(at)];
-  return Math.round(low + (sorted[Math.ceil(at)] - low) * (at - Math.floor(at)));
+  const low = sorted[Math.floor(at)] ?? 0;
+  return Math.round(low + ((sorted[Math.ceil(at)] ?? low) - low) * (at - Math.floor(at)));
 }
 
 function repeatedIn(run: IterationRecord, commands: CommandRun[], minSeconds: number): RepeatedCheck[] {

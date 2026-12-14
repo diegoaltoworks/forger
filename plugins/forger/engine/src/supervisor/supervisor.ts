@@ -20,15 +20,15 @@ export interface OrientInputs {
   branch: string;
   baseBranch: string;
   /** Loop labels the repository lacks; undefined when not checked. */
-  missingLabels?: string[];
+  missingLabels?: string[] | undefined;
   /** Dependencies the tickets' text and the tracker disagree on; undefined when not read. */
   backlogAnomalies?: string[];
   /** What blocks each remaining ticket, one line per ticket; undefined when not read. */
   blockers?: string[];
   /** Whether the base branch requires the `forger/verify` check; undefined or null when not known. */
-  requiresVerify?: boolean | null;
+  requiresVerify?: boolean | null | undefined;
   /** The stored lease seen from this machine; undefined when not read. */
-  lease?: LeaseView;
+  lease?: LeaseView | undefined;
   /** Why the hooks gate fails, with the fix; undefined or null when it passes or was not read. */
   hooksGate?: string | null;
   /** The base branch against its remote; undefined when not read. */
@@ -36,7 +36,7 @@ export interface OrientInputs {
   /** The signal stop no later run has followed; undefined when not read. */
   stopped?: TerminalEvent | null;
   /** The open issues labelled owner-review and the branches of the open pull requests; undefined when not read. */
-  ownerReview?: {issues: number[]; prBranches: string[]};
+  ownerReview?: {issues: number[]; prBranches: string[]} | undefined;
 }
 
 export interface OrientPlan {
@@ -198,10 +198,10 @@ export interface ReportInputs {
   /** The process changes since the last comparison; absent or null leaves the section out. */
   processChanges?: ProcessChanges | null;
   /** What merged in the period; absent when the tracker could not be read. */
-  merged?: string[];
+  merged?: string[] | undefined;
   period?: Period;
   /** How a ticket id shows in the report; a Jira repository shows the key and its address. */
-  ticketLabel?: (ticket: string) => string;
+  ticketLabel?: ((ticket: string) => string) | undefined;
 }
 
 export interface Report {

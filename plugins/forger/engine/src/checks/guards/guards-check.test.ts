@@ -38,7 +38,7 @@ function git(opts: {diff?: string; untracked?: string; base?: Record<string, str
       if (opts.body === undefined) throw new Error('no gh');
       return opts.body;
     }
-    const shown = /^git show \S+:(.+)$/.exec(cmd);
+    const shown = /^git show '[^:]*:(.+)'$/.exec(cmd);
     return shown ? (opts.base?.[shown[1]] ?? '') : '';
   };
 }
@@ -68,11 +68,23 @@ describe('runGuardsCheck', () => {
     expect(runGuardsCheck(repo({[BASELINE]: '{"line_coverage": 80}'}), run, githubTracker(run))).toHaveLength(1);
   });
 
+  test('a ticket that cannot be read excuses nothing', () => {
+    const run = git(lowered);
+    expect(runGuardsCheck(repo({[BASELINE]: '{"line_coverage": 80}'}), run, githubTracker(run))).toHaveLength(1);
+  });
+
+  test('a testing config that is not JSON falls back to the default test globs and no guard', () => {
+    const root = repo({'.forger/testing.json': 'not json', 'a.test.ts': 'it("a")'});
+    const patch = `@@ -1,0 +1,1 @@\n+it.${ONLY}("a")`;
+    expect(runGuardsCheck(root, git({diff: 'M\ta.test.ts', patch})).map(f => f.file)).toEqual(['a.test.ts']);
+  });
+
   test('deleting a guard file or a test file fails, a moved test file does not', () => {
     const root = repo({});
     expect(runGuardsCheck(root, git({diff: `D\t${BASELINE}`})).map(f => f.rule)).toEqual(['guard-deleted']);
     expect(runGuardsCheck(root, git({diff: 'D\ta/x.test.ts'})).map(f => f.rule)).toEqual(['test-deleted']);
     expect(runGuardsCheck(repo({'b/x.test.ts': 'x'}), git({diff: 'D\ta/x.test.ts\nA\tb/x.test.ts'}))).toEqual([]);
+    expect(runGuardsCheck(repo({'a/x.integration.test.ts': 'x'}), git({diff: 'D\ta/x.test.ts\nA\ta/x.integration.test.ts'}))).toEqual([]);
   });
 
   test('a skip added to a changed test and a skip in a new test fail', () => {
@@ -98,6 +110,11 @@ describe('runGuardsCheck', () => {
       expect(at('{"bundle": 90, "speed": 70}')).toEqual([]);
     });
 
+    test('budgets that cannot be parsed make every change a loosening', () => {
+      const out = runGuardsCheck(repo({[BB]: '{"bundle": 90, "speed": 70}', '.forger/budgets.json': 'not json'}), git({diff: `M\t${BB}`, base: {[BB]: '{"bundle": 100, "speed": 60}', '.forger/budgets.json': 'not json'}}));
+      expect(out).toHaveLength(2);
+    });
+
     test('direction up fails a smaller number and a removed budget fails', () => {
       expect(at('{"bundle": 100, "speed": 50}')).toHaveLength(1);
       expect(at('{"bundle": 100}')).toHaveLength(1);
@@ -112,6 +129,11 @@ describe('runGuardsCheck', () => {
     test('a slower recorded time is a loosened guard, a faster one passes', () => {
       expect(at('{"sign up": 12}').map(f => f.file)).toEqual([JB]);
       expect(at('{"sign up": 8}')).toEqual([]);
+    });
+
+    test('a baseline that was not JSON before has no recorded times to loosen', () => {
+      const out = runGuardsCheck(repo({[JB]: '{"sign up": 12}', '.forger/journeys.json': '{"journeys": []}'}), git({diff: `M\t${JB}`, base: {[JB]: 'not json'}}));
+      expect(out).toEqual([]);
     });
   });
 });

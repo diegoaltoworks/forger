@@ -93,15 +93,15 @@ describe('takeSnapshot and gatherFacts', () => {
 
   test('a merge during the run, branch deleted and back on base', () => {
     const before = takeSnapshot(
-      stubRunner({'git rev-parse origin/main': 'aaa', 'git reflog --format=%gs': reflogBefore}),
+      stubRunner({"git rev-parse 'origin/main'": 'aaa', 'git reflog --format=%gs': reflogBefore}),
       'main'
     );
     expect(before).toEqual({baseSha: 'aaa', reflogLength: 2});
 
     const facts = gatherFacts(
       stubRunner({
-        'git rev-parse origin/main': 'bbb',
-        'git merge-base --is-ancestor aaa bbb && echo yes': 'yes',
+        "git rev-parse 'origin/main'": 'bbb',
+        "git merge-base --is-ancestor 'aaa' 'bbb' && echo yes": 'yes',
         'git reflog --format=%gs': [
           'pull: Fast-forward',
           'checkout: moving from feat/new to main',
@@ -127,7 +127,7 @@ describe('takeSnapshot and gatherFacts', () => {
   test('a merge on failing checks carries the PR and the failing check', () => {
     const facts = gatherFacts(
       stubRunner({
-        'git rev-parse origin/main': 'aaa',
+        "git rev-parse 'origin/main'": 'aaa',
         'git reflog --format=%gs': 'checkout: moving from main to feat/new',
         'git branch --show-current': 'main',
         'gh pr view feat/new --json number,state,mergedAt,statusCheckRollup,headRefOid': prJson('MERGED', 'FAILURE'),
@@ -142,8 +142,8 @@ describe('takeSnapshot and gatherFacts', () => {
   test('base moved by someone else while the worker\'s PR is open', () => {
     const facts = gatherFacts(
       stubRunner({
-        'git rev-parse origin/main': 'bbb',
-        'git merge-base --is-ancestor aaa bbb && echo yes': 'yes',
+        "git rev-parse 'origin/main'": 'bbb',
+        "git merge-base --is-ancestor 'aaa' 'bbb' && echo yes": 'yes',
         'git reflog --format=%gs': 'checkout: moving from main to feat/new',
         'git branch --show-current': 'feat/new',
         'gh pr view feat/new --json number,state,mergedAt,statusCheckRollup,headRefOid': prJson('OPEN', 'SUCCESS'),
@@ -157,10 +157,10 @@ describe('takeSnapshot and gatherFacts', () => {
   test('pushed but not merged, still on the branch', () => {
     const facts = gatherFacts(
       stubRunner({
-        'git rev-parse origin/main': 'aaa',
+        "git rev-parse 'origin/main'": 'aaa',
         'git reflog --format=%gs': 'checkout: moving from main to feat/new\n' + reflogBefore,
         'git branch --show-current': 'feat/new',
-        'git ls-remote --heads origin feat/new': 'ccc\trefs/heads/feat/new',
+        "git ls-remote --heads origin 'feat/new'": 'ccc\trefs/heads/feat/new',
       }),
       'main',
       {baseSha: 'aaa', reflogLength: 2}
@@ -171,7 +171,7 @@ describe('takeSnapshot and gatherFacts', () => {
   test('does not attribute an older run\'s branch to this one', () => {
     const facts = gatherFacts(
       stubRunner({
-        'git rev-parse origin/main': 'aaa',
+        "git rev-parse 'origin/main'": 'aaa',
         'git reflog --format=%gs': reflogBefore,
         'git branch --show-current': 'main',
       }),
@@ -182,8 +182,8 @@ describe('takeSnapshot and gatherFacts', () => {
   });
 
   const moved = {
-    'git rev-parse origin/main': 'bbb',
-    'git merge-base --is-ancestor aaa bbb && echo yes': 'yes',
+    "git rev-parse 'origin/main'": 'bbb',
+    "git merge-base --is-ancestor 'aaa' 'bbb' && echo yes": 'yes',
     'git branch --show-current': 'feat/new',
   };
 
@@ -197,7 +197,7 @@ describe('takeSnapshot and gatherFacts', () => {
   });
 
   test('a commit the run made that is on base is a merge without a PR', () => {
-    const answers = {...moved, 'git reflog --format="%H %gs"': 'c1 commit: feat: new', 'git merge-base --is-ancestor c1 bbb && echo yes': 'yes'};
+    const answers = {...moved, 'git reflog --format="%H %gs"': 'c1 commit: feat: new', "git merge-base --is-ancestor 'c1' 'bbb' && echo yes": 'yes'};
     expect(gatherFacts(stubRunner(answers), 'main', {baseSha: 'aaa', reflogLength: 0}).merged).toBe(true);
     // The same commit from before the run is not this run's work.
     expect(gatherFacts(stubRunner(answers), 'main', {baseSha: 'aaa', reflogLength: 1}).merged).toBe(false);
@@ -206,7 +206,7 @@ describe('takeSnapshot and gatherFacts', () => {
   });
 
   test('an unreadable remote base counts no merge', () => {
-    const facts = gatherFacts(stubRunner({'git rev-parse origin/main': 'bbb'}), 'main', {
+    const facts = gatherFacts(stubRunner({"git rev-parse 'origin/main'": 'bbb'}), 'main', {
       baseSha: '',
       reflogLength: 0,
     });

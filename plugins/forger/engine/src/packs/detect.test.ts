@@ -75,6 +75,10 @@ describe('detectPacks', () => {
   test('formats an empty answer in words', () => {
     expect(formatSuggestions([])).toBe('no packs suggested');
   });
+  test('formats one line per suggestion with its reasons', () => {
+    const out = detectPacks(available, none, facts({deps: ['react'], files: ['index.html']}));
+    expect(formatSuggestions(out)).toBe(`${'a'.padEnd(12)} dep:react, file:index.html`);
+  });
 });
 
 describe('readRepoFacts and the shipped packs', () => {

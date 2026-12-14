@@ -3,7 +3,7 @@
 import type {WorkloopConfig} from '../config';
 import type {CapturingRunner, Sandbox} from '../ports';
 import {credentialPlan, type CredentialPlan} from './credentials';
-import {CREDENTIAL_VARIABLES, FORGER_PREFIX, HOST_VARIABLES, type ContainerLimits} from './docker-plan';
+import {FORGER_PREFIX, HOST_VARIABLES, REDACTED_VARIABLES, type ContainerLimits} from './docker-plan';
 import {dockerSandbox} from './docker-sandbox';
 import {findHarness} from './harnesses';
 import {DEFAULT_ALLOWANCE, hostSandbox} from './host-sandbox';
@@ -19,8 +19,8 @@ export interface SandboxSite {
   pluginRoot: string;
   baseBranch: string;
   image?: string | null;
-  credentials?: CredentialPlan;
-  limits?: ContainerLimits;
+  credentials?: CredentialPlan | undefined;
+  limits?: ContainerLimits | undefined;
   /** The project's extra variables for a worker, from `worker.env`. */
   workerEnv?: string[];
 }
@@ -47,7 +47,7 @@ export function workerAllowance(site?: SandboxSite): WorkerAllowance {
 /** A backend whose output has every credential value redacted. */
 export function sandboxFor(id: string, git: CapturingRunner, site?: SandboxSite): Sandbox {
   const known = new Set<string>();
-  const names = site?.credentials ? [...site.credentials.variables, site.credentials.github.variable, site.credentials.github.read_variable, 'GH_TOKEN', 'GITHUB_TOKEN'] : CREDENTIAL_VARIABLES;
+  const names = site?.credentials ? [...REDACTED_VARIABLES, ...site.credentials.variables, site.credentials.github.variable, site.credentials.github.read_variable, site.credentials.github.app_key_variable] : REDACTED_VARIABLES;
   if (id === 'host') return redactingSandbox(hostSandbox(git, workerAllowance(site)), known, names);
   if (id === 'docker') {
     if (!site) throw new Error('The docker sandbox needs the project root, the plugin root and the base branch');

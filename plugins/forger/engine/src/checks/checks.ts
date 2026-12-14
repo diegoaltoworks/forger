@@ -5,7 +5,6 @@
  */
 
 import {existsSync, readFileSync} from 'fs';
-import {join} from 'path';
 
 import {runArchCheckOutput} from './arch';
 import {runBudgetsCheck} from './budgets';
@@ -34,7 +33,7 @@ import {classifyGaps, gapsFail, gapsOpen, type Gap, type ReportedGap} from './ga
 /** `unmeasured`: nothing failed, but something could not be measured, so it is not a pass. */
 export type CheckStatus = 'passed' | 'failed' | 'waived' | 'unmeasured';
 
-export interface CheckResult {
+interface CheckResult {
   check: string;
   /** The installed opinions this check enforces, so a reader sees what is asserted, not just a status. */
   opinions: string[];
@@ -61,17 +60,17 @@ export interface CheckContext {
   projectRoot: string;
   run: CommandRunner;
   /** Where requirement reports come from; absent means none installed. */
-  spec?: SpecProvider;
+  spec?: SpecProvider | undefined;
   /** The configured tracker, where a branch's ticket is read; absent means no ticket can be read. */
-  tracker?: Tracker;
+  tracker?: Tracker | undefined;
   /** The harness whose hook settings `check hooks` reads; absent means none to check. */
-  harness?: Harness;
+  harness?: Harness | undefined;
   /** Where the engine's commands are; `check commands` compares the harness's command files with them. */
-  pluginRoot?: string;
+  pluginRoot?: string | undefined;
   /** What serves and audits the app for `a11y`; absent means the audit cannot run. */
-  browser?: A11yPorts;
+  browser?: A11yPorts | undefined;
   /** The help text per engine command, which `check docs` compares the commands and flags a page names with; absent means they are not compared. */
-  help?: CommandHelp;
+  help?: CommandHelp | undefined;
 }
 
 /** A check's output: findings, and what it could not measure. */
@@ -188,7 +187,9 @@ export async function runChecks(projectRoot: string, pluginRoot: string, run: Co
   const outputs = [];
   // One at a time: a check may serve the app, and the order of the report is the order of the lock.
   for (const check of ids) {
-    const out = await CHECKS[check](ctx);
+    const runCheck = CHECKS[check];
+    if (!runCheck) continue;
+    const out = await runCheck(ctx);
     outputs.push({check, ...(Array.isArray(out) ? {findings: out} : out)});
   }
   return buildReport(outputs, waivers, listOpinions(available, lock));

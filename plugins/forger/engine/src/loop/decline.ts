@@ -25,7 +25,7 @@ export interface DeclineEntry {
 
 export type DeclineCheck = {ok: true; ticket: string; reason: DeclineReason; detail: string; parts?: string[]} | {ok: false; error: string};
 
-export function isDeclineReason(s: unknown): s is DeclineReason {
+function isDeclineReason(s: unknown): s is DeclineReason {
   return typeof s === 'string' && (DECLINE_REASONS as readonly string[]).includes(s);
 }
 
@@ -34,7 +34,7 @@ function partTitles(raw: unknown[]): string[] {
   return [...new Set(raw.map(p => String(p).replace(/\s+/g, ' ').trim()))];
 }
 
-export function validateDecline(input: {ticket?: string; reason?: string; detail?: string; parts?: string[]}): DeclineCheck {
+export function validateDecline(input: {ticket?: string | undefined; reason?: string | undefined; detail?: string | undefined; parts?: string[] | undefined}): DeclineCheck {
   const ticket = (input.ticket ?? '').trim();
   const detail = (input.detail ?? '').trim();
   if (ticket === '') return {ok: false, error: '--ticket is required'};
@@ -50,7 +50,7 @@ export function validateDecline(input: {ticket?: string; reason?: string; detail
 /** The issue number of an `issue-<n>` ticket; null for any other id. */
 export function issueNumber(ticket: string): number | null {
   const m = ticket.match(/^issue-(\d+)$/);
-  return m ? parseInt(m[1], 10) : null;
+  return m?.[1] !== undefined ? parseInt(m[1], 10) : null;
 }
 
 /** A decline record from the file's text; null when it is missing or not a record. */
@@ -66,7 +66,7 @@ export function parseDeclineRecord(text: string): DeclineRecord | null {
 }
 
 /** Entries kept in the state; older ones no longer inform a report. */
-export const DECLINE_HISTORY = 20;
+const DECLINE_HISTORY = 20;
 
 export interface DeclineUpdate {
   declined_tasks: DeclineEntry[];

@@ -136,7 +136,7 @@ for a prefixed plugin install, `aliases` for the bare skill names of an install
 without a prefix) and the `forbid` list, so detection and resolution work with or
 without the prefix. A skill that refuses model invocation is mapped as a `file`,
 relative to the plugin install. The pages under
-[`docs/skills/`](../skills/README.md) cover each collection.
+[`docs/skills/`](../skills/README.md) cover each collection and show one request through the `mixed` flavour.
 
 **The `design` slot** (ui pack) maps like any other. Examples: a Figma MCP
 server for boards, a prototype skill from an installed collection, or artifacts

@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'bun:test';
 
-import {captureFile, planCaptures, routeSlug} from './plan';
+import {captureFile, planCaptures, routeOf, routeSlug} from './plan';
 import {parseUiConfig} from './ui-config';
 
 describe('routeSlug', () => {
@@ -111,4 +111,13 @@ describe('planCaptures with locales', () => {
     expect(bad([{code: 'ar', dir: 'up', param: 'l'}])).toThrow('ltr or rtl');
     expect(bad([{code: 'ar', dir: 'rtl', param: 'l'}, {code: 'AR', dir: 'rtl', param: 'l'}])).toThrow('unique');
   });
+});
+
+describe('routeOf', () => {
+  const table: Array<[string, string, string]> = [
+    ['http://localhost:4000/about', 'http://localhost:4000', '/about'],
+    ['http://localhost:4000', 'http://localhost:4000', '/'],
+    ['http://other.test/x', 'http://localhost:4000', 'http://other.test/x'],
+  ];
+  for (const [url, base, route] of table) test(`${url} under ${base} is ${route}`, () => expect(routeOf(url, base)).toBe(route));
 });

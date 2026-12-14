@@ -11,7 +11,7 @@ import {checkVerdict, reduceVerdict, type CheckedEntry, type Criterion, type Dec
 import type {ChecksConclusion} from './pr-checks';
 import {keptSection, noteInstruction, type KeptJudgement} from './verify-progress/judgements';
 
-export interface GateResult {
+interface GateResult {
   checks: ChecksConclusion | 'unknown';
   failing_checks: string[];
 }
@@ -33,13 +33,13 @@ export interface VerifierInput {
   /** Whether a setup command ran in the copy; absent means none did. */
   setupRan?: boolean;
   /** The command prefix that records a command in the copy's log; absent when no log is kept. */
-  runLogged?: string;
+  runLogged?: string | undefined;
   /** The command prefix that reports one judgement as it is reached; absent when none is kept. */
-  note?: string;
+  note?: string | undefined;
   /** What an earlier attempt on this head judged; listed so the verifier does not judge it again. */
   kept?: KeptJudgement[];
   /** Citations of the previous round that did not check out, per criterion; present in the second round. */
-  failedCitations?: {criterion: string; citations: string[]}[];
+  failedCitations?: {criterion: string; citations: string[]}[] | undefined;
 }
 
 export function buildVerifierInput(input: VerifierInput): string {
@@ -108,7 +108,7 @@ export function verifierTier(config: Pick<WorkloopConfig, 'verifier' | 'model_by
 export function extractVerdict(output: string): VerdictEntry[] | null {
   const text = output.trim();
   const fenced = /```(?:json)?\s*([\s\S]*?)```/g;
-  const candidates = [text, ...[...text.matchAll(fenced)].map(m => m[1].trim())];
+  const candidates = [text, ...[...text.matchAll(fenced)].map(m => (m[1] ?? '').trim())];
   const open = text.indexOf('{');
   const close = text.lastIndexOf('}');
   if (open >= 0 && close > open) candidates.push(text.slice(open, close + 1));

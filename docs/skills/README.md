@@ -1,56 +1,19 @@
-# Automating community skills through the factory
+# Skill collections
 
 Forger carries its own steps, and any installed skill collection can take over
-a step. This page shows the pipeline, the slot at each stage, the skill each
-collection offers there, and one request through all of it.
+a step. This page shows the slot at each stage, the skill each collection offers
+there, and one request through all of it.
 
 The collections have a page each: [agent-skills](agent-skills.md),
 [mattpocock-skills](mattpocock-skills.md) and [pstack](pstack.md).
 
-## The pipeline is data
+## The rules
 
-The loop's stages are a definition file, not prose
-([ADR 0016](../adr/0016-the-pipeline-is-data-resolved-per-ticket-from-a-flavour.md)).
-Each stage names its command, its inputs, the skill slots it runs, and the gate
-that must hold before the next stage. A project overlays its own stages in
-`.forger/`.
-
-A **flavour** picks, per slot, an ordered list of candidates. A candidate is a
-skill or a file, with optional conditions on the ticket (labels, paths,
-installed packs). The first candidate whose conditions hold and which is
-installed wins. Forger's own step is always the last candidate. So a missing
-skill never stalls the loop.
-
-`default` is forger's own step for every slot. The collection flavours map a
-collection onto the slots it fits. `mixed` takes the strongest fit per slot
-across all three.
-
-`pipeline --json` shows the outcome for one ticket, the winner per slot and why
-each earlier candidate lost:
+The [skill slots reference](../reference/skill-slots.md) covers how a flavour picks a skill per slot. It also covers the unattended preamble and the `forbid` list. `pipeline --json` shows each slot's winner for one ticket:
 
 ```
 bun plugins/forger/bin/work.ts pipeline --json --issue 150
 ```
-
-```mermaid
-flowchart LR
-    I[intake: interview, glossary, prototype on creative intent, design, triage] --> P[plan]
-    P --> B[build: test_first, diagnose on red]
-    B --> R[review: review]
-    R --> K[risk: risk]
-    K --> PR[pr: pr_body, merge_conflicts on conflict]
-    PR --> V[verify]
-    V --> M[merge]
-    M --> C[critique: critique on visual changes]
-    C --> T[retro: retro]
-```
-
-Every slot hands its result through an output contract. A gate checks it
-before the stage ends. A skill written for a human runs unattended, so the
-engine wraps each invocation in a preamble. The preamble says: never ask the
-owner, never commit, push or merge, never route to another skill, never start
-a loop. A flavour's `forbid` list names the skills of its collection that own
-the process. Those skills must not run.
 
 ## What each collection offers per stage
 
@@ -77,18 +40,7 @@ file slot: forger reads its `SKILL.md` and follows it.
 
 ## Using it
 
-Install a collection, then record the flavour:
-
-```
-bun plugins/forger/bin/work.ts setup --flavour mixed
-```
-
-`setup --preset <name>` is the same command. `/forger:setup` lists the flavours
-whose collection is installed and offers each. The config pins the choice as
-`name@version`. Forger refuses a flavour that changes under you until you move
-the pin. To change one slot only, set it in the config's `skills` map, which
-wins per slot. To change a candidate order or add a condition, copy the flavour to
-`.forger/flavours/` and edit it.
+Install a collection, then record the flavour with `setup --flavour mixed`. [The skill slots reference](../reference/skill-slots.md) covers the pin and how to change one slot.
 
 ## One request through the mixed flavour
 

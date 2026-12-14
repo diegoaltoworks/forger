@@ -3,7 +3,7 @@ import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
 import {join, resolve} from 'path';
 
-import {collectionInstalled, formatSkills, listInstalledSkills, loadPresets, offerPresets, resolveSkills, SLOTS, UNATTENDED_PREAMBLE, type Preset} from './skills';
+import {collectionInstalled, listCollectionRoots, formatSkills, listInstalledSkills, loadPresets, offerPresets, resolveSkills, SLOTS, UNATTENDED_PREAMBLE, type Preset} from './skills';
 
 const PLUGIN_ROOT = resolve(import.meta.dir, '../../..');
 const dirs: string[] = [];
@@ -185,5 +185,51 @@ describe('listInstalledSkills', () => {
     mkdirSync(join(home, '.claude', 'plugins'), {recursive: true});
     writeFileSync(join(home, '.claude', 'plugins', 'installed_plugins.json'), '{nope');
     expect(listInstalledSkills(home, tmp())).toEqual([]);
+  });
+});
+
+describe('listInstalledSkills and a plugin manifest', () => {
+  const record = (home: string, install: string) => {
+    mkdirSync(join(home, '.claude', 'plugins'), {recursive: true});
+    writeFileSync(join(home, '.claude', 'plugins', 'installed_plugins.json'), JSON.stringify({plugins: {'coll@market': [{installPath: install}]}}));
+  };
+  test('skills a manifest lists by path count, skipped ones without a SKILL.md', () => {
+    const home = tmp();
+    const install = join(home, 'cache', 'coll');
+    skill(join(install, 'extra'), 'listed');
+    mkdirSync(join(install, 'extra', 'empty'), {recursive: true});
+    mkdirSync(join(install, '.claude-plugin'), {recursive: true});
+    writeFileSync(join(install, '.claude-plugin', 'plugin.json'), JSON.stringify({skills: ['extra/listed', 'extra/empty', 7]}));
+    record(home, install);
+    expect(listInstalledSkills(home, tmp())).toEqual(['coll:listed']);
+  });
+  test('a manifest that is not JSON or lists no array adds nothing', () => {
+    const home = tmp();
+    const install = join(home, 'cache', 'coll');
+    mkdirSync(join(install, '.claude-plugin'), {recursive: true});
+    record(home, install);
+    writeFileSync(join(install, '.claude-plugin', 'plugin.json'), '{nope');
+    expect(listInstalledSkills(home, tmp())).toEqual([]);
+    writeFileSync(join(install, '.claude-plugin', 'plugin.json'), JSON.stringify({skills: 'extra'}));
+    expect(listInstalledSkills(home, tmp())).toEqual([]);
+  });
+});
+
+describe('listCollectionRoots', () => {
+  test('without a record only the bare skills folder', () => {
+    const home = tmp();
+    expect(listCollectionRoots(home)).toEqual([join(home, '.claude', 'skills')]);
+  });
+  test('every recorded install path comes before the bare folder', () => {
+    const home = tmp();
+    mkdirSync(join(home, '.claude', 'plugins'), {recursive: true});
+    writeFileSync(join(home, '.claude', 'plugins', 'installed_plugins.json'), JSON.stringify({plugins: {'a@m': [{installPath: '/x/a'}, {}], 'b@m': [{installPath: '/x/b'}]}}));
+    expect(listCollectionRoots(home)).toEqual(['/x/a', '/x/b', join(home, '.claude', 'skills')]);
+  });
+  test('a record that is not JSON falls back to the bare folder', () => {
+    const home = tmp();
+    mkdirSync(join(home, '.claude', 'plugins'), {recursive: true});
+    writeFileSync(join(home, '.claude', 'plugins', 'installed_plugins.json'), '{nope');
+    expect(listCollectionRoots(home)).toEqual([join(home, '.claude', 'skills')]);
   });
 });

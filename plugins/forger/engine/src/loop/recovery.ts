@@ -29,7 +29,7 @@ const FALLBACK = 'look at the halt reason and the branch, then resume with --cau
 export function recoveryFor(kind: string, reason: string | null = null): RecoveryAction {
   if (kind === 'halted' && isSetAsideHalt(reason ?? '')) return {action: 'check_set_asides'};
   if (kind === 'unverified') return {action: 'verify_merged_head'};
-  return {action: 'keep', recommendation: Object.hasOwn(KEEP, kind) ? KEEP[kind] : FALLBACK};
+  return {action: 'keep', recommendation: Object.hasOwn(KEEP, kind) ? (KEEP[kind] ?? FALLBACK) : FALLBACK};
 }
 
 /** The one action to recommend for a halt kind the engine cannot recover. */
@@ -46,9 +46,11 @@ const ENDS_HALT: readonly string[] = ['halt_cleared', 'recovered'];
 /** The halt still standing: the last halting event with no clear or recovery after it. */
 export function standingHalt(events: TerminalEvent[]): TerminalEvent | null {
   for (let i = events.length - 1; i >= 0; i--) {
-    const k: EventKind = events[i].event;
+    const e = events[i];
+    if (!e) continue;
+    const k: EventKind = e.event;
     if (ENDS_HALT.includes(k)) return null;
-    if (HALTING.includes(k)) return events[i];
+    if (HALTING.includes(k)) return e;
   }
   return null;
 }
@@ -77,7 +79,7 @@ export interface RecoveryResult {
   kind: string;
   /** What happened, or what to do, in a sentence. */
   detail: string;
-  ticket?: string;
+  ticket?: string | undefined;
 }
 
 export async function recover(halt: TerminalEvent | null, ports: RecoveryPorts): Promise<RecoveryResult> {

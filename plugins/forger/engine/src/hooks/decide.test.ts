@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'bun:test';
 
-import {decideSupervisor, decideWorker, type ToolCall, type WorkerFacts} from './decide';
+import {NO_PROJECT_RULE, decideSupervisor, decideWorker, ruleMessage, type ToolCall, type WorkerFacts} from './decide';
 import {DEFAULT_POLICY, type HookPolicy} from './policy';
 
 const facts: WorkerFacts = {baseBranch: 'main', currentBranch: 'feat/issue-7', statePaths: ['.forger/state.json', '.forger/events.jsonl', '.forger/HALT', '.forger/runner.lock', '.forger/verdicts', '.forger/lease.json']};
@@ -57,6 +57,12 @@ describe('push-base', () => {
     'git -C . push origin main',
     'cd sub && git push origin main',
   ])('refuses %s', command => expect(rule(command)).toBe('push-base'));
+
+  test('the value of a push option is not read as a refspec', () => {
+    expect(rule('git push -o main origin feat/issue-7')).toBeNull();
+    expect(rule('git push --push-option main origin feat/issue-7')).toBeNull();
+    expect(rule('git push --repo upstream origin main')).toBe('push-base');
+  });
 
   test('a bare push refuses only on the base branch', () => {
     expect(rule('git push', {...facts, currentBranch: 'main'})).toBe('push-base');
@@ -485,5 +491,11 @@ describe('the gaps the probe found are closed', () => {
 
 /** Every case under one test, so the test carries the acceptance criterion's name. */
 function cases<T>(list: T[]) {
-  return (name: string, check: (c: T) => void) => test(name, () => list.forEach(c => check(c)));
+  return (name: string, check: (c: T) => void) => test(name, () => { for (const c of list) check(c); });
 }
+
+describe('the message of a refusal', () => {
+  test('a worker without a project is told to run from its worktree', () => {
+    expect(ruleMessage(NO_PROJECT_RULE, 'main')).toBe('Refused: a worker works inside its project. Run from your worktree.');
+  });
+});

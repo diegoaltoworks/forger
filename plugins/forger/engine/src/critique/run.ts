@@ -38,7 +38,7 @@ export interface CritiqueOptions {
   /** The command the harness is asked to run; it carries the critic's prompt. */
   critiqueCommand: string;
   /** The engine's plugin root, given to the critic's session. */
-  pluginRoot?: string;
+  pluginRoot?: string | undefined;
   timeoutMinutes: number;
   killGraceSeconds: number;
   sessionId: string;
@@ -59,7 +59,7 @@ function shellQuote(s: string): string {
 
 const lines = (out: string): string[] => out.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
 
-export function critiqueFile(dir: string, pr: number, head: string): string {
+function critiqueFile(dir: string, pr: number, head: string): string {
   return join(dir, `pr-${pr}-${head}.json`);
 }
 

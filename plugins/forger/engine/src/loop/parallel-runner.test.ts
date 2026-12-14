@@ -176,7 +176,7 @@ describe('parallelism 2', () => {
     const git = (cmd: string): string => {
       const c = cmd.replace(/^git -C '[^']*' /, 'git ');
       if (c === 'git reflog --format=%gs') return spawned ? 'checkout: moving from main to feat/tk_a\nold' : 'old';
-      if (c === 'git ls-remote --heads origin feat/tk_a') return 'ccc';
+      if (c === "git ls-remote --heads origin 'feat/tk_a'") return 'ccc';
       return '';
     };
     const capture = (cmd: string): CommandResult => {

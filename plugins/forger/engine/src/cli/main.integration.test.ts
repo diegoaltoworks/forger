@@ -10,7 +10,7 @@ import {renderHookPolicy} from '../hooks';
 import {HOOK_COMMAND_LINE} from '../packs';
 import {mergeConfig} from '../config';
 import {eventLine, parseWatchedEvents, terminalEvent, workerEnv} from '../loop';
-import {contextFor, findProjectRoot, main} from './main';
+import {contextFor, findProjectRoot, main, unexpectedError} from './main';
 import type {CommandRunner} from '../ports';
 
 const dirs: string[] = [];
@@ -1803,6 +1803,7 @@ describe('report process changes', () => {
     process.chdir(root);
     return main(argv, {run, pluginRoot: join(root, 'plugins', 'forger')});
   };
+  // biome-ignore lint/suspicious/noExplicitAny: each test reads the fields of the JSON it expects
   async function report(root: string, run: CommandRunner): Promise<any> {
     const lines: string[] = [];
     const spy = spyOn(console, 'log').mockImplementation((...a: unknown[]) => void lines.push(a.join(' ')));
@@ -2017,5 +2018,45 @@ describe('models gate', () => {
     const text = await capture(['setup', '--no-starter', '--harness', 'opencode'], answers(''));
     expect(text).toContain('! model_by_priority.default.model resolves to "sonnet"');
     expect(text).toContain('opencode models');
+  });
+});
+
+describe('usage errors', () => {
+  async function errors(argv: string[]): Promise<string> {
+    const lines: string[] = [];
+    const spy = spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+      lines.push(args.join(' '));
+    });
+    try {
+      await main(argv, {});
+    } finally {
+      spy.mockRestore();
+    }
+    return lines.join('\n');
+  }
+
+  test('an unknown option names itself and the nearest flag, with no stack', async () => {
+    process.exitCode = 0;
+    const out = await errors(['--helpt']);
+    expect(out).toBe('forger: unknown option --helpt\nDid you mean --help?\nRun forger --help to see the commands.');
+    expect(process.exitCode).toBe(2);
+    process.exitCode = 0;
+  });
+
+  test('an unknown command is reported before the repository is looked for', async () => {
+    process.chdir(realpathSync(mkdtempSync(join(tmpdir(), 'forger-norepo-'))));
+    process.exitCode = 0;
+    const out = await errors(['statuz']);
+    expect(out).toBe('forger: unknown command statuz\nDid you mean status?\nRun forger --help to see the commands.');
+    expect(process.exitCode).toBe(2);
+    process.exitCode = 0;
+  });
+
+  test('an unexpected error prints one line, and the stack only with FORGER_DEBUG', () => {
+    const err = new Error('boom\nsecond line');
+    expect(unexpectedError(err, false)).toBe('forger: boom');
+    expect(unexpectedError(err, true)).toContain('\n');
+    expect(unexpectedError(err, true).startsWith('forger: boom\n')).toBe(true);
+    expect(unexpectedError('plain', false)).toBe('forger: plain');
   });
 });

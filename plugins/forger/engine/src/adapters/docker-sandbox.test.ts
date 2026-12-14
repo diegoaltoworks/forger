@@ -6,7 +6,7 @@ import {join} from 'path';
 import type {CommandResult} from '../ports';
 import {cloneUrl, dockerCheck, imagePlan, parseJsonc, repoKey, runArgs} from './docker-plan';
 import {classifyExit} from '../loop';
-import {dockerSandbox} from './docker-sandbox';
+import {dockerSandbox, ownerTokenWarning} from './docker-sandbox';
 import {sandboxFor} from './sandboxes';
 
 const dirs: string[] = [];
@@ -102,11 +102,39 @@ describe('the docker sandbox', () => {
     expect(() => sandboxFor('docker', () => ok(SSH_REMOTE), {projectRoot: root, pluginRoot: '/plugin', baseBranch: 'main'})).toThrow('sandbox_image');
   });
 
+  test('an unknown sandbox is refused with the ones that exist, and a docker one with an image is a docker sandbox', () => {
+    expect(() => sandboxFor('vm', () => ok())).toThrow(/Unknown sandbox "vm"; available: host, docker/);
+    expect(sandboxFor('docker', () => ok(SSH_REMOTE), {projectRoot: '/nowhere', pluginRoot: '/plugin', baseBranch: 'main', image: 'img:1'}).id).toBe('docker');
+  });
+
   test('the docker sandbox uses the image named by sandbox_image', () => {
     const {box, calls, root} = site(undefined, 'ghcr.io/acme/mine:2');
     expect(box.prepare({ticket: 'issue-7', baseBranch: 'main', stateDir: join(root, '.forger')}).ok).toBe(true);
     expect(calls.some(c => c.startsWith('docker build'))).toBe(false);
     expect(imagePlan(null, false, 'ghcr.io/acme/mine:2', 't')).toEqual({kind: 'image', image: 'ghcr.io/acme/mine:2'});
+  });
+
+  const base = {name: 'n', image: 'img', repoKey: 'k', origin: 'https://x/y', baseBranch: 'main', branch: 'feat/a', command: 'claude', args: [], passthrough: []};
+
+  test('the worker container drops capabilities and takes no new privileges', () => {
+    const args = runArgs(base);
+    expect(args[args.indexOf('--cap-drop') + 1]).toBe('ALL');
+    expect(args[args.indexOf('--security-opt') + 1]).toBe('no-new-privileges');
+  });
+
+  test('a read-only run does not share a cache volume with the worker', () => {
+    const sources = (a: string[]) => a.filter(x => x.startsWith('type=volume')).map(x => /source=([^,]+)/.exec(x)![1]);
+    const worker = sources(runArgs(base));
+    const verifier = sources(runArgs({...base, readOnly: true}));
+    expect(verifier.length).toBe(worker.length);
+    for (const v of verifier) expect(worker).not.toContain(v);
+  });
+
+  test('an owner token passed into the container is warned about', () => {
+    const github = {source: 'env' as const, variable: 'GH_TOKEN'};
+    expect(ownerTokenWarning(github, {GH_TOKEN: 'ghp_x'})).toContain('narrower');
+    expect(ownerTokenWarning(github, {})).toBeNull();
+    expect(ownerTokenWarning({source: 'app', variable: 'GH_TOKEN'}, {GH_TOKEN: 'ghp_x'})).toBeNull();
   });
 
   test('no argument mounts the host', () => {
@@ -141,7 +169,7 @@ describe('the docker sandbox', () => {
 });
 
 /** A site whose docker is a script, and whose engine-side docker calls are answered by `reply`. */
-function limitSite(script: string, reply: (cmd: string) => CommandResult | null, limits?: {memory: string; cpus: number; pids: number; tmp: string}) {
+function limitSite(script: string, reply: (cmd: string) => CommandResult | null, limits?: {memory: string; cpus: number; pids: number; tmp: string}, nonce: (() => string) | null = () => 'n1') {
   const root = mkdtempSync(join(tmpdir(), 'forger-docker-'));
   dirs.push(root);
   const calls: string[] = [];
@@ -151,24 +179,25 @@ function limitSite(script: string, reply: (cmd: string) => CommandResult | null,
     if (cmd.includes('rev-parse --abbrev-ref')) return ok('feat/issue-7');
     return reply(cmd) ?? ok();
   };
-  const box = dockerSandbox(git, {projectRoot: root, pluginRoot: '/plugin', baseBranch: 'main', passthrough: [], nonce: () => 'n1', limits, image: 'img:1'});
+  const box = dockerSandbox(git, {projectRoot: root, pluginRoot: '/plugin', baseBranch: 'main', passthrough: [], nonce: nonce ?? undefined, limits, image: 'img:1'});
   const bin = mkdtempSync(join(tmpdir(), 'forger-fakebin-'));
   dirs.push(bin);
   const log = join(bin, 'created');
   writeFileSync(join(bin, 'docker'), `#!/bin/sh\nif [ "$1" = create ]; then echo "ARGS $*" >> ${log}; exit 0; fi\n${script}\n`, {mode: 0o755});
   const cwd = join(root, '.forger', 'worktrees', 'issue-7');
   mkdirSync(cwd, {recursive: true});
-  const start = async (graceMs: number, timeoutMs: number) => {
+  const withDocker = async <T>(body: () => Promise<T>): Promise<T> => {
     const path = process.env.PATH;
     process.env.PATH = `${bin}:${path}`;
     try {
-      return await box.start({command: 'claude', args: [], cwd, input: 'p', timeoutMs, graceMs}).result;
+      return await body();
     } finally {
       process.env.PATH = path;
     }
   };
+  const start = (graceMs: number, timeoutMs: number) => withDocker(() => box.start({command: 'claude', args: [], cwd, input: 'p', timeoutMs, graceMs}).result);
   const created = () => (existsSync(log) ? readFileSync(log, 'utf-8') : '');
-  return {calls, start, created};
+  return {calls, start, created, withDocker, box, cwd};
 }
 
 describe('the docker sandbox limits', () => {
@@ -205,6 +234,69 @@ describe('the docker sandbox limits', () => {
     const {start} = limitSite('exit 1', cmd => (cmd.startsWith('docker inspect') ? ok('false\n') : null));
     const done = await start(100, 5000);
     expect(classifyExit(done.exitCode, done.output, done.timedOut).kind).toBe('worker');
+  });
+});
+
+describe('the docker sandbox when a run cannot go ahead', () => {
+  test('a repository with no origin remote ends the run at once with the reason, and nothing is started', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'forger-docker-'));
+    dirs.push(root);
+    const calls: string[] = [];
+    const box = dockerSandbox(cmd => (calls.push(cmd), ok('')), {projectRoot: root, pluginRoot: '/plugin', baseBranch: 'main'});
+    const handle = box.start({command: 'claude', args: [], cwd: join(root, 'issue-7'), input: 'p', timeoutMs: 1000, graceMs: 100});
+    const done = await handle.result;
+    expect(done).toEqual({exitCode: 1, signal: null, output: expect.stringContaining('no origin remote'), timedOut: false});
+    handle.end();
+    expect(calls.some(c => c.startsWith('docker'))).toBe(false);
+  });
+
+  test('a plugin copy that fails is reported with its reason, and the container is removed', async () => {
+    const {start, calls} = limitSite('true', cmd => (cmd.startsWith('docker cp') ? {stdout: '', stderr: 'no such container', exitCode: 1} : null));
+    const done = await start(100, 5000);
+    expect(done.exitCode).toBe(1);
+    expect(done.output).toContain('copying the plugin into the container failed: no such container');
+    expect(calls).toContain("docker rm -f 'forger-issue-7-n1'");
+  });
+
+  test('a run that throws removes its container and passes the error on', async () => {
+    const {start, calls} = limitSite('true', cmd => {
+      if (cmd.startsWith('docker cp')) throw new Error('docker vanished');
+      return null;
+    });
+    await expect(start(100, 5000)).rejects.toThrow('docker vanished');
+    expect(calls).toContain("docker rm -f 'forger-issue-7-n1'");
+  });
+
+  test('a container name carries a fresh random suffix when none is injected', async () => {
+    const {start, calls} = limitSite('true', cmd => (cmd.startsWith('docker cp') ? {stdout: '', stderr: 'gone', exitCode: 1} : null), undefined, null);
+    await start(100, 5000);
+    const removed = calls.find(c => c.startsWith('docker rm -f'));
+    expect(removed).toMatch(/^docker rm -f 'forger-issue-7-[a-z0-9]+'$/);
+    expect(removed).not.toContain('n1');
+  });
+
+  test('a credential plan that fails ends the run with its error, and ending the handle is harmless', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'forger-docker-'));
+    dirs.push(root);
+    const calls: string[] = [];
+    const credentials = {github: {source: 'env', variable: 'GH_TOKEN', read_variable: 'GH_READ'}, variables: [], error: 'no model credential'} as unknown as Parameters<typeof dockerSandbox>[1]['credentials'];
+    const box = dockerSandbox(cmd => (calls.push(cmd), cmd.startsWith('git remote') ? ok(SSH_REMOTE) : ok()), {projectRoot: root, pluginRoot: '/plugin', baseBranch: 'main', image: 'img:1', credentials});
+    const handle = box.start({command: 'claude', args: [], cwd: join(root, 'issue-7'), input: 'p', timeoutMs: 1000, graceMs: 100});
+    expect((await handle.result).output).toContain('no model credential');
+    handle.end();
+    expect(calls.some(c => c.startsWith('docker'))).toBe(false);
+  });
+
+  test('ending a run stops the client and removes the container', async () => {
+    const {calls, box, cwd, withDocker} = limitSite('sleep 30', () => null);
+    const done = await withDocker(async () => {
+      const handle = box.start({command: 'claude', args: [], cwd, input: 'p', timeoutMs: 30_000, graceMs: 100});
+      await new Promise(r => setTimeout(r, 300));
+      handle.end();
+      return handle.result;
+    });
+    expect(done.timedOut).toBe(false);
+    expect(calls.filter(c => c === "docker rm -f 'forger-issue-7-n1'").length).toBeGreaterThan(0);
   });
 });
 

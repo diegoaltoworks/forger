@@ -50,7 +50,7 @@ export const UNATTENDED_PREAMBLE = [
   'Do not route to another skill and do not start a loop of your own.',
 ].join(' ');
 
-export type Invoke = 'skill' | 'file' | 'builtin';
+type Invoke = 'skill' | 'file' | 'builtin';
 
 export interface ResolvedSlot extends SlotDefinition {
   /** The skill to invoke by name (resolved against an unprefixed install), or null. */
@@ -79,7 +79,7 @@ export interface ResolveEnv {
   /** Absolute roots a relative `{file}` is looked up under, in order. */
   roots?: readonly string[];
   /** The plugin's root, where a slot's `builtinFile` lives. */
-  pluginRoot?: string;
+  pluginRoot?: string | undefined;
   presets?: readonly Preset[];
   exists?: (path: string) => boolean;
 }

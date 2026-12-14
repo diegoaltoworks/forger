@@ -28,7 +28,7 @@ export function checkCommandSlots(file: string, text: string, byCommand: Record<
   const out: Finding[] = [];
   text.split('\n').forEach((line, i) => {
     for (const m of line.matchAll(SLOT_MENTION)) {
-      if (allowed.includes(m[1])) continue;
+      if (allowed.includes(m[1] ?? '')) continue;
       const have = allowed.length > 0 ? allowed.join(', ') : 'none';
       out.push({
         file,

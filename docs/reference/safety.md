@@ -14,6 +14,10 @@ pushes with, its forger variables, and the names the project adds in `worker.env
 private key and every other variable of the engine stay out. The verifier's run is built the same way, and a container receives
 only named variables. [Adapters](adapters.md#credentials-in-a-sandbox) lists what passes.
 
+## The container is narrow
+
+With the `docker` sandbox a worker's container drops all capabilities, takes no new privileges and runs as the image's non-root user. The read-only verifier uses package-cache volumes apart from the worker's, so a worker cannot leave something for the verifier's install to pick up. `check sandbox` warns when the token passed in is the owner's own from the environment. [Run sandboxed](../run-sandboxed.md) says how to give the worker a narrower one.
+
 ## A pull request's code runs in the sandbox
 
 When `verify` runs a pull request's own commands - the setup of its copy and, on a repository without CI, the gates - it runs
@@ -101,7 +105,10 @@ by the guarded actions it names plainly. The default rules:
   does not leave the hook. It is always on.
 
 A refusal tells the worker what to do instead, and is appended to the event
-file as `worker_denied`, with the ticket, the rule and the refused command. A
+file as `worker_denied`, with the ticket, the rule and the refused command. The command is recorded
+with the value of every credential variable replaced by `[redacted]`: the model
+and GitHub variables, the Jira API token and the GitHub App's private key. Worker
+output is redacted for the same names before the engine records it. A
 project adds rules of its own in `deny` (an id, a regular expression over each
 simple command, and the message). The defaults ship on: a policy may drop one,
 but `check hooks` fails until a waiver on `base.worker-hooks` records who
@@ -187,6 +194,17 @@ workflow has read access to the contents; only the job that writes issues has
 `issues: write`. A scanner that fails to run fails the run, so a broken scan is
 not read as a clean one.
 
+## Static analysis runs on every pull request
+
+The `semgrep` job in `.github/workflows/ci.yml` runs Semgrep, pinned by
+version, with the TypeScript, JavaScript and GitHub Actions security rules on
+every pull request and on pushes to main. It uploads the SARIF as an artifact.
+A finding fails the job unless `.forger/semgrep-baseline.json` has an entry for
+the same rule and file with a one-line reason. The baseline is the findings
+accepted on the first day; each class of them has a follow-up ticket, and an
+entry is deleted when its finding is fixed. No rule is switched off to get
+green.
+
 ## A sensitive path has a threat note
 
 `sensitive_paths` in `.forger/safety.json` is a list of globs for the paths that
@@ -207,6 +225,15 @@ These layers keep versions in hand:
   without a word of why.
 - The dependency audit (`safety.dependency-audit`) blocks versions with a known
   vulnerability.
+
+The repository's own bot is configured in `.github/dependabot.yml`: weekly
+security and version updates for each Bun project and for GitHub Actions, with
+patch and minor updates grouped and each major alone. `deps` and the bot work
+together: the bot opens the pull requests, `deps` plans update tickets under the
+cooldown and closes the bot pull requests the base branch has overtaken. The
+policy for reporting a vulnerability is `SECURITY.md`, and
+`.github/CODEOWNERS` names the owner of the hook, the merge and verify path, the
+supervisor and the workflows.
 
 A dependency bot sits beside the pass. When `setup` installs the safety pack and
 finds a Renovate or Dependabot configuration, it prints the setting for the same

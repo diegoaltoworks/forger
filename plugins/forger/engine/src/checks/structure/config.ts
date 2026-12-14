@@ -38,12 +38,12 @@ export interface StructureConfig {
 }
 
 /** Lines past which a file is worth a split-or-keep decision; never a limit. */
-export interface FileLengthIndicator {
+interface FileLengthIndicator {
   source: number;
   tests: number;
 }
 
-export interface FileLengthExemption {
+interface FileLengthExemption {
   glob: string;
   reason: string;
 }
@@ -54,7 +54,7 @@ export interface StructureReviewConfig {
   warnings_over: number;
 }
 
-export class StructureConfigError extends Error {
+class StructureConfigError extends Error {
   constructor(problem: string) {
     super(`${STRUCTURE_PATH}: ${problem}`);
   }

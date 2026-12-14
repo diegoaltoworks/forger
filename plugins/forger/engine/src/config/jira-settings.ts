@@ -11,16 +11,16 @@ export interface JiraSettings {
   /** Jira priority name -> `P0`-`P3`. */
   priority: Record<string, string>;
   /** A number field whose value is sorted into small, medium and large by two limits. */
-  effort?: {field: string; small_max: number; medium_max: number};
+  effort?: {field: string; small_max: number; medium_max: number} | undefined;
   /** The issue link type whose inward side is "blocked by". */
   blocks_link: string;
   /** Set when the token works only through the vendor's gateway. */
   cloud_id?: string;
 }
 
-export const DEFAULT_JIRA_PRIORITY: Record<string, string> = {Highest: 'P0', High: 'P1', Medium: 'P2', Low: 'P3', Lowest: 'P3'};
+const DEFAULT_JIRA_PRIORITY: Record<string, string> = {Highest: 'P0', High: 'P1', Medium: 'P2', Low: 'P3', Lowest: 'P3'};
 
-export const DEFAULT_BLOCKS_LINK = 'Blocks';
+const DEFAULT_BLOCKS_LINK = 'Blocks';
 
 export function jiraDefaults(): JiraSettings {
   return {site: '', project: '', priority: {...DEFAULT_JIRA_PRIORITY}, blocks_link: DEFAULT_BLOCKS_LINK};

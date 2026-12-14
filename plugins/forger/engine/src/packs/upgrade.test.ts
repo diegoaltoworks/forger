@@ -1,12 +1,12 @@
 import {afterEach, describe, expect, test} from 'bun:test';
 import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync} from 'fs';
 import {tmpdir} from 'os';
-import {join} from 'path';
+import {join, resolve} from 'path';
 
 import {claudeHarness} from '../adapters';
 import {EARLIER_HOOK_LINE} from '../hooks';
 import {LOCK_PATH, sha256} from './packs';
-import {classify, runUpgrade, upgradeChangedFiles, type Hashes} from './upgrade';
+import {classify, failingChecksOf, formatUpgrade, markResolved, formatUpgradeChecks, runUpgrade, upgradeChangedFiles, type Hashes, type UpgradeAction} from './upgrade';
 
 describe('classify', () => {
   const table: Array<[string, Hashes, string]> = [
@@ -101,6 +101,61 @@ describe('runUpgrade on a fixture repo', () => {
     expect(hashes['.forger/gone.md']).toBe(sha256('old'));
   });
 
+  test('a file already edited to the new upstream content is recorded as converged and left as it is', () => {
+    const project = tmp();
+    mkdirSync(join(project, '.forger'), {recursive: true});
+    writeFileSync(join(project, '.forger/a.md'), 'new');
+    writeFileSync(join(project, LOCK_PATH), JSON.stringify({packs: [{id: 'demo', version: '1.0.0', files: [{path: '.forger/a.md', sha256: sha256('old')}]}]}));
+    const result = runUpgrade(project, plugin('1.1.0', {'a.md': 'new'}));
+    expect(result.files.map(f => f.action)).toEqual(['converged']);
+    expect(readFileSync(join(project, '.forger/a.md'), 'utf-8')).toBe('new');
+    const lock = JSON.parse(readFileSync(join(project, LOCK_PATH), 'utf-8'));
+    expect(lock.packs[0].files[0].sha256).toBe(sha256('new'));
+  });
+
+  function conflicted(): {project: string; p: string} {
+    const project = tmp();
+    mkdirSync(join(project, '.forger'), {recursive: true});
+    writeFileSync(join(project, '.forger/both.md'), 'mine');
+    writeFileSync(join(project, LOCK_PATH), JSON.stringify({packs: [{id: 'demo', version: '1.0.0', files: [{path: '.forger/both.md', sha256: sha256('old')}]}]}));
+    const p = plugin('1.1.0', {'both.md': 'theirs'});
+    runUpgrade(project, p);
+    return {project, p};
+  }
+
+  test('setup --resolved records the pack hash and removes the upstream file', () => {
+    const {project, p} = conflicted();
+    writeFileSync(join(project, '.forger/both.md'), 'merged');
+    expect(markResolved(project, p, ['.forger/both.md'])).toEqual(['.forger/both.md']);
+    expect(existsSync(join(project, '.forger/both.md.upstream'))).toBe(false);
+    expect(readFileSync(join(project, '.forger/both.md'), 'utf-8')).toBe('merged');
+    const lock = JSON.parse(readFileSync(join(project, LOCK_PATH), 'utf-8'));
+    expect(lock.packs[0].files[0].sha256).toBe(sha256('theirs'));
+  });
+
+  test('an upgrade after a resolved conflict keeps the file and writes no upstream file', () => {
+    const {project, p} = conflicted();
+    writeFileSync(join(project, '.forger/both.md'), 'merged');
+    markResolved(project, p, ['.forger/both.md']);
+    const again = runUpgrade(project, p);
+    expect(again.files.map(f => f.action)).toEqual(['keep']);
+    expect(readFileSync(join(project, '.forger/both.md'), 'utf-8')).toBe('merged');
+    expect(existsSync(join(project, '.forger/both.md.upstream'))).toBe(false);
+  });
+
+  test('setup --resolved refuses a path with no upstream file', () => {
+    const {project, p} = conflicted();
+    const lockBefore = readFileSync(join(project, LOCK_PATH), 'utf-8');
+    expect(() => markResolved(project, p, ['.forger/other.md'])).toThrow('.forger/other.md.upstream does not exist');
+    expect(readFileSync(join(project, LOCK_PATH), 'utf-8')).toBe(lockBefore);
+    expect(existsSync(join(project, '.forger/both.md.upstream'))).toBe(true);
+  });
+
+  test('a conflict line ends with the command that marks it resolved', () => {
+    const text = formatUpgrade({files: [{pack: 'demo', path: '.forger/c.md', action: 'conflict', upstreamFile: '.forger/c.md.upstream'}], added: [], review: []});
+    expect(text).toContain('setup --resolved .forger/c.md');
+  });
+
   test('a second upgrade changes nothing', () => {
     const project = tmp();
     mkdirSync(join(project, '.forger'), {recursive: true});
@@ -133,6 +188,27 @@ describe('runUpgrade gates', () => {
   });
 });
 
+describe('the checks after an upgrade', () => {
+  test('only failed checks count, with their finding totals', () => {
+    const report = {
+      results: [
+        {check: 'docs', status: 'failed', violations: [1, 2]},
+        {check: 'lint', status: 'passed', violations: []},
+        {check: 'cov', status: 'waived', violations: [1]},
+      ],
+    };
+    expect(failingChecksOf(report)).toEqual([{check: 'docs', findings: 2}]);
+  });
+
+  test.each([
+    ['could not run', {error: 'boom'}, ['checks         could not run: boom']],
+    ['all pass', {failing: []}, ['checks         pass after the upgrade']],
+    ['some fail', {failing: [{check: 'docs', findings: 2}]}, ['failing        check docs: 2 finding(s); run check for the detail']],
+  ] as const)('%s', (_name, checks, lines) => {
+    expect(formatUpgradeChecks(checks as Parameters<typeof formatUpgradeChecks>[0])).toEqual([...lines]);
+  });
+});
+
 describe('the base pack hooks policy', () => {
   test('setup --upgrade brings an unedited hooks policy to the default that lists leave-worktree', () => {
     const project = tmp();
@@ -160,5 +236,56 @@ describe('setup --upgrade and the earlier hook line', () => {
     expect(upgradeChangedFiles(result)).toBe(true);
     expect(claudeHarness.hooks!.failsClosed(readFileSync(join(project, '.claude/settings.json'), 'utf-8'))).toBe(true);
     expect(runUpgrade(project, upgraded, undefined, claudeHarness).hook?.action).toBe('kept');
+  });
+});
+
+describe('runUpgrade with the shipped packs', () => {
+  test('a lock that holds no pack gets every default pack, and the structure pack reports its setup', () => {
+    const project = tmp();
+    mkdirSync(join(project, '.forger'), {recursive: true});
+    writeFileSync(join(project, LOCK_PATH), JSON.stringify({packs: []}));
+    const result = runUpgrade(project, resolve(import.meta.dir, '../../..'));
+    expect(result.added).toContain('structure');
+    expect(result.structure).toBeDefined();
+    expect(existsSync(join(project, '.forger/structure.json'))).toBe(true);
+  });
+});
+
+describe('upgradeChangedFiles by action', () => {
+  const only = (action: UpgradeAction) => ({files: [{pack: 'demo', path: '.forger/a.md', action}], added: [], review: []});
+  test.each(['install', 'take-upstream', 'conflict'] as const)('%s wrote a file', action => expect(upgradeChangedFiles(only(action))).toBe(true));
+  test.each(['unchanged', 'keep', 'converged', 'removed', 'deleted', 'project-owned'] as const)('%s wrote none', action => expect(upgradeChangedFiles(only(action))).toBe(false));
+});
+
+describe('formatUpgrade', () => {
+  test('nothing written, nothing added, nothing to say', () => {
+    expect(formatUpgrade({files: [{pack: 'demo', path: '.forger/a.md', action: 'unchanged'}], added: [], review: []})).toBe('already up to date');
+  });
+
+  test('says each change, a conflict with where the pack version went, and what the config now holds', () => {
+    const text = formatUpgrade({
+      files: [
+        {pack: 'demo', path: '.forger/a.md', action: 'unchanged'},
+        {pack: 'demo', path: '.forger/b.md', action: 'take-upstream'},
+        {pack: 'demo', path: '.forger/c.md', action: 'conflict', upstreamFile: '.forger/c.md.upstream'},
+      ],
+      added: ['safety'],
+      gates: 'rewritten',
+      hook: {path: '.claude/settings.json', action: 'written'},
+      flavour: {name: 'strict', pinned: 1, available: 2},
+      review: ['.forger/c.md'],
+    });
+    const lines = text.split('\n');
+    expect(lines[0]).toBe('added          pack safety');
+    expect(lines).toContain(`${'take-upstream'.padEnd(14)} .forger/b.md`);
+    expect(lines).toContain(`${'conflict'.padEnd(14)} .forger/c.md (pack version in .forger/c.md.upstream; once merged, run: setup --resolved .forger/c.md)`);
+    expect(text).not.toContain('.forger/a.md');
+    expect(lines.some(l => l.startsWith('written        .claude/settings.json'))).toBe(true);
+    expect(lines).toContain('rewritten      gates in the config now name the plugin by variable');
+    expect(lines).toContain('flavour        strict@2 is available (config pins @1); change "flavour" in the config to take it');
+  });
+
+  test('a hook left as it was is not reported', () => {
+    expect(formatUpgrade({files: [], added: [], hook: {path: '.claude/settings.json', action: 'kept'}, review: []})).toBe('already up to date');
   });
 });

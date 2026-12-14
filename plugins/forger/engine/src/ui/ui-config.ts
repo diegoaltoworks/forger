@@ -113,13 +113,13 @@ function viewport(v: unknown, i: number): Viewport {
   return {name, width: o.width as number, height: o.height as number};
 }
 
-export const DEFAULT_CAPTURE_SECONDS = 15;
+const DEFAULT_CAPTURE_SECONDS = 15;
 const STEP_KINDS = ['wait', 'key', 'click', 'tap', 'pause', 'fill'] as const;
 
 function step(v: unknown, where: string): CaptureStep {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) throw new UiConfigError(`${where} must be an object`);
   const keys = Object.keys(v);
-  if (keys.length !== 1 || !(STEP_KINDS as readonly string[]).includes(keys[0])) {
+  if (keys.length !== 1 || !(STEP_KINDS as readonly string[]).includes(keys[0] ?? '')) {
     throw new UiConfigError(`${where} must have exactly one of ${STEP_KINDS.join(', ')}`);
   }
   const kind = keys[0] as (typeof STEP_KINDS)[number];
@@ -170,7 +170,7 @@ function captureSpec(v: unknown, i: number, viewports: Viewport[]): CaptureSpec 
   if (!NAME.test(name)) throw new UiConfigError(`${where}.name must be lowercase words joined by hyphens`);
   const route = o.route === undefined ? '/' : text(o.route, `${where}.route`);
   if (!route.startsWith('/')) throw new UiConfigError(`${where}.route "${route}" must start with "/"`);
-  const viewport = o.viewport === undefined ? viewports[0].name : text(o.viewport, `${where}.viewport`);
+  const viewport = o.viewport === undefined ? (viewports[0]?.name ?? '') : text(o.viewport, `${where}.viewport`);
   if (!viewports.some(x => x.name === viewport)) throw new UiConfigError(`${where}.viewport "${viewport}" is not one of the declared viewports`);
   if (!Array.isArray(o.steps) || o.steps.length === 0) throw new UiConfigError(`${where}.steps must be a non-empty list`);
   const steps = o.steps.map((s, j) => step(s, `${where}.steps[${j}]`));

@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.5.0
+
+### Added
+
+- #764 feat: npx skills add offers an install skill and a setup skill, and the install pages show the three steps (PR #765)
+- #800 feat: coverage counts the repository's own files by line and function, reports gaps per file, and can hold a floor (PR #827)
+- #803 feat: the adapters are covered in full, with the real browser and process calls kept thin (PR #847)
+- #804 feat: the checks, the tracker, the packs, the hooks and the remaining folders are covered in full (PR #848)
+- #806 feat: the compiler refuses unused code, missing returns and loose optional properties (PR #849)
+- #808 feat: a linter and a dead-code check run in the gates, with warnings as errors (PR #850)
+- #807 feat: unchecked index access is counted, held by a ratchet, and brought to zero in the source (PR #854)
+- #809 feat: a unit test that spawns, serves or fetches is seen by the no-network check (PR #855)
+
+### Fixed
+
+- #766 feat: the README's getting started section sits below install, and its warnings are the ones that still hold (PR #767)
+- #768 feat: the README's install is three numbered steps, and its top links are install and getting started (PR #769)
+- #770 feat: every diagram links to its own file, so a reader can open it at full size (PR #773)
+- #771 feat: getting started begins after setup, and the install diagram spells the skills as they are typed (PR #774)
+- #776 feat: getting started repeats the setup step, and every page shows per-harness commands in one table shape (PR #784)
+- #780 feat: decision records and plans have indexes, built records say accepted, and shipped plans are archived (PR #786)
+- #772 feat: the install skill installs the plugin in a harness that carries commands in one, so plan and work exist after the three steps (PR #775)
+- #781 The concept and reference pages say what the code does (PR #789)
+- #787 feat: the README states each step's common command first, with the per-harness table in a collapsed block (PR #788)
+- #791 feat: a nightly workflow audits dependencies and the full history for secrets, and opens an issue when it finds something (PR #810)
+- #777 feat: the install reference and getting started follow the README's three steps (PR #790)
+- #779 feat: the about page uses the designed diagrams and agrees with the rest of the docs (PR #785)
+- #792 feat: CI scans each pull request for secrets, lints the workflows, and pins every action by commit (PR #811)
+- #812 feat: a worker receives only the variables it needs, never the engine's own credentials (PR #818)
+- #815 feat: in a container sandbox, a pull request's setup and gates run inside the sandbox (PR #820)
+- #814 feat: the hook judges what a command will run, however it is wrapped (PR #819)
+- #795 feat: merge lands only the commit that was verified, on the configured base branch (PR #825)
+- #799 feat: the install skill checks the commit it fetched against the release (PR #826)
+- #817 feat: the changed-engine guard checks a plain copy of the engine against a hash taken at start (PR #828)
+- #778 feat: the install skill and the setup command say what the code does, and example pages use the launcher (PR #831)
+- #793 feat: static analysis runs on every pull request against a baseline of accepted findings (PR #833)
+- #794 feat: the repository says how to report a vulnerability, who owns each area, and how dependencies are kept current (PR #834)
+- #796 feat: branch and file names are quoted wherever the engine puts them in a shell command (PR #844)
+- #797 feat: a refused command and a tracker or app credential never reach the event log in the clear (PR #845)
+- #798 feat: the worker container drops its capabilities, and the verifier shares no cache with it (PR #846)
+- #782 feat: each fact has one page that owns it, and no page narrates history or describes one machine (PR #851)
+
 ## 0.4.0
 
 ### Added

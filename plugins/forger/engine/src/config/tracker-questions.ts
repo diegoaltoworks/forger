@@ -60,7 +60,7 @@ export function backlogReader(config: Kinded): 'github' | 'jira' | 'file' {
 }
 
 /** The vendor's gateway host, which a token that works only there reaches. */
-export const JIRA_GATEWAY_HOST = 'api.atlassian.com';
+const JIRA_GATEWAY_HOST = 'api.atlassian.com';
 
 /** The hosts a worker may not name: the tracker's own site, because the worker reads a ticket with `work ticket`. None for a tracker read with the code host's tool. */
 export function workerBlockedHosts(config: Kinded): string[] {

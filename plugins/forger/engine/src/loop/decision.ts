@@ -23,12 +23,12 @@ export function appendDecision(body: string, entry: string): string {
   if (start === -1) return `${lines.join('\n').trimEnd()}\n\n${DECISIONS_HEADING}\n\n${entry}\n`;
   let end = lines.length;
   for (let i = start + 1; i < lines.length; i++) {
-    if (/^#{1,2}\s/.test(lines[i])) {
+    if (/^#{1,2}\s/.test(lines[i] ?? '')) {
       end = i;
       break;
     }
   }
-  const section = lines.slice(start + 1, end).filter((l, i, all) => !(NONE.test(l) && all.every(x => x.trim() === '' || NONE.test(x))));
+  const section = lines.slice(start + 1, end).filter((l, _i, all) => !(NONE.test(l) && all.every(x => x.trim() === '' || NONE.test(x))));
   const kept = section.join('\n').trim();
   const rebuilt = [DECISIONS_HEADING, '', kept === '' ? entry : `${kept}\n${entry}`, ''];
   const after = lines.slice(end);

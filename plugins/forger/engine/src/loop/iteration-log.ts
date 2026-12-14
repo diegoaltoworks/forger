@@ -33,7 +33,7 @@ export interface IterationLogFacts {
   progress?: TimeoutProgress;
 }
 
-export interface TimeoutProgress {
+interface TimeoutProgress {
   branch: string | null;
   /** The newest commits on the branch, one line each. */
   commits: string[];

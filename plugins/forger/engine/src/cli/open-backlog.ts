@@ -27,7 +27,7 @@ export function backlogSource(config: WorkloopConfig): BacklogSource {
 export function openBacklog(
   projectRoot: string,
   config: WorkloopConfig,
-  run?: CommandRunner
+  run?: CommandRunner | undefined
 ): Backlog {
   const source = backlogSource(config);
   if (source === 'file') return fileBacklog(join(projectRoot, config.paths.backlog), config);

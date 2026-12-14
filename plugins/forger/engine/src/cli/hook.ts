@@ -2,7 +2,7 @@ import {execSync} from 'child_process';
 import {closeSync, fstatSync, openSync, readFileSync, readSync} from 'fs';
 import {dirname, isAbsolute, join, resolve} from 'path';
 
-import {gitStateStore, localStateFor} from '../adapters';
+import {gitStateStore, localStateFor, redact, REDACTED_VARIABLES} from '../adapters';
 import {isProjectRoot, loadConfig, workerBlockedHosts, type WorkloopConfig} from '../config';
 import {decideSupervisor, decideWorker, DEFAULT_POLICY, NO_PROJECT_RULE, ruleMessage, HOOKS_POLICY_PATH, parseHookPolicy, toolCalls, type HookDecision, type HookPayload, type HookPolicy, type ToolCall} from '../hooks';
 import {eventLine, RunnerLock, terminalEvent, VERIFY_RUN_VAR, workerIdentity, workerWorktree, type TerminalEvent} from '../loop';
@@ -70,7 +70,7 @@ function returnsToProject(call: ToolCall, cwd: string, env: Record<string, strin
 }
 
 /** The most of a script file the hook reads; a larger one is judged by what it can read of it. */
-export const SCRIPT_READ_LIMIT = 256 * 1024;
+const SCRIPT_READ_LIMIT = 256 * 1024;
 
 /** A regular file's text, at most `limit` bytes of it; null for anything else or what cannot be read. */
 export function readRegularFile(path: string, limit: number = SCRIPT_READ_LIMIT): string | null {
@@ -86,6 +86,13 @@ export function readRegularFile(path: string, limit: number = SCRIPT_READ_LIMIT)
   } finally {
     if (fd !== null) closeSync(fd);
   }
+}
+
+/** The values of every credential variable in the hook's environment, whose text must not reach the event log. */
+function secretValues(config: WorkloopConfig, env: Record<string, string | undefined>): string[] {
+  const {github} = config.credentials;
+  const names = [...REDACTED_VARIABLES, github.variable, github.read_variable, github.app_key_variable];
+  return names.map(n => env[n]).filter((v): v is string => typeof v === 'string' && v !== '');
 }
 
 /** One hook call: the role from the environment, the facts from the checkout, the decision, and a refusal recorded. */
@@ -125,7 +132,7 @@ export function runHook(input: HookInput, env: Record<string, string | undefined
   const decision = calls.map((call: ToolCall) => decideWorker(policy, call, facts)).find(d => !d.allow) ?? {allow: true as const};
   if (decision.allow) return {decision, role: 'worker'};
   try {
-    io.appendEvent(loopRoot, config, terminalEvent('worker_denied', worker.iteration, worker.ticket, `${decision.rule}: ${decision.command}`, now));
+    io.appendEvent(loopRoot, config, terminalEvent('worker_denied', worker.iteration, worker.ticket, `${decision.rule}: ${redact(decision.command, secretValues(config, env))}`, now));
     return {decision, role: 'worker'};
   } catch (e) {
     return {decision, role: 'worker', recordError: (e as Error).message};

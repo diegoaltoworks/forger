@@ -16,7 +16,7 @@ export interface OpenCriterion {
   criterion: string;
   verdict: 'not_met' | 'cannot_tell';
   /** What a cannot_tell lacked; absent on a not_met and on records from before it was required. */
-  missing?: Missing;
+  missing?: Missing | undefined;
 }
 
 /** One open criterion as the owner reads it: the id, the verdict and, for a cannot_tell, what was missing. */
@@ -81,8 +81,11 @@ export function handedOver(records: VerdictRecord[], maxRounds: number): HandedO
   for (const [pr, rs] of byPr) {
     const m = nextMove(rs, maxRounds);
     if (m.move !== 'hand_over') continue;
-    const {fromChecks, summarised} = inOrder(rs)[rs.length - 1];
-    out.push({ticket: rs[0].ticket, pr, rounds: m.rounds, open: m.open, reword: m.reword, ...(fromChecks ? {fromChecks} : {}), ...(summarised ? {summarised} : {})});
+    const last = inOrder(rs)[rs.length - 1];
+    const first = rs[0];
+    if (!last || !first) continue;
+    const {fromChecks, summarised} = last;
+    out.push({ticket: first.ticket, pr, rounds: m.rounds, open: m.open, reword: m.reword, ...(fromChecks ? {fromChecks} : {}), ...(summarised ? {summarised} : {})});
   }
   return out.sort((a, b) => a.pr - b.pr);
 }

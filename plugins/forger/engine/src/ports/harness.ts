@@ -10,7 +10,7 @@ import type {ModelPrice} from '../config';
 
 import type {AgentRunOptions} from './agent';
 
-export interface SpawnSpec {
+interface SpawnSpec {
   command: string;
   args: string[];
   /** Text written to the worker's stdin, when the harness reads its prompt there. */
@@ -22,7 +22,7 @@ export interface SpawnSpec {
  * CLI documents no variable for a subscription token (its sign-in is a cached file, or it has none), so
  * the choice is refused and not guessed. An `api_key` list holds every variable the CLI accepts.
  */
-export interface HarnessCredentials {
+interface HarnessCredentials {
   api_key: string[];
   subscription: string | null;
   /** How the owner makes a credential for headless use, said by `setup`. */
@@ -30,7 +30,7 @@ export interface HarnessCredentials {
 }
 
 /** What a harness says of the model ids it takes; a harness that says nothing is not checked. */
-export interface HarnessModels {
+interface HarnessModels {
   /** The form an id takes, in words, for a problem to quote. */
   form: string;
   /** Whether `id` is in that form. */

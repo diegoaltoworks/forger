@@ -36,7 +36,7 @@ export function toolCalls(payload: HookPayload): ToolCall[] {
   if (typeof rawName !== 'string' || input === null) return [];
   if (rawName === 'apply_patch') {
     const patch = typeof input.command === 'string' ? input.command : '';
-    return [...patch.matchAll(PATCH_FILE)].map(m => ({tool_name: 'Edit', tool_input: {file_path: m[1].trim()}}));
+    return [...patch.matchAll(PATCH_FILE)].map(m => ({tool_name: 'Edit', tool_input: {file_path: (m[1] ?? '').trim()}}));
   }
   const name = NAMES[rawName.toLowerCase()] ?? rawName;
   if (rawName === 'write_bash') return [{tool_name: name, tool_input: {command: typeof input.input === 'string' ? input.input : ''}}];

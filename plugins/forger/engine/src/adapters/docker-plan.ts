@@ -66,6 +66,12 @@ export function cloneUrl(origin: string): string {
 export const CREDENTIAL_VARIABLES = ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN', 'CODEX_API_KEY', 'OPENAI_API_KEY', 'COPILOT_GITHUB_TOKEN', 'GH_TOKEN', 'GITHUB_TOKEN'];
 
 /**
+ * Variables whose values are never recorded. Beyond the credentials a worker receives, these are the
+ * tracker's token and the GitHub App's private key, which the engine holds and a worker never gets.
+ */
+export const REDACTED_VARIABLES = [...CREDENTIAL_VARIABLES, 'JIRA_API_TOKEN', 'FORGER_APP_PRIVATE_KEY'];
+
+/**
  * What any process on the host needs to run: the path, the home, the locale, temp, proxies and the
  * places the harnesses and gh keep their own sign-in. A worker on the host receives these, the
  * credentials above and its own forger variables; nothing else of the engine's environment passes.
@@ -89,10 +95,11 @@ export const CACHES = [
   {name: 'npm', path: '/cache/npm', env: 'npm_config_cache'},
 ];
 
-export const WORKDIR = '/work';
+const WORKDIR = '/work';
 
-export function cacheVolume(repoKey: string, name: string): string {
-  return `forger-cache-${repoKey}-${name}`;
+/** A read-only run (the verifier) has volumes of its own, so nothing a worker leaves in a cache is installed by the verifier. */
+export function cacheVolume(repoKey: string, name: string, readOnly = false): string {
+  return `forger-cache-${repoKey}${readOnly ? '-ro' : ''}-${name}`;
 }
 
 /** A short, docker-safe key for one repository, from its origin url. */
@@ -111,7 +118,7 @@ export interface ContainerLimits {
 export const DEFAULT_LIMITS: ContainerLimits = {memory: '4g', cpus: 2, pids: 512, tmp: '1g'};
 
 /** The `docker create` flags for the limits. Swap is capped with memory, so the memory limit is a real one. */
-export function limitArgs(l: ContainerLimits): string[] {
+function limitArgs(l: ContainerLimits): string[] {
   return ['--memory', l.memory, '--memory-swap', l.memory, '--cpus', String(l.cpus), '--pids-limit', String(l.pids), '--tmpfs', `/tmp:rw,size=${l.tmp}`];
 }
 
@@ -127,8 +134,9 @@ export interface RunInput {
   /** Names of variables to pass through from the process that starts docker. */
   passthrough: string[];
   /** A ref of origin to check out detached, instead of the ticket branch. */
-  ref?: string;
-  limits?: ContainerLimits;
+  ref?: string | undefined;
+  readOnly?: boolean | undefined;
+  limits?: ContainerLimits | undefined;
 }
 
 const SCRIPT = [
@@ -152,12 +160,14 @@ export function runArgs(input: RunInput): string[] {
     '-i',
     '--name',
     input.name,
+    '--cap-drop',
+    'ALL',
     '--security-opt',
     'no-new-privileges',
     ...limitArgs(input.limits ?? DEFAULT_LIMITS),
     '-w',
     WORKDIR,
-    ...CACHES.flatMap(c => ['--mount', `type=volume,source=${cacheVolume(input.repoKey, c.name)},target=${c.path}`]),
+    ...CACHES.flatMap(c => ['--mount', `type=volume,source=${cacheVolume(input.repoKey, c.name, input.readOnly)},target=${c.path}`]),
     ...env.flatMap(v => ['-e', v]),
     '-e',
     `FORGER_PLUGIN_ROOT=${PLUGIN_COPY}`,

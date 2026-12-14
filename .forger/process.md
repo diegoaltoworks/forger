@@ -59,7 +59,7 @@ ticket's issue by assigning yourself; close it through the PR with
   or template reaches a skill only through a skill slot (`skills --json`); docs,
   READMEs and presets may name skills as examples.
 - **Never wait with `pgrep -f` or `pkill -f` on a pattern that can match your own
-  command line.** It hung a worker for a day and a half. Wait on a pid, or on a
+  command line.** It hung a worker. Wait on a pid, or on a
   file.
 - **Run the engine from source** (`bun plugins/forger/bin/work.ts`), never by
   editing an installed plugin's cache.

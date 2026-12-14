@@ -13,7 +13,7 @@ happens, not at the end of a session.
 |---|---|---|
 | **An owner correction** | "An upgrade should only be added to a record if it was paid for at the time" | the owner's words, dated, verbatim |
 | **An owner standing rule** | "Make sure every ticket includes instructions to update docs, examples, help, in every language" | the owner's words, dated, verbatim |
-| **A failure in a run** | a worker hung for 37 hours on a wait that matched itself | a timeline from the transcript and the logs |
+| **A failure in a run** | a worker hung on a wait that matched itself | a timeline from the transcript and the logs |
 | **Repeated friction** | the same CI failure found one run at a time, three tickets in a row | the tickets and runs where it recurred |
 | **Cost** | a run that took twice its budget; a flaky test retried across many runs | the measurement and the command that produced it |
 
@@ -59,7 +59,7 @@ after being written down earns a template section or a check.
 - Rung: a template section, because a rule a ticket author can forget needs a
   visible empty slot ("Languages: none" is a decision; a missing section is a
   gap). The parity and staleness checks then took the messages themselves up a
-  rung, so they no longer depend on anyone.
+  rung, so they depend on no one.
 
 ### Worked example: a run that timed out after merging
 
@@ -106,13 +106,8 @@ gets it at the next setup or update.
 7. **Land it through the same gate as code:** a PR, reviewed or at least
    visible, so the history of the process is in git.
 8. **Tell the owner** in one line what changed and where.
-9. **Update the failure catalogue.** A new failure gets an issue, then an Open
-   row linking it in [the failure catalogue](06-failure-catalogue.md). A failure
-   seen again gets its new open issue added to its Fixed row. `forger catalogue
-   --update` moves a row to Fixed once every issue in it is closed by a merged
-   PR, and back to Open when one is open. Rows stay. The PR that fixes a
-   failure moves its row to Fixed itself, so main never holds a stale row;
-   this holds for a row the PR adds for its own issue too.
+9. **Update the failure catalogue.** Add or move the row as
+   [the failure catalogue](06-failure-catalogue.md) describes.
 
 ## Hygiene
 
@@ -146,7 +141,7 @@ the lesson is a test of the skill rather than a sentence in a prompt.
 
 Each question has a command that answers it over the engine's state, the logs
 and CI, never a number written in a doc. What each command reports is in
-[the engine reference](reference/engine.md#what-measure-reports) and the
+[the commands reference](reference/commands.md#what-measure-reports) and the
 `measure` row of [the commands](reference/commands.md).
 
 | Question | Command |

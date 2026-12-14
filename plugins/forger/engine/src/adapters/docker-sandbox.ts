@@ -25,17 +25,26 @@ export interface DockerSandboxOptions {
   image?: string | null;
   /** Names of the variables passed to the container; the harnesses' credentials by default. */
   passthrough?: string[];
-  nonce?: () => string;
+  nonce?: (() => string) | undefined;
   /** Which model variables and which GitHub token source a run gets; without it the harnesses' variables pass as set. */
-  credentials?: CredentialPlan;
-  limits?: ContainerLimits;
+  credentials?: CredentialPlan | undefined;
+  limits?: ContainerLimits | undefined;
   /** The project's extra variables for a worker, from `worker.env`. */
   workerEnv?: string[];
   /** Receives each token minted for a run, so the wrapper that redacts output knows it. */
   secrets?: Set<string>;
-  env?: Record<string, string | undefined>;
+  env?: Record<string, string | undefined> | undefined;
   api?: GithubApi;
   now?: () => number;
+}
+
+/**
+ * A warning when the token a worker would receive is read from the engine's own environment: that is
+ * the owner's token, with every right the owner has. Null when the token is minted for the run or unset.
+ */
+export function ownerTokenWarning(github: {source: 'env' | 'app'; variable: string}, env: Record<string, string | undefined>): string | null {
+  if (github.source !== 'env' || !env[github.variable]) return null;
+  return `${github.variable} is passed into the container and is the token from this environment, with all the rights of its owner: give the worker a narrower one, a fine-grained token limited to this repository, or set credentials.github.source to "app" in .forger/workloop.config.json`;
 }
 
 function quote(s: string): string {
@@ -87,7 +96,7 @@ export function dockerSandbox(git: CapturingRunner, options: DockerSandboxOption
       const ticketFromPath = spec.cwd.split('/').pop() ?? 'worker';
       const branch = head !== '' && head !== 'HEAD' ? head : ticketBranch(ticketFromPath);
       const name = containerName(ticketFromPath, nonce());
-      const input = {name, image: image.image, repoKey: repoKey(url), origin: url, baseBranch, branch, command: spec.command, args: spec.args, passthrough, ref: spec.ref, limits: options.limits ?? DEFAULT_LIMITS};
+      const input = {name, image: image.image, repoKey: repoKey(url), origin: url, baseBranch, branch, command: spec.command, args: spec.args, passthrough, ref: spec.ref, readOnly: spec.readOnly, limits: options.limits ?? DEFAULT_LIMITS};
       const remove = () => void git(`docker rm -f ${quote(name)}`);
       const limits = options.limits ?? DEFAULT_LIMITS;
       // The docker client's own end does not always stop the container; stop it, then remove it, and say so.

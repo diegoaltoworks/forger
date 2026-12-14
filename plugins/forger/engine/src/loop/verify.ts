@@ -39,7 +39,7 @@ export interface VerifyOptions {
   publishStatus: boolean;
   ticketNaming: 'closing-reference' | 'backlog-id' | 'key-in-title';
   /** The ticket number the key in a pull request's title names; given when `ticketNaming` is `key-in-title`. */
-  ticketOfTitle?: (title: string) => number | null;
+  ticketOfTitle?: ((title: string) => number | null) | undefined;
   backlogFile: string;
   /** Directory holding the verdict records. */
   verdictsDir: string;
@@ -58,7 +58,7 @@ export interface VerifyOptions {
   /** The command the harness is asked to run; it carries the verifier's prompt. */
   verifierCommand: string;
   /** The engine's plugin root, given to the verifier's session. */
-  pluginRoot?: string;
+  pluginRoot?: string | undefined;
   timeoutMinutes: number;
   killGraceSeconds: number;
   sessionId: string;
@@ -67,13 +67,13 @@ export interface VerifyOptions {
   /** Reads the base's baselines, and sets the `forger/verify` status on the head; on a GitHub tracker the verdict is published only when given. */
   capture?: CapturingRunner;
   /** The command prefix that records a command in the copy's log (`run-logged --file <log>` is appended); absent when no log is kept. */
-  runLogged?: string;
+  runLogged?: string | undefined;
   /** The command prefix the verifier reports one judgement with; absent when none is kept. */
   verifyNote?: string;
   /** The configured gates command; run in the copy to decide "Gates green" on a repository without CI. */
-  gates?: string;
+  gates?: string | undefined;
   /** Runs the setup and the gates in the copy: the pull request's own code. The engine's runner on the host when absent. */
-  inCopy?: CopyCommand;
+  inCopy?: CopyCommand | undefined;
   /** How long the criteria that need the checks wait for unfinished ones before they are cannot_tell; 0 or absent does not wait. */
   checksTimeoutMs?: number;
   /** Told when no setup ran in the copy, or the base's baselines could not be read. */
@@ -81,7 +81,7 @@ export interface VerifyOptions {
   /** Told when a gate failed and then passed on a rerun with no change; records and tickets it. */
   onFlaky?: (flaky: FlakyGate) => void;
   pollMs?: number;
-  sleep?: (ms: number) => Promise<void>;
+  sleep?: ((ms: number) => Promise<void>) | undefined;
   now?: () => Date;
 }
 
@@ -89,7 +89,7 @@ export interface VerifyOptions {
 export type VerifyResult = VerdictRecord & {status?: VerifyStatusOutcome};
 
 /** The images a PR changed under docs/screenshots/, from `gh pr diff --name-only`. */
-export function changedScreenshots(nameOnly: string): string[] {
+function changedScreenshots(nameOnly: string): string[] {
   return nameOnly
     .split(/\r?\n/)
     .map(l => l.trim())
@@ -97,7 +97,7 @@ export function changedScreenshots(nameOnly: string): string[] {
 }
 
 /** A UI state the ticket names while the PR changed no screenshot cannot be seen, so it is cannot_tell. */
-export function unseenStates(states: Criterion[]): CheckedEntry[] {
+function unseenStates(states: Criterion[]): CheckedEntry[] {
   return states.map(c => ({criterion: c.id, verdict: 'cannot_tell', missing: 'no_state', evidence: [], demoted: 'the PR changed no screenshot under docs/screenshots/'}));
 }
 
@@ -107,7 +107,7 @@ export function unseenStates(states: Criterion[]): CheckedEntry[] {
  * Read through a capturing runner: git's own error line, left in the output, reads
  * as a failed `verify`.
  */
-export function baseBaselines(capture: CapturingRunner, base: string | undefined, warn?: (message: string) => void): BaselineManifest {
+function baseBaselines(capture: CapturingRunner, base: string | undefined, warn?: (message: string) => void): BaselineManifest {
   if (!base) return {approved: []};
   const shown = capture(`git show origin/${base}:${BASELINE_MANIFEST}`);
   try {
@@ -129,7 +129,7 @@ export function installStep(gates: string): string | null {
 }
 
 /** Where the setup command that ran came from. */
-export type SetupSource = 'configured' | 'gates' | 'lockfile';
+type SetupSource = 'configured' | 'gates' | 'lockfile';
 
 export interface SetupChoice {
   command: string;
@@ -163,7 +163,7 @@ export function chooseSetup(setup: string | null | undefined, gates: string, has
   return found ? {command: found.command, source: 'lockfile'} : null;
 }
 
-export const NO_SETUP_WARNING =
+const NO_SETUP_WARNING =
   "verify: no setup ran in the verifier's copy: verify.setup is unset, the gates name no install step and the copy has no recognised lockfile at its root; put one in verify.setup in .forger/workloop.config.json";
 
 /** The verifier could not be set up to run: an infrastructure fault, never a verdict on the ticket's criteria. */
@@ -193,7 +193,7 @@ export function shellQuote(s: string): string {
 }
 
 /** The ticket's criteria: the issue's Acceptance section on GitHub, `acceptance_criteria` in a file backlog. */
-function criteriaFor(run: CommandRunner, opts: VerifyOptions, ticket: string): {criteria: Criterion[]; uiStates: Criterion[]} {
+function criteriaFor(opts: VerifyOptions, ticket: string): {criteria: Criterion[]; uiStates: Criterion[]} {
   if (opts.queue === 'tracker') {
     const issue = issueNumber(ticket);
     if (issue === null) throw new Error(`"${ticket}" is not an issue-<n> ticket`);
@@ -322,7 +322,7 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
   const found = resolveSubject({branch: view.headRefName ?? '', body: view.body ?? '', title: view.title, ticketOfTitle: opts.ticketOfTitle, ticketNaming: opts.ticketNaming, inBacklog: id => inBacklog(opts.backlogFile, id)});
   const ticket = found.kind === 'ticket' ? found.ticket : `pr-${opts.pr}`;
 
-  const {criteria: acceptance, uiStates} = found.kind === 'ticket' ? criteriaFor(run, opts, ticket) : {criteria: found.criteria, uiStates: []};
+  const {criteria: acceptance, uiStates} = found.kind === 'ticket' ? criteriaFor(opts, ticket) : {criteria: found.criteria, uiStates: []};
   const criteria = [...acceptance, ...uiStates];
   if (acceptance.length === 0) throw new Error(`${ticket} has no acceptance criteria to verify`);
 

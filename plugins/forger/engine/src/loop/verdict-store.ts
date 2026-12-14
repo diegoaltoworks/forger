@@ -62,7 +62,7 @@ export function readVerdicts(dir: string, pr: number): VerdictRecord[] {
 }
 
 /** The decision recorded for exactly this head; null when there is none (a record for an older head is stale). */
-export function decisionForHead(records: VerdictRecord[], head: string | null): Decision | null {
+function decisionForHead(records: VerdictRecord[], head: string | null): Decision | null {
   if (!head) return null;
   return records.find(r => r.head === head)?.decision ?? null;
 }
@@ -89,7 +89,7 @@ export function readAllVerdicts(dir: string): VerdictRecord[] {
   const prs = new Set<number>();
   for (const name of readdirSync(dir)) {
     const m = /^pr-(\d+)-.+\.json$/.exec(name);
-    if (m) prs.add(parseInt(m[1], 10));
+    if (m) prs.add(parseInt(m[1] ?? '', 10));
   }
   return [...prs].flatMap(pr => readVerdicts(dir, pr));
 }

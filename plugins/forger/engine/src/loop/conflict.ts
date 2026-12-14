@@ -5,9 +5,9 @@
  * Pure over text; the iteration posts the comment and halts.
  */
 
-export const MAX_OPTIONS = 3;
+const MAX_OPTIONS = 3;
 
-export interface ConflictOption {
+interface ConflictOption {
   text: string;
   tradeoff: string;
 }
@@ -28,7 +28,7 @@ const MEASURE = /\d[\d.,]*\s*[%A-Za-z]/;
 /** The short name an option can be recommended by: the text before " - " or ": ", else its first word. */
 function nameOf(option: string): string {
   const cut = /^(.+?)(?:\s+-\s+|:\s)/.exec(option);
-  return (cut ? cut[1] : option.split(/\s+/)[0]).trim().toLowerCase();
+  return (cut?.[1] ?? option.split(/\s+/)[0] ?? '').trim().toLowerCase();
 }
 
 function matches(option: string, recommend: string): boolean {
@@ -54,8 +54,8 @@ export function parseConflict(block: string): ConflictParse {
       if (last && line.trim() !== '') last.set(`${last.get()} ${line.trim()}`.trim());
       continue;
     }
-    const key = m[1].toLowerCase();
-    const value = m[2].trim();
+    const key = (m[1] ?? '').toLowerCase();
+    const value = (m[2] ?? '').trim();
     if (key === 'option') {
       const o = {text: value, tradeoff: ''};
       options.push(o);
@@ -127,7 +127,7 @@ export function conflictHalt(issue: number | null, c: Conflict): string {
 /** The line to answer a conflict halt with, read back from its message; null for any other halt. */
 export function conflictAnswer(reason: string): string | null {
   const m = /^Answer with: (decide .+)$/m.exec(reason);
-  return m ? m[1] : null;
+  return m?.[1] ?? null;
 }
 
 /** What the worker is told when its block was rejected. */

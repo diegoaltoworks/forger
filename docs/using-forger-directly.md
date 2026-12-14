@@ -23,73 +23,23 @@ bun <plugin>/bin/work.ts link
 
 `link` puts a link named `forger` in `~/.local/bin`, or in the folder `--dir` names. It makes that link only and edits no shell profile. It says whether the folder is on `PATH` and prints the line to add when it is not. It refuses to replace a file that is not a link to a forger launcher, and a second run changes nothing. `unlink` removes the link when it points at a forger launcher.
 
-When `FORGER_PLUGIN_ROOT` is set, the launcher runs the engine under that root, so a worker that types `forger` runs the engine that started it. Run every command from the repository root, so the engine finds `.forger/`.
+When `FORGER_PLUGIN_ROOT` is set, the launcher runs the engine under that root, so a worker that types `forger` runs the engine that started it. Run every command from the repository root, so the engine finds `.forger/`. `FORGER_DEBUG=1` shows the stack of an unexpected error.
 
-## See the loop
+## Which commands change anything
 
-| Command | What it does | Changes anything |
-|---|---|---|
-| `status` | The engine's liveness, any halt, the counters, the current ticket and the next pick. | No |
-| `watch` | Live status, or the events of several loops. | No |
-| `events` | The events so far. | No |
-| `await-event` | Blocks until an event past a given count arrives. | No |
-| `orient` | What the manager should do on arrival. | No |
-| `report` | Across loops: merged, in progress, next, waiting on the owner. | Notes the report it printed |
-| `desk` | Everything that waits for the owner, with the command that records each answer. | No |
-| `pipeline` | The stages, slots and gates a ticket runs through. | No |
-| `skills` | Which skill fills each slot. | No |
-| `measure` | Runs, failures, time, cost and rework. | No |
-| `retro` | A rule record or an upstream draft from a captured signal. | Writes the record or draft |
-| `backlog` | The workable tickets in order and the next pick. | No |
-| `ticket` | One ticket's text. | No |
-| `facts` | The branch, the issue, its pull request and its checks. | No |
-| `packs` | The available packs and which are installed. | No |
-| `opinions` | Each installed opinion with its enforcing check. | No |
-| `catalogue` | The failure catalogue's rows; `--update` syncs them with the tracker. | With `--update` |
-| `deps` | The dependency plan; `--file` files its tickets. | With `--file` or `--close-superseded` |
-| `release` | The next version's plan; writes the version and changelog entry. | Yes |
-| `replay` | Files stored owner requests in a sample repository. | Yes |
+[The commands reference](reference/commands.md) lists every engine command with what it does. This page adds which of them change something.
 
-## Answer the loop
+**Look at a loop with no session.** These read and change nothing: `status`, `watch`, `events`, `await-event`, `orient`, `desk`, `pipeline`, `skills`, `backlog`, `ticket`, `facts`, `packs`, `opinions`, `measure`, `contract`, `slice`, `intent` and `pr-body`. `status` shows liveness, any halt, the counters, the current ticket and the next pick; `watch` follows several loops. `report` changes only the marker of the report it printed, and `retro` writes the record or draft it is asked for.
 
-| Command | What it does | Changes anything |
-|---|---|---|
-| `approve` | Records approval of a ticket the owner reviews. | Yes |
-| `send-back` | Returns an owner-review pull request to the loop with the reason. | Yes |
-| `decide` | Records the owner's answer on a ticket. | Yes |
-| `resume` | Clears a halt, recording the cause. | Yes |
-| `halt` | Halts the loop by hand. | Yes |
-| `reset` | Resets the state to start fresh. | Yes |
-| `recover` | Recovers the standing halt when its recovery is known. | Yes |
+**Answer the loop.** `approve`, `send-back`, `decide`, `resume`, `halt`, `reset` and `recover` record an answer or change the halt, so each changes the loop's state.
 
-## Run the loop
+**Run the loop.** `run` and `supervise` start work. `supervise --unit` prints the service definition and installs nothing.
 
-| Command | What it does | Changes anything |
-|---|---|---|
-| `run` | Runs the loop for N iterations, or until the backlog is done. | Yes |
-| `supervise` | The supervisor; `--unit` prints the service definition and installs nothing. | Yes, except `--unit` |
+**Check a repository.** `check` changes nothing except with `--update` or `--baseline`. `eval`, `screenshot` and `ui` write scores, captures or the baseline.
 
-## Check a repository
+**Set up and upgrade.** `setup`, `migrate`, `link` and `unlink` change files. `link` and `unlink` change one link only.
 
-| Command | What it does | Changes anything |
-|---|---|---|
-| `check` | Runs the checks of the installed packs; name one to run it alone (`structure`, `docs`, `guards`, `journeys` and the rest). | Only with `--update` or `--baseline` |
-| `contract` | Checks a skill's result against its output contract. | No |
-| `eval` | Runs a slot's skill on its cases and scores them. | Writes scores |
-| `screenshot` | Captures every route and state of the app. | Writes captures |
-| `ui` | Approves committed captures as the baseline. | Yes |
-| `slice` | The spec slice a ticket satisfies. | No |
-| `intent` | Classifies a planning request. | No |
-| `pr-body` | Checks a pull request body keeps its closing line. | No |
-
-## Set up and upgrade
-
-| Command | What it does | Changes anything |
-|---|---|---|
-| `setup` | Installs the chosen packs into `.forger/`, never overwriting; `--upgrade` brings them to this plugin's version. | Yes |
-| `migrate` | Moves forger's files from the legacy layout, or the state to the state branch. | Yes |
-| `link` | Puts the `forger` launcher on your path. | One link |
-| `unlink` | Removes that link. | One link |
+**Change the tracker or the repository.** `release` and `replay` do. `catalogue` and `deps` only read, except with `--update`, `--file` or `--close-superseded`.
 
 ## Commands a worker or the engine calls
 

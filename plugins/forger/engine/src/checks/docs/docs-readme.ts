@@ -27,7 +27,7 @@ export interface ReadmeFinding extends Finding {
   severity: 'fail' | 'warn';
 }
 
-export const LIMITS = {procedural: 20, descriptive: 25, paragraph: 6, purpose: 2} as const;
+const LIMITS = {procedural: 20, descriptive: 25, paragraph: 6, purpose: 2} as const;
 
 /** Whether a path is a README the rule holds to the standard. */
 export function isCheckedReadme(file: string): boolean {
@@ -52,17 +52,17 @@ export function proseBlocks(text: string): Block[] {
     if (cur) blocks.push(cur);
     cur = null;
   };
-  lines.forEach((raw, i) => {
+  for (const [i, raw] of lines.entries()) {
     const line = raw.trimEnd();
     const skip = /^\s*(#|\||>|<|!\[|\[[^\]]+\]:\s)/.test(line) || /^\s*([-*_])(\s*\1){2,}\s*$/.test(line);
-    if (line.trim() === '' || skip) return flush();
+    if (line.trim() === '' || skip) { flush(); continue; }
     const body = line.replace(/(`+)(?:(?!\1)[\s\S])*?\1/g, 'code').replace(/\s{2,}/g, ' ').trim();
     if (ITEM.test(line)) {
       flush();
       cur = {line: i + 1, text: body.replace(ITEM, ''), item: true};
     } else if (cur) cur.text += ' ' + body;
     else cur = {line: i + 1, text: body, item: false};
-  });
+  }
   flush();
   return blocks.map(b => ({...b, text: b.text.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_]{1,3}([^*_]+)[*_]{1,3}/g, '$1')}));
 }
@@ -77,7 +77,7 @@ export function splitSentences(text: string): string[] {
     .filter(s => s !== '');
 }
 
-export function wordCount(sentence: string): number {
+function wordCount(sentence: string): number {
   return sentence.split(/\s+/).filter(w => /[A-Za-z0-9]/.test(w)).length;
 }
 

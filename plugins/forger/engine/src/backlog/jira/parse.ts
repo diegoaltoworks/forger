@@ -29,11 +29,11 @@ export interface JiraIssue {
 
 export interface SearchPage {
   issues: JiraIssue[];
-  nextPageToken?: string;
+  nextPageToken?: string | undefined;
 }
 
 /** The number in a key: `KEY-123` is 123. */
-export function issueNumber(key: string): number | null {
+function issueNumber(key: string): number | null {
   const m = /-(\d+)$/.exec(key);
   return m ? Number(m[1]) : null;
 }
@@ -53,7 +53,7 @@ function isIgnored(labels: string[], tracker: Tracker): boolean {
   return labels.some(l => tracker.ignore.some(p => (p.endsWith('*') ? l.startsWith(p.slice(0, -1)) : l === p)));
 }
 
-export function jiraStatus(issue: JiraIssue, tracker: Tracker): string {
+function jiraStatus(issue: JiraIssue, tracker: Tracker): string {
   const labels = labelsOf(issue);
   if (isDone(issue.fields?.status) || labels.includes('merged')) return 'completed';
   if (isIgnored(labels, tracker)) return 'untracked';
@@ -94,7 +94,7 @@ function bodyOf(issue: JiraIssue): string | undefined {
   return text === '' ? undefined : text;
 }
 
-export function ticketFromJiraIssue(issue: JiraIssue, tracker: Tracker): Ticket | null {
+function ticketFromJiraIssue(issue: JiraIssue, tracker: Tracker): Ticket | null {
   const n = issueNumber(issue.key);
   if (n === null) return null;
   const ticket: Ticket = {status: jiraStatus(issue, tracker), issue: n};

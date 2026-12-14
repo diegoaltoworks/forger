@@ -5,8 +5,11 @@
 
 import type {ModelPrice} from '../config';
 
-function events(output: string): Array<Record<string, any>> {
-  const found: Array<Record<string, any>> = [];
+// biome-ignore lint/suspicious/noExplicitAny: the shape of each harness's events is checked by the reader that uses them
+type Event = Record<string, any>;
+
+function events(output: string): Event[] {
+  const found: Event[] = [];
   for (const line of output.split('\n')) {
     if (!line.startsWith('{')) continue;
     try {
@@ -44,6 +47,7 @@ export function opencodeError(output: string): string | null {
   const errors = events(output).filter(e => e.type === 'error');
   for (let i = errors.length - 1; i >= 0; i--) {
     const e = errors[i];
+    if (!e) continue;
     const message = [e.message, e.error?.data?.message, e.error?.message, e.part?.message, e.error].find(m => typeof m === 'string' && m.trim() !== '');
     if (message) return message;
   }

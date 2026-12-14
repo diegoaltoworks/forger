@@ -22,11 +22,11 @@ import {FLAGS} from './flags';
 import {releaseArgs} from '../supervisor';
 import {openBacklog} from './open-backlog';
 import {storedPlanFor} from './pipeline';
-import {COMMANDS, findCommand, renderHelp} from './registry';
+import {COMMANDS, findCommand, nearestName, renderHelp} from './registry';
 import {openPrPorts} from './recover';
 
 /** The git top-level of a directory, or null when it is not inside a repository. */
-export function gitTopLevel(dir: string): string | null {
+function gitTopLevel(dir: string): string | null {
   const out = Bun.spawnSync(['git', 'rev-parse', '--show-toplevel'], {cwd: dir, stdout: 'pipe', stderr: 'ignore'});
   const top = out.exitCode === 0 ? out.stdout.toString().trim() : '';
   return top ? realpathSync(top) : null;
@@ -110,8 +110,31 @@ function reach(ctx: CommandContext, stage: Stage): void {
   if (at >= STAGES.indexOf('loop')) void ctx.runner;
 }
 
+/** The usage error as the lines to print: what was wrong, the nearest known name when one is close, and where help is. */
+function usageError(what: string, name: string, known: readonly string[], prefix = ''): string {
+  const near = nearestName(name, known);
+  return [`forger: unknown ${what} ${prefix}${name}`, ...(near ? [`Did you mean ${prefix}${near}?`] : []), 'Run forger --help to see the commands.'].join('\n');
+}
+
+/** An error that reached the entry point: one line, with the stack only when debugging. */
+export function unexpectedError(err: unknown, debug: boolean): string {
+  const message = err instanceof Error ? err.message : String(err);
+  const line = `forger: ${message.split('\n')[0]}`;
+  return debug && err instanceof Error && err.stack ? `${line}\n${err.stack}` : line;
+}
+
 export async function main(argv: string[] = process.argv.slice(2), deps: CliDeps = {}): Promise<void> {
-  const {values, positionals} = parseArgs({args: releaseArgs(argv), options: FLAGS, allowPositionals: true});
+  let parsed: ReturnType<typeof parseArgs<{options: typeof FLAGS; allowPositionals: true}>>;
+  try {
+    parsed = parseArgs({args: releaseArgs(argv), options: FLAGS, allowPositionals: true});
+  } catch (err) {
+    const unknown = (err as {code?: string}).code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION' ? /Unknown option '--?([^']+)'/.exec((err as Error).message)?.[1] : undefined;
+    if (unknown === undefined) throw err;
+    console.error(usageError('option', unknown, Object.keys(FLAGS), '--'));
+    process.exitCode = 2;
+    return;
+  }
+  const {values, positionals} = parsed;
 
   if (values.help) {
     console.log(renderHelp());
@@ -128,12 +151,11 @@ export async function main(argv: string[] = process.argv.slice(2), deps: CliDeps
     collectionRoots: deps.collectionRoots ?? (() => listCollectionRoots(homedir())),
   });
   const command = findCommand(name);
-  // An unknown name is reported only once the loop is reachable, as every loop command is.
-  reach(ctx, command?.needs ?? 'loop');
   if (!command) {
-    console.error(`Unknown command: ${name}`);
-    process.exitCode = 1;
+    console.error(usageError('command', name, COMMANDS.map(c => c.name)));
+    process.exitCode = 2;
     return;
   }
+  reach(ctx, command.needs);
   await command.run(ctx);
 }

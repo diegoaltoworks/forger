@@ -111,6 +111,12 @@ describe('issueStatus', () => {
     expect(issueStatus(issue(1, {state: 'CLOSED', closer: null}), tracker)).toBe('closed');
   });
 
+  test('closed by a commit is closed unless the caller says the commit is on the base', () => {
+    const byCommit = issue(1, {state: 'CLOSED', closer: {__typename: 'Commit', oid: 'abc'}});
+    expect(issueStatus(byCommit, tracker)).toBe('closed');
+    expect(issueStatus(byCommit, tracker, oid => oid === 'abc')).toBe('completed');
+  });
+
   test('needs-human and deferred labels carry those statuses', () => {
     expect(issueStatus(issue(1, {labels: ['ready-for-agent', 'needs-human']}), tracker)).toBe(
       'needs_human'
@@ -461,10 +467,20 @@ describe('a ticket with more blockers than a page', () => {
     }
   });
 
+  test('a second blockers read that is not JSON fails the backlog read', () => {
+    expect(() => readIssueBacklog(reader(() => ok('{oops')), tracker, 'main')).toThrow(/blockers of #2 could not be read: gh returned invalid JSON/);
+  });
+
   test('a second blockers read that is still short fails the backlog read', () => {
     expect(() => readIssueBacklog(reader(() => ok(JSON.stringify([blockersPage(blockerIds.slice(0, 6))]))), tracker, 'main')).toThrow(
       /blockers of #2 were read short: 6 of 7/
     );
+  });
+
+  test('a second blockers read whose blocker has more labels than a page fails the backlog read', () => {
+    const wide = {...issue(100), labels: {totalCount: PAGE.labels + 1, nodes: []}};
+    const page = {data: {repository: {issue: {blockedBy: {totalCount: 1, nodes: [wide]}}}}};
+    expect(() => readIssueBacklog(reader(() => ok(JSON.stringify([page]))), tracker, 'main')).toThrow(/more than a page of labels on #100/);
   });
 
   test('a rate limit on the second blockers read is a rate-limit infrastructure error', () => {

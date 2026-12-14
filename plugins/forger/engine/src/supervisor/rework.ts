@@ -64,9 +64,9 @@ export interface ReworkInputs {
   window?: number;
 }
 
-export type ReworkReason = 'overlap' | 'revert';
+type ReworkReason = 'overlap' | 'revert';
 
-export interface ReworkPair {
+interface ReworkPair {
   original: number;
   later: number;
   reason: ReworkReason;
@@ -74,12 +74,12 @@ export interface ReworkPair {
   files: string[];
 }
 
-export interface EscapedDefect {
+interface EscapedDefect {
   issue: number;
   pr: number;
 }
 
-export interface PickMismatch {
+interface PickMismatch {
   pr: number;
   picked: string;
   built: string | null;
@@ -109,12 +109,12 @@ export function referencedNumbers(text: string): number[] {
   return seen;
 }
 
-export function rangesOverlap(a: LineRange, b: LineRange): boolean {
+function rangesOverlap(a: LineRange, b: LineRange): boolean {
   return a.file === b.file && a.start <= b.end && b.start <= a.end;
 }
 
 /** The files in which any range of `a` overlaps any range of `b`. */
-export function overlappingFiles(a: LineRange[], b: LineRange[]): string[] {
+function overlappingFiles(a: LineRange[], b: LineRange[]): string[] {
   const files = new Set<string>();
   for (const x of a) for (const y of b) if (rangesOverlap(x, y)) files.add(x.file);
   return [...files].sort();
@@ -125,7 +125,7 @@ export function overlappingFiles(a: LineRange[], b: LineRange[]): string[] {
  * loop's own bookkeeping, lockfiles and generated data. An overlap there says
  * nothing about the earlier change being wrong.
  */
-export function isBookkeepingFile(file: string): boolean {
+function isBookkeepingFile(file: string): boolean {
   return /\.(md|lock|lockb)$/i.test(file) || /(^|\/)(\.forger|\.claude)\//.test(file) || /(^|\/)(package-lock\.json|bun\.lockb?|backlog\.json)$/.test(file);
 }
 
@@ -134,7 +134,7 @@ export function isBookkeepingFile(file: string): boolean {
  * A later PR that only adds lines next to the earlier one's does not undo it,
  * so only the lines it deleted or replaced count.
  */
-export function reworkedFiles(original: MergedPr, later: MergedPr): string[] {
+function reworkedFiles(original: MergedPr, later: MergedPr): string[] {
   const touched = (later.replaced ?? later.ranges).filter(r => !isBookkeepingFile(r.file));
   return overlappingFiles(original.ranges.filter(r => !isBookkeepingFile(r.file)), touched);
 }
@@ -144,12 +144,12 @@ export function reworkedFiles(original: MergedPr, later: MergedPr): string[] {
  * builds on it on purpose (a follow-up, a ticket blocked by it). That is
  * planned work, not a correction.
  */
-export function namesOriginal(later: MergedPr, original: MergedPr): boolean {
+function namesOriginal(later: MergedPr, original: MergedPr): boolean {
   const named = referencedNumbers(`${later.title}\n${later.body}`);
   return named.includes(original.number) || (original.closes !== null && named.includes(original.closes));
 }
 
-export function isRevert(pr: MergedPr): boolean {
+function isRevert(pr: MergedPr): boolean {
   return /^revert\b/i.test(pr.title.trim());
 }
 
@@ -215,7 +215,7 @@ function pushLine(out: LineRange[], file: string, n: number): void {
  * lines it added and the old-side numbers of the lines it deleted. Context
  * lines around a hunk are not changes and are left out.
  */
-export function parseDiffChanges(diff: string): {added: LineRange[]; deleted: LineRange[]} {
+function parseDiffChanges(diff: string): {added: LineRange[]; deleted: LineRange[]} {
   const added: LineRange[] = [];
   const deleted: LineRange[] = [];
   let file: string | null = null;
@@ -246,7 +246,7 @@ export function parseDiffChanges(diff: string): {added: LineRange[]; deleted: Li
     }
     const f = /^\+\+\+ (?:b\/)?(.+)$/.exec(line);
     if (f) {
-      file = f[1] === '/dev/null' ? null : f[1];
+      file = f[1] === '/dev/null' ? null : (f[1] ?? null);
       continue;
     }
     const h = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line);

@@ -15,6 +15,7 @@ const CONFIG = JSON.stringify({
   test_paths: ['**/*.test.ts'],
   integration_paths: ['**/integration/**'],
   network_modules: ['http', 'child_process'],
+  runtime_calls: [],
   coverage_report: 'coverage/lcov.info',
   coverage_baseline: 'baseline.json',
 });

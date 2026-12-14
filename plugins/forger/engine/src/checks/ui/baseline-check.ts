@@ -11,7 +11,7 @@ import {join} from 'path';
 import {BASELINE_MANIFEST, baselinePath, compareImages, decodePng, diffImage, encodePng, parseBaselines, type UiConfig} from '../../ui';
 import type {Finding} from '../waivers';
 
-export const BASELINE_OPINION = 'ui.baselines';
+const BASELINE_OPINION = 'ui.baselines';
 
 /** The diff image's path for a capture file. */
 export function diffPath(captureFile: string): string {
@@ -25,7 +25,7 @@ export interface BaselineDrift {
   rule: 'baseline_missing' | 'capture_missing' | 'baseline_changed';
   detail: string;
   /** The side-by-side image of a changed capture. */
-  diff?: () => Uint8Array;
+  diff?: (() => Uint8Array) | undefined;
 }
 
 export function baselineDrifts(projectRoot: string, config: UiConfig): BaselineDrift[] {

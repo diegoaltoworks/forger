@@ -27,7 +27,8 @@ function readTranscript(sessionId: string): string | null {
   if (sessionId.length >= 8) {
     for (const dir of readdirSync(projects)) {
       const found = readdirSync(join(projects, dir)).filter(f => f.startsWith(sessionId) && f.endsWith('.jsonl'));
-      if (found.length === 1) return readFileSync(join(projects, dir, found[0]), 'utf-8');
+      const [only] = found;
+      if (found.length === 1 && only !== undefined) return readFileSync(join(projects, dir, only), 'utf-8');
     }
   }
   return null;
@@ -163,7 +164,7 @@ export const measure: Command = {
                    --from branch reads the state record and events from the state branch of a clone; iteration logs and transcripts stay on the engine's machine and are reported as not on this machine.
                    --report prints the five-measure comparison report as JSON, and refuses (exit 1, naming the tickets) when a run's worker took other commands than the engine's; --diff prints the per-measure delta between two saved reports (A is the baseline)`,
   async run(ctx) {
-    const {values, projectRoot, config, positionals} = ctx;
+    const {values, positionals} = ctx;
     if (values.opinions) return measureOpinions(ctx);
     if (positionals[1] !== undefined && !values.diff) return measureFit(ctx);
     if (values.diff) {

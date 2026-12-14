@@ -11,7 +11,7 @@ import type {CommandResult} from '../ports';
 const HEADING = /^#{1,6}\s+(.*?)\s*$/;
 const ITEM = /^\s*[-*]\s+(?:\[[ xX]\]\s+)?(.+?)\s*$/;
 
-export type Expectation =
+type Expectation =
   | {kind: 'exit'; code: number}
   | {kind: 'prints'; text: string}
   | {kind: 'at-least'; n: number};
@@ -29,7 +29,7 @@ const PRINTS = /\bprints?\s+(?:"([^"]*)"|'([^']*)'|`([^`]*)`)/i;
 const EXITS = /\bexit(?:s|ed)?(?:\s+with)?(?:\s+code)?\s+(\d+)\b/i;
 
 /** The expectation a probe's words state; null when they state none. */
-export function parseExpectation(text: string): Expectation | null {
+function parseExpectation(text: string): Expectation | null {
   const atLeast = AT_LEAST.exec(text);
   if (atLeast) return {kind: 'at-least', n: Number(atLeast[1])};
   const prints = PRINTS.exec(text);
@@ -47,20 +47,20 @@ export function parseProbes(body: string | null | undefined): Probe[] {
   for (const line of body.replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/)) {
     const heading = HEADING.exec(line);
     if (heading) {
-      inSection = /^probes?\s*:?$/i.test(heading[1]);
+      inSection = /^probes?\s*:?$/i.test(heading[1] ?? '');
       continue;
     }
     const item = inSection ? ITEM.exec(line) : null;
     if (!item) continue;
     const text = item[1];
-    if (/^none\.?$/i.test(text)) continue;
+    if (text === undefined || /^none\.?$/i.test(text)) continue;
     const command = /`([^`]+)`/.exec(text);
     if (!command) {
       probes.push({command: '', expected: text, expectation: null});
       continue;
     }
     const expected = text.slice(command.index + command[0].length).trim();
-    probes.push({command: command[1], expected, expectation: parseExpectation(expected)});
+    probes.push({command: command[1] ?? '', expected, expectation: parseExpectation(expected)});
   }
   return probes;
 }
@@ -84,7 +84,7 @@ function outputOf(r: CommandResult): string {
 }
 
 /** Whether the command's result is the expected one. */
-export function probeHolds(e: Expectation, r: CommandResult): boolean {
+function probeHolds(e: Expectation, r: CommandResult): boolean {
   switch (e.kind) {
     case 'exit':
       return r.exitCode === e.code;

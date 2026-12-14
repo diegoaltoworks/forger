@@ -27,7 +27,7 @@ export type DetachPlan =
   | {kind: 'session'; reason: string}
   | {kind: 'refused'; reason: string};
 
-export const ENGINE_WORKDIR = '/engine';
+const ENGINE_WORKDIR = '/engine';
 
 /** The engine container's name: one per repository, so a second start finds the first. */
 export function engineName(origin: string): string {

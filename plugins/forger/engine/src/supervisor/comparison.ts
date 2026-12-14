@@ -19,7 +19,7 @@ export interface ComparisonReport {
   worker_commands?: {from_engine: number; not_recorded: number};
 }
 
-export interface Delta {
+interface Delta {
   a: number | null;
   b: number | null;
   /** b minus a; null when either side is unknown. */

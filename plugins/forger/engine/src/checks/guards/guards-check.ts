@@ -14,6 +14,7 @@ import type {CommandRunner, Tracker} from '../../ports';
 import {BASELINE_MANIFEST} from '../../ui';
 import {mergeBase, parseNameStatus} from '../decisions';
 import type {Finding} from '../waivers';
+import {quote} from '../../tracker';
 import {JOURNEYS_PATH} from '../journeys/journeys';
 import {JOURNEYS_BASELINE_PATH} from '../journeys/timing';
 import {BUDGETS_BASELINE_PATH, BUDGETS_PATH, directionsOf, parseBudgets} from '../budgets/budgets';
@@ -68,19 +69,21 @@ function budgetDirections(projectRoot: string, run: CommandRunner, mb: string) {
   };
   const file = forgerPath(projectRoot, BUDGETS_PATH);
   const onDisk = existsSync(file) ? read(() => readFileSync(file, 'utf-8')) : {};
-  return {...onDisk, ...read(() => run(`git show ${mb}:${BUDGETS_PATH}`))};
+  return {...onDisk, ...read(() => run(`git show ${quote(`${mb}:${BUDGETS_PATH}`)}`))};
 }
 
 /** `tracker` is where the branch's ticket and its Decisions are read; absent, no Decision excuses a finding. */
 export function runGuardsCheck(projectRoot: string, run: CommandRunner, tracker?: Tracker): Finding[] {
   const mb = mergeBase(run, loadConfig(projectRoot).base_branch);
-  const changes = parseNameStatus(run(`git diff --name-status --no-renames ${mb}`));
+  const changes = parseNameStatus(run(`git diff --name-status --no-renames ${quote(mb)}`));
   const untracked = run('git ls-files --others --exclude-standard').split('\n').filter(p => p !== '');
   for (const path of untracked) if (!changes.some(c => c.path === path)) changes.push({path, status: 'added'});
 
   const guards = guardGlobs(projectRoot);
   const tests = testGlobs(projectRoot);
-  const added = new Set(changes.filter(c => c.status === 'added').map(c => c.path.split('/').pop()));
+  // A test renamed into an integration test is the same test: it still runs in the gates.
+  const moved = (path: string): string => (path.split('/').pop() ?? path).replace('.integration.', '.');
+  const added = new Set(changes.filter(c => c.status === 'added').map(c => moved(c.path)));
   const findings: Finding[] = [];
   for (const c of changes) {
     const disk = join(projectRoot, c.path);
@@ -88,19 +91,19 @@ export function runGuardsCheck(projectRoot: string, run: CommandRunner, tracker?
     const isTest = matches([c.path], tests).length > 0;
     if (c.status === 'deleted') {
       if (isGuard) findings.push(deletedFile(c.path, 'guard'));
-      else if (isTest && !added.has(c.path.split('/').pop())) findings.push(deletedFile(c.path, 'test'));
+      else if (isTest && !added.has(moved(c.path))) findings.push(deletedFile(c.path, 'test'));
       continue;
     }
     if (!existsSync(disk)) continue;
     if (isGuard && c.status === 'modified') {
-      const [before, after] = [run(`git show ${mb}:${c.path}`), readFileSync(disk, 'utf-8')];
+      const [before, after] = [run(`git show ${quote(`${mb}:${c.path}`)}`), readFileSync(disk, 'utf-8')];
       findings.push(...(c.path === BUDGETS_BASELINE_PATH ? loosenedBudgets(c.path, before, after, budgetDirections(projectRoot, run, mb)) : c.path === JOURNEYS_BASELINE_PATH ? loosenedTimes(c.path, before, after) : loosened(c.path, before, after)));
     }
     if (isTest) {
       const lines =
         c.status === 'added'
           ? readFileSync(disk, 'utf-8').split('\n').map((text, i) => ({line: i + 1, text}))
-          : addedLines(run(`git diff -U0 ${mb} -- ${c.path}`));
+          : addedLines(run(`git diff -U0 ${quote(mb)} -- ${quote(c.path)}`));
       findings.push(...skipsIn(c.path, lines));
     }
   }

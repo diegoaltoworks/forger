@@ -8,7 +8,7 @@ import {EARLIER_HOOK_LINE, failsClosed} from '../hooks';
 import type {HarnessHooks} from '../ports';
 import {HOOK_COMMAND} from './claude-hooks';
 
-export const COPILOT_HOOKS = '.github/hooks/forger.json';
+const COPILOT_HOOKS = '.github/hooks/forger.json';
 
 export const copilotHooks: HarnessHooks = {
   path: COPILOT_HOOKS,

@@ -9,7 +9,6 @@ import {claudeHarness} from './claude';
 import {codexHarness} from './codex';
 import {copilotHarness} from './copilot';
 import {opencodeHarness} from './opencode';
-import {hostSandbox} from './host-sandbox';
 
 export const HARNESSES: Harness[] = [claudeHarness, opencodeHarness, codexHarness, copilotHarness];
 
@@ -26,7 +25,7 @@ export function findHarness(id: string, harnesses: Harness[] = HARNESSES): Harne
 export function spendLimitOf(harness: Harness, model: string, prices: Record<string, ModelPrice> = {}): Exclude<SpendLimit, 'partial'> {
   if (harness.usage === 'cap') return 'harness';
   if (!harness.spentUsd) return 'none';
-  if (harness.usage === 'tokens' && !Object.prototype.hasOwnProperty.call(prices, model)) return 'none';
+  if (harness.usage === 'tokens' && !Object.hasOwn(prices, model)) return 'none';
   return 'engine';
 }
 
@@ -36,12 +35,13 @@ export function agentFor(harness: Harness, prices: Record<string, ModelPrice>, s
     harnessId: harness.id,
     spendLimit(models) {
       const kinds = new Set(models.map(m => spendLimitOf(harness, m, prices)));
-      return kinds.size === 1 ? [...kinds][0] : 'partial';
+      const [only] = kinds;
+      return kinds.size === 1 && only !== undefined ? only : 'partial';
     },
     async run(opts) {
       const spec = harness.spawn(opts.pluginRoot && sandbox.pluginRoot ? {...opts, pluginRoot: sandbox.pluginRoot} : opts);
       const engineLimit = spendLimitOf(harness, opts.model, prices) === 'engine';
-      const price = Object.prototype.hasOwnProperty.call(prices, opts.model) ? prices[opts.model] : undefined;
+      const price = Object.hasOwn(prices, opts.model) ? prices[opts.model] : undefined;
       const result = await sandbox.start({
         command: spec.command,
         args: spec.args,

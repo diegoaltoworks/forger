@@ -10,7 +10,7 @@ import {computeRework, formatRework, type ReworkInputs, type ReworkMeasures} fro
 import {computeJourneyShare, formatJourneyShare, type JourneyPaths, type JourneyShare} from './journey-share';
 import {computeParallelMeasures, type ParallelMeasures} from './parallel-measures';
 
-export type Cause = 'ok' | 'timeout' | 'signal' | 'nonzero_exit' | 'unreadable';
+type Cause = 'ok' | 'timeout' | 'signal' | 'nonzero_exit' | 'unreadable';
 
 export interface IterationRecord {
   iteration: number;
@@ -42,7 +42,7 @@ export interface CiRun {
   event: string;
 }
 
-export interface TicketMeasure {
+interface TicketMeasure {
   ticket: string;
   runs: number;
   seconds: number;
@@ -54,13 +54,13 @@ export interface TicketMeasure {
   plan?: StoredPlan;
 }
 
-export interface WorkerDenials {
+interface WorkerDenials {
   total: number;
   by_rule: Record<string, number>;
   by_ticket: Record<string, number>;
 }
 
-export interface WorkerCommands {
+interface WorkerCommands {
   /** Runs whose pick recorded the engine's own commands. */
   from_engine: number;
   /** The tickets of runs whose pick recorded other commands; each makes the period a mix of two versions. */
@@ -69,7 +69,7 @@ export interface WorkerCommands {
   not_recorded: number;
 }
 
-export interface RunPhases {
+interface RunPhases {
   iteration: number;
   ticket: string | null;
   elapsed_seconds: number;
@@ -138,7 +138,7 @@ export function parseIterationLog(text: string): IterationRecord | null {
   }
   const plan = parsePlanLine(field('plan'));
   // Only the header: the worker's output below it may hold any line.
-  const header = text.split(/^=== output ===$/m)[0];
+  const header = text.split(/^=== output ===$/m)[0] ?? '';
   const phases = /^phases: (.*)$/m.exec(header)?.[1];
   return {
     ...(plan ? {plan} : {}),
@@ -169,7 +169,7 @@ export function parseBudgets(workLog: string): BudgetRecord[] {
       continue;
     }
     const m = /Ticket: (\S+) \[([^,\]]+), \$([0-9.]+)\](?: session ([0-9a-f-]+))?/.exec(line);
-    if (m === null) continue;
+    if (m === null || m[1] === undefined || m[2] === undefined) continue;
     const sessionId = m[4] ?? prefix;
     out.push({ticket: m[1], model: m[2], budgetUsd: Number(m[3]), ...(sessionId === undefined ? {} : {sessionId})});
     prefix = undefined;
@@ -211,9 +211,9 @@ export interface MeasureInputs {
   denials?: TerminalEvent[];
   ciRuns: CiRun[];
   /** Session id -> cost in dollars, null when its transcript is missing; absent reads as none known. */
-  sessionCosts?: Record<string, number | null>;
+  sessionCosts?: Record<string, number | null> | undefined;
   /** The verdict records `verify` left; absent reads as none. */
-  verdicts?: VerdictRecord[];
+  verdicts?: VerdictRecord[] | undefined;
   /** The scheduling decisions the parallel loop left; absent reads as none. */
   schedule?: ScheduleRecord[];
   /** Merged PRs, issues and picks for rework and escaped defects; absent reads as none gathered. */
@@ -232,7 +232,7 @@ const LATER_FAILURES: readonly string[] = ['merged-red', 'failed', 'error'];
  * pass. `passed_then_failed`: a round passed and a run of that ticket then
  * ended in a failure status.
  */
-export function verificationMeasures(verdicts: VerdictRecord[], iterations: IterationRecord[]): Measures['verification'] {
+function verificationMeasures(verdicts: VerdictRecord[], iterations: IterationRecord[]): Measures['verification'] {
   const tickets = new Set(iterations.flatMap(it => (it.ticket === null ? [] : [it.ticket])));
   const failedTickets = new Set(iterations.filter(it => it.ticket !== null && it.status !== null && LATER_FAILURES.includes(it.status)).map(it => it.ticket));
   const byPr = new Map<number, VerdictRecord[]>();
@@ -247,7 +247,7 @@ export function verificationMeasures(verdicts: VerdictRecord[], iterations: Iter
     if (records.some(r => r.decision !== 'pass')) blocked += 1;
     if (records.some(r => r.decision === 'pass')) {
       passed += 1;
-      if (failedTickets.has(records[0].ticket)) passedThenFailed += 1;
+      if (records.some(r => failedTickets.has(r.ticket))) passedThenFailed += 1;
     }
   }
   const verified = byPr.size;
@@ -262,7 +262,7 @@ export function verificationMeasures(verdicts: VerdictRecord[], iterations: Iter
 }
 
 /** Terminal events after which only a person can restart or settle the work. */
-export const INTERVENTION_EVENTS: readonly string[] = ['halted', 'too_many_failures', 'merged_red', 'unverified'];
+const INTERVENTION_EVENTS: readonly string[] = ['halted', 'too_many_failures', 'merged_red', 'unverified'];
 
 /** Tickets that merged more than once, or ran again to a failure after a merge. */
 export function reworkMeasures(iterations: IterationRecord[]): {merged: number; redone: number} {
@@ -297,7 +297,7 @@ export function ticketCost(records: BudgetRecord[], costs: Record<string, number
  * Why interventions cannot be counted: a run in the window with no event at
  * all means the events file did not cover it, so a zero would be a guess.
  */
-export function eventsGap(windowed: IterationRecord[], events: {iteration: number}[]): string | null {
+function eventsGap(windowed: IterationRecord[], events: {iteration: number}[]): string | null {
   const seen = new Set(events.map(e => e.iteration));
   const missing = new Set(windowed.filter(it => !seen.has(it.iteration)).map(it => it.iteration));
   if (missing.size === 0) return null;
@@ -305,7 +305,7 @@ export function eventsGap(windowed: IterationRecord[], events: {iteration: numbe
 }
 
 /** The rule is the reason's text before its first colon. */
-export function workerDenials(denials: TerminalEvent[], first: number | null): WorkerDenials {
+function workerDenials(denials: TerminalEvent[], first: number | null): WorkerDenials {
   const out: WorkerDenials = {total: 0, by_rule: {}, by_ticket: {}};
   for (const e of denials) {
     if (e.event !== 'worker_denied' || (first !== null && e.iteration < first)) continue;
@@ -320,7 +320,7 @@ export function workerDenials(denials: TerminalEvent[], first: number | null): W
 }
 
 /** Each run in the window by what its pick recorded of where the worker's commands came from. */
-export function workerCommands(runs: IterationRecord[], picks: TerminalEvent[]): WorkerCommands {
+function workerCommands(runs: IterationRecord[], picks: TerminalEvent[]): WorkerCommands {
   const out: WorkerCommands = {from_engine: 0, other_tickets: [], not_recorded: 0};
   for (const it of runs) {
     const commands = picks.find(e => e.event === 'picked' && e.iteration === it.iteration)?.commands;
@@ -337,7 +337,7 @@ export function computeMeasures(inputs: MeasureInputs): Measures {
   const first = windowed[0]?.iteration ?? null;
   const decisions = inputs.schedule ?? [];
   const starts = windowed.flatMap(it => (it.startedAt == null ? [] : [it.startedAt])).sort();
-  const windowStart = inputs.last === null || starts.length === 0 ? null : starts[0];
+  const windowStart = inputs.last === null || starts.length === 0 ? null : (starts[0] ?? null);
 
   const byCause: Record<string, number> = {};
   for (const it of windowed) if (it.cause !== 'ok') byCause[it.cause] = (byCause[it.cause] ?? 0) + 1;
@@ -378,7 +378,7 @@ export function computeMeasures(inputs: MeasureInputs): Measures {
     t.cost_usd = ticketCost(caps, inputs.sessionCosts ?? {});
     const branch = byTicket.get(t.ticket);
     if (branch !== undefined) {
-      t.ci_rounds = rounds[branch];
+      t.ci_rounds = rounds[branch] ?? null;
       matched.add(branch);
     }
   }
@@ -452,7 +452,7 @@ export function formatMeasures(m: Measures): string {
     ...m.tickets.map(
       t =>
         `  ${t.ticket}: ${t.runs} run(s), ${t.seconds}s, cap ${t.budget_cap_usd === null ? 'unknown' : `$${t.budget_cap_usd}`}, cost ${t.cost_usd === null ? 'unknown' : `$${t.cost_usd.toFixed(2)}`}, CI rounds ${t.ci_rounds ?? 'unknown'}`
-    ).flatMap((line, i) => [line, ...formatStoredPlan(m.tickets[i].plan).map(p => `    plan ${p}`)]),
+    ).flatMap((line, i) => [line, ...formatStoredPlan(m.tickets[i]?.plan).map(p => `    plan ${p}`)]),
   ];
   return lines.join('\n');
 }

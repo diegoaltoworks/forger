@@ -12,21 +12,21 @@ import type {AgentRunner, CapturingRunner, CommandRunner, Sandbox, StateStore, T
 import type {FlagName, Values} from './flags';
 
 export interface CliDeps {
-  run?: CommandRunner;
+  run?: CommandRunner | undefined;
   /** Stands in for the harness's agent, so a command that spawns one can be tested. */
   agent?: AgentRunner;
   /** Stands in for the configured sandbox the verifier runs a pull request's commands in. */
-  sandbox?: Sandbox;
+  sandbox?: Sandbox | undefined;
   /** Stands in for the store the loop's state is read from. */
   stateStore?: StateStore;
   /** Stands in for the plugin folder the engine runs from. */
-  pluginRoot?: string;
+  pluginRoot?: string | undefined;
   /** Stands in for the process environment a command reads the worker's identity from. */
-  env?: Record<string, string | undefined>;
+  env?: Record<string, string | undefined> | undefined;
   /** Stands in for the pause between two looks at the engine's checkout. */
-  sleep?: (ms: number) => Promise<void>;
-  installedSkills?: () => string[];
-  collectionRoots?: () => string[];
+  sleep?: ((ms: number) => Promise<void>) | undefined;
+  installedSkills?: (() => string[]) | undefined;
+  collectionRoots?: (() => string[]) | undefined;
   /** Starts this command again with the same arguments and returns its exit code; the real one spawns a child with the same stdio. */
   restart?: () => number;
   /** Runs one of this engine's commands in a repository and waits for it; the real one spawns the plugin's CLI there. */
@@ -38,7 +38,7 @@ export interface CliDeps {
   /** Stands in for the host's platform, which decides the service definition `supervise --unit` prints. */
   platform?: string;
   /** Starts a command in a new session and returns its pid; the real one spawns a detached process. */
-  spawnSession?: (argv: string[], cwd: string) => number;
+  spawnSession?: ((argv: string[], cwd: string) => number) | undefined;
 }
 
 /** none: runs anywhere; root: needs the consumer repo; config: and its config; loop: and the backlog and runner. */

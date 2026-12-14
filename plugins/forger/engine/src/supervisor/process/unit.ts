@@ -4,9 +4,9 @@
  * text leaves every path and secret to the environment file it names. Pure.
  */
 
-export const ENVIRONMENT_FILE = '.config/forger/supervisor.env';
+const ENVIRONMENT_FILE = '.config/forger/supervisor.env';
 
-export type UnitKind = 'systemd' | 'launchd' | 'container';
+type UnitKind = 'systemd' | 'launchd' | 'container';
 
 export interface UnitInputs {
   repos: string[];

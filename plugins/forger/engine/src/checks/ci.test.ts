@@ -1,9 +1,11 @@
 import {describe, expect, test} from 'bun:test';
-import {readdirSync, readFileSync, statSync} from 'fs';
+import {mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync} from 'fs';
+import {tmpdir} from 'os';
 import {join} from 'path';
 
 import {loadConfig} from '../config';
 import {buildReport} from './checks';
+import {compareToBaseline, gate, main, sarifFindings} from './semgrep';
 import {formatSummary, gatesDrift, unwaitedMerges, WORKFLOW_PATH, workflowRuns} from './ci';
 import type {Finding, Waiver} from './waivers';
 
@@ -57,6 +59,19 @@ describe('formatSummary', () => {
   test('a waiver that matches nothing is marked stale', () => {
     const text = formatSummary(buildReport([{check: 'docs', findings: []}], [waiver], opinions));
     expect(text).toContain('`base.ascii-punctuation` (stale)');
+  });
+
+  test('warnings and open coverage gaps are listed, and a waived gap is not', () => {
+    const warning = {file: 'bun.lock', line: 1, rule: 'lockfile-without-reason', opinion: 'safety.lockfile-change', detail: 'no | reason'};
+    const gaps = [
+      {file: 'a.go', opinion: 'arch.layers', modality: 'SHOULD' as const, detail: 'imports are not read'},
+      {file: 'b.py', opinion: 'arch.layers', modality: 'SHOULD' as const, detail: 'waived one'},
+    ];
+    const gapWaiver: Waiver = {opinion: 'arch.layers', path: 'b.py', reason: 'r', approved_by: 'owner'};
+    const text = formatSummary(buildReport([{check: 'arch', findings: [], warnings: [warning], gaps}], [gapWaiver], opinions));
+    expect(text).toContain('### Warnings\n\n- `bun.lock:1` safety.lockfile-change: no \\| reason');
+    expect(text).toContain('- `a.go` arch.layers (SHOULD, warn): imports are not read');
+    expect(text).not.toContain('b.py` arch.layers (SHOULD');
   });
 
   test('no checks declared', () => {
@@ -124,6 +139,64 @@ describe('the workflows', () => {
     expect(job).toContain('zizmor" --offline .github/workflows');
     expect(job).toContain('$BASE_SHA..$HEAD_SHA');
     expect(job).not.toContain('continue-on-error');
+  });
+
+  test('ci runs static analysis with a pinned version and a baseline', () => {
+    const yaml = readFileSync(join(dir, 'ci.yml'), 'utf-8');
+    const job = yaml.split(/^ {2}(?=[\w-]+:\n)/m).find(j => /^[\w-]+:\n {4}runs-on/.test(j) && j.includes('semgrep scan')) ?? '';
+    expect(job).not.toBe('');
+    expect(job).toMatch(/SEMGREP_VERSION: \d+\.\d+\.\d+/);
+    expect(job).toContain('--sarif');
+    expect(job).toContain('upload-artifact');
+    expect(job).toContain('p/github-actions');
+    expect(job).toContain('semgrep-baseline.json');
+    expect(job).not.toContain('continue-on-error');
+    expect(job).not.toContain('--exclude-rule');
+    const baseline = JSON.parse(readFileSync(join(REPO, '.forger/semgrep-baseline.json'), 'utf-8')) as {accepted: Array<{rule: string; file: string; reason: string}>};
+    for (const a of baseline.accepted) {
+      expect(a.rule).not.toBe('');
+      expect(a.reason).not.toBe('');
+      expect(statSync(join(REPO, a.file)).isFile()).toBe(true);
+    }
+  });
+
+  test('a finding outside the baseline is fresh and an unmatched entry is stale', () => {
+    const f = [{rule: 'r1', file: 'a.ts', line: 3}, {rule: 'r2', file: 'b.ts', line: 1}];
+    const {fresh, stale} = compareToBaseline(f, [{rule: 'r1', file: 'a.ts', reason: 'x'}, {rule: 'r9', file: 'c.ts', reason: 'y'}]);
+    expect(fresh).toEqual([f[1]]);
+    expect(stale.map(s => s.rule)).toEqual(['r9']);
+  });
+
+  test('gate fails on a finding outside the baseline and passes on a listed one', () => {
+    const d = mkdtempSync(join(tmpdir(), 'sg-'));
+    const sarif = {runs: [{results: [{ruleId: 'r', locations: [{physicalLocation: {artifactLocation: {uri: 'a.ts'}, region: {startLine: 2}}}]}]}]};
+    writeFileSync(join(d, 's.json'), JSON.stringify(sarif));
+    writeFileSync(join(d, 'none.json'), JSON.stringify({accepted: []}));
+    writeFileSync(join(d, 'ok.json'), JSON.stringify({accepted: [{rule: 'r', file: 'a.ts', reason: 'x'}]}));
+    expect(gate(join(d, 's.json'), join(d, 'none.json')).code).toBe(1);
+    expect(gate(join(d, 's.json'), join(d, 'ok.json'))).toEqual({code: 0, lines: []});
+  });
+
+  test('main prints the gate lines and returns its code', () => {
+    const d = mkdtempSync(join(tmpdir(), 'sg-'));
+    const sarif = {runs: [{results: [{ruleId: 'r', locations: [{physicalLocation: {artifactLocation: {uri: 'a.ts'}, region: {startLine: 2}}}]}]}]};
+    writeFileSync(join(d, 's.json'), JSON.stringify(sarif));
+    writeFileSync(join(d, 'none.json'), JSON.stringify({accepted: []}));
+    const printed: string[] = [];
+    expect(main([join(d, 's.json'), join(d, 'none.json')], l => printed.push(l))).toBe(1);
+    expect(printed[0]).toBe('a.ts:2 r');
+  });
+
+  test('gate names a baseline entry that matches no finding', () => {
+    const d = mkdtempSync(join(tmpdir(), 'sg-'));
+    writeFileSync(join(d, 's.json'), JSON.stringify({runs: []}));
+    writeFileSync(join(d, 'b.json'), JSON.stringify({accepted: [{rule: 'r', file: 'a.ts', reason: 'x'}]}));
+    expect(gate(join(d, 's.json'), join(d, 'b.json'))).toEqual({code: 0, lines: ['stale baseline entry: r in a.ts']});
+  });
+
+  test('sarifFindings reads rule, file and line', () => {
+    const sarif = {runs: [{results: [{ruleId: 'r', locations: [{physicalLocation: {artifactLocation: {uri: 'a.ts'}, region: {startLine: 7}}}]}]}]};
+    expect(sarifFindings(sarif)).toEqual([{rule: 'r', file: 'a.ts', line: 7}]);
   });
 
   test('ci and the release job keep the credentials policy', () => {

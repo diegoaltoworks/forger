@@ -18,7 +18,7 @@ export const COMPARE_DIR = 'docs/screenshots/compare/';
 /** Where the base branch's images wait until they are paired; removed after the run. */
 export const BEFORE_SCRATCH = '.forger/ui-before/';
 
-export interface ScreenPair {
+interface ScreenPair {
   before: string;
   after: string;
   out: string;
@@ -35,7 +35,10 @@ export function planBefore(config: UiConfig, scratch: string = BEFORE_SCRATCH): 
   const before = planCaptures(config, scratch);
   return {
     base: before,
-    pairs: after.map((c, i) => ({before: before[i].file, after: c.file, out: `${COMPARE_DIR}${basename(c.file)}`})),
+    pairs: after.flatMap((c, i) => {
+      const b = before[i];
+      return b ? [{before: b.file, after: c.file, out: `${COMPARE_DIR}${basename(c.file)}`}] : [];
+    }),
   };
 }
 

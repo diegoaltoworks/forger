@@ -15,7 +15,7 @@ export interface Waiver {
   approved_by: string;
 }
 
-export class WaiverError extends Error {
+class WaiverError extends Error {
   constructor(where: string, problem: string) {
     super(`${WAIVERS_PATH}: ${where} ${problem}`);
   }
@@ -62,7 +62,7 @@ export function globToRegExp(glob: string): RegExp {
         } else re += '.*';
       } else re += '[^/]*';
     } else if (c === '?') re += '[^/]';
-    else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+    else re += (c ?? '').replace(/[.+^${}()|[\]\\]/g, '\\$&');
   }
   return new RegExp(`^${re}$`);
 }

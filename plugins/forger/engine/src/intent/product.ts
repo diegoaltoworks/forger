@@ -39,7 +39,7 @@ function sectionsOf(text: string): Map<Section, string[]> {
     if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
     const heading = fenced ? null : /^##\s+(.*?)\s*#*\s*$/.exec(line);
     if (heading) {
-      const section = byHeading.get(heading[1].trim().toLowerCase());
+      const section = byHeading.get((heading[1] ?? '').trim().toLowerCase());
       current = section && !found.has(section) ? [] : undefined;
       if (section && current) found.set(section, current);
       continue;
@@ -61,7 +61,8 @@ function journeysOf(lines: string[]): string[] {
   for (const line of lines) {
     const item = LIST_ITEM.exec(line);
     if (item) {
-      if (item[1].trim() !== '' && !isPlaceholder(item[1])) items.push(item[1].trim());
+      const text = item[1] ?? '';
+      if (text.trim() !== '' && !isPlaceholder(text)) items.push(text.trim());
     } else if (/^\s+\S/.test(line) && items.length > 0 && !isPlaceholder(line)) {
       items[items.length - 1] += ` ${line.trim()}`;
     }

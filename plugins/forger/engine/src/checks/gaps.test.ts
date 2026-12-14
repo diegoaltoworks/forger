@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'bun:test';
 
-import {classifyGaps, gapsFail, gapsOpen, severityFor, type Gap, type Modality} from './gaps';
+import {classifyGaps, extensionOf, gapsFail, gapsOpen, severityFor, unreadGaps, unreadSources, type Gap, type Modality} from './gaps';
 import type {Waiver} from './waivers';
 
 const gap = (modality: Modality, over: Partial<Gap> = {}): Gap => ({file: 'spec.toml', opinion: 'spec.x', modality, detail: 'validator missing', ...over});
@@ -35,5 +35,27 @@ describe('gap outcome', () => {
   test('each gap is waived on its own', () => {
     const reported = classifyGaps([gap('MUST'), gap('MUST', {file: 'other.toml'})], [waiver]);
     expect(reported.map(g => Boolean(g.waiver))).toEqual([true, false]);
+  });
+});
+
+describe('unread sources', () => {
+  test('files no extractor reads are grouped by extension, sorted, with the first path of each', () => {
+    const out = unreadSources(['b/z.py', 'a/y.go', 'a/x.py', 'README.md', 'c/ok.ts'], p => p.endsWith('.ts'));
+    expect(out).toEqual([
+      {extension: '.go', count: 1, first: 'a/y.go'},
+      {extension: '.py', count: 2, first: 'a/x.py'},
+    ]);
+  });
+
+  test('one SHOULD gap per extension, with the count in the right number', () => {
+    const gaps = unreadGaps([{extension: '.go', count: 1, first: 'a.go'}, {extension: '.py', count: 2, first: 'a.py'}], 'arch.layers');
+    expect(gaps.map(g => [g.file, g.modality, g.detail])).toEqual([
+      ['a.go', 'SHOULD', '1 file .go: imports in .go files are not read'],
+      ['a.py', 'SHOULD', '2 files .py: imports in .py files are not read'],
+    ]);
+  });
+
+  test('a path with no extension has none', () => {
+    expect([extensionOf('a/Makefile'), extensionOf('a.b/c.tar.gz')]).toEqual(['', '.gz']);
   });
 });

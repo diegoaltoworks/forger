@@ -34,7 +34,7 @@ export type TerminalEventKind = (typeof TERMINAL_EVENTS)[number];
  */
 export const RECORDED_EVENTS = ['picked', 'approval_asked', 'halt_cleared', 'lease_takeover', 'contract_attempt', 'owner_review', 'probe_failed', 'merged', 'structure_review_filed', 'access_review_filed', 'structure_tickets_filed', 'structure_review_held', 'deps_filed', 'set_aside', 'answered', 'delivered', 'delivery_failed', 'rolled_back', 'rollback_failed', 'flaky_gate', 'engine_started', 'declined', 'owner_told'] as const;
 
-export type RecordedEventKind = (typeof RECORDED_EVENTS)[number];
+type RecordedEventKind = (typeof RECORDED_EVENTS)[number];
 
 /**
  * Mid-run facts a watcher wakes on while the run continues: a worker's call
@@ -48,9 +48,9 @@ export type RecordedEventKind = (typeof RECORDED_EVENTS)[number];
  * and the owner's approval of a ticket ahead of time, recorded by `approve` (`reason` carries who).
  * The terminal kinds `unreachable` (the wait ended without an answer; same `reason`) `lease_held` (`reason` carries the holder and the expiry) and `stopped` (a termination signal ended the engine, with no halt; `reason` is the signal) say why a run ended.
  */
-export const MIDRUN_EVENTS = ['worker_denied', 'recovered', 'engine_changed', 'waiting', 'branch_updated', 'owner_merged', 'sent_back', 'approved'] as const;
+const MIDRUN_EVENTS = ['worker_denied', 'recovered', 'engine_changed', 'waiting', 'branch_updated', 'owner_merged', 'sent_back', 'approved'] as const;
 
-export type MidrunEventKind = (typeof MIDRUN_EVENTS)[number];
+type MidrunEventKind = (typeof MIDRUN_EVENTS)[number];
 
 export type EventKind = TerminalEventKind | RecordedEventKind | MidrunEventKind;
 
@@ -75,7 +75,7 @@ export interface TerminalEvent {
   /** On `structure_tickets_filed` and `deps_filed`: the numbers of the tickets filed. */
   filed?: number[];
   /** On `sent_back`: the pull request's head when it was returned. */
-  head?: string;
+  head?: string | undefined;
 }
 
 export type EventExtra = Pick<TerminalEvent, 'cause' | 'not_a_defect' | 'decision' | 'commands' | 'parts' | 'item' | 'filed' | 'head'>;

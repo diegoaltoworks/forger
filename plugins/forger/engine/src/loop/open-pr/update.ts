@@ -39,7 +39,7 @@ export function updateBranch(run: CommandRunner, capture: CapturingRunner, pr: n
 export interface WaitOptions {
   timeoutMs: number;
   pollMs?: number;
-  sleep?: (ms: number) => Promise<void>;
+  sleep?: ((ms: number) => Promise<void>) | undefined;
 }
 
 /** `pending` at the limit also covers a head that never moved: the old head's checks say nothing about the update. */

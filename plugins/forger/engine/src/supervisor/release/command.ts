@@ -18,8 +18,8 @@ export type ReleaseMode = 'plan' | 'file' | 'write' | 'check' | 'notes';
 export interface ReleaseRequest {
   mode: ReleaseMode | null;
   json: boolean;
-  bump?: string;
-  version?: string;
+  bump?: string | undefined;
+  version?: string | undefined;
 }
 
 export interface ReleaseDeps {
@@ -40,10 +40,10 @@ export interface ReleaseOutcome {
 const fail = (err: string): ReleaseOutcome => ({exitCode: 1, out: '', err});
 const ok = (out: string): ReleaseOutcome => ({exitCode: 0, out, err: ''});
 
-export const RELEASE_TITLE = /^Release \d+\.\d+\.\d+$/;
+const RELEASE_TITLE = /^Release \d+\.\d+\.\d+$/;
 
 /** The text of the ticket a release is: the version, the changes, and the checks that say it is written. */
-export function releaseTicketBody(plan: {current: string; next: string; bump: Bump; changes: Parameters<typeof changeLine>[0][]}): string {
+function releaseTicketBody(plan: {current: string; next: string; bump: Bump; changes: Parameters<typeof changeLine>[0][]}): string {
   return [
     `Release ${plan.next}: a ${plan.bump} bump from ${plan.current}.`,
     '',
@@ -71,7 +71,7 @@ function planOf(deps: ReleaseDeps, settings: ReleaseSettings, override: Bump | u
   const held = readVersions(settings.files, deps.fs);
   const agreed = agreedVersion(held);
   if (!agreed.ok) throw new Error(agreed.problem);
-  const changes = gatherChanges(deps.run, deps.tracker, {baseBranch: deps.baseBranch, current: agreed.version, firstFile: settings.files[0].path});
+  const changes = gatherChanges(deps.run, deps.tracker, {baseBranch: deps.baseBranch, current: agreed.version, firstFile: settings.files[0]?.path ?? ''});
   return planRelease(agreed.version, changes, override);
 }
 
@@ -112,7 +112,7 @@ export function runRelease(req: ReleaseRequest, deps: ReleaseDeps): ReleaseOutco
       return ok(`wrote ${version} into ${[...settings.files.map(f => f.path), ...pinned, settings.changelog].join(', ')}`);
     }
     const open = deps.tracker.list({state: 'open', title: 'Release '}).filter(t => RELEASE_TITLE.test(t.title));
-    if (open.length > 0) return ok(`a release ticket is open: #${open[0].number} ${open[0].title}; nothing filed`);
+    if (open.length > 0) return ok(`a release ticket is open: #${open[0]?.number} ${open[0]?.title}; nothing filed`);
     const url = deps.tracker.apply({kind: 'file', title: `Release ${plan.next}`, body: releaseTicketBody(plan), labels: filedLabels(deps.tracker.queue, deps.intakeLabel)}).trim();
     return ok(req.json ? JSON.stringify({filed: url, next: plan.next}) : `filed the release ticket for ${plan.next}: ${url}`);
   } catch (e) {

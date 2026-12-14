@@ -10,7 +10,7 @@ import {join} from 'path';
 import type {CapturingRunner} from '../ports';
 import {imagePlan, repoKey, type DevcontainerFile, type ImagePlan} from './docker-plan';
 
-export const SAMPLES_PATH = 'examples/sandbox/';
+const SAMPLES_PATH = 'examples/sandbox/';
 
 /** What to tell a user whose docker sandbox has no image. */
 export const NO_IMAGE =

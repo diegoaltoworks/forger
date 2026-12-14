@@ -45,7 +45,7 @@ function harnessCommands(text: string): Record<string, Record<string, string>> {
       const [names, ...cells] = lines[j].split('|').slice(1, -1).map(c => c.trim());
       for (const name of names.split(',').map(n => n.trim())) {
         out[name] ??= {};
-        headers.forEach((h, k) => (out[name][h] = cells[k].replace(/`/g, '')));
+        for (const [k, h] of headers.entries()) out[name][h] = cells[k].replace(/`/g, '');
       }
     }
   }
@@ -252,16 +252,16 @@ describe('the root README', () => {
     FOLDED.forEach((h, i) => {
       const body = blocks[i + 1].body;
       expect(fencedCommands(body).join('\n')).toContain(`setup --harness ${h.id}`);
-      expect(body).toContain('Status: no real run has used this adapter yet.');
+      expect(body).toContain('Whether a real run has used this adapter is in the [adapters reference](adapters.md#guards).');
       const rows = body.split('\n').filter(l => /^\| (setup|plan|work) \|/.test(l));
       expect(rows.flatMap(inlineCode)).toEqual(STEPS_SHOWN.map(step => `${START_PREFIX[h.id]}${step}`));
     });
   });
 
-  test('unproven adapters are said in the limits and the install reference, and no longer in the README install', () => {
+  test('the README limits link the adapters reference for which harnesses are proven, and state no status', () => {
     const text = read('README.md');
-    expect(section(text, 'When not to use forger').match(/not yet proven/g)?.length).toBe(1);
-    expect(text.match(/not yet proven/g)?.length).toBe(1);
+    expect(section(text, 'When not to use forger')).toContain('(docs/reference/adapters.md#guards)');
+    expect(text.match(/not yet proven/g)).toBeNull();
   });
 });
 
@@ -340,7 +340,7 @@ const FORMER_HEADINGS = {
 describe('the moved README sections', () => {
   test('no README section is dropped', () => {
     const reference = readdirSync(join(REPO, 'docs/reference')).filter(f => f.endsWith('.md'));
-    const kept = new Set([...headings(read('ABOUT.md')), ...reference.flatMap(f => headings(read(`docs/reference/${f}`)))]);
+    const kept = new Set([...headings(read('ABOUT.md')), ...headings(read('plugins/forger/engine/src/README.md')), ...reference.flatMap(f => headings(read(`docs/reference/${f}`)))]);
     const dropped = Object.entries(FORMER_HEADINGS).flatMap(([file, list]) => {
       const now = new Set(headings(read(file)));
       return list.filter(h => !now.has(h) && !kept.has(h)).map(h => `${file}: ${h}`);
