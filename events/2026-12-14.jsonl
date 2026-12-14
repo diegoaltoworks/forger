@@ -102,3 +102,4 @@
 {"event":"merged","at":"2026-12-14T07:57:32.574Z","iteration":453,"ticket":"issue-873","reason":null}
 {"event":"picked","at":"2026-12-14T07:57:50.971Z","iteration":454,"ticket":"issue-874","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-14T08:04:46.648Z","iteration":454,"ticket":"issue-874","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-874/plugins/forger"}
+{"event":"merged","at":"2026-12-14T08:07:37.668Z","iteration":454,"ticket":"issue-874","reason":null}
