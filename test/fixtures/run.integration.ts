@@ -36,10 +36,15 @@ function forger(pluginRoot: string, args: string[], cwd: string, env: Record<str
   return spawnSync('bun', [join(pluginRoot, 'bin', 'work.ts'), ...args], {cwd, env, encoding: 'utf-8'});
 }
 
+/** A `.forger` that holds only what the machine keeps in the home folder (the engine clone and the list of set-up repositories) is not a project's. */
+function isProjectForger(dir: string): boolean {
+  return existsSync(join(dir, '.forger')) && readdirSync(join(dir, '.forger')).some(f => f !== 'projects.json' && f !== 'engine');
+}
+
 function forgerDirsUnder(root: string): string[] {
   const found: string[] = [];
   const walk = (dir: string, depth: number) => {
-    if (existsSync(join(dir, '.forger'))) found.push(dir);
+    if (isProjectForger(dir)) found.push(dir);
     if (depth === 0) return;
     for (const e of readdirSync(dir, {withFileTypes: true})) {
       if (e.isDirectory() && e.name !== 'node_modules' && e.name !== '.git') walk(join(dir, e.name), depth - 1);

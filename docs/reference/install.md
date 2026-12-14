@@ -68,14 +68,24 @@ The skills tool reports installs by default; set `DISABLE_TELEMETRY=1` to turn t
 
 ## Install and update
 
-The install skill is the route above. By hand, install the plugin in Claude Code: add the GitHub repository as a marketplace once, then install. The plugin installs alongside any other loop plugin:
+Install and update are the same command, `forger install`, and the install skill is one call to it. On an empty machine it needs the engine once, so the skill fetches the engine at its release tag and then runs the command; later, `forger install` alone is the update. It is safe to run again: a second run changes nothing.
 
 ```
-claude plugin marketplace add diegoaltoworks/forger
-claude plugin install forger@forger
+forger install [--version V] [--repos]
 ```
 
-To put `forger` on your path by hand, run `bun <plugin>/bin/work.ts link`, where `<plugin>` is the plugin folder.
+It brings every part to one version, in order, and ends with one table of each part, the version before, the version after and what is still to do:
+
+1. The engine clone, `~/.forger/engine`, moves to the latest release tag (or `V`). It refuses while a loop's engine runs from that folder, names the loop, and says to run `forger halt --wait` there first.
+2. The launcher link, as `forger link` makes it.
+3. The harness's forger plugin, with the harness's own plugin commands: installed when missing, enabled when disabled, updated when older. It edits none of the harness's files.
+4. The engine-location variable: it says whether the variable is set for the harness's sessions and to what, and prints the line to set when it is not. It edits no profile and no settings file.
+5. Each repository set up on this machine (setup records its folder in `~/.forger/projects.json`): it says whether the packs are behind. With `--repos` it also upgrades each one that has no live engine, on a branch, landed by pull request, as `/forger:update` does.
+6. Each loop whose supervisor or engine runs another version, with the command that restarts it on the new one.
+
+The plugin steps run only where the harness has plugin commands (Claude Code). To do the plugin step by hand, run the install commands in the block for your harness below.
+
+To put `forger` on your path alone, run `forger link`, or `bun <plugin>/bin/work.ts link` where `<plugin>` is the plugin folder.
 
 For another harness, and for how to update, open the block for yours.
 
@@ -89,7 +99,7 @@ claude plugin marketplace add diegoaltoworks/forger
 claude plugin install forger@forger
 ```
 
-Update on each machine, then restart Claude Code:
+Update on each machine with `forger install`, then restart Claude Code. By hand, the plugin step is:
 
 ```
 claude plugin marketplace update forger
@@ -131,13 +141,7 @@ The install skill fetches the engine and writes nothing into a repository. The s
 bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness codex
 ```
 
-Running the `forger-install` skill again updates nothing: it keeps `~/.forger/engine` when it is
-at its pinned tag and stops on any other tag. To update, with no engine alive, move that
-clone to the new tag (`git -C ~/.forger/engine fetch --depth 1 origin tag <tag>`, then
-`git -C ~/.forger/engine checkout <tag>`) and run the same setup line again: it rewrites
-the commands that changed and keeps everything else. Then, in each repository that
-is set up, with no engine alive there, run `forger-update`. It upgrades the
-install on a branch and lands it by pull request.
+To update, run the install skill again: install and update are the same command, `forger install`. With the loop's engine ended, it moves `~/.forger/engine` to the latest release and says what is left to do. Then run the setup line above again and `forger-update` in each repository that is set up.
 
 Commands are named `forger-<step>`, for example `$forger-work`.
 
@@ -175,13 +179,7 @@ The install skill fetches the engine and writes nothing into a repository. The s
 bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness copilot
 ```
 
-Running the `forger-install` skill again updates nothing: it keeps `~/.forger/engine` when it is
-at its pinned tag and stops on any other tag. To update, with no engine alive, move that
-clone to the new tag (`git -C ~/.forger/engine fetch --depth 1 origin tag <tag>`, then
-`git -C ~/.forger/engine checkout <tag>`) and run the same setup line again: it rewrites
-the commands that changed and keeps everything else. Then, in each repository that
-is set up, with no engine alive there, run `forger-update`. It upgrades the
-install on a branch and lands it by pull request.
+To update, run the install skill again: install and update are the same command, `forger install`. With the loop's engine ended, it moves `~/.forger/engine` to the latest release and says what is left to do. Then run the setup line above again and `forger-update` in each repository that is set up.
 
 Commands are named `forger-<step>`, for example `/forger-work`.
 
@@ -218,13 +216,7 @@ The install skill fetches the engine and writes nothing into a repository. The s
 bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness opencode
 ```
 
-Running the `forger-install` skill again updates nothing: it keeps `~/.forger/engine` when it is
-at its pinned tag and stops on any other tag. To update, with no engine alive, move that
-clone to the new tag (`git -C ~/.forger/engine fetch --depth 1 origin tag <tag>`, then
-`git -C ~/.forger/engine checkout <tag>`) and run the same setup line again: it rewrites
-the commands that changed and keeps everything else. Then, in each repository that
-is set up, with no engine alive there, run `forger-update`. It upgrades the
-install on a branch and lands it by pull request.
+To update, run the install skill again: install and update are the same command, `forger install`. With the loop's engine ended, it moves `~/.forger/engine` to the latest release and says what is left to do. Then run the setup line above again and `forger-update` in each repository that is set up.
 
 Commands are named `forger-<step>`, for example `/forger-work`.
 

@@ -38,7 +38,7 @@ export function recordSupervisorEngine(ctx: CommandContext, pid: number): void {
   writeFileSync(join(ctx.projectRoot, ctx.config.paths.tmp, ENGINE_FILE), JSON.stringify({pid, version}) + '\n');
 }
 
-function readSupervisorEngine(ctx: CommandContext): SupervisorEngine | null {
+export function readSupervisorEngine(ctx: CommandContext): SupervisorEngine | null {
   const file = join(ctx.projectRoot, ctx.config.paths.tmp, ENGINE_FILE);
   if (!existsSync(file)) return null;
   try {

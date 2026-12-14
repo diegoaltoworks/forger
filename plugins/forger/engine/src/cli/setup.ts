@@ -10,7 +10,8 @@ import {specProvider} from './spec-provider';
 import {markResolved, ownSessionNote, commandFilePaths, coverageAdvice, formatCoverageAdvice, formatSetup, failingChecksOf, formatUpgrade, formatUpgradeChecks, upgradeChangedFiles, type UpgradeChecks, readRepoFacts, type CoverageAdvice, loadPresets, offerPresets, parsePackList, runSetup, runUpgrade, trackedRuntimeFiles, formatTrackedRuntime, botAdvice, formatBotAdvice, chooseStarter, hasSourceFile, loadStarters, withStarterPacks, type StarterManifest} from '../packs';
 import {existsSync, readFileSync} from 'fs';
 import {join} from 'path';
-import {launcherOnPath} from './launcher';
+import {launcherOnPath, recordProject} from './launcher';
+import {homedir} from 'os';
 import {RunnerLock} from '../loop';
 import {readSupervisor} from './supervise/lease';
 import {formatCredentialSetup, formatSandboxSetup, setupCredential, setupSandbox, type CredentialSetup, type SandboxSetup} from './setup-sandbox';
@@ -23,6 +24,16 @@ function setupRoot(ctx: CommandContext): string {
     return ctx.projectRoot;
   } catch {
     return process.cwd();
+  }
+}
+
+/** Notes this repository in the machine's list of set-up repositories, which `install` reads; a failure to write it never fails setup. */
+function remember(ctx: CommandContext): void {
+  if (!ctx.deps.env && process.env.NODE_ENV === 'test') return;
+  try {
+    recordProject((ctx.deps.env ?? process.env).HOME || homedir(), setupRoot(ctx));
+  } catch {
+    // the list is a convenience for install
   }
 }
 
@@ -206,6 +217,7 @@ export const setup: Command = {
     if (values.upgrade) {
       try {
         const upgrade = runUpgrade(setupRoot(ctx), pluginRoot, c => ctx.run()(c), harnessOfRoot(setupRoot(ctx)));
+        remember(ctx);
         const unread = unreadChecks(setupRoot(ctx), pluginRoot, c => ctx.run()(c));
         const tracked = trackedRuntimeFiles(setupRoot(ctx), c => ctx.run()(c));
         let checks: UpgradeChecks | undefined;
@@ -265,6 +277,7 @@ export const setup: Command = {
       process.exitCode = 1;
       return;
     }
+    remember(ctx);
     let box: SandboxSetup | undefined;
     if (values.sandbox) {
       try {
