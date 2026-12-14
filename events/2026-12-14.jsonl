@@ -35,3 +35,4 @@
 {"event":"approved","at":"2026-12-14T06:02:49.308Z","iteration":0,"ticket":"issue-821","reason":"by diegoaltoworks"}
 {"event":"merged","at":"2026-12-14T06:02:50.872Z","iteration":441,"ticket":"issue-861","reason":null}
 {"event":"picked","at":"2026-12-14T06:03:09.808Z","iteration":442,"ticket":"issue-816","reason":null,"commands":"engine"}
+{"event":"merged","at":"2026-12-14T06:05:15.641Z","iteration":442,"ticket":"issue-816","reason":"PR #822: approved ahead by the owner"}
