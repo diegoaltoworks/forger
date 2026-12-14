@@ -73,3 +73,4 @@
 {"event":"worker_denied","at":"2026-12-14T07:08:01.322Z","iteration":448,"ticket":"issue-869","reason":"other-engine: merge from /home/diego/work/forger/.forger/worktrees/issue-869/plugins/forger"}
 {"event":"worker_denied","at":"2026-12-14T07:08:13.201Z","iteration":448,"ticket":"issue-869","reason":"hidden-command: W=\"bun /home/diego/.forger/engine/plugins/forger/bin/work.ts run-logged --run-log /home/diego/work/forger/.forger/output/commands-448.jsonl --file /home/diego/work/forger/.forger/tmp/verify-892-dxhyJR.commands.jsonl --root /home/diego/work/forger/.forger/tmp/verify-892-dxhyJR --\"; $=W 2>/dev/null; eval \"$W bun test plugins/forger/engine/src/cli/main.integration.test.ts -t 'setup while the repository is held'\" 2>&1 | tail -30"}
 {"event":"merged","at":"2026-12-14T07:08:57.198Z","iteration":448,"ticket":"issue-869","reason":null}
+{"event":"picked","at":"2026-12-14T07:09:13.958Z","iteration":449,"ticket":"issue-871","reason":null,"commands":"engine"}
