@@ -109,6 +109,11 @@ const READ_ONLY_TOOLS = new Set([
   'think',
 ]);
 
+/** The tool server a tool-server call (`mcp__<server>__<tool>`) belongs to, or null for any other tool. */
+export function toolServer(name: string): string | null {
+  return /^mcp__([A-Za-z0-9_.-]+?)__./.exec(name)?.[1] ?? null;
+}
+
 export function isReadOnlyTool(name: string): boolean {
   return READ_ONLY_TOOLS.has(name);
 }
