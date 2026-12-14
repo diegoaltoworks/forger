@@ -10,3 +10,4 @@
 {"event":"owner_review","at":"2026-12-14T05:18:30.383Z","iteration":438,"ticket":"issue-816","reason":"PR #822"}
 {"event":"blocked_on_owner","at":"2026-12-14T05:18:49.376Z","iteration":438,"ticket":null,"reason":"issue-805 blocked by issue-802 (needs_human), issue-801 (needs_human)"}
 {"event":"engine_started","at":"2026-12-14T05:34:43.188Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-14T05:35:12.916Z","iteration":439,"ticket":"issue-858","reason":null,"commands":"engine"}
