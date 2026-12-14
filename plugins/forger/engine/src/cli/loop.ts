@@ -4,7 +4,7 @@ import {harnessOfRoot} from './harness-of';
 import {commandsGateProblems, commandsGateRefusal, hooksGateProblems, hooksGateRefusal, modelsGateRefusal, modelsProblems, readCatalogue} from '../checks';
 import {spawnSync} from 'child_process';
 import {join, relative} from 'path';
-import {currentTicket, greenPrLine, parseWatchedEvents, RunnerLock, waitForExit, fastForwardRefusal, parseHaltClear, planBaseSync, readBaseSync, RESUME_FORMS, touchesPlugin} from '../loop';
+import {processTitle, currentTicket, greenPrLine, parseWatchedEvents, RunnerLock, waitForExit, fastForwardRefusal, parseHaltClear, planBaseSync, readBaseSync, RESUME_FORMS, touchesPlugin} from '../loop';
 import {detectLayout} from '../config';
 import {cancelledReleaseLine, cancelledReleases, supervisorLine} from '../supervisor';
 import {gitignoreLines} from '../packs';
@@ -31,6 +31,7 @@ export const run: Command = {
                    Start the engine so it outlives this session: a container with a restart policy under the docker sandbox, else a new session`,
   async run(ctx) {
     const {values, positionals, runner, run, config, projectRoot, pluginRoot} = ctx;
+    process.title = processTitle('run', [projectRoot]);
     const unguarded = guardRefusal(findHarness(config.harness), config.allow_unguarded);
     if (unguarded) {
       console.error(`Not starting: ${unguarded}.`);

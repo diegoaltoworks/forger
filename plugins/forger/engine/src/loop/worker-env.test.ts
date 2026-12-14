@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'bun:test';
 
-import {workerEnv, workerIdentity, workerWorktree} from './worker-env';
+import {processTitle, workerEnv, workerIdentity, workerWorktree} from './worker-env';
 
 describe('worker environment', () => {
   test('the identity reads back what the engine set', () => {
@@ -31,5 +31,16 @@ describe('the worker\'s worktree', () => {
   test('a worker in the loop\'s own checkout has none', () => {
     expect('FORGER_WORKTREE' in workerEnv('t', 1)).toBe(false);
     expect(workerWorktree(workerEnv('t', 1))).toBeNull();
+  });
+});
+
+describe('telling loops apart in ps', () => {
+  test("the engine's process title names its repository folder", () => {
+    expect(processTitle('run', ['/srv/work/alpha'])).toBe('forger run alpha');
+    expect(processTitle('supervise', ['/a/one', '/b/two'])).toBe('forger supervise one,two');
+  });
+  test('a worker starts with FORGER_REPO set to its repository folder', () => {
+    expect(workerEnv('t', 1, undefined, undefined, undefined, '/srv/work/alpha').FORGER_REPO).toBe('alpha');
+    expect('FORGER_REPO' in workerEnv('t', 1)).toBe(false);
   });
 });

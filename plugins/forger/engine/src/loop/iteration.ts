@@ -6,7 +6,7 @@
  * iteration lives in `runner.ts`.
  */
 
-import {join} from 'path';
+import {basename, join} from 'path';
 import {quote} from '../tracker';
 import {existsSync, writeFileSync} from 'fs';
 import {inWorktree, ticketBranch, validTicket, worktreePath} from './worktree';
@@ -204,7 +204,7 @@ export async function runIteration(
       model,
       workerCommand: ctx.config.worker_command,
       cwd: root,
-      env: workerEnv(attemptedTask, iteration, ctx.pluginRoot, deadline, placement?.cwd),
+      env: workerEnv(attemptedTask, iteration, ctx.pluginRoot, deadline, placement?.cwd, ctx.projectRoot),
       timeoutMinutes,
       killGraceSeconds,
       abort: placement?.abort,
@@ -212,6 +212,7 @@ export async function runIteration(
         const current = ctx.store.load();
         updateRun(current, sessionId, {pid});
         ctx.store.save(current);
+        ctx.logger.log('INFO', `Started the worker of ${attemptedTask ?? 'no ticket'} as pid ${pid} for ${basename(ctx.projectRoot)}`);
       },
       pluginRoot: ctx.pluginRoot,
     })
@@ -374,7 +375,7 @@ async function completeConflict(ctx: IterationContext, claim: Claim, r: ReaskCon
     model: r.model,
     workerCommand: ctx.config.worker_command,
     cwd: r.root,
-    env: workerEnv(r.attemptedTask, r.iteration, ctx.pluginRoot, r.deadline, r.root === ctx.projectRoot ? undefined : r.root),
+    env: workerEnv(r.attemptedTask, r.iteration, ctx.pluginRoot, r.deadline, r.root === ctx.projectRoot ? undefined : r.root, ctx.projectRoot),
     timeoutMinutes: r.timeoutMinutes,
     killGraceSeconds: r.killGraceSeconds,
     readOnly: true,

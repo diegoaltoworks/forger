@@ -5,6 +5,8 @@
  * ticket and iteration. Pure.
  */
 
+import {basename} from 'path';
+
 export const WORKER_ROLE_VAR = 'FORGER_ROLE';
 export const WORKER_TICKET_VAR = 'FORGER_TICKET';
 export const WORKER_ITERATION_VAR = 'FORGER_ITERATION';
@@ -18,7 +20,15 @@ export const WORKER_WORKTREE_VAR = 'FORGER_WORKTREE';
 /** The plugin's root, which the gates setup writes name instead of a machine path. */
 export const PLUGIN_ROOT_VAR = 'FORGER_PLUGIN_ROOT';
 
-export function workerEnv(ticket: string | null, iteration: number, pluginRoot?: string, deadline?: Date, worktree?: string): Record<string, string> {
+/** The folder of the repository whose loop started the worker, so an operator can tell loops apart in `ps`. */
+const WORKER_REPO_VAR = 'FORGER_REPO';
+
+/** The title `ps` shows for a forger process: the command and the repository folders, never an argument. Pure. */
+export function processTitle(command: string, projectRoots: string[]): string {
+  return `forger ${command} ${projectRoots.map(r => basename(r)).join(',')}`;
+}
+
+export function workerEnv(ticket: string | null, iteration: number, pluginRoot?: string, deadline?: Date, worktree?: string, projectRoot?: string): Record<string, string> {
   return {
     [WORKER_ROLE_VAR]: 'worker',
     [WORKER_TICKET_VAR]: ticket ?? '',
@@ -26,6 +36,7 @@ export function workerEnv(ticket: string | null, iteration: number, pluginRoot?:
     ...(deadline ? {[WORKER_DEADLINE_VAR]: deadline.toISOString()} : {}),
     ...(worktree ? {[WORKER_WORKTREE_VAR]: worktree} : {}),
     ...(pluginRoot ? {[PLUGIN_ROOT_VAR]: pluginRoot} : {}),
+    ...(projectRoot ? {[WORKER_REPO_VAR]: basename(projectRoot)} : {}),
   };
 }
 
