@@ -134,3 +134,4 @@
 {"event":"owner_told","at":"2026-12-14T08:53:41.210Z","iteration":0,"ticket":"issue-860","reason":"The hook line setup writes works in a session with no FORGER_PLUGIN_ROOT","item":"needs_info"}
 {"event":"picked","at":"2026-12-14T08:57:33.185Z","iteration":461,"ticket":"issue-857","reason":null,"commands":"engine"}
 {"event":"picked","at":"2026-12-14T08:58:22.200Z","iteration":462,"ticket":"issue-857","reason":null,"commands":"engine"}
+{"event":"picked","at":"2026-12-14T08:59:14.142Z","iteration":463,"ticket":"issue-857","reason":null,"commands":"engine"}
