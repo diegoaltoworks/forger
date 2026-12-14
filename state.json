@@ -410,7 +410,10 @@
       "ticket": "issue-916",
       "pid": null,
       "session_id": "ab44d572-3298-4fdd-a2c0-f8de733155c8",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-14T23:04:45.766Z",
       "plan": {
         "stages": [
