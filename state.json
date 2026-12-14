@@ -408,7 +408,7 @@
   "in_flight": [
     {
       "ticket": "issue-884",
-      "pid": null,
+      "pid": 2878542,
       "session_id": "f98b6e9b-c050-48e6-a0a8-b4cd367a3596",
       "snapshot": {
         "baseSha": "",
