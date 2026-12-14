@@ -8,6 +8,7 @@ import type {AgentResult, AgentRunOptions, CommandResult} from '../ports';
 import {localStateFor} from '../adapters';
 import {mergeConfig} from '../config';
 import {AutomationRunner} from './runner';
+import type {SandboxStart} from '../ports';
 import type {WorkspaceSandbox} from './worktree-workspace';
 
 const dirs: string[] = [];
@@ -250,3 +251,83 @@ describe('parallelism 2', () => {
   });
 });
 
+
+describe('the install before a worker starts', () => {
+  /** A sandbox whose workspace is a real folder holding `lockfiles`; every command it is asked to start is recorded. */
+  function installing(lockfiles: Record<string, string>, tracked: string, installOk = true) {
+    const work = mkdtempSync(join(tmpdir(), 'forger-install-'));
+    dirs.push(work);
+    const gitDir = join(work, 'gitdir');
+    mkdirSync(gitDir);
+    for (const [file, text] of Object.entries(lockfiles)) {
+      mkdirSync(join(work, file, '..'), {recursive: true});
+      writeFileSync(join(work, file), text);
+    }
+    const started: SandboxStart[] = [];
+    const order: string[] = [];
+    const sandbox: WorkspaceSandbox = {
+      prepare: r => ({ok: true, ticket: r.ticket, path: work}),
+      cleanup: () => null,
+      start: spec => {
+        started.push(spec);
+        order.push('install');
+        return {end: () => undefined, result: Promise.resolve({exitCode: installOk ? 0 : 1, signal: null, output: installOk ? '' : 'lockfile out of date', timedOut: false})};
+      },
+    };
+    const git = (cmd: string): string => (cmd.includes('ls-files') ? tracked : cmd.includes('--absolute-git-dir') ? gitDir : '');
+    const t = setup(2, only('tk_a'), async () => (order.push('worker'), fail), git, () => ok(), sandbox);
+    return {...t, work, gitDir, started, order};
+  }
+
+  test('a changed lockfile runs the frozen install before the worker starts', async () => {
+    const t = installing({'bun.lock': 'one', 'engine/bun.lock': 'two', 'starters/bun-typescript/bun.lock': 'x', 'tests/fixtures/app/package-lock.json': 'y'}, 'bun.lock\nengine/bun.lock\nstarters/bun-typescript/bun.lock\ntests/fixtures/app/package-lock.json\nsrc/a.ts');
+    await t.runner.run(1);
+    expect(t.order).toEqual(['install', 'install', 'worker']);
+    expect(t.started.map(s => s.args.join(' '))).toEqual(['-c bun install --frozen-lockfile', "-c cd 'engine' && bun install --frozen-lockfile"]);
+    expect(t.started.every(s => s.cwd === t.work && s.readOnly === false)).toBe(true);
+    expect(JSON.parse(readFileSync(join(t.gitDir, 'forger-installed.json'), 'utf-8'))).toEqual({
+      'bun.lock': expect.stringMatching(/^[0-9a-f]{64}$/),
+      'engine/bun.lock': expect.stringMatching(/^[0-9a-f]{64}$/),
+    });
+  });
+
+  test('an unchanged lockfile runs no install', async () => {
+    const t = installing({'bun.lock': 'one'}, 'bun.lock');
+    await t.runner.run(1);
+    expect(t.started.length).toBe(1);
+    await t.runner.run(1);
+    expect(t.started.length).toBe(1);
+    writeFileSync(join(t.work, 'bun.lock'), 'two');
+    await t.runner.run(1);
+    expect(t.started.length).toBe(2);
+  });
+
+  test('a failed install ends the run as a failed run without a halt', async () => {
+    const t = installing({'bun.lock': 'one'}, 'bun.lock', false);
+    await t.runner.run(1);
+    expect(t.calls).toEqual([]);
+    expect(existsSync(join(t.root, '.forger', 'HALT'))).toBe(false);
+    const state = JSON.parse(readFileSync(join(t.root, '.forger', 'state.json'), 'utf-8'));
+    expect(state.failed_iterations).toBe(1);
+    expect(state.last_error).toContain('bun install --frozen-lockfile');
+    expect(existsSync(join(t.gitDir, 'forger-installed.json'))).toBe(false);
+  });
+
+  test("the install runs through the worker's runner, not the engine's", async () => {
+    const t = installing({'bun.lock': 'one'}, 'bun.lock');
+    const ran: string[] = [];
+    const git = (cmd: string): string => (ran.push(cmd), cmd.includes('ls-files') ? 'bun.lock' : cmd.includes('--absolute-git-dir') ? t.gitDir : '');
+    const again = setup(2, only('tk_a'), async () => fail, git, c => (ran.push(c), ok()), {prepare: r => ({ok: true, ticket: r.ticket, path: t.work}), cleanup: () => null, start: spec => (t.started.push(spec), {end: () => undefined, result: Promise.resolve({exitCode: 0, signal: null, output: '', timedOut: false})})});
+    t.started.length = 0;
+    await again.runner.run(1);
+    expect(t.started.length).toBe(1);
+    expect(ran.some(c => c.includes('frozen-lockfile'))).toBe(false);
+  });
+
+  test('no install runs when no ticket is picked', async () => {
+    const t = installing({'bun.lock': 'one'}, 'bun.lock');
+    const none = setup(2, {features: {}}, async () => fail, () => '', () => ok(), {prepare: r => ({ok: true, ticket: r.ticket, path: t.work}), cleanup: () => null, start: spec => (t.started.push(spec), {end: () => undefined, result: Promise.resolve({exitCode: 0, signal: null, output: '', timedOut: false})})});
+    await none.runner.run(1);
+    expect(t.started).toEqual([]);
+  });
+});

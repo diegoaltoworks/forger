@@ -9,7 +9,8 @@
 import {basename, join} from 'path';
 import {quote} from '../tracker';
 import {existsSync, writeFileSync} from 'fs';
-import {inWorktree, ticketBranch, validTicket, worktreePath} from './worktree';
+import {LOCKFILE_INSTALLS} from './verify';
+import {changedInstalls, fileHash, inWorktree, installLine, installRecordFile, projectLockfiles, readInstalled, ticketBranch, validTicket, worktreePath, writeInstalled} from './worktree';
 
 import type {Backlog, Footprint} from '../backlog';
 import {resolveModel, type WorkloopConfig} from '../config';
@@ -88,6 +89,8 @@ export interface Placement {
   gitRunner: CommandRunner;
   /** Ends the worker's process group when aborted. */
   abort?: AbortSignal | undefined;
+  /** Runs the frozen install in a folder of the worktree through the sandbox the worker runs in; absent, no install runs. */
+  install?: ((command: string, dir: string) => Promise<{ok: boolean; output: string}>) | undefined;
   /** The files still in conflict with base after the worker's attempt; null when none. */
   conflicts(): string[] | null;
   /** Commits what the run left uncommitted to the ticket's branch; true when a commit was made. A failure is logged and keeps the worktree. */
@@ -169,6 +172,15 @@ export async function runIteration(
   const early = attemptedTask && ctx.openPr ? await beforeWorker(attemptedTask, effectiveMergeMode(pickedText) === 'owner reviews', ctx.openPr, pr => ctx.emit('branch_updated', iteration, attemptedTask, `PR #${pr}`), sentBack) : null;
   if (early?.merged) return settleEarlyMerge(ctx, sessionId, iteration, attemptedTask, early.pr, approvedAhead(pickedText), countStall, placement);
   if (early?.detail) ctx.logger.log('WARN', early.detail);
+  const installFailed = attemptedTask && placement ? await installBeforeWorker(ctx, placement, attemptedTask) : null;
+  if (installFailed) {
+    ctx.logger.log('ERROR', `The install failed for ${attemptedTask}: ${installFailed}`);
+    const outcome: Outcome = {status: 'failed', result: 'failure', merged: false, error: `The install failed before the worker started: ${installFailed}`, warning: null, halt: null};
+    const settled = settle(ctx, sessionId, iteration, attemptedTask, false, outcome, false);
+    await ctx.refreshBacklog();
+    placement?.finish(false);
+    return settled;
+  }
   const deadline = new Date(Date.now() + timeoutMinutes * 60 * 1000);
   const extra = [probePromptSection(probes), early?.note ?? ''].filter(s => s !== '').join('\n\n');
   const prompt = buildPrompt(ctx.config, iteration, state.completed_tasks, attemptedTask, placement !== undefined, deadline, extra);
@@ -305,6 +317,36 @@ export async function runIteration(
   const settled = settle(ctx, sessionId, iteration, ticket, backlogCompleted, outcome, countStall && !engineChanged && kind !== 'ticket', declined, ticket === null ? null : ctx.backlog.footprint(ticket, body), kind);
   placement?.finish(outcome.status === 'conflict');
   return settled;
+}
+
+/**
+ * Runs the frozen install for each of the project's lockfiles that changed since the worktree last
+ * installed it, through the worker's own sandbox. Null when none failed (or none ran); else the failed command and why.
+ */
+async function installBeforeWorker(ctx: IterationContext, placement: Placement, ticket: string): Promise<string | null> {
+  if (!placement.install) {
+    ctx.logger.log('WARN', `No install ran for ${ticket}: its sandbox cannot run one apart from the engine`);
+    return null;
+  }
+  let tracked: string[];
+  let record: string;
+  try {
+    tracked = placement.gitRunner('git ls-files').split('\n').map(l => l.trim()).filter(Boolean);
+    record = installRecordFile(placement.gitRunner('git rev-parse --absolute-git-dir').trim());
+  } catch (e) {
+    ctx.logger.log('WARN', `No install ran for ${ticket}: ${(e as Error).message}`);
+    return null;
+  }
+  const installed = readInstalled(record);
+  for (const lock of changedInstalls(projectLockfiles(tracked, LOCKFILE_INSTALLS), installed, file => fileHash(join(placement.cwd, file)))) {
+    const line = installLine(lock);
+    ctx.logger.log('INFO', `${lock.file} changed in the worktree of ${ticket}; running \`${line}\``);
+    const done = await placement.install(line, placement.cwd);
+    if (!done.ok) return `\`${line}\`: ${done.output}`;
+    installed[lock.file] = lock.hash;
+    writeInstalled(record, installed);
+  }
+  return null;
 }
 
 /** Records a merge the engine made before any worker: the ticket is completed and no session was spent on it. */
