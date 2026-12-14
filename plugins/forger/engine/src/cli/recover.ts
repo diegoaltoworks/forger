@@ -1,8 +1,9 @@
 import {VIEWER_COMMAND} from '../backlog';
 import {loopAccounts, ticketNaming} from '../config';
 import {filedLabels} from '../tracker';
-import {ciConfigured, closingPrOf, guardFilesOfPr, issueNumber, mergePr, parseAllEvents, recover as recoverHalt, standingHalt, ticketBranch, unresolvedTickets, verdictsHome, updateBranch, viewPr, waitForNewHead, behindState, type OpenPrPorts, type TicketNow} from '../loop';
+import {ciConfigured, closingPrOf, guardFilesOfPr, issueNumber, mergePr, parseAllEvents, recover as recoverHalt, standingHalt, ticketBranch, unresolvedTickets, verdictsHome, updateBranch, viewPr, waitForNewHead, behindState, failingJobs, logTail, type FailingLog, type OpenPrPorts, type TicketNow} from '../loop';
 import type {Command, CommandContext} from './command';
+import type {CommandRunner} from '../ports';
 import {verifyOne} from './verify';
 
 async function verifyFor(ctx: CommandContext, pr: number): Promise<{decision: Awaited<ReturnType<typeof verifyOne>>['decision']; open: string[]}> {
@@ -18,6 +19,22 @@ function quiet<T>(read: () => T, fallback: T): T {
   }
 }
 
+const LOGGED_CHECKS = 3;
+
+/** The end of the log of each failing Actions check, for the worker's note; a log that cannot be read is left out. */
+function failingLogs(run: CommandRunner, pr: number): FailingLog[] {
+  return quiet(() => {
+    const rollup = (JSON.parse(run(`gh pr view ${pr} --json statusCheckRollup`)) as {statusCheckRollup?: unknown}).statusCheckRollup;
+    return failingJobs(rollup)
+      .filter((c): c is {name: string; job: string} => c.job !== null)
+      .slice(0, LOGGED_CHECKS)
+      .flatMap(c => {
+        const tail = quiet(() => logTail(run(`gh run view --job ${c.job} --log-failed`)), []);
+        return tail.length > 0 ? [{name: c.name, tail}] : [];
+      });
+  }, []);
+}
+
 /** The engine's way from a picked ticket's open pull request to a merge: the `verify` and `merge` that `recover` uses. */
 export function openPrPorts(ctx: CommandContext): OpenPrPorts {
   const {config} = ctx;
@@ -29,7 +46,7 @@ export function openPrPorts(ctx: CommandContext): OpenPrPorts {
         const first = listed[0];
         if (!first) return null;
         const pr = viewPr(run, first.number, ciConfigured(run, config.base_branch));
-        return pr ? {number: pr.number, author: first.author?.login ?? '', checks: pr.checks, failing_checks: pr.failing_checks, ...behindState(run, pr, config.base_branch)} : null;
+        return pr ? {number: pr.number, author: first.author?.login ?? '', checks: pr.checks, failing_checks: pr.failing_checks, ...(pr.checks === 'failure' ? {failing_logs: failingLogs(run, pr.number)} : {}), ...behindState(run, pr, config.base_branch)} : null;
       }, null);
     },
     loopAccounts: () => quiet(() => loopAccounts(ctx.run()(VIEWER_COMMAND).trim(), config.tracker.loop_logins), []),

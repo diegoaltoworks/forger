@@ -4,6 +4,7 @@ import type {CapturingRunner, CommandResult, CommandRunner} from '../ports';
 import {gcBranches, keepReason, parseWorktrees, renderGc, worktreesDirOf, createWorktree, worktreeAt, rebaseOnBase, removeWorktree, ticketBranch, validTicket, worktreePath} from './worktree';
 
 const O = {ticket: 'issue-9', baseBranch: 'main', stateDir: '/r/.forger'};
+const UNPUBLISHED = {'refs/remotes': {stdout: '', stderr: '', exitCode: 1}};
 const NO_BRANCH = {'rev-parse': {stdout: '', stderr: '', exitCode: 1}};
 const PATH = '/r/.forger/worktrees/issue-9';
 
@@ -76,30 +77,41 @@ describe('createWorktree', () => {
     expect(calls).toEqual([
       `git fetch origin 'main'`,
       'git worktree list --porcelain',
+      `git fetch origin '+refs/heads/feat/issue-9:refs/remotes/origin/feat/issue-9'`,
+      `git rev-parse --verify --quiet 'refs/remotes/origin/feat/issue-9'`,
       `git rev-parse --verify --quiet 'refs/heads/feat/issue-9'`,
       `git worktree add -b 'feat/issue-9' '${PATH}' 'origin/main'`,
     ]);
   });
   test('a branch left by an earlier attempt is checked out, not created again', () => {
-    const {run, calls} = fake({});
+    const {run, calls} = fake(UNPUBLISHED);
     expect(createWorktree(run, O)).toMatchObject({ok: true, error: null});
     expect(calls.at(-1)).toBe(`git worktree add '${PATH}' 'feat/issue-9'`);
   });
+  test("the worker for a ticket whose pull request is open starts on the pull request's branch", () => {
+    const fresh = fake({"--quiet 'refs/heads": bad('')});
+    expect(createWorktree(fresh.run, O)).toMatchObject({ok: true, error: null});
+    expect(fresh.calls).toContain(`git fetch origin '+refs/heads/feat/issue-9:refs/remotes/origin/feat/issue-9'`);
+    expect(fresh.calls.at(-1)).toBe(`git worktree add -b 'feat/issue-9' '${PATH}' 'origin/feat/issue-9'`);
+    const empty = fake({'rev-list': ok('0\n')});
+    expect(createWorktree(empty.run, O)).toMatchObject({ok: true, restarted: true});
+    expect(empty.calls.at(-1)).toBe(`git worktree add -B 'feat/issue-9' '${PATH}' 'origin/feat/issue-9'`);
+  });
   test('a branch left with no commit of its own starts again from the base', () => {
-    const {run, calls} = fake({'rev-list': ok('0\n')});
+    const {run, calls} = fake({...UNPUBLISHED, 'rev-list': ok('0\n')});
     expect(createWorktree(run, O)).toEqual({ok: true, ticket: 'issue-9', branch: 'feat/issue-9', path: PATH, error: null, restarted: true});
     expect(calls).toContain(`git rev-list --count 'origin/main'..'feat/issue-9'`);
     expect(calls.at(-1)).toBe(`git worktree add -B 'feat/issue-9' '${PATH}' 'origin/main'`);
     expect(calls.some(c => /reset|clean|stash|checkout|branch -[dD]/.test(c))).toBe(false);
   });
   test('a branch with a commit of its own is checked out where it is', () => {
-    const {run, calls} = fake({'rev-list': ok('2\n')});
+    const {run, calls} = fake({...UNPUBLISHED, 'rev-list': ok('2\n')});
     expect(createWorktree(run, O)).toEqual({ok: true, ticket: 'issue-9', branch: 'feat/issue-9', path: PATH, error: null});
     expect(calls.at(-1)).toBe(`git worktree add '${PATH}' 'feat/issue-9'`);
   });
   test('a count that cannot be read checks the branch out where it is', () => {
     for (const reply of [bad('fatal: bad revision'), ok('')]) {
-      const {run, calls} = fake({'rev-list': reply});
+      const {run, calls} = fake({...UNPUBLISHED, 'rev-list': reply});
       expect(createWorktree(run, O)).toMatchObject({ok: true, error: null});
       expect(calls.at(-1)).toBe(`git worktree add '${PATH}' 'feat/issue-9'`);
     }
