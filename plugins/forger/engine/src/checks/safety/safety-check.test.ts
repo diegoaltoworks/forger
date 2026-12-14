@@ -100,9 +100,9 @@ describe('the dependency audit', () => {
     const lines = Array.from({length: 40}, (_, i) => `line ${i}`).join('\n');
     const out = runSafetyCheck(root, auditRun(`${lines}\n\nforger-audit-exit:1\n`));
     expect(out).toHaveLength(1);
-    expect(out[0].opinion).toBe('safety.dependency-audit');
-    expect(out[0].detail).toContain('line 39');
-    expect(out[0].detail).not.toContain('line 0\n');
+    expect(out[0]?.opinion).toBe('safety.dependency-audit');
+    expect(out[0]?.detail).toContain('line 39');
+    expect(out[0]?.detail).not.toContain('line 0\n');
   });
 
   test('an audit command that exits zero is no finding', () => {
@@ -214,7 +214,7 @@ describe('a threat note', () => {
   test('a diff on a sensitive path with no threat note is a finding that names the path', () => {
     const out = check(['src/auth/login.ts', 'README.md'], 'Adds a login');
     expect(out.map(f => [f.file, f.rule])).toEqual([['src/auth/login.ts', 'threat-note-missing']]);
-    expect(out[0].detail).toContain('src/auth/login.ts');
+    expect(out[0]?.detail).toContain('src/auth/login.ts');
   });
 
   test('a threat note with only its heading is no note', () => {
@@ -226,7 +226,7 @@ describe('a threat note', () => {
     const body = '## Threat note\n\n- a stolen session: the token is rotated on login\n- a guessed password\n- a replayed link:\n';
     const out = check(['src/auth/login.ts'], body);
     expect(out.map(f => f.rule)).toEqual(['threat-without-mitigation', 'threat-without-mitigation']);
-    expect(out[0].detail).toContain('a guessed password');
+    expect(out[0]?.detail).toContain('a guessed password');
   });
 
   test('a note whose things that can go wrong all say what is done passes', () => {

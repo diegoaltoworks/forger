@@ -39,7 +39,7 @@ function git(opts: {diff?: string; untracked?: string; base?: Record<string, str
       return opts.body;
     }
     const shown = /^git show '[^:]*:(.+)'$/.exec(cmd);
-    return shown ? (opts.base?.[shown[1]] ?? '') : '';
+    return shown ? (opts.base?.[shown[1] ?? ''] ?? '') : '';
   };
 }
 
@@ -49,7 +49,7 @@ describe('runGuardsCheck', () => {
   test('a lowered baseline fails and names the file and both values', () => {
     const out = runGuardsCheck(repo({[BASELINE]: '{"line_coverage": 80}'}), git(lowered));
     expect(out.map(f => f.file)).toEqual([BASELINE]);
-    expect(out[0].detail).toContain('from 90 to 80');
+    expect(out[0]?.detail).toContain('from 90 to 80');
   });
 
   test('a raised baseline passes', () => {
@@ -103,7 +103,7 @@ describe('runGuardsCheck', () => {
     test('the budgets baseline is a guard file', () => {
       const out = at('{"bundle": 120, "speed": 60}');
       expect(out.map(f => f.file)).toEqual([BB]);
-      expect(out[0].detail).toContain('from 100 to 120');
+      expect(out[0]?.detail).toContain('from 100 to 120');
     });
 
     test('a number moving the good way, by its own direction, passes', () => {

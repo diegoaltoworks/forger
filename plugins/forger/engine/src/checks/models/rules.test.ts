@@ -18,11 +18,11 @@ describe('modelsProblems', () => {
   test('a bare model name is a problem for a harness whose ids are provider/model, with the config key it came from', () => {
     const found = modelsProblems(config({deep: 'opus', standard: 'p/s'}), opencodeHarness, null);
     expect(found).toHaveLength(1);
-    expect(found[0].rule).toBe('model-form');
-    expect(found[0].detail).toContain('model_by_priority.P0.model');
-    expect(found[0].detail).toContain('"opus"');
-    expect(found[0].detail).toContain('provider/model');
-    expect(found[0].detail).toContain('opencode models');
+    expect(found[0]?.rule).toBe('model-form');
+    expect(found[0]?.detail).toContain('model_by_priority.P0.model');
+    expect(found[0]?.detail).toContain('"opus"');
+    expect(found[0]?.detail).toContain('provider/model');
+    expect(found[0]?.detail).toContain('opencode models');
   });
 
   test('a role mapped under models to a provider/model id is no problem', () => {
@@ -33,9 +33,9 @@ describe('modelsProblems', () => {
   test('a model that is not in the catalogue read is a problem that names the model and the listing command', () => {
     const found = modelsProblems(config(mapped, {model: 'p/gone', budget: 1}), opencodeHarness, ['p/s', 'p/d']);
     expect(found.map(f => f.rule)).toEqual(['model-unlisted']);
-    expect(found[0].detail).toContain('verifier.model');
-    expect(found[0].detail).toContain('"p/gone"');
-    expect(found[0].detail).toContain('opencode models');
+    expect(found[0]?.detail).toContain('verifier.model');
+    expect(found[0]?.detail).toContain('"p/gone"');
+    expect(found[0]?.detail).toContain('opencode models');
   });
 
   test('a harness that says nothing about models has no problem', () => {

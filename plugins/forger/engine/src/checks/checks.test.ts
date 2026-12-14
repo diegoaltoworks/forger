@@ -20,6 +20,12 @@ const lock = (...ids: string[]) => ({packs: ids.map(id => ({id, version: '1.0.0'
 const finding: Finding = {file: 'a.md', line: 3, rule: 'non-ascii', opinion: 'base.ascii-punctuation', detail: 'U+2014'};
 const waiver: Waiver = {opinion: 'base.ascii-punctuation', path: 'a.md', reason: 'quoted', approved_by: 'owner'};
 
+const check = (id: string): (typeof CHECKS)[string] => {
+  const found = CHECKS[id];
+  if (!found) throw new Error(`no check named ${id}`);
+  return found;
+};
+
 describe('checksToRun', () => {
   const available = [pack('base', ['docs']), pack('arch', ['arch', 'docs']), pack('idle', [])];
   const known = ['docs', 'arch'];
@@ -41,18 +47,18 @@ describe('buildReport', () => {
   test('an open violation fails the report', () => {
     const r = buildReport([{check: 'docs', findings: [finding]}], []);
     expect(r.ok).toBe(false);
-    expect(r.results[0].status).toBe('failed');
+    expect(r.results[0]?.status).toBe('failed');
   });
   test('a fully waived check is waived and the report is ok', () => {
     const r = buildReport([{check: 'docs', findings: [finding]}], [waiver]);
     expect(r.ok).toBe(true);
-    expect(r.results[0].status).toBe('waived');
+    expect(r.results[0]?.status).toBe('waived');
     expect(r.staleWaivers).toEqual([]);
   });
   test('waived plus open is still failed', () => {
     const r = buildReport([{check: 'docs', findings: [finding, {...finding, file: 'b.md'}]}], [waiver]);
     expect(r.results[0]).toMatchObject({status: 'failed'});
-    expect(r.results[0].waived).toHaveLength(1);
+    expect(r.results[0]?.waived).toHaveLength(1);
   });
   test('a waiver matching nothing is reported stale without failing', () => {
     const r = buildReport([{check: 'docs', findings: []}], [waiver]);
@@ -89,32 +95,32 @@ describe('coverage gaps in the report', () => {
   test('a MUST gap fails the report and is listed apart from violations', () => {
     const r = status('MUST');
     expect(r.ok).toBe(false);
-    expect(r.results[0].status).toBe('failed');
-    expect(r.results[0].violations).toEqual([]);
+    expect(r.results[0]?.status).toBe('failed');
+    expect(r.results[0]?.violations).toEqual([]);
     expect(r.gaps.map(g => g.severity)).toEqual(['fail']);
   });
   for (const m of ['SHOULD', 'MAY'] as const) {
     test(`a ${m} gap is unmeasured, not a pass and not a failure`, () => {
       const r = status(m);
       expect(r.ok).toBe(true);
-      expect(r.results[0].status).toBe('unmeasured');
+      expect(r.results[0]?.status).toBe('unmeasured');
     });
   }
   test('a waived MUST gap no longer fails', () => {
     const r = status('MUST', [{opinion: 'spec.x', path: 'spec.toml', reason: 'r', approved_by: 'owner'}]);
     expect(r.ok).toBe(true);
-    expect(r.results[0].status).toBe('waived');
+    expect(r.results[0]?.status).toBe('waived');
   });
   test('a check without gaps reports an empty list', () => {
-    expect(buildReport([{check: 'docs', findings: []}], []).results[0].gaps).toEqual([]);
+    expect(buildReport([{check: 'docs', findings: []}], []).results[0]?.gaps).toEqual([]);
   });
 });
 
 describe('buildReport with a spec gap', () => {
   test('a MUST gap fails; a SHOULD gap leaves the check unmeasured', () => {
     const must = {file: 'spec', opinion: 'spec.named-requirements-satisfied', modality: 'MUST' as const, detail: 'x'};
-    expect(buildReport([{check: 'spec', findings: [], gaps: [must]}], []).results[0].status).toBe('failed');
-    expect(buildReport([{check: 'spec', findings: [], gaps: [{...must, modality: 'SHOULD'}]}], []).results[0].status).toBe('unmeasured');
+    expect(buildReport([{check: 'spec', findings: [], gaps: [must]}], []).results[0]?.status).toBe('failed');
+    expect(buildReport([{check: 'spec', findings: [], gaps: [{...must, modality: 'SHOULD'}]}], []).results[0]?.status).toBe('unmeasured');
   });
 });
 
@@ -123,8 +129,8 @@ describe('unread-language gaps in the report', () => {
     const gaps = unreadGaps(unreadSources(['src/a.py'], () => false), 'architecture.dependency-rule');
     const r = buildReport([{check: 'arch', findings: [], gaps}], []);
     expect(r.ok).toBe(true);
-    expect(r.results[0].status).toBe('unmeasured');
-    expect(r.results[0].gaps.map(g => g.severity)).toEqual(['warn']);
+    expect(r.results[0]?.status).toBe('unmeasured');
+    expect(r.results[0]?.gaps.map(g => g.severity)).toEqual(['warn']);
   });
 });
 
@@ -159,8 +165,8 @@ describe('the ticket a check reads', () => {
   test('the spec, guards and docs checks read a ticket from the configured tracker', () => {
     const provider: SpecProvider = {report: () => ({requirements: [{id: 'a', modality: 'MUST', state: 'satisfied'}]}), slice: () => null};
     const spec: CheckContext = {projectRoot: repo({}), run: noGithub(cmd => (cmd.startsWith('git branch') ? 'feat/issue-7' : '')), spec: provider, tracker: elsewhere('Satisfies: a', new Map())};
-    expect(findings(CHECKS.spec(spec))).toEqual({findings: [], gaps: []});
-    expect(findings(CHECKS.spec({...spec, tracker: undefined})).gaps.map(g => g.opinion)).toContain('spec.ticket-names-requirements');
+    expect(findings(check('spec')(spec))).toEqual({findings: [], gaps: []});
+    expect(findings(check('spec')({...spec, tracker: undefined})).gaps.map(g => g.opinion)).toContain('spec.ticket-names-requirements');
 
     const baseline = '.forger/coverage-baseline.json';
     const guardsRun = noGithub(cmd => {
@@ -175,8 +181,8 @@ describe('the ticket a check reads', () => {
       run: guardsRun,
       tracker: elsewhere(`## Decisions\n\n- owner: ${baseline} may drop\n`, new Map()),
     };
-    expect(CHECKS.guards(guards)).toEqual([]);
-    expect(findings(CHECKS.guards({...guards, tracker: undefined})).findings.map(f => f.file)).toEqual([baseline]);
+    expect(check('guards')(guards)).toEqual([]);
+    expect(findings(check('guards')({...guards, tracker: undefined})).findings.map(f => f.file)).toEqual([baseline]);
 
     const catalogue = 'docs/06-failure-catalogue.md';
     const fixed = ['## Open', '', '| Failure | What it looks like | Issue |', '|---|---|---|', '', '## Fixed', '', '| Failure | What it looked like | Fixed by |', '|---|---|---|', '| A hang | hung | [#205](https://github.com/o/r/issues/205) - merged in [#9](https://github.com/o/r/pull/9) |', ''].join('\n');
@@ -185,8 +191,8 @@ describe('the ticket a check reads', () => {
       run: noGithub(cmd => (cmd === 'git branch --show-current' ? 'main' : catalogue)),
       tracker: elsewhere('', new Map([[205, {closed: false, mergedPr: null}]])),
     };
-    expect(findings(CHECKS.docs(docs)).findings.map(f => f.rule)).toEqual(['catalogue-stale-status']);
-    expect(findings(CHECKS.docs({...docs, tracker: undefined})).findings).toEqual([]);
+    expect(findings(check('docs')(docs)).findings.map(f => f.rule)).toEqual(['catalogue-stale-status']);
+    expect(findings(check('docs')({...docs, tracker: undefined})).findings).toEqual([]);
     expect(ticketLookup(undefined)).toBeUndefined();
   });
 });
@@ -196,7 +202,7 @@ describe('warnings', () => {
 
   test('a warning is printed and summarised and does not fail the check', () => {
     const report = buildReport([{check: 'safety', findings: [], warnings: [warning]}], []);
-    expect([report.ok, report.results[0].status]).toEqual([true, 'passed']);
+    expect([report.ok, report.results[0]?.status]).toEqual([true, 'passed']);
     expect(formatReport(report)).toContain('warning bun.lock:1: safety.lockfile-change');
     expect(formatSummary(report)).toContain('### Warnings');
   });
@@ -204,7 +210,7 @@ describe('warnings', () => {
   test('a waived warning is listed as waived and its waiver is not stale', () => {
     const waiver = {opinion: 'safety.lockfile-change', path: 'bun.lock', reason: 'r', approved_by: 'owner'};
     const report = buildReport([{check: 'safety', findings: [], warnings: [warning]}], [waiver]);
-    expect([report.results[0].warnings, report.results[0].waived.length, report.staleWaivers]).toEqual([undefined, 1, []]);
+    expect([report.results[0]?.warnings, report.results[0]?.waived.length, report.staleWaivers]).toEqual([undefined, 1, []]);
   });
 });
 
@@ -265,8 +271,8 @@ describe('the accessibility audit in the umbrella check', () => {
     expect(a11y(r).status).toBe('unmeasured');
     expect(a11y(r).gaps).toHaveLength(1);
     expect(a11y(r).gaps[0]).toMatchObject({opinion: 'ui.a11y', modality: 'SHOULD', severity: 'warn', file: '.forger/ui.json'});
-    expect(a11y(r).gaps[0].detail).toContain('bunx playwright install chromium');
-    expect(a11y(r).gaps[0].detail).not.toContain('\n');
+    expect(a11y(r).gaps[0]?.detail).toContain('bunx playwright install chromium');
+    expect(a11y(r).gaps[0]?.detail).not.toContain('\n');
   });
 
   test('an app that never answers is a gap that names the config to fix', async () => {
@@ -274,9 +280,9 @@ describe('the accessibility audit in the umbrella check', () => {
       throw new UiInfrastructureError('app-not-ready', 'the app exited (code 1) before http://app.invalid answered:\nlong output');
     });
     const gap = a11y(await umbrella(project(['ui']), b)).gaps[0];
-    expect(gap.detail).toContain('before http://app.invalid answered');
-    expect(gap.detail).toContain('`start` and `url`');
-    expect(gap.detail).not.toContain('long output');
+    expect(gap?.detail).toContain('before http://app.invalid answered');
+    expect(gap?.detail).toContain('`start` and `url`');
+    expect(gap?.detail).not.toContain('long output');
     expect(b.calls).toEqual(['start', 'stop']);
   });
 
@@ -339,35 +345,35 @@ describe('the checks of the registry', () => {
     ['structure', '.forger/structure.json'],
     ['ui', '.forger/ui.json'],
   ])('%s with no config is an error naming %s, never a pass', async (id, config) => {
-    await expect(Promise.resolve().then(() => CHECKS[id]({projectRoot: project(), run}))).rejects.toThrow(config);
+    await expect(Promise.resolve().then(() => check(id)({projectRoot: project(), run}))).rejects.toThrow(config);
   });
 
   test('a repository with nothing recorded passes the checks that have nothing to read', async () => {
     for (const id of ['decisions', 'guards', 'budgets', 'models', 'tracker', 'commands']) {
-      const out = await CHECKS[id]({projectRoot: project(), run});
+      const out = await check(id)({projectRoot: project(), run});
       expect(Array.isArray(out) ? out : out.findings).toEqual([]);
     }
   });
 
   test('the structure check returns its findings and gaps', async () => {
-    const out = await CHECKS.structure({projectRoot: project({'.forger/structure.json': '{}'}), run});
+    const out = await check('structure')({projectRoot: project({'.forger/structure.json': '{}'}), run});
     expect(Array.isArray(out)).toBe(false);
     expect(out).toMatchObject({findings: [], gaps: expect.any(Array)});
   });
 
   test('the hooks check says a missing policy is a finding', async () => {
-    const out = await CHECKS.hooks({projectRoot: project(), run});
+    const out = await check('hooks')({projectRoot: project(), run});
     expect(Array.isArray(out) ? out.map(f => f.rule) : []).toEqual(['policy-missing']);
   });
 
   test('the commands check compares the harness command files with the plugin when it knows both', async () => {
-    const out = await CHECKS.commands({projectRoot: project(), run, pluginRoot, harness: claudeHarness});
+    const out = await check('commands')({projectRoot: project(), run, pluginRoot, harness: claudeHarness});
     expect(Array.isArray(out)).toBe(true);
   });
 
   test('the tracker check reports each failing line of a Jira tracker as a finding', async () => {
     const config = JSON.stringify({tracker: {kind: 'jira', jira: {site: 'https://example.invalid', project: 'ABC'}}});
-    const out = await CHECKS.tracker({projectRoot: project({'.forger/workloop.config.json': config}), run});
+    const out = await check('tracker')({projectRoot: project({'.forger/workloop.config.json': config}), run});
     expect(Array.isArray(out) ? out.map(f => f.opinion) : []).toContain('base.tracker-ready');
   });
 });

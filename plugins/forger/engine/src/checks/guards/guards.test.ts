@@ -1,15 +1,22 @@
 import {describe, expect, test} from 'bun:test';
 
-import {addedLines, decisionsText, directionOf, loosened, skipsIn, withoutDecided, deletedFile} from './guards';
+import {addedLines, decisionsText, directionOf, loosened, loosenedBudgets, skipsIn, withoutDecided, deletedFile} from './guards';
 
 const SKIP = ['sk', 'ip'].join('');
 
 describe('check guards rules', () => {
+  test('a budget whose name holds spaces is held by its own direction', () => {
+    const dirs = {'unchecked index errors': 'down'} as const;
+    const at = (n: number) => `{\n  "unchecked index errors": ${n}\n}\n`;
+    expect(loosenedBudgets('b.json', at(441), at(293), dirs)).toEqual([]);
+    expect(loosenedBudgets('b.json', at(293), at(441), dirs)[0]?.detail).toContain('unchecked index errors changed from 293 to 441');
+  });
+
   test('lowering a minimum in a guard file fails check guards', () => {
     const f = loosened('.forger/coverage-baseline.json', '{"line_coverage": 80}', '{"line_coverage": 79.5}');
     expect(f).toHaveLength(1);
-    expect(f[0].detail).toContain('from 80 to 79.5');
-    expect(f[0].detail).toContain('decide');
+    expect(f[0]?.detail).toContain('from 80 to 79.5');
+    expect(f[0]?.detail).toContain('decide');
   });
 
   test('raising a minimum in a guard file passes check guards', () => {

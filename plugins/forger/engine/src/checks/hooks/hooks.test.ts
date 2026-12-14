@@ -56,7 +56,7 @@ describe('a hook line that fails open', () => {
   test('check hooks reports a hook line that fails open, and a waiver covers it', () => {
     const findings = hookFindings(renderHookPolicy(), open);
     expect(findings.map(f => f.rule)).toEqual(['hook-fails-open']);
-    expect(findings[0].detail).toContain('setup --upgrade');
+    expect(findings[0]?.detail).toContain('setup --upgrade');
     const waiver = {opinion: WORKER_HOOKS_OPINION, path: '.claude/settings.json', reason: 'this project guards another way', approved_by: 'the owner'};
     expect(applyWaivers(findings, [waiver]).violations).toEqual([]);
     expect(hookFindings(renderHookPolicy(), {...open, failsClosed: true})).toEqual([]);

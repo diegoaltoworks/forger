@@ -60,7 +60,8 @@ describe('sentence length', () => {
     expect(splitSentences('Use a tool, e.g. a linter. Then stop.')).toHaveLength(2);
   });
   test('the finding names line and text', () => {
-    const [f] = checkReadme('README.md', head + words(30) + '.\n');
+    const f = checkReadme('README.md', head + words(30) + '.\n')[0];
+    if (!f) throw new Error('no finding');
     expect(f.line).toBe(5);
     expect(f.detail).toContain('30 words');
     expect(f.opinion).toBe('docs.readme-short-sentences');
@@ -107,7 +108,8 @@ describe('reporting', () => {
     expect(out).toBe('pkg/README.md:5: readme-transient: a time-bound word: "new"');
   });
   test('a purpose failure quotes the paragraph that was found', () => {
-    const [f] = checkReadme('README.md', '# T\n\n- one\n');
+    const f = checkReadme('README.md', '# T\n\n- one\n')[0];
+    if (!f) throw new Error('no finding');
     expect(f.detail).toContain('one');
   });
 });

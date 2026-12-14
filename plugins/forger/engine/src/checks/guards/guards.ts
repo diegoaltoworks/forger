@@ -74,14 +74,27 @@ export function loosened(file: string, before: string, after: string): Finding[]
   return findings;
 }
 
+/** A budget name holds spaces, so the baseline is read as JSON; text that is not JSON falls back to the key: number scan. */
+function budgetNumbers(text: string): Map<string, number> {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return numbersOf(text);
+    const out = new Map<string, number>();
+    for (const [name, value] of Object.entries(parsed)) if (typeof value === 'number') out.set(name, value);
+    return out;
+  } catch {
+    return numbersOf(text);
+  }
+}
+
 /**
  * Numbers of the budgets baseline that went the loosening way: the direction
  * comes from the budget's own entry, not from the name. A budget with no known
  * direction, or a removed number, counts as loosened.
  */
 export function loosenedBudgets(file: string, before: string, after: string, directions: Record<string, BudgetDirection>): Finding[] {
-  const was = numbersOf(before);
-  const now = numbersOf(after);
+  const was = budgetNumbers(before);
+  const now = budgetNumbers(after);
   const findings: Finding[] = [];
   for (const [name, old] of was) {
     const value = now.get(name);

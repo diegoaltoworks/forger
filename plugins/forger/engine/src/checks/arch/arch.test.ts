@@ -131,7 +131,7 @@ describe('checkArch', () => {
     const out = checkArch(files, config);
     expect(out).toHaveLength(1);
     expect(out[0]).toMatchObject({file: 'src/core/a.ts', line: 3, rule: 'forbidden-import', opinion: 'architecture.dependency-rule'});
-    expect(out[0].detail).toContain('core must not import shell');
+    expect(out[0]?.detail).toContain('core must not import shell');
   });
 
   test.each([
