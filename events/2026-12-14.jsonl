@@ -161,3 +161,4 @@
 {"event":"picked","at":"2026-12-14T09:30:38.473Z","iteration":474,"ticket":"issue-894","reason":null,"commands":"engine"}
 {"event":"picked","at":"2026-12-14T09:31:35.110Z","iteration":475,"ticket":"issue-894","reason":null,"commands":"engine"}
 {"event":"set_aside","at":"2026-12-14T09:32:04.502Z","iteration":475,"ticket":"issue-894","reason":"Agent signaled stop - blocked or no actionable work"}
+{"event":"picked","at":"2026-12-14T09:32:35.900Z","iteration":476,"ticket":"issue-895","reason":null,"commands":"engine"}
