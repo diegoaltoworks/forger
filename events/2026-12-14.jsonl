@@ -110,3 +110,4 @@
 {"event":"merged","at":"2026-12-14T08:21:15.497Z","iteration":455,"ticket":"issue-875","reason":null}
 {"event":"picked","at":"2026-12-14T08:21:32.959Z","iteration":456,"ticket":"issue-876","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-14T08:28:14.618Z","iteration":456,"ticket":"issue-876","reason":"merge: gh pr merge 902 --squash --delete-branch 2>&1 | tail -3"}
+{"event":"worker_denied","at":"2026-12-14T08:28:20.215Z","iteration":456,"ticket":"issue-876","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-876/plugins/forger"}
