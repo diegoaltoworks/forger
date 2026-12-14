@@ -37,6 +37,7 @@ export const FLAGS = {
   'not-a-defect': {type: 'string'},
   detail: {type: 'string'},
   part: {type: 'string', multiple: true},
+  resolved: {type: 'string', multiple: true},
   pr: {type: 'string'},
   threshold: {type: 'string'},
   force: {type: 'boolean', default: false},

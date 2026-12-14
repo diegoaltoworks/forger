@@ -6,7 +6,7 @@ import {join, resolve} from 'path';
 import {claudeHarness} from '../adapters';
 import {EARLIER_HOOK_LINE} from '../hooks';
 import {LOCK_PATH, sha256} from './packs';
-import {classify, failingChecksOf, formatUpgrade, formatUpgradeChecks, runUpgrade, upgradeChangedFiles, type Hashes, type UpgradeAction} from './upgrade';
+import {classify, failingChecksOf, formatUpgrade, markResolved, formatUpgradeChecks, runUpgrade, upgradeChangedFiles, type Hashes, type UpgradeAction} from './upgrade';
 
 describe('classify', () => {
   const table: Array<[string, Hashes, string]> = [
@@ -111,6 +111,49 @@ describe('runUpgrade on a fixture repo', () => {
     expect(readFileSync(join(project, '.forger/a.md'), 'utf-8')).toBe('new');
     const lock = JSON.parse(readFileSync(join(project, LOCK_PATH), 'utf-8'));
     expect(lock.packs[0].files[0].sha256).toBe(sha256('new'));
+  });
+
+  function conflicted(): {project: string; p: string} {
+    const project = tmp();
+    mkdirSync(join(project, '.forger'), {recursive: true});
+    writeFileSync(join(project, '.forger/both.md'), 'mine');
+    writeFileSync(join(project, LOCK_PATH), JSON.stringify({packs: [{id: 'demo', version: '1.0.0', files: [{path: '.forger/both.md', sha256: sha256('old')}]}]}));
+    const p = plugin('1.1.0', {'both.md': 'theirs'});
+    runUpgrade(project, p);
+    return {project, p};
+  }
+
+  test('setup --resolved records the pack hash and removes the upstream file', () => {
+    const {project, p} = conflicted();
+    writeFileSync(join(project, '.forger/both.md'), 'merged');
+    expect(markResolved(project, p, ['.forger/both.md'])).toEqual(['.forger/both.md']);
+    expect(existsSync(join(project, '.forger/both.md.upstream'))).toBe(false);
+    expect(readFileSync(join(project, '.forger/both.md'), 'utf-8')).toBe('merged');
+    const lock = JSON.parse(readFileSync(join(project, LOCK_PATH), 'utf-8'));
+    expect(lock.packs[0].files[0].sha256).toBe(sha256('theirs'));
+  });
+
+  test('an upgrade after a resolved conflict keeps the file and writes no upstream file', () => {
+    const {project, p} = conflicted();
+    writeFileSync(join(project, '.forger/both.md'), 'merged');
+    markResolved(project, p, ['.forger/both.md']);
+    const again = runUpgrade(project, p);
+    expect(again.files.map(f => f.action)).toEqual(['keep']);
+    expect(readFileSync(join(project, '.forger/both.md'), 'utf-8')).toBe('merged');
+    expect(existsSync(join(project, '.forger/both.md.upstream'))).toBe(false);
+  });
+
+  test('setup --resolved refuses a path with no upstream file', () => {
+    const {project, p} = conflicted();
+    const lockBefore = readFileSync(join(project, LOCK_PATH), 'utf-8');
+    expect(() => markResolved(project, p, ['.forger/other.md'])).toThrow('.forger/other.md.upstream does not exist');
+    expect(readFileSync(join(project, LOCK_PATH), 'utf-8')).toBe(lockBefore);
+    expect(existsSync(join(project, '.forger/both.md.upstream'))).toBe(true);
+  });
+
+  test('a conflict line ends with the command that marks it resolved', () => {
+    const text = formatUpgrade({files: [{pack: 'demo', path: '.forger/c.md', action: 'conflict', upstreamFile: '.forger/c.md.upstream'}], added: [], review: []});
+    expect(text).toContain('setup --resolved .forger/c.md');
   });
 
   test('a second upgrade changes nothing', () => {
@@ -235,7 +278,7 @@ describe('formatUpgrade', () => {
     const lines = text.split('\n');
     expect(lines[0]).toBe('added          pack safety');
     expect(lines).toContain(`${'take-upstream'.padEnd(14)} .forger/b.md`);
-    expect(lines).toContain(`${'conflict'.padEnd(14)} .forger/c.md (pack version in .forger/c.md.upstream)`);
+    expect(lines).toContain(`${'conflict'.padEnd(14)} .forger/c.md (pack version in .forger/c.md.upstream; once merged, run: setup --resolved .forger/c.md)`);
     expect(text).not.toContain('.forger/a.md');
     expect(lines.some(l => l.startsWith('written        .claude/settings.json'))).toBe(true);
     expect(lines).toContain('rewritten      gates in the config now name the plugin by variable');

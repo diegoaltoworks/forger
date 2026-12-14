@@ -90,17 +90,17 @@
         },
         {
           "path": ".forger/opinions/testing.md",
-          "sha256": "cceb8a0ff426594a1f09b87a45d566abe047caf3fb368fbb4fc15ac52d2086ea"
+          "sha256": "8208f65fb81232c5edeb3cbb2f498e743b0bec3868fa18eab52b666a65cb5fc6"
         },
         {
           "path": ".forger/testing.json",
-          "sha256": "3e435d0af41d85529de85efd2064e32e81dbf0bfd1619f2bb65e34a745ceec21"
+          "sha256": "7cccf073bd5e4323ba50bba6c9fefb08daeed9cef9780222b72a606423d7df4e"
         }
       ]
     },
     {
       "id": "structure",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "files": [
         {
           "path": ".forger/opinions/structure.md",
@@ -108,7 +108,7 @@
         },
         {
           "path": ".forger/structure.json",
-          "sha256": "2e313db9caebb8573aab252a35a71a06577815e4bfa9359349d0c4655da91a90"
+          "sha256": "042c980dc34856e0d225403795f8967ac0b8e5a5bdbff832891b17e4e2138708"
         },
         {
           "path": ".forger/templates/structure-review.md",
