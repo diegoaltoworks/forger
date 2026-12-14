@@ -347,6 +347,8 @@ overwriting, and uses the starter's gates and packs.
 
 On a GitHub tracker it also creates the loop labels.
 
+While a live engine run or supervisor holds the repository, `setup` and `setup --upgrade` refuse: they exit 1, write nothing and name the pid. Run `halt --wait` first. A lock whose pid is dead does not block. `setup --force` writes anyway and says what it overrode, for a lock you know is stale but cannot clear.
+
 </details>
 
 <details>
