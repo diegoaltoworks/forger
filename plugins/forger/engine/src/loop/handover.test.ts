@@ -67,7 +67,7 @@ describe('handing over', () => {
   const texts = {c1: 'first thing', c2: 'second thing'};
 
   test('the comment names each open criterion and the ones to reword', () => {
-    const c = handoverComment(h, texts);
+    const c = handoverComment(h!, texts);
     expect(c).toContain('- c2 (cannot_tell): second thing');
     expect(c).toContain('reword or make mechanical: c2');
     expect(c).not.toContain('c1 (');
@@ -92,7 +92,7 @@ describe('handing over', () => {
       calls.push(cmd);
       return cmd.includes('--json labels') ? 'needs-human\nready-for-agent\n' : '';
     };
-    expect(handOver(githubTracker(run), h, texts, 'ready-for-agent')).toContain('#9');
+    expect(handOver(githubTracker(run), h!, texts, 'ready-for-agent')).toContain('#9');
     expect(calls[0]).toContain("--add-label 'needs-human'");
     expect(calls[1]).toContain('gh issue comment 9');
     expect(calls[calls.length - 1]).toBe(`gh issue edit 9 --remove-label 'ready-for-agent'`);
@@ -100,11 +100,11 @@ describe('handing over', () => {
 
   test('throws when the label did not land', () => {
     const run: CommandRunner = () => '';
-    expect(() => handOver(githubTracker(run), h, texts, 'ready-for-agent')).toThrow(/not labelled/);
+    expect(() => handOver(githubTracker(run), h!, texts, 'ready-for-agent')).toThrow(/not labelled/);
   });
 
   test('a non-issue ticket cannot be handed over', () => {
-    expect(() => handOver(githubTracker(() => ''), {...h, ticket: 'local-1'}, texts, 'x')).toThrow(/not an issue/);
+    expect(() => handOver(githubTracker(() => ''), {...h!, ticket: 'local-1'}, texts, 'x')).toThrow(/not an issue/);
   });
 });
 
@@ -119,10 +119,10 @@ describe('the missing capability', () => {
     if (move.move !== 'hand_over') throw new Error('expected a hand-over');
     expect(move.open.map(openLabel)).toEqual(['c1 cannot_tell (missing: no_test)', 'c2 not_met']);
     const h = handedOver([recMissing('no_test')], 1)[0];
-    expect(handoverComment(h, {c1: 'one', c2: 'two'})).toContain('- c1 (cannot_tell, missing no_test): one');
+    expect(handoverComment(h!, {c1: 'one', c2: 'two'})).toContain('- c1 (cannot_tell, missing no_test): one');
   });
 
   test('a record from before it was required still reads', () => {
-    expect(handedOver([recMissing()], 1)[0].open[0]).toEqual({criterion: 'c1', verdict: 'cannot_tell'});
+    expect(handedOver([recMissing()], 1)[0]?.open[0]).toEqual({criterion: 'c1', verdict: 'cannot_tell'});
   });
 });

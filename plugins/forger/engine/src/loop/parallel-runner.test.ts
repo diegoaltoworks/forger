@@ -128,7 +128,7 @@ describe('parallelism 2', () => {
       join(t.root, '.forger', 'worktrees', 'tk_a'),
       join(t.root, '.forger', 'worktrees', 'tk_b'),
     ]);
-    expect(t.calls[0].prompt).toContain('## Your worktree');
+    expect(t.calls[0]?.prompt).toContain('## Your worktree');
   });
 
   test('starts one when the next ticket conflicts with the running one', async () => {
@@ -244,7 +244,7 @@ describe('parallelism 2', () => {
     root = t.root;
     await t.runner.run(1);
     expect(t.calls).toHaveLength(1);
-    expect(t.calls[0].cwd).toBe(join(t.root, '.forger', 'worktrees', 'tk_a'));
+    expect(t.calls[0]?.cwd).toBe(join(t.root, '.forger', 'worktrees', 'tk_a'));
     expect(existsSync(join(t.root, '.forger', 'HALT'))).toBe(false);
     expect(t.captured.some(c => c.includes('worktree add'))).toBe(false);
     expect(readFileSync(join(t.root, '.forger', 'work.log'), 'utf-8')).toContain('Using the worktree already at');

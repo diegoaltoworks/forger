@@ -135,9 +135,9 @@ describe('AutomationRunner worker environment', () => {
       pluginRoot: '/opt/plugin',
     });
     await runner.runIteration(1);
-    expect(calls[0].env?.FORGER_PLUGIN_ROOT).toBe('/opt/plugin');
-    expect(calls[0].env?.FORGER_ROLE).toBe('worker');
-    expect('FORGER_WORKTREE' in (calls[0].env ?? {})).toBe(false);
+    expect(calls[0]?.env?.FORGER_PLUGIN_ROOT).toBe('/opt/plugin');
+    expect(calls[0]?.env?.FORGER_ROLE).toBe('worker');
+    expect('FORGER_WORKTREE' in (calls[0]?.env ?? {})).toBe(false);
   });
 
   test("the worker's session is started with the engine's plugin root", async () => {
@@ -152,7 +152,7 @@ describe('AutomationRunner worker environment', () => {
       pluginRoot: '/opt/plugin',
     });
     await runner.runIteration(1);
-    expect(calls[0].pluginRoot).toBe('/opt/plugin');
+    expect(calls[0]?.pluginRoot).toBe('/opt/plugin');
   });
 });
 
@@ -217,23 +217,23 @@ describe('AutomationRunner iteration log', () => {
       timedOut: false,
     });
     await runner.runIteration(1);
-    expect(calls[0].timeoutMinutes).toBe(7);
-    expect(calls[0].killGraceSeconds).toBe(11);
+    expect(calls[0]?.timeoutMinutes).toBe(7);
+    expect(calls[0]?.killGraceSeconds).toBe(11);
   });
 
   test('names the worker role, its ticket and its iteration in the worker environment, for its hook', async () => {
     const {runner, calls, root} = runnerWith({exitCode: 0, signal: null, output: '', timedOut: false});
     await runner.runIteration(1);
-    const {FORGER_DEADLINE, ...identity} = calls[0].env ?? {};
+    const {FORGER_DEADLINE, ...identity} = calls[0]?.env ?? {};
     expect(identity).toEqual({FORGER_ROLE: 'worker', FORGER_TICKET: 'the_ticket', FORGER_ITERATION: '1', FORGER_REPO: basename(root)});
-    expect(Number.isNaN(Date.parse(FORGER_DEADLINE))).toBe(false);
+    expect(Number.isNaN(Date.parse(FORGER_DEADLINE!))).toBe(false);
   });
 
   test('gives the agent the tier role and the model id the role maps to', async () => {
     const {runner, calls} = runnerWith({exitCode: 0, signal: null, output: '', timedOut: false});
     await runner.runIteration(1);
-    expect(calls[0].tier.model).toBe('standard');
-    expect(calls[0].model).toBe('sonnet');
+    expect(calls[0]?.tier.model).toBe('standard');
+    expect(calls[0]?.model).toBe('sonnet');
   });
 
   test('is written on success', async () => {
@@ -729,7 +729,7 @@ describe('AutomationRunner single runner', () => {
     expect(state.status).toBe('failed');
     expect(state.failed_iterations).toBe(1);
     expect(state.stall_count).toBe(0);
-    expect(eventsOf(root)[0].event).toBe('runner_gone');
+    expect(eventsOf(root)[0]?.event).toBe('runner_gone');
   });
 
   describe('an orphan that worked in a worktree', () => {
@@ -874,7 +874,7 @@ describe('AutomationRunner single runner', () => {
     await runner.runIteration(1);
     await runner.runIteration(2);
     expect(eventsOf(root).map(e => e.event)).toEqual(['timed_out', 'timed_out', 'stalled']);
-    expect(eventsOf(root)[2].reason).toBe('Stalled: nothing merged in 2 iterations');
+    expect(eventsOf(root)[2]?.reason).toBe('Stalled: nothing merged in 2 iterations');
 
     const m = runnerWith(fail);
     m.runner.halt('by hand');
@@ -921,7 +921,7 @@ describe('AutomationRunner with nothing workable', () => {
     expect(readState(root).status).not.toBe('halted');
     const events = eventsOf(root);
     expect(events.map(e => e.event)).toEqual(['blocked_on_owner']);
-    expect(events[0].reason).toBe('waiting blocked by owner_call (needs_human)');
+    expect(events[0]?.reason).toBe('waiting blocked by owner_call (needs_human)');
   });
 
   test('the parallel loop ends the same way', async () => {
@@ -1073,7 +1073,7 @@ describe('AutomationRunner and a rate-limited backlog', () => {
     expect(kinds()).toEqual(['waiting', 'unreachable']);
     expect(store.readEvents()).toContain('error connecting to api.github.com');
     expect(kinds()).not.toContain('halted');
-    expect(JSON.parse(store.readEvents().split('\n').filter(Boolean)[0]).event).toBe('waiting');
+    expect(JSON.parse(store.readEvents().split('\n').filter(Boolean)[0]!).event).toBe('waiting');
   });
 
   test('an error that ends the run is written as a runner_gone event before the engine exits', async () => {
@@ -1348,8 +1348,8 @@ describe('a ticket Probe', () => {
     const {runner, calls} = probed('- `measure` prints a number of at least 40', () => ({stdout: '48', stderr: '', exitCode: 0}));
     await runner.runIteration(1);
     expect(calls).toHaveLength(1);
-    expect(calls[0].prompt).toContain('## Probe output');
-    expect(calls[0].prompt).toContain('exit 0, output: 48');
+    expect(calls[0]?.prompt).toContain('## Probe output');
+    expect(calls[0]?.prompt).toContain('exit 0, output: 48');
   });
 
   test('a failed probe starts no worker, comments the expected and actual result, and labels needs-human', async () => {
@@ -1392,7 +1392,7 @@ describe('AutomationRunner on a conflict stop', () => {
     const prompts: string[] = [];
     const runner = new AutomationRunner(root, config, backlogFrom(() => data, config), {
       stateStore: localStateFor(root, config),
-      agent: {run: async o => (prompts.push(o.prompt), reply(outputs[Math.min(prompts.length, outputs.length) - 1]))},
+      agent: {run: async o => (prompts.push(o.prompt), reply(outputs[Math.min(prompts.length, outputs.length) - 1]!))},
       gitRunner: cmd => (commands.push(cmd), ''),
     });
     await runner.runIteration(1);

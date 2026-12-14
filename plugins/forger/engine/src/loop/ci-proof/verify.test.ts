@@ -87,7 +87,7 @@ describe('verify.ci_proves', () => {
   test("a criterion whose command the config says CI proves is met from the head's passing checks", async () => {
     const {first, prompt} = await judge();
     expect(first).toEqual({criterion: 'c1', verdict: 'met', evidence: [{kind: 'ci', ref: 'test: passed'}, {kind: 'ci', ref: 'lint: passed'}]});
-    expect(asked(prompt)).toBe(false);
+    expect(asked(prompt!)).toBe(false);
     expect(prompt).toContain('Already met from the checks');
   });
 
@@ -95,14 +95,14 @@ describe('verify.ci_proves', () => {
     const broken = [[ok('test')], [ok('test'), run_('lint', 'IN_PROGRESS', null)], [ok('test'), run_('lint', 'COMPLETED', 'FAILURE')], [ok('test'), run_('lint', 'COMPLETED', 'SKIPPED')], [ok('test'), ok('lint'), {...run_('lint', 'COMPLETED', 'FAILURE'), workflowName: 'other'}]];
     for (const rollup of broken) {
       const {record, prompt} = await judge({rollup});
-      expect(asked(prompt)).toBe(true);
+      expect(asked(prompt!)).toBe(true);
       expect(record.fromChecks).toBeUndefined();
     }
   });
 
   test('a check that passed on an earlier head proves nothing for the current head', async () => {
     const {record, prompt} = await judge({headAtRead: 'def'});
-    expect(asked(prompt)).toBe(true);
+    expect(asked(prompt!)).toBe(true);
     expect(record.fromChecks).toBeUndefined();
   });
 
@@ -110,7 +110,7 @@ describe('verify.ci_proves', () => {
     const {record} = await judge();
     expect(record.fromChecks).toEqual([{criterion: 'c1', checks: ['test', 'lint']}]);
     const [h] = handedOver([record], 1);
-    expect(handoverComment(h, {})).toContain('- c1: taken from the checks test, lint');
+    expect(handoverComment(h!, {})).toContain('- c1: taken from the checks test, lint');
   });
 
   test('verify.ci_proves is validated: a command and at least one check name for each entry', () => {
@@ -122,23 +122,23 @@ describe('verify.ci_proves', () => {
 
   test('with no verify.ci_proves every command criterion is run as today', async () => {
     const {record, prompt} = await judge({proofs: []});
-    expect(asked(prompt)).toBe(true);
+    expect(asked(prompt!)).toBe(true);
     expect(prompt).not.toContain('Already met from the checks');
     expect(record.fromChecks).toBeUndefined();
   });
 
   test('only a criterion that says no more than that the listed command succeeds is taken', async () => {
     for (const criterion of ['`bun run check` exits 0 and prints "ok"', '`bun run check --all` exits 0', '`cd web && bun run check` exits 0', '`bun run check` exits 1', 'Test `bun run check` passes']) {
-      expect(asked((await judge({criterion})).prompt)).toBe(true);
+      expect(asked((await judge({criterion})).prompt!)).toBe(true);
     }
     for (const criterion of ['`bun run check` passes.', '`sh -c "bun run check"` exits with code 0']) {
-      expect(asked((await judge({criterion})).prompt)).toBe(false);
+      expect(asked((await judge({criterion})).prompt!)).toBe(false);
     }
   });
 
   test("the entries come from the base branch's config, so a pull request cannot add its own proof", async () => {
-    expect(asked((await judge({baseConfig: '{}'})).prompt)).toBe(true);
-    expect(asked((await judge({baseConfig: 'not json'})).prompt)).toBe(true);
-    expect(asked((await judge({proofs: [], baseConfig: JSON.stringify({verify: {ci_proves: PROOFS}})})).prompt)).toBe(false);
+    expect(asked((await judge({baseConfig: '{}'})).prompt!)).toBe(true);
+    expect(asked((await judge({baseConfig: 'not json'})).prompt!)).toBe(true);
+    expect(asked((await judge({proofs: [], baseConfig: JSON.stringify({verify: {ci_proves: PROOFS}})})).prompt!)).toBe(false);
   });
 });

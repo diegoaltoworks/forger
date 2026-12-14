@@ -75,7 +75,7 @@ function fakeGh(rollups: Check[][], base = 'main\n'):{run: CommandRunner; calls:
     }
     if (cmd === VIEW) {
       const checks = rollups[Math.min(reads++, rollups.length - 1)];
-      return prJson(merged ? 'MERGED' : 'OPEN', checks);
+      return prJson(merged ? 'MERGED' : 'OPEN', checks!);
     }
     return '';
   };

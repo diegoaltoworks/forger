@@ -78,7 +78,7 @@ describe('Gates green is decided by the engine', () => {
     const r = await verifyPr(f.run, f.agent, f.opts);
     const e = r.entries.find(x => x.criterion === 'c1')!;
     expect(e.verdict).toBe('not_met');
-    expect(e.evidence[0].ref).toContain('test');
+    expect(e.evidence[0]?.ref).toContain('test');
   });
 
   test('Gates green ignores the forger/verify status', async () => {
@@ -92,7 +92,7 @@ describe('Gates green is decided by the engine', () => {
     const a = await verifyPr(without.run, without.agent, without.opts);
     const missing = a.entries.find(x => x.criterion === 'c1')!;
     expect(missing.verdict).toBe('not_met');
-    expect(missing.evidence[0].ref).toContain('e2e');
+    expect(missing.evidence[0]?.ref).toContain('e2e');
     const withJob = setup('Gates green, including the e2e job', [[ok('build'), ok('e2e')]]);
     const b = await verifyPr(withJob.run, withJob.agent, withJob.opts);
     expect(b.entries.find(x => x.criterion === 'c1')!.verdict).toBe('met');

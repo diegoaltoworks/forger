@@ -185,8 +185,8 @@ describe('the hold on the tickets of the last review', () => {
   test('a review held by open tickets is logged once with the tickets that hold it', () => {
     const first = run([11, 12], record(3));
     expect(first.held).toHaveLength(1);
-    expect(first.held[0]).toContain('#11, #12');
-    const after = record(4) + eventLine(terminalEvent('structure_review_held', 3, null, first.held[0]));
+    expect(first.held[0]!).toContain('#11, #12');
+    const after = record(4) + eventLine(terminalEvent('structure_review_held', 3, null, first.held[0]!));
     expect(run([11, 12], after).held).toEqual([]);
   });
 
