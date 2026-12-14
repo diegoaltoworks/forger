@@ -1,4 +1,4 @@
-import {APPROVAL_ENTRY, OWNER_REVIEW_LABEL, appendDecision, approvedByOwner, decisionEntry, eventLine, mergeMode, terminalEvent, ticketBranch, workerIdentity} from '../../loop';
+import {APPROVAL_ENTRY, OWNER_REVIEW_LABEL, appendDecision, approvalComment, approvedByOwner, decisionEntry, eventLine, mergeMode, terminalEvent, ticketBranch, workerIdentity} from '../../loop';
 import type {Command, CommandContext} from '../command';
 
 function refuse(message: string): void {
@@ -34,7 +34,7 @@ export const approve: Command = {
   needs: 'loop',
   flags: ['json'],
   help: `  approve <n> [--json]
-                   Record the owner's approval of ticket <n>'s pull request ahead of time, under the issue's Decisions section;
+                   Record the owner's approval of ticket <n>'s pull request ahead of time, as a comment on the issue whose author is checked;
                    the engine then merges it once green and verified (exit 1 when it refuses: the ticket does not say
                    owner reviews, it is closed or merged, or a worker runs the command)`,
   run(ctx) {
@@ -59,6 +59,10 @@ export const approve: Command = {
     if (!approvedByOwner(view.stdout)) {
       const body = appendDecision(view.stdout, decisionEntry(APPROVAL_ENTRY, login, now.toISOString().slice(0, 10)));
       if (tracker.apply({kind: 'body', ticket: issue, body}, {whole: true}).exitCode !== 0) return refuse(`could not update #${issue}`);
+    }
+    // The comment is the proof: the tracker names its author, which text in the body cannot show.
+    if (tracker.apply({kind: 'comment', ticket: issue, body: approvalComment('approved')}, {whole: true}).exitCode !== 0) {
+      return refuse(`could not record the approval on #${issue}`);
     }
     const released = release(ctx, issue, open);
     if (!released) console.error(`approve: recorded the approval, but could not remove the ${OWNER_REVIEW_LABEL} label from #${issue} or its pull request; remove it by hand`);

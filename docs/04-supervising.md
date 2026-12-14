@@ -70,6 +70,19 @@ anything merges it, even when the ticket is approved again. Never move the
 `owner-review` label by hand: `orient` names an issue that carries it with no
 open pull request, which the engine skips.
 
+`merge` decides whether a pull request waits for the owner from the pull
+request itself: every issue its head branch or a closing reference names, read
+from the tracker as it is then. The caller's environment plays no part. One of
+them that says owner reviews holds the pull request until an approval is
+proved. `approve` records the approval as a comment on the issue, and
+`send-back` records the withdrawal the same way, beside the Decisions entry
+each writes. An approval counts only when the tracker names its author and
+that account may approve: the repository's owner, or an account in the
+config's `owners`. A Decisions entry written in the old form counts only when
+the issue's edit history shows such an account wrote it. A withdrawal counts
+from anyone, since it can only hold a pull request back. On a tracker other
+than GitHub no approval can be proved, so the owner merges.
+
 ### What it tells the owner, and when
 
 Both forms tell the owner what they leave for them. A `halt`, a `timeout`, a

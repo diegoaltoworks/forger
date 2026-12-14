@@ -139,6 +139,8 @@ again. An engine outside a git work tree, as a plugin installed as a plain copy 
 
 Before that look, `verify` and `merge` check which engine they run from. A worker whose `FORGER_PLUGIN_ROOT` names another engine than the one running the command (links resolved) is refused with exit 1: no verdict, no status, no merge and no tracker call. The refusal prints the same command through the engine that started the worker, and is recorded as a `worker_denied` event under the rule `other-engine`. It halts nothing and declines nothing: the worker runs the printed command. A session with no worker role is never refused by it.
 
+`merge` reads the ticket from the pull request: its head branch and its closing references, each issue read from the tracker as it is then. A ticket that says owner reviews holds the pull request unless the owner's approval is proved: an approval comment whose author, as the GitHub API reports it, is the repository's owner or an account in the config's `owners`, or an old-form Decisions entry that the issue's edit history shows such an account wrote. The latest approval or withdrawal that counts decides; a withdrawal counts from anyone. An issue that cannot be read holds the pull request too. A ticket marked when green merges as before.
+
 `verify --pr <n> --json` runs an independent check of a PR against its ticket
 (ADR 0010). It builds the verifier's input from the ticket's acceptance
 criteria, the diff against the base and the gate result for the PR head, and

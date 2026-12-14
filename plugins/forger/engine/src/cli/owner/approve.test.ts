@@ -71,6 +71,7 @@ describe('approve', () => {
     const {commands} = await cli(['approve', '7'], {open: [{number: 9, labels: [{name: 'owner-review'}]}]});
     const body = edits(commands).find(c => c.startsWith('gh issue edit 7 --body'));
     expect(body).toContain(`- ${today()}, the-owner: approved`);
+    expect(commands.some(c => c.includes('forger:approval'))).toBe(true);
     expect(commands).toContain('gh pr edit 9 --remove-label owner-review');
     expect(edits(commands).some(c => c.includes('--remove-label') && c.startsWith('gh issue edit 7'))).toBe(true);
     const last = JSON.parse(readFileSync(join(root, '.forger', 'events.jsonl'), 'utf-8').trim().split('\n').at(-1) as string);
