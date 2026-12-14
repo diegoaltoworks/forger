@@ -162,7 +162,7 @@ describe('link-blockers', () => {
       return '{}';
     };
     const out = JSON.parse(await capture(['link-blockers', '--issue', '7', '--json'], run));
-    expect(out).toEqual({issue: 7, linked: [5], already: []});
+    expect(out).toEqual({issue: 7, linked: [5], already: [], missing: []});
     expect(calls.filter(c => c.includes('addBlockedBy'))).toHaveLength(1);
   });
 });

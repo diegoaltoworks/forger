@@ -30,12 +30,16 @@ describe('backlogSource', () => {
   });
 });
 
+const noTracker = (): never => {
+  throw new Error('no tracker needed');
+};
+
 describe('openBacklog', () => {
   test('local and none select from backlog.json and never call gh', () => {
     for (const kind of ['local', 'none'] as const) {
       const backlog = openBacklog(project(), mergeConfig({tracker: {kind}}), () => {
         throw new Error('gh must not be called');
-      });
+      }, noTracker);
       expect(backlog.next()).toBe('from_file');
     }
   });
@@ -60,7 +64,7 @@ describe('openBacklog', () => {
         },
       },
     ]);
-    const backlog = openBacklog(project(), mergeConfig({tracker: {kind: 'github'}}), () => response);
+    const backlog = openBacklog(project(), mergeConfig({tracker: {kind: 'github'}}), () => response, noTracker);
     expect(backlog.next()).toBe('issue-4');
   });
 
@@ -92,7 +96,7 @@ describe('openBacklog', () => {
         },
       },
     ]);
-    const backlog = openBacklog(root, mergeConfig({tracker: {kind: 'github'}}), () => response);
+    const backlog = openBacklog(root, mergeConfig({tracker: {kind: 'github'}}), () => response, noTracker);
     expect(backlog.isCompleted('issue-4')).toBe(false);
     expect(backlog.isCompleted('issue-5')).toBe(false);
     expect(backlog.isCompleted('issue-6')).toBe(true);

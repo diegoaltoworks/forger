@@ -11,6 +11,8 @@ export interface LinkResult {
   issue: number;
   linked: number[];
   already: number[];
+  /** Declared blockers that do not exist; reported, never linked. */
+  missing: number[];
 }
 
 function readIssue(tracker: Tracker, issue: number) {
@@ -25,10 +27,15 @@ export function linkBlockers(tracker: Tracker, issue: number): LinkResult {
   const declared = parseBlockedBy(me.body);
   const todo = blockersToLink(issue, declared, me.native);
   const linked: number[] = [];
+  const missing: number[] = [];
   for (const blocker of todo) {
-    const other = readIssue(tracker, blocker);
+    const other = tracker.links(blocker);
+    if (!other) {
+      missing.push(blocker);
+      continue;
+    }
     tracker.apply({kind: 'block', blocked: me.ref, blocker: other.ref});
     linked.push(blocker);
   }
-  return {issue, linked, already: declared.filter(n => n !== issue && me.native.includes(n))};
+  return {issue, linked, missing, already: declared.filter(n => n !== issue && me.native.includes(n))};
 }
