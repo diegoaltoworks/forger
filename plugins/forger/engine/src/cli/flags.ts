@@ -10,6 +10,7 @@ export const FLAGS = {
   iterations: {type: 'string', short: 'n', default: '1'},
   continuous: {type: 'boolean', default: false},
   detach: {type: 'boolean', default: false},
+  wait: {type: 'boolean', default: false},
   once: {type: 'boolean', default: false},
   unit: {type: 'boolean', default: false},
   json: {type: 'boolean', default: false},
