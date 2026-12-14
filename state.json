@@ -389,7 +389,10 @@
       "ticket": "issue-865",
       "pid": null,
       "session_id": "e4e543ae-706c-4c9f-bf06-9a53ad5c4e9e",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-14T06:16:07.199Z",
       "plan": {
         "stages": [
