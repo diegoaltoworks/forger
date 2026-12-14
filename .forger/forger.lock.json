@@ -1,4 +1,5 @@
 {
+  "forger": "0.5.0",
   "packs": [
     {
       "id": "base",
@@ -64,15 +65,15 @@
     },
     {
       "id": "safety",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "files": [
         {
           "path": ".forger/opinions/safety.md",
-          "sha256": "332d07ae533c9dbd2b5cfe77b3a1d60621673c94957796c2b702b543a29bc269"
+          "sha256": "9a73cd4efa9410a92f4a92f2d8b6ae45ea1ac4b5e909ae1637b05442d4387d18"
         },
         {
           "path": ".forger/safety.json",
-          "sha256": "67c256049a81bbb8a88f80fb86e923f02c7f99413a469de2e9ecdbb23493d315"
+          "sha256": "615debe49abc11bb231966d8d967d04db1d9ff5fcce09274c49fbfe710b8d1f8"
         },
         {
           "path": ".forger/templates/access-review.md",

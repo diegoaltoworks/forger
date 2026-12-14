@@ -1,7 +1,7 @@
 import {VIEWER_COMMAND} from '../backlog';
 import {loopAccounts, ticketNaming} from '../config';
 import {filedLabels} from '../tracker';
-import {ciConfigured, issueNumber, mergePr, parseAllEvents, recover as recoverHalt, standingHalt, ticketBranch, unresolvedTickets, verdictsHome, updateBranch, viewPr, waitForNewHead, behindState, type OpenPrPorts, type TicketNow} from '../loop';
+import {ciConfigured, guardFilesOfPr, issueNumber, mergePr, parseAllEvents, recover as recoverHalt, standingHalt, ticketBranch, unresolvedTickets, verdictsHome, updateBranch, viewPr, waitForNewHead, behindState, type OpenPrPorts, type TicketNow} from '../loop';
 import type {Command, CommandContext} from './command';
 import {verifyOne} from './verify';
 
@@ -47,6 +47,7 @@ export function openPrPorts(ctx: CommandContext): OpenPrPorts {
         verdictsDir: verdictsHome(ctx.run(), ctx.projectRoot, config.paths.verdicts),
         timeoutMs: parseInt(ctx.values.timeout as string, 10) * 1000,
         ticketNaming: ticketNaming(config),
+        guardFiles: () => guardFilesOfPr(ctx.run(), ctx.projectRoot, pr),
         delivered: {tracker: () => ctx.tracker(), intakeLabel: config.tracker.label},
       });
       if (r.ticket_warning) console.error(r.ticket_warning);

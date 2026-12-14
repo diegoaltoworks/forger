@@ -99,6 +99,23 @@ by the guarded actions it names plainly. The default rules:
   allowed when `.forger/hooks.json` lists the server in `"servers"`, for example
   `{"servers": ["grafana"]}`, and refused otherwise. It is always
   on, and no policy file drops it.
+- Actions that would widen a worker's own way to a merge, each always on and
+  dropped by no policy file: `review-write` (approving or dismissing a review,
+  by `gh pr review --approve`, the reviews and dismissals endpoints, or the review
+  mutations); `workflow-run` (starting, enabling, re-running or cancelling a
+  workflow or run by hand); `repo-config` (setting or deleting a secret or a
+  variable, and editing the repository's settings, hooks, keys, collaborators or
+  environments); `issue-edit` (editing an issue's body, title, labels or state,
+  or closing, reopening, locking or deleting it; a worker comments, and the
+  claim by assignee stays allowed); `git-hooks` (`--no-verify`, `commit -n`,
+  `core.hooksPath` in a `-c` or `git config`, and the variables that switch git's
+  hooks off or redirect them); and `approval-post` (`approve`, and a comment that
+  carries the approval marker, the Decisions line `approve` writes). The last one
+  matters because a worker that pushes with the owner's own token posts a
+  comment as the owner, so the proof of who approved holds only if a worker
+  cannot write one. A worker with an identity of its own is the strong form; the
+  hook is the guard where it has none. The engine itself still edits issues and
+  labels: the hook judges a worker's calls only.
 - `no-project`: a worker whose working directory has no project root, except a
   lone `cd` back into a project. The
   worker is identified before the root is looked for, so leaving the project
@@ -238,6 +255,20 @@ supervisor and the workflows.
 A dependency bot sits beside the pass. When `setup` installs the safety pack and
 finds a Renovate or Dependabot configuration, it prints the setting for the same
 cooldown and the setting that groups patch and minor updates. It writes neither.
+
+## A pull request that touches a guard file is held for the owner
+
+A change to the files that guard the project is judged by the very change
+it makes, so it is merged by the owner whatever the ticket's Merge section says.
+The guard files are the hook's configuration, the harness settings that install
+the hook, the workloop configuration (the gates and the verify settings), the
+safety configuration, and the CI workflows, plus the globs under `guard_paths` in
+`.forger/safety.json`. A project adds to the defaults and cannot remove them; a
+project with no `guard_paths` has the defaults. `merge` refuses such a pull
+request and says which files hold it, and the loop leaves it open for the owner
+as for an `owner reviews` ticket. An approval ahead of time does not lift the
+hold. A pull request whose changed files cannot be read is held too. The held
+pull request is the owner's to read with the threat note in front of them.
 
 ## Access is reviewed
 

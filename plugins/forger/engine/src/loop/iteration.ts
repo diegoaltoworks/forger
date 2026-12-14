@@ -27,6 +27,7 @@ import type {StoredPlan} from '../pipeline';
 import {formatIterationLog} from './iteration-log';
 import type {Logger} from './logger';
 import {verifyMerged} from './merged';
+import {guardFilesOfPr} from './held';
 import {approvedAhead, approvedMergeReason, effectiveMergeMode, issueOfTicket, ownerReviewLabelCommands, settleOwnerMerges, textNow} from './owner-review';
 import {decideOutcome, type Outcome} from './outcome';
 import type {PrFact} from './pr-checks';
@@ -98,6 +99,16 @@ export interface Placement {
 export function lastCommits(git: CommandRunner, branch: string): string[] {
   const out = git(`git log -3 --format="%h %s" ${quote(branch)}`);
   return out === '' ? [] : out.split('\n');
+}
+
+/** Whether the pull request changes a guard file; one whose diff cannot be read counts as held. */
+function touchesGuard(ctx: IterationContext, pr: number | undefined): boolean {
+  if (pr === undefined) return false;
+  try {
+    return guardFilesOfPr(ctx.gitRunner, ctx.projectRoot, pr).length > 0;
+  } catch {
+    return true;
+  }
 }
 
 function verify(ctx: IterationContext): string | null {
@@ -270,7 +281,7 @@ export async function runIteration(
     backlogCompleted,
     unclean: gitFacts.merged && !placement ? verify(ctx) : null,
     verdict: verdictSinceSendBack(verdictOf(ctx, gitFacts.pr, root), gitFacts.pr?.head, ticket === attemptedTask ? sentBack : null),
-    ownerReviews: effectiveMergeMode(ticketText) === 'owner reviews',
+    ownerReviews: effectiveMergeMode(ticketText) === 'owner reviews' || touchesGuard(ctx, gitFacts.pr?.number),
     conflictStop,
     engineChanged,
   });

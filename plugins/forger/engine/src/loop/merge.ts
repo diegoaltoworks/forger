@@ -12,6 +12,7 @@ import {MERGED_LABEL, type CommandRunner, type Tracker} from '../ports';
 import {MERGED_LABEL_SPEC, deliveredLabels} from './labels';
 import {verdictRefusal, readVerdicts} from './verdict-store';
 import type {VerdictRecord} from './verify-input';
+import {guardHoldReason} from './held';
 import {issueOfTicket, ownerReviewRefusal, type MergeMode} from './owner-review';
 import {ticketFromBranch} from './run-facts';
 import {closingReferenceRefusal} from './verify-subject';
@@ -63,6 +64,8 @@ export interface MergeOptions {
   timeoutMs: number;
   /** Who merges the ticket; `owner reviews` makes the merge refuse. */
   mode?: MergeMode;
+  /** The guard files the pull request changes; a pull request that changes one is held for the owner. A read that throws holds it too. */
+  guardFiles?: () => string[];
   /** How a pull request names its ticket; `key-in-title` refuses a body with a closing reference. */
   ticketNaming?: 'closing-reference' | 'backlog-id' | 'key-in-title';
   /** Where the ticket is closed after a merge the code host will not close it for. */
@@ -141,6 +144,15 @@ export async function mergePr(run: CommandRunner, opts: MergeOptions): Promise<M
   const sleep = opts.sleep ?? (ms => new Promise<void>(r => setTimeout(r, ms)));
   const owned = ownerReviewRefusal(opts.mode ?? 'when green', opts.pr);
   if (owned) return result(opts.pr, null, owned);
+  if (opts.guardFiles) {
+    let held: string | null;
+    try {
+      held = guardHoldReason(opts.guardFiles(), opts.pr);
+    } catch (e) {
+      held = `PR #${opts.pr}: its changed files could not be read to check for guard files (${(e as Error).message}); the owner merges it`;
+    }
+    if (held) return result(opts.pr, null, held);
+  }
   if (opts.ticketNaming === 'key-in-title') {
     const refused = closingReferenceRefusal(opts.ticketNaming, bodyOf(run, opts.pr));
     if (refused) return result(opts.pr, null, refused);
