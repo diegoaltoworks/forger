@@ -18,6 +18,7 @@ function ports(decision: 'pass' | 'block' | 'unclear') {
     },
     resume: d => calls.push(`resume ${d}`),
     haltTexts: () => [],
+    mergedPrOfTicket: () => null,
     unresolved: t => t,
   };
   return {p, calls};
@@ -78,5 +79,23 @@ describe('recover', () => {
     expect((await recover(null, p)).kind).toBe('none');
     expect((await recover(ev('unverified', 'odd'), p)).recovered).toBe(false);
     expect(calls).toEqual([]);
+  });
+});
+
+describe('recover a nothing-merged halt', () => {
+  const reason = '"issue-5" reads completed in the backlog but nothing merged into main. feat/issue-5 is pushed.';
+  test('recover clears a nothing-merged halt when the ticket\'s pull request is merged, and keeps it otherwise', async () => {
+    const {p, calls} = ports('pass');
+    const kept = await recover(ev('halted', reason), p);
+    expect(kept.recovered).toBe(false);
+    expect(calls).toEqual([]);
+    const merged = await recover(ev('halted', reason), {...p, mergedPrOfTicket: t => (t === 'issue-5' ? 12 : null)});
+    expect(merged.recovered).toBe(true);
+    expect(merged.detail).toContain('PR #12');
+    expect(calls).toEqual([`resume ${merged.detail}`]);
+  });
+  test('only that halt text is recovered', () => {
+    expect(recoveryFor('halted', reason)).toEqual({action: 'check_ticket_merged'});
+    expect(recoveryFor('halted', 'Manual halt').action).toBe('keep');
   });
 });

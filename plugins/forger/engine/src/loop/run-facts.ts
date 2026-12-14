@@ -10,6 +10,8 @@
  * - branch: read from the reflog entries written during the run, because a
  *   worker that merged usually deletes its branch and returns to base, leaving
  *   no other local trace of which ticket it took.
+ *   When the PR cannot be read by branch (the branch was deleted, the call
+ *   failed), the tracker's closing PR for the ticket is asked before ancestry.
  * - pushed: the branch exists on the remote.
  * - pr: the branch's PR and its CI result, so a merge made on red checks is
  *   told from a green one.
@@ -17,9 +19,26 @@
  * The parsers are pure; the git calls go through the injectable CommandRunner.
  */
 
-import type {CommandRunner} from '../ports';
+import type {CommandRunner, Tracker} from '../ports';
 import {quote} from '../tracker';
+import {issueNumber} from './decline';
 import {ciConfigured, viewPr, type PrFact} from './pr-checks';
+
+/** The merged pull request that closed a ticket, per the tracker; null when none, or when the tracker cannot say. */
+export type ClosingPr = (ticket: string) => number | null;
+
+/** Asks the tracker for a ticket's merged closing PR; an unreadable tracker answers null, so ancestry stays the fallback. */
+export function closingPrOf(tracker: Tracker): ClosingPr {
+  return ticket => {
+    const issue = issueNumber(ticket);
+    if (issue === null) return null;
+    try {
+      return tracker.ticketFacts([issue]).get(issue)?.mergedPr ?? null;
+    } catch {
+      return null;
+    }
+  };
+}
 
 export interface RunSnapshot {
   baseSha: string;
@@ -113,14 +132,21 @@ export function gatherFacts(
   run: CommandRunner,
   baseBranch: string,
   before: RunSnapshot,
-  knownBranch?: string
+  knownBranch?: string,
+  closingPr?: ClosingPr
 ): GitRunFacts {
   const after = remoteBase(run, baseBranch);
   const branch = knownBranch ?? branchOfRun(run, baseBranch, before);
 
   const pushed = branch !== null && run(`git ls-remote --heads origin ${quote(branch)}`) !== '';
 
-  const pr = branch ? viewPr(run, branch, ciConfigured(run, baseBranch)) : null;
+  const ci = branch ? ciConfigured(run, baseBranch) : false;
+  let pr = branch ? viewPr(run, branch, ci) : null;
+  const ticket = ticketFromBranch(branch);
+  if (pr === null && ticket !== null && closingPr) {
+    const number = closingPr(ticket);
+    if (number !== null) pr = viewPr(run, number, ci) ?? {number, state: 'MERGED', merged: true, checks: 'pending', checks_ok: false, failing_checks: [], head: null};
+  }
   // A known branch means the reflog at hand is not the run's, so its commits are not either.
   const own = knownBranch === undefined && ownCommitOnBase(run, after, before);
 

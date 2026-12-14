@@ -162,6 +162,7 @@ describe('recovering a set-aside halt', () => {
       verify: async () => ({decision: 'pass', open: []}),
       fileTicket: () => '',
       resume: d => void resumed.push(d),
+      mergedPrOfTicket: () => null,
       haltTexts: () => texts,
       unresolved: tickets => unresolvedTickets(tickets, entries, t => now[t] ?? null),
     };

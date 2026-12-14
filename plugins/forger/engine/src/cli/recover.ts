@@ -1,7 +1,7 @@
 import {VIEWER_COMMAND} from '../backlog';
 import {loopAccounts, ticketNaming} from '../config';
 import {filedLabels} from '../tracker';
-import {ciConfigured, guardFilesOfPr, issueNumber, mergePr, parseAllEvents, recover as recoverHalt, standingHalt, ticketBranch, unresolvedTickets, verdictsHome, updateBranch, viewPr, waitForNewHead, behindState, type OpenPrPorts, type TicketNow} from '../loop';
+import {ciConfigured, closingPrOf, guardFilesOfPr, issueNumber, mergePr, parseAllEvents, recover as recoverHalt, standingHalt, ticketBranch, unresolvedTickets, verdictsHome, updateBranch, viewPr, waitForNewHead, behindState, type OpenPrPorts, type TicketNow} from '../loop';
 import type {Command, CommandContext} from './command';
 import {verifyOne} from './verify';
 
@@ -86,6 +86,7 @@ export const recover: Command = {
       },
       resume: detail => runner.recoverHalt(detail),
       haltTexts: () => runner.haltTexts(),
+      mergedPrOfTicket: ticket => closingPrOf(ctx.tracker())(ticket),
       unresolved: tickets => unresolvedTickets(tickets, runner.setAsides(), ticket => ticketNow(ctx, ticket)),
     });
     console.log(values.json ? JSON.stringify(result) : result.detail);

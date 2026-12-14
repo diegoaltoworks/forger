@@ -212,4 +212,34 @@ describe('takeSnapshot and gatherFacts', () => {
     });
     expect(facts.merged).toBe(false);
   });
+
+  describe('the tracker\'s closing pull request', () => {
+    const gone = {
+      "git rev-parse 'origin/main'": 'bbb',
+      'git reflog --format=%gs': 'checkout: moving from main to feat/issue-5',
+      'git reflog --format="%H %gs"': 'c1 commit: feat: x',
+      'git branch --show-current': 'main',
+      'gh pr view 9 --json number,state,mergedAt,statusCheckRollup,headRefOid': prJson('MERGED', 'SUCCESS'),
+      'git ls-tree -r --name-only origin/main -- .github/workflows': '.github/workflows/ci.yml',
+    };
+    const snap = {baseSha: 'aaa', reflogLength: 0};
+
+    test('a squash-merged ticket whose branch is gone counts as merged from its closing pull request', () => {
+      const facts = gatherFacts(stubRunner(gone), 'main', snap, undefined, () => 9);
+      expect(facts.merged).toBe(true);
+      expect(facts.pr).toMatchObject({number: 9, state: 'MERGED', checks: 'success'});
+      expect(gatherFacts(stubRunner(gone), 'main', snap, undefined, () => null).merged).toBe(false);
+    });
+
+    test('the tracker\'s closing pull request is asked only when the state by branch is unknown', () => {
+      const asked: string[] = [];
+      const ask = (t: string) => (asked.push(t), 9);
+      const known = {...gone, 'gh pr view feat/issue-5 --json number,state,mergedAt,statusCheckRollup,headRefOid': prJson('OPEN', 'SUCCESS')};
+      const facts = gatherFacts(stubRunner(known), 'main', snap, undefined, ask);
+      expect(facts.merged).toBe(false);
+      expect(asked).toEqual([]);
+      gatherFacts(stubRunner(gone), 'main', snap, undefined, ask);
+      expect(asked).toEqual(['issue-5']);
+    });
+  });
 });
