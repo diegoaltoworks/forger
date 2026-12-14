@@ -1,6 +1,6 @@
 import {afterEach, describe, expect, spyOn, test} from 'bun:test';
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'fs';
-import {tmpdir} from 'os';
+import {existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'fs';
+import {hostname, tmpdir} from 'os';
 import {join} from 'path';
 
 import {claudeHooks, execRunner, gitStateStore as realGitStateStore, type GitStateOptions} from '../adapters';
@@ -2059,5 +2059,66 @@ describe('usage errors', () => {
     expect(unexpectedError(err, true)).toContain('\n');
     expect(unexpectedError(err, true).startsWith('forger: boom\n')).toBe(true);
     expect(unexpectedError('plain', false)).toBe('forger: plain');
+  });
+});
+
+describe('setup while the repository is held', () => {
+  const held = (): string => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'forger-cli-setup-')));
+    dirs.push(root);
+    mkdirSync(join(root, '.forger', 'tmp'), {recursive: true});
+    process.chdir(root);
+    process.exitCode = 0;
+    return root;
+  };
+  const args = ['setup', '--json', '--no-starter', '--gates', 'make test', '--tracker', 'local'];
+  const errors = async (argv: string[]): Promise<string> => {
+    const lines: string[] = [];
+    const spy = spyOn(console, 'error').mockImplementation((...a: unknown[]) => void lines.push(a.join(' ')));
+    try {
+      await capture(argv);
+    } finally {
+      spy.mockRestore();
+    }
+    return lines.join('\n');
+  };
+
+  test('setup refuses while a live runner holds the repository and writes nothing', async () => {
+    const root = held();
+    writeFileSync(join(root, '.forger', 'runner.lock'), String(process.pid));
+    const before = readdirSync(join(root, '.forger')).sort();
+    const err = await errors(args);
+    expect(process.exitCode).toBe(1);
+    expect(err).toContain(`pid ${process.pid}`);
+    expect(err).toContain('halt --wait');
+    expect(readdirSync(join(root, '.forger')).sort()).toEqual(before);
+    expect(existsSync(join(root, '.forger', 'workloop.config.json'))).toBe(false);
+  });
+
+  test('setup refuses while a supervisor holds the lease', async () => {
+    const root = held();
+    const now = new Date().toISOString();
+    writeFileSync(join(root, '.forger', 'tmp', 'supervisor-lease.json'), JSON.stringify({holder: `${hostname()}:${process.pid}:ab12cd34`, host: hostname(), acquired_at: now, renewed_at: now, ttl_seconds: 900}));
+    const err = await errors(['setup', '--upgrade']);
+    expect(process.exitCode).toBe(1);
+    expect(err).toContain('supervisor');
+    expect(existsSync(join(root, '.forger', 'forger.lock.json'))).toBe(false);
+  });
+
+  test('setup --force writes and names what it overrode', async () => {
+    const root = held();
+    writeFileSync(join(root, '.forger', 'runner.lock'), String(process.pid));
+    const err = await errors([...args, '--force']);
+    expect(process.exitCode ?? 0).toBe(0);
+    expect(err).toContain(`pid ${process.pid}`);
+    expect(existsSync(join(root, '.forger', 'workloop.config.json'))).toBe(true);
+  });
+
+  test('setup runs as today with a dead pid in the lock', async () => {
+    const root = held();
+    writeFileSync(join(root, '.forger', 'runner.lock'), '2147483646');
+    await capture(args);
+    expect(process.exitCode ?? 0).toBe(0);
+    expect(existsSync(join(root, '.forger', 'workloop.config.json'))).toBe(true);
   });
 });

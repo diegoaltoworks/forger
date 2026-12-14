@@ -11,6 +11,8 @@ import {markResolved, ownSessionNote, commandFilePaths, coverageAdvice, formatCo
 import {existsSync, readFileSync} from 'fs';
 import {join} from 'path';
 import {launcherOnPath} from './launcher';
+import {RunnerLock} from '../loop';
+import {readSupervisor} from './supervise/lease';
 import {formatCredentialSetup, formatSandboxSetup, setupCredential, setupSandbox, type CredentialSetup, type SandboxSetup} from './setup-sandbox';
 import {formatUnread, unreadChecks, type UnreadCheck} from './language-reach';
 import type {Command, CommandContext} from './command';
@@ -22,6 +24,24 @@ function setupRoot(ctx: CommandContext): string {
   } catch {
     return process.cwd();
   }
+}
+
+/** What holds the repository right now: a live runner's pid, then a live supervisor's. Nothing readable holds nothing. */
+function liveHolders(ctx: CommandContext): string[] {
+  const held: string[] = [];
+  try {
+    const pid = new RunnerLock(join(setupRoot(ctx), loadConfig(setupRoot(ctx)).paths.lock)).liveHolder();
+    if (pid !== null) held.push(`a runner (pid ${pid})`);
+  } catch {
+    // no readable config or lock: no runner
+  }
+  try {
+    const sup = readSupervisor(ctx);
+    if (sup !== null) held.push(`a supervisor (pid ${sup.pid ?? 'unknown'})`);
+  } catch {
+    // outside a repository there is no lease
+  }
+  return held;
 }
 
 interface LabelOutcome {
@@ -93,8 +113,8 @@ function coverageNextStep(ctx: CommandContext, chosen: string[]): CoverageAdvice
 export const setup: Command = {
   name: 'setup',
   needs: 'none',
-  flags: ['json', 'gates', 'base-branch', 'tracker', 'flavour', 'preset', 'packs', 'upgrade', 'resolved', 'harness', 'sandbox', 'credential', 'no-starter', 'starter', 'jira-site', 'jira-project'],
-  help: `  setup [--json] [--gates CMD] [--base-branch B] [--tracker KIND] [--jira-site URL --jira-project KEY] [--flavour NAME] [--packs A,B] [--harness H] [--sandbox S] [--credential KIND] [--starter NAME | --no-starter] [--upgrade] [--resolved PATH ...]
+  flags: ['force', 'json', 'gates', 'base-branch', 'tracker', 'flavour', 'preset', 'packs', 'upgrade', 'resolved', 'harness', 'sandbox', 'credential', 'no-starter', 'starter', 'jira-site', 'jira-project'],
+  help: `  setup [--json] [--gates CMD] [--base-branch B] [--tracker KIND] [--jira-site URL --jira-project KEY] [--flavour NAME] [--packs A,B] [--harness H] [--sandbox S] [--credential KIND] [--starter NAME | --no-starter] [--upgrade] [--resolved PATH ...] [--force]
                    Install the chosen opinion packs (default base and structure) into .forger/, never overwriting,
                    and record them in .forger/forger.lock.json. On a GitHub tracker it creates the loop
                    labels and makes the base branch require the forger/verify check, when the token can.
@@ -118,9 +138,20 @@ export const setup: Command = {
                    new version, refined files are kept, files both sides changed get <file>.upstream;
                    --resolved PATH (repeatable) marks a conflict resolved: for a file with a <file>.upstream beside it, the lock takes the pack's hash
                    and the .upstream file is deleted, so the next upgrade keeps the merged file; it refuses a path with no .upstream file
-                   when it wrote a file or added a pack it then runs the checks and names each one that fails (failing_checks with --json)`,
+                   when it wrote a file or added a pack it then runs the checks and names each one that fails (failing_checks with --json)
+                   It refuses, exit 1 and nothing written, while a live runner or supervisor holds the repository; run halt --wait first.
+                   --force writes anyway and names what it overrode`,
   async run(ctx) {
     const {values, pluginRoot, installedSkills} = ctx;
+    const holders = liveHolders(ctx);
+    if (holders.length > 0) {
+      if (!values.force) {
+        console.error(`setup writes into the checkout, and ${holders.join(' and ')} holds it. Run halt --wait first, then setup again (--force overrides).`);
+        process.exitCode = 1;
+        return;
+      }
+      console.error(`--force: writing although ${holders.join(' and ')} holds the checkout`);
+    }
     const resolved = values.resolved as string[] | undefined;
     if (resolved && resolved.length > 0) {
       try {
