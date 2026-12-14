@@ -105,6 +105,9 @@ export function createWorktree(run: CapturingRunner, o: WorktreeOptions): Worktr
     if (holder.kind === 'ticket') return {...base, ok: true, error: null, reused: true};
     if (holder.kind === 'other') return {...base, ok: false, error: `${path} is a worktree with ${holder.checkedOut} checked out, not ${branch}`};
   }
+  // A pull request already open for the ticket holds the work so far: build on its branch, not on a fresh base.
+    const published = run(`git fetch origin ${quote(`+refs/heads/${branch}:refs/remotes/origin/${branch}`)}`).exitCode === 0 && run(`git rev-parse --verify --quiet ${quote(`refs/remotes/origin/${branch}`)}`).exitCode === 0;
+  const onPr = quote(`origin/${branch}`);
   // An earlier attempt at the ticket leaves its branch behind (removeWorktree
   // keeps it), so a retry checks that branch out rather than failing on -b.
   const exists = run(`git rev-parse --verify --quiet ${quote(`refs/heads/${branch}`)}`).exitCode === 0;
@@ -113,9 +116,9 @@ export function createWorktree(run: CapturingRunner, o: WorktreeOptions): Worktr
   const counted = exists ? run(`git rev-list --count ${origin}..${quote(branch)}`) : null;
   const restart = counted !== null && counted.exitCode === 0 && counted.stdout.trim() === '0';
   const added = !exists
-    ? run(`git worktree add -b ${quote(branch)} ${quote(path)} ${origin}`)
+    ? run(`git worktree add -b ${quote(branch)} ${quote(path)} ${published ? onPr : origin}`)
     : restart
-      ? run(`git worktree add -B ${quote(branch)} ${quote(path)} ${origin}`)
+      ? run(`git worktree add -B ${quote(branch)} ${quote(path)} ${published ? onPr : origin}`)
       : run(`git worktree add ${quote(path)} ${quote(branch)}`);
   if (added.exitCode !== 0) return {...base, ok: false, error: failure(added)};
   return {...base, ok: true, error: null, ...(restart ? {restarted: true} : {})};

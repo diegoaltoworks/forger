@@ -17,17 +17,33 @@ export interface FoundPr {
   author: string;
   checks: ChecksConclusion;
   failing_checks: string[];
+  /** The last lines of each failing check's log, for the checks whose log could be read. */
+  failing_logs?: FailingLog[];
   /** The base branch has commits the pull request's branch lacks. */
   behind: boolean;
   /** The code host cannot merge the base into the branch by itself. */
   conflicting: boolean;
 }
 
+export interface FailingLog {
+  name: string;
+  tail: string[];
+}
+
+/** The last `lines` non-empty lines of a log, without the timestamp each line starts with. Pure. */
+export function logTail(log: string, lines = 30): string[] {
+  return log
+    .split('\n')
+    .map(l => l.replace(/^\S*\t\S*\t/, '').replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z\s?/, '').trimEnd())
+    .filter(l => l.trim() !== '')
+    .slice(-lines);
+}
+
 export type OpenPrMove =
   | {move: 'none'}
   | {move: 'finish'; pr: number}
   | {move: 'update'; pr: number}
-  | {move: 'worker'; pr: number; why: string};
+  | {move: 'worker'; pr: number; why: string; logs?: FailingLog[]};
 
 /** What the owner said when returning a pull request, and the head they said it of. */
 export interface SentBack {
@@ -63,7 +79,7 @@ export function openPrMove(found: FoundPr | null, ownerReviews: boolean, account
   if (!isLoopAccount(found.author, accounts)) return {move: 'none'};
   if (found.conflicting) return {move: 'worker', pr: found.number, why: 'it conflicts with the base branch'};
   if (found.checks === 'failure') {
-    return {move: 'worker', pr: found.number, why: failingWhy(found.failing_checks)};
+    return {move: 'worker', pr: found.number, why: failingWhy(found.failing_checks), logs: found.failing_logs ?? []};
   }
   return {move: found.behind ? 'update' : 'finish', pr: found.number};
 }
@@ -73,13 +89,19 @@ export function failingWhy(failing: string[]): string {
 }
 
 /** The prompt section that tells the worker the pull request exists and what refused it. */
-export function openPrNote(pr: number, why: string, updated = false, ownerMerges = false): string {
+export function openPrNote(pr: number, why: string, updated = false, ownerMerges = false, logs: FailingLog[] = []): string {
   return [
     '## An open pull request',
     `PR #${pr} for this ticket is already open; the engine did not merge it: ${why}.`,
     ownerMerges
       ? `Work on its branch (fetch it first): act on that reason, run the gates, push, then run \`verify\` on PR #${pr}. Do not run \`merge\`: the owner merges it. Do not open a second pull request.`
       : `Work on its branch: fix what refused it, run the gates, push, then run \`verify\` and \`merge\` on PR #${pr}. Do not open a second pull request.`,
+    ...(logs.length > 0
+      ? [
+          'Rebase on the base branch and fix the failing check before anything else. The end of each failing check\'s log:',
+          ...logs.flatMap(l => [`### ${l.name}`, '```', ...l.tail, '```']),
+        ]
+      : []),
     ...(updated ? ['The engine merged the base branch into the pull request\'s branch on the remote: fetch that branch and build on its new head.'] : []),
   ].join('\n');
 }

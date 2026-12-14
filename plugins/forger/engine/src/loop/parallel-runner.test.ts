@@ -83,7 +83,7 @@ describe('parallelism 2', () => {
   test('a fetch that fails when a worker is placed is waited out and halts nothing', async () => {
     let fetches = 0;
     const capture = (cmd: string): CommandResult => {
-      if (cmd.startsWith('git fetch') && ++fetches > 1 && fetches < 4) return {stdout: '', stderr: 'timed out after 120s', exitCode: 124};
+      if (cmd.startsWith("git fetch origin 'main'") && ++fetches > 1 && fetches < 4) return {stdout: '', stderr: 'timed out after 120s', exitCode: 124};
       return ok();
     };
     const t = setup(2, only('tk_a', 'tk_b'), slow, () => '', capture);

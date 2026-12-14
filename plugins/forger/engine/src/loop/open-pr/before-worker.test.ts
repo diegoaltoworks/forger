@@ -12,7 +12,7 @@ import type {PrFact} from '../pr-checks';
 import {decideOutcome, type RunFacts} from '../outcome';
 import {AutomationRunner} from '../runner';
 import type {Decision} from '../verdict';
-import {beforeWorker, greenPrLine, greenPrs, openPrMove, sentBackOf, verdictSinceSendBack, type FoundPr, type OpenPrPorts} from '.';
+import {beforeWorker, greenPrLine, greenPrs, logTail, openPrMove, sentBackOf, verdictSinceSendBack, type FoundPr, type OpenPrPorts} from '.';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -126,6 +126,24 @@ describe('an open pull request before a worker', () => {
     await r.runIteration(1);
     expect(calls.verify).toEqual([]);
     expect(calls.agent[0].prompt).toContain('failing checks: gates');
+  });
+
+  test('the worker prompt for a ticket with a failing pull request names the check and its last log lines', async () => {
+    const calls = fresh();
+    const failing: FoundPr = {...green, checks: 'failure', failing_checks: ['gates'], failing_logs: [{name: 'gates', tail: ['expected 1', 'received 2']}]};
+    const {runner: r} = runner(ports(failing, 'pass', calls), calls);
+    await r.runIteration(1);
+    const prompt = calls.agent[0]?.prompt ?? '';
+    expect(prompt).toContain('PR #75');
+    expect(prompt).toContain('### gates');
+    expect(prompt).toContain('expected 1\nreceived 2');
+    expect(prompt).toContain('Rebase on the base branch and fix the failing check before anything else');
+  });
+
+  test('a log is cut to its last lines without timestamps', () => {
+    const log = Array.from({length: 40}, (_, i) => `gates\tRun\t2026-01-01T00:00:00.000Z line ${i}`).join('\n');
+    const tail = logTail(`${log}\n\n`, 3);
+    expect(tail).toEqual(['line 37', 'line 38', 'line 39']);
   });
 
   test('three iterations that find the same open green pull request write no halt', async () => {
