@@ -170,7 +170,7 @@ export class AutomationRunner {
     this.outputDir = p(config.paths.output);
     this.scheduleFile = join(p(config.paths.output), 'schedule-decisions.jsonl');
     this.isAliveFn = deps.isAlive ?? pidAlive;
-    this.lock = new RunnerLock(p(config.paths.lock), deps.pid, this.isAliveFn);
+    this.lock = new RunnerLock(p(config.paths.lock), deps.pid, this.isAliveFn, deps.pluginRoot);
 
     this.gitRunner = deps.gitRunner;
     this.gitCapture = deps.gitCapture ?? capturing(deps.gitRunner);
@@ -971,6 +971,11 @@ export class AutomationRunner {
       process.exit(0);
     });
     await new Promise(() => {});
+  }
+
+  /** The folder the live runner's engine runs from, when it recorded one. */
+  runningEngineFolder(): string | null {
+    return this.lock.holderFolder();
   }
 
   statusReport(): StatusReport {

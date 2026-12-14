@@ -21,6 +21,8 @@ Pure:
   spent on it. See its README.
 - `split/` - the draft tickets of the parts a decline named. See its README.
 - `delivery/` - runs the delivery pack's commands after a merge. See its README.
+- `approval/` - what proves the owner's approval of an `owner reviews` ticket:
+  who wrote it, as the tracker reports. Pure.
 - `open-pr/` - a picked ticket's open green pull request is verified and merged
   by the engine before any worker starts. See its README.
 - `phases/` - the seconds a run spent in each phase. See its README.

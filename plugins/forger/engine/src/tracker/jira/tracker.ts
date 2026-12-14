@@ -150,6 +150,7 @@ export function jiraTracker(capture: CapturingRunner, config: Config, log: (line
       return facts;
     },
     listCommand: label => `${settings.site.replace(/\/+$/, '')}/issues/?jql=${encodeURIComponent(inProject(`labels = ${jqlString(label)}`))}`,
+    approvalProof: () => null,
     repoLabels: () => [config.label, ...ENGINE_LABELS],
     account: ((how?: WholeResult) => {
       const r = send({method: 'GET', path: '/rest/api/3/myself'});

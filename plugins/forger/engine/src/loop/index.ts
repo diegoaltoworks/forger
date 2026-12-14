@@ -26,6 +26,7 @@ export * from './logger';
 export * from './merge';
 export * from './merged';
 export * from './owner-review';
+export * from './approval';
 export * from './outcome';
 export * from './pr-checks';
 export * from './pr-body';
