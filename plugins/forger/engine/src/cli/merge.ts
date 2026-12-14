@@ -1,18 +1,44 @@
 import {ticketNaming} from '../config';
-import {eventLine, issueOfTicket, mergePr, effectiveMergeMode, terminalEvent, ticketFromBranch, verdictsHome, workerIdentity} from '../loop';
-import type {CommandRunner, Tracker} from '../ports';
+import {approvalProved, eventLine, issueOfTicket, mergeMode, mergePr, terminalEvent, ticketFromBranch, verdictsHome, workerIdentity, type MergeMode} from '../loop';
+import type {CommandRunner} from '../ports';
 import type {Command, CommandContext} from './command';
 import {markRun, moveWorkerTicket, refuseChangedEngine, refuseOtherEngine} from './verify';
 
-/** The ticket body of the worker calling `merge`; null when the caller is no worker or the issue cannot be read. */
-function workerTicketBody(tracker: () => Pick<Tracker, 'text'>, env: Record<string, string | undefined>): string | null {
-  const issue = issueOfTicket(workerIdentity(env)?.ticket ?? null);
-  if (issue === null) return null;
+interface PrTicketView {
+  headRefName: string;
+  closingIssuesReferences?: Array<{number: number}>;
+}
+
+/**
+ * Who merges the pull request, from the pull request itself: every issue its head branch or a closing
+ * reference names, as the tracker reads it now. Any one of them that says owner reviews holds the pull
+ * request unless the owner's approval of it is proved; one whose text cannot be read holds it too.
+ */
+function prMergeMode(ctx: Pick<CommandContext, 'run' | 'tracker' | 'config'>, pr: number): MergeMode {
+  let view: PrTicketView;
   try {
-    return tracker().text(issue);
+    view = JSON.parse(ctx.run()(`gh pr view ${pr} --json headRefName,closingIssuesReferences`)) as PrTicketView;
   } catch {
-    return null;
+    return 'owner reviews';
   }
+  const issues = new Set<number>();
+  const fromBranch = issueOfTicket(ticketFromBranch(view.headRefName));
+  if (fromBranch !== null) issues.add(fromBranch);
+  for (const ref of view.closingIssuesReferences ?? []) issues.add(ref.number);
+  for (const issue of issues) {
+    let body: string;
+    try {
+      const read = ctx.tracker().text(issue, {whole: true});
+      if (read.exitCode !== 0) return 'owner reviews';
+      body = read.stdout;
+    } catch {
+      return 'owner reviews';
+    }
+    if (mergeMode(body) !== 'owner reviews') continue;
+    const proof = ctx.tracker().approvalProof(issue, ctx.config.owners);
+    if (proof === null || !approvalProved(proof)) return 'owner reviews';
+  }
+  return 'when green';
 }
 
 /** The pull request's address, or nothing when it cannot be read. */
@@ -66,7 +92,7 @@ export const merge: Command = {
       verdictsDir: verdictsHome(ctx.run(), ctx.projectRoot, config.paths.verdicts),
       timeoutMs: parseInt(values.timeout as string, 10) * 1000,
       ticketNaming: ticketNaming(ctx.config),
-      mode: effectiveMergeMode(workerTicketBody(() => ctx.tracker(), ctx.deps.env ?? process.env)),
+      mode: prMergeMode(ctx, pr),
       delivered: {tracker: () => ctx.tracker(), intakeLabel: config.tracker.label},
       onMerged: () => recordOwnerMerge(ctx, pr),
     });

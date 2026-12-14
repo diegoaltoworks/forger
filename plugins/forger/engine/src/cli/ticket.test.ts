@@ -3,7 +3,6 @@ import {mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
 
-import {workerEnv} from '../loop';
 import type {CommandRunner} from '../ports';
 import {main} from './main';
 
@@ -90,6 +89,7 @@ describe('a ticket read through the configured tracker', () => {
       calls.push(cmd);
       if (cmd.includes('ABC-4')) return `${JSON.stringify({key: 'ABC-4', fields: {summary: 'The title', description, labels: ['P1'], status: {statusCategory: {key: 'new'}}}})}\n200`;
       if (cmd.startsWith('gh issue')) return JSON.stringify({labels: [], body: '## Merge\n\nwhen green\n'});
+      if (cmd.includes('--json headRefName,closingIssuesReferences')) return JSON.stringify({headRefName: 'feat/issue-4', closingIssuesReferences: []});
       if (cmd.includes('rev-parse --is-inside-work-tree')) return 'true';
       if (cmd.startsWith('git diff --name-only')) return 'src/a.ts\n';
       if (cmd.startsWith('git ')) return '';
@@ -113,10 +113,10 @@ describe('a ticket read through the configured tracker', () => {
   }
   const asked = (calls: string[]) => ({jira: calls.some(c => c.includes('ABC-4')), github: calls.some(c => c.startsWith('gh issue'))});
 
-  test("merge reads the worker's ticket from the configured tracker", async () => {
+  test("merge reads the pull request's ticket from the configured tracker", async () => {
     project(site);
     const calls: string[] = [];
-    const r = await quietly(['merge', '--pr', '12', '--json'], trackers(calls), workerEnv('issue-4', 1));
+    const r = await quietly(['merge', '--pr', '12', '--json'], trackers(calls));
     expect(r.code).toBe(1);
     expect(JSON.parse(r.out).reason).toContain('owner reviews');
     expect(asked(calls)).toEqual({jira: true, github: false});

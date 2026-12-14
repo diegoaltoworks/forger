@@ -1,6 +1,6 @@
 import {homedir} from 'os';
 
-import {appendDecision, approvedByOwner, decisionEntry, eventLine, issueOfTicket, mergeMode, OWNER_REVIEW_LABEL, postable, terminalEvent, ticketFromBranch, WITHDRAWAL_ENTRY} from '../../loop';
+import {appendDecision, approvalComment, approvedByOwner, decisionEntry, eventLine, issueOfTicket, mergeMode, OWNER_REVIEW_LABEL, postable, terminalEvent, ticketFromBranch, WITHDRAWAL_ENTRY} from '../../loop';
 import {quote} from '../../tracker';
 import type {Command, CommandContext} from '../command';
 
@@ -29,8 +29,11 @@ function withdrawApproval(ctx: CommandContext, issue: number, body: string, now:
   const who = tracker.account({whole: true});
   const login = who.exitCode === 0 ? who.stdout.trim() : '';
   if (login === '') return false;
-  const next = appendDecision(body, decisionEntry(WITHDRAWAL_ENTRY, login, now.toISOString().slice(0, 10)));
-  return tracker.apply({kind: 'body', ticket: issue, body: next}, {whole: true}).exitCode === 0;
+  if (approvedByOwner(body)) {
+    const next = appendDecision(body, decisionEntry(WITHDRAWAL_ENTRY, login, now.toISOString().slice(0, 10)));
+    if (tracker.apply({kind: 'body', ticket: issue, body: next}, {whole: true}).exitCode !== 0) return false;
+  }
+  return tracker.apply({kind: 'comment', ticket: issue, body: approvalComment('withdrawn')}, {whole: true}).exitCode === 0;
 }
 
 export const sendBack: Command = {
@@ -61,7 +64,7 @@ export const sendBack: Command = {
     const now = new Date();
     // First, so an engine that sees the ticket back in the queue also sees why.
     ctx.stateStore.appendEvent(eventLine(terminalEvent('sent_back', 0, ticket, `PR #${pr}: ${why}`, now, {head: view.headRefOid})), now);
-    if (approvedByOwner(text.stdout) && !withdrawApproval(ctx, issue, text.stdout, now)) {
+    if (!withdrawApproval(ctx, issue, text.stdout, now)) {
       return refuse(`could not withdraw the approval on #${issue}; run it again`);
     }
     if (tracker.apply({kind: 'labels', ticket: issue, add: [], remove: [OWNER_REVIEW_LABEL]}, {whole: true}).exitCode !== 0) {

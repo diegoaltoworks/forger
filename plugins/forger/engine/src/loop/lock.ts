@@ -49,8 +49,25 @@ export class RunnerLock {
   constructor(
     private file: string,
     private ownPid: number = process.pid,
-    private isAlive: (pid: number) => boolean = pidAlive
+    private isAlive: (pid: number) => boolean = pidAlive,
+    private pluginRoot?: string
   ) {}
+
+  private get engineFile(): string {
+    return `${this.file}.engine`;
+  }
+
+  /** The folder the live holder's engine runs from, when it recorded one; a record left by another pid is ignored. */
+  holderFolder(): string | null {
+    const pid = this.liveHolder();
+    if (pid === null || !existsSync(this.engineFile)) return null;
+    try {
+      const v = JSON.parse(readFileSync(this.engineFile, 'utf-8')) as {pid?: unknown; folder?: unknown};
+      return v.pid === pid && typeof v.folder === 'string' ? v.folder : null;
+    } catch {
+      return null;
+    }
+  }
 
   /** The pid in the lock file, or null when there is none. */
   holder(): number | null {
@@ -75,6 +92,7 @@ export class RunnerLock {
       if (holder !== null && holder !== this.ownPid) return {ok: false, holder};
       writeFileSync(this.file, String(this.ownPid));
     }
+    if (this.pluginRoot !== undefined) writeFileSync(this.engineFile, JSON.stringify({pid: this.ownPid, folder: this.pluginRoot}) + '\n');
     return {ok: true, tookOver: decision.action === 'takeover' ? decision.stalePid : undefined};
   }
 
@@ -83,11 +101,13 @@ export class RunnerLock {
     if (this.holder() === this.ownPid) this.remove();
   }
 
+
   private read(): string | null {
     return existsSync(this.file) ? readFileSync(this.file, 'utf-8') : null;
   }
 
   private remove(): void {
     if (existsSync(this.file)) unlinkSync(this.file);
+    if (existsSync(this.engineFile)) unlinkSync(this.engineFile);
   }
 }
