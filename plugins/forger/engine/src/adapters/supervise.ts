@@ -45,9 +45,16 @@ export interface SupervisedOptions {
   onStart?: ((pid: number) => void) | undefined;
   /** Where the input file is written; the system temp directory by default. */
   inputDir?: string;
+  /** The wall clock the time limit reads; handed in so a test needs no real suspend. */
+  now?: () => number;
+  /** How often the time limit is checked. A gap between two checks of more than twice this is a suspend. */
+  checkMs?: number;
+  /** Called with the length of each suspend taken off the time limit. */
+  onSuspend?: ((ms: number) => void) | undefined;
 }
 
 const DEFAULT_DRAIN_MS = 2000;
+const DEFAULT_CHECK_MS = 5000;
 
 function signalGroup(pid: number | undefined, signal: NodeJS.Signals): void {
   if (!pid) return;
@@ -97,7 +104,7 @@ export function runSupervised(opts: SupervisedOptions): Promise<SupervisedResult
     const finish = (result: SupervisedResult): void => {
       if (settled) return;
       settled = true;
-      clearTimeout(deadline);
+      clearInterval(deadline);
       clearTimeout(killTimer);
       opts.abort?.removeEventListener('abort', onAbort);
       child.stdout?.destroy();
@@ -109,12 +116,29 @@ export function runSupervised(opts: SupervisedOptions): Promise<SupervisedResult
       output += `\nforger: grace period of ${Math.round(graceMs / 1000)}s over; ending the worker's process group (SIGKILL)\n`;
       signalGroup(pid, 'SIGKILL');
     };
-    const deadline = setTimeout(() => {
+    // The limit counts time awake: a wall-clock jump past the check interval is
+    // a suspended machine, and its length is not charged to the run.
+    const now = opts.now ?? Date.now;
+    const checkMs = opts.checkMs ?? Math.min(DEFAULT_CHECK_MS, timeoutMs);
+    let last = now();
+    let awakeMs = 0;
+    const deadline = setInterval(() => {
+      const at = now();
+      let gap = at - last;
+      last = at;
+      if (gap > checkMs * 2) {
+        output += `\nforger: the machine was suspended for ${Math.round(gap / 1000)}s; not counted against the time limit\n`;
+        opts.onSuspend?.(gap);
+        gap = checkMs;
+      }
+      awakeMs += gap;
+      if (awakeMs < timeoutMs) return;
+      clearInterval(deadline);
       timedOut = true;
       output += `\nforger: deadline reached; signalled the worker (SIGTERM), ${Math.round(graceMs / 1000)}s grace period starts\n`;
       signalGroup(pid, 'SIGTERM');
       killTimer = setTimeout(kill, graceMs);
-    }, timeoutMs);
+    }, checkMs);
 
     const onAbort = (): void => {
       signalGroup(pid, 'SIGTERM');
@@ -141,7 +165,7 @@ export function runSupervised(opts: SupervisedOptions): Promise<SupervisedResult
     });
 
     child.on('exit', (code, signal) => {
-      clearTimeout(deadline);
+      clearInterval(deadline);
       clearTimeout(killTimer);
       // The leader is gone; anything left in its group after a timeout is a
       // straggler that already ignored SIGTERM.
