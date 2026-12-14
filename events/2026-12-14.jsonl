@@ -246,3 +246,4 @@
 {"event":"owner_told","at":"2026-12-14T23:09:09.448Z","iteration":0,"ticket":"issue-884","reason":"PR #917 feat: every project gets a workflow that merges dependency bot pull requests on green CI: https://github.com/diegoaltoworks/forger/pull/917","item":"owner_review"}
 {"event":"owner_review","at":"2026-12-14T23:09:48.220Z","iteration":487,"ticket":"issue-916","reason":"PR #918"}
 {"event":"picked","at":"2026-12-14T23:10:11.468Z","iteration":488,"ticket":"issue-883","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-14T23:15:17.904Z","iteration":488,"ticket":"issue-883","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-883/plugins/forger"}
