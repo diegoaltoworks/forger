@@ -404,7 +404,7 @@ session owns.
 <details>
 <summary><b>Keeping loops running on a host</b></summary>
 
-The [supervisor](../04-supervising.md#the-supervisor) starts and restarts the
+The [supervisor](../04-managing-the-loop.md#the-supervisor) starts and restarts the
 engines of the repositories you name. This prints what keeps it alive, for you
 to install:
 

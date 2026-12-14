@@ -76,7 +76,7 @@ a merge that lands on red anyway halts the loop.
 
 <p align="center">Open at full size: <a href="assets/diagrams/forger-events-light.svg">light</a>, <a href="assets/diagrams/forger-events-dark.svg">dark</a></p>
 
-The loop writes each step to an append-only event log, and the supervisor and the manager read it. The supervisor is a process with no AI: it starts and restarts engines and tells the owner when something waits. More: [Managing the loop](docs/04-supervising.md).
+The loop writes each step to an append-only event log, and the supervisor and the manager read it. The supervisor is a process with no AI: it starts and restarts engines and tells the owner when something waits. More: [Managing the loop](docs/04-managing-the-loop.md).
 
 The roles and what each one does and never does are in the [roles table](docs/02-the-loop.md#roles).
 
@@ -89,7 +89,7 @@ The roles and what each one does and never does are in the [roles table](docs/02
 1. [Principles](docs/01-principles.md) - the few ideas everything else follows from.
 2. [The loop](docs/02-the-loop.md) - roles, files, states and invariants.
 3. [Tickets](docs/03-tickets.md) - what a good ticket and a good PR carry.
-4. [Managing the loop](docs/04-supervising.md) - the manager's playbook, layer by layer.
+4. [Managing the loop](docs/04-managing-the-loop.md) - the manager's playbook, layer by layer.
 5. [Refining the process](docs/05-refining-the-process.md) - how the process improves itself.
 6. [Failure catalogue](docs/06-failure-catalogue.md) - failures seen in real runs, their causes and their fixes.
 7. [Roadmap](docs/07-roadmap.md) - what to build next.

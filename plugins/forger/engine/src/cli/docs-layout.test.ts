@@ -162,7 +162,7 @@ describe('the root README', () => {
     expect(events).toContain('assets/diagrams/forger-events-light.svg');
     expect(events).toContain('assets/diagrams/forger-events-dark.svg');
     expect(events).toContain('prefers-color-scheme: dark');
-    expect(events).toContain('docs/04-supervising.md');
+    expect(events).toContain('docs/04-managing-the-loop.md');
   });
 
   test('install and start commands exist', () => {

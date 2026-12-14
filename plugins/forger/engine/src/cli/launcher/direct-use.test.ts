@@ -4,7 +4,7 @@ import {resolve} from 'path';
 
 import {COMMANDS, renderHelp} from '../registry';
 
-const page = readFileSync(resolve(import.meta.dir, '../../../../../../docs/using-forger-directly.md'), 'utf-8');
+const page = readFileSync(resolve(import.meta.dir, '../../../../../../docs/reference/using-forger-directly.md'), 'utf-8');
 
 test('every command the help lists is named on the direct-use page', () => {
   const help = renderHelp();

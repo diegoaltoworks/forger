@@ -188,7 +188,7 @@ describe('approval policy by role', () => {
   });
 
   test('the approval table in the supervising guide matches the table in the engine', () => {
-    const guide = readFileSync(join(import.meta.dir, '../../../../../docs/04-supervising.md'), 'utf-8');
+    const guide = readFileSync(join(import.meta.dir, '../../../../../docs/04-managing-the-loop.md'), 'utf-8');
     const rows = guide
       .split('## Approval reference')[1]
       .split('\n')

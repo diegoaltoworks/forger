@@ -54,7 +54,7 @@ export function holdingPrs(prs: OpenPr[], issue: number): OpenPr[] {
 
 export function outsidePrAnomaly(pr: OpenPr, holds = false): string {
   const hint = holds ? `; if ${pr.author} is an account of the loop's, list it in tracker.loop_logins` : '';
-  return `PR #${pr.number} from ${pr.author} is open and the loop did not open it; triage it (docs/04-supervising.md)${hint}`;
+  return `PR #${pr.number} from ${pr.author} is open and the loop did not open it; triage it (docs/04-managing-the-loop.md)${hint}`;
 }
 
 export interface MergedPr {

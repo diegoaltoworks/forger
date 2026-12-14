@@ -15,3 +15,5 @@ This folder holds the reference pages for forger users and contributors. Read
 | [`adapters.md`](adapters.md) | The harnesses and models forger runs with |
 | [`engine.md`](engine.md) | How the engine decides outcomes, recovers and stops |
 | [`safety.md`](safety.md) | What keeps an unattended worker within bounds |
+| [`run-sandboxed.md`](run-sandboxed.md) | Running each worker in a container |
+| [`using-forger-directly.md`](using-forger-directly.md) | The `forger` launcher and the engine commands, without a session |

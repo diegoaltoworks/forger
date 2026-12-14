@@ -15,7 +15,7 @@ This page starts after the install. It walks plan, work and what to do on a halt
 
 Setup runs in each project, once, in a session in that project. Then fill in `.forger/process.md`: what the repository is and its gotchas. The worker treats the gotchas as rules. Claude Code can also install forger as a plugin, the route by hand; see the [install reference](reference/install.md#install-and-update).
 
-Each worker can also run in a container: see [Run sandboxed](run-sandboxed.md).
+Each worker can also run in a container: see [Run sandboxed](reference/run-sandboxed.md).
 
 ## 🛠️ 1. What setup left
 
@@ -140,7 +140,7 @@ keeps the loop running after the session closes.
 
 To have it survive a restart of the machine, run
 `forger supervise --unit --repos <repository>`. It prints a service definition and installs
-nothing; see [How to keep it alive](04-supervising.md#how-to-keep-it-alive).
+nothing; see [How to keep it alive](04-managing-the-loop.md#how-to-keep-it-alive).
 
 <details>
 <summary><b>What this prints</b></summary>
@@ -160,7 +160,7 @@ engine.
 
 ## 👀 4. Watch it
 
-The engine CLI answers the same questions from a shell. The install skill put `forger` on your path. See [using forger directly](using-forger-directly.md).
+The engine CLI answers the same questions from a shell. The install skill put `forger` on your path. See [using forger directly](reference/using-forger-directly.md).
 
 ```
 forger status

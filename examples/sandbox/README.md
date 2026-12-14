@@ -47,4 +47,4 @@ Then test it:
 forger check sandbox
 ```
 
-The full walk-through is in [Run sandboxed](../../docs/run-sandboxed.md).
+The full walk-through is in [Run sandboxed](../../docs/reference/run-sandboxed.md).

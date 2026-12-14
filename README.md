@@ -151,7 +151,7 @@ The owner says what to build and the manager writes tickets into the backlog. Th
 
 <p align="center">Open at full size: <a href="assets/diagrams/forger-events-light.svg">light</a>, <a href="assets/diagrams/forger-events-dark.svg">dark</a></p>
 
-The loop writes each step to an append-only event log, and the supervisor and the manager read it. The supervisor restarts the loop and tells the owner when it needs input, and the owner's answers reach the log through the manager. More: [Managing the loop](docs/04-supervising.md).
+The loop writes each step to an append-only event log, and the supervisor and the manager read it. The supervisor restarts the loop and tells the owner when it needs input, and the owner's answers reach the log through the manager. More: [Managing the loop](docs/04-managing-the-loop.md).
 
 ## 💡 Why
 
@@ -174,7 +174,8 @@ The loop writes each step to an append-only event log, and the supervisor and th
 | [Principles](docs/01-principles.md) to [Structure decays between tickets](docs/09-structure.md) | The process, in reading order |
 | [Configuration reference](docs/reference/configuration.md) | Every config field |
 | [Commands reference](docs/reference/commands.md) | Every command |
-| [Using forger directly](docs/using-forger-directly.md) | The `forger` launcher and the engine's commands, for looking at a loop without a session |
+| [Run sandboxed](docs/reference/run-sandboxed.md) | Running each worker in a container |
+| [Using forger directly](docs/reference/using-forger-directly.md) | The `forger` launcher and the engine's commands, for looking at a loop without a session |
 | [Reference index](docs/reference/README.md) | The tracker, skill slots, pipeline, adapters and engine |
 | [Failure catalogue](docs/06-failure-catalogue.md) | Failures seen in real runs, and their fixes |
 | [Roadmap](docs/07-roadmap.md) | What comes next |

@@ -33,7 +33,7 @@ describe('diagram links', () => {
     const files = pages();
     expect(files).toContain('README.md');
     const withDiagrams = files.filter(f => readFileSync(join(REPO, f), 'utf8').includes('assets/diagrams/'));
-    expect(withDiagrams).toContain('docs/04-supervising.md');
+    expect(withDiagrams).toContain('docs/04-managing-the-loop.md');
     expect(withDiagrams.flatMap(f => unlinkedDiagrams(readFileSync(join(REPO, f), 'utf8')).map(d => `${f}: ${d}`))).toEqual([]);
   });
 

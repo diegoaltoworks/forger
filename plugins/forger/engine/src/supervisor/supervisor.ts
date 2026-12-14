@@ -111,7 +111,7 @@ export function orient(i: OrientInputs): OrientPlan {
 
 export type Authority = 'alone' | 'alone_and_report' | 'owner' | 'never';
 
-/** The approval table in `docs/04-supervising.md`, as it answers the manager. */
+/** The approval table in `docs/04-managing-the-loop.md`, as it answers the manager. */
 export const APPROVAL_POLICY = {
   file_tickets: 'alone',
   queue_backlog_by_pr: 'alone',
