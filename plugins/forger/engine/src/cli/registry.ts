@@ -12,7 +12,8 @@ import {decline} from './decline';
 import {deps} from './deps';
 import {approve, decide, desk, sendBack} from './owner';
 import {ticket} from './ticket';
-import type {Command} from './command';
+import type {Command, ListedCommand} from './command';
+import {OVERVIEW, renderOverview} from './help';
 import {awaitEventCommand, events} from './events';
 import {evalCommand} from './eval';
 import {facts} from './facts';
@@ -47,7 +48,7 @@ import {critique} from './critique';
 import {replay} from './replay';
 import {gc, rebase, worktree} from './worktree';
 
-export const COMMANDS: Command[] = [
+const DECLARED: Command[] = [
   run,
   status,
   version,
@@ -106,7 +107,14 @@ export const COMMANDS: Command[] = [
   halt,
 ];
 
-export function findCommand(name: string, commands: Command[] = COMMANDS): Command | undefined {
+/** The declared commands with their summary and group, in the order of the overview. */
+export const COMMANDS: ListedCommand[] = OVERVIEW.map(({name, group, summary}) => {
+  const declared = DECLARED.find(c => c.name === name);
+  if (!declared) throw new Error(`the overview lists ${name}, which is not a command`);
+  return {...declared, group, summary};
+});
+
+export function findCommand(name: string, commands: ListedCommand[] = COMMANDS): ListedCommand | undefined {
   return commands.find(c => c.name === name);
 }
 
@@ -135,28 +143,6 @@ export function nearestName(name: string, candidates: readonly string[]): string
   return best;
 }
 
-const FOOTER = `Only one runner works a repo at a time: a second run refuses while the
-runner named in the lock file is alive.
-
-Stopping behaviour:
-  - Stops after N iterations (enforced per session)
-  - Stops if no progress for maxStallIterations (stall detection)
-  - Stops if the HALT file exists
-  - Stops on maxConsecutiveFailures consecutive failures
-
-Config: .forger/workloop.config.json in the consumer repo (see docs/reference/configuration.md).`;
-
-export function renderHelp(commands: Command[] = COMMANDS): string {
-  return `
-work loop runner
-
-Usage: forger <command> [flags], run from the consumer repo root.
-The launcher is plugins/forger/bin/forger; forger link puts it on your path.
-The long path, which every command file calls, is: bun <plugin>/bin/work.ts <command>
-
-Commands:
-${commands.map(c => c.help).join('\n')}
-
-${FOOTER}
-`;
+export function renderHelp(commands: ListedCommand[] = COMMANDS): string {
+  return renderOverview(commands);
 }
