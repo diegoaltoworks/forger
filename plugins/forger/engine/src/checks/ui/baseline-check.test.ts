@@ -46,12 +46,12 @@ describe('runBaselineCheck', () => {
     const findings = runBaselineCheck(root, config);
     expect(findings).toHaveLength(1);
     expect(findings[0]).toMatchObject({file: FILE, rule: 'baseline_changed', opinion: 'ui.baselines'});
-    expect(findings[0].detail).toContain('only the owner re-approves');
+    expect(findings[0]?.detail).toContain('only the owner re-approves');
     expect(existsSync(join(root, 'docs/screenshots/cart-phone-light.diff.png'))).toBe(true);
   });
 
   test('an approved state with no capture, or no baseline image, fails', () => {
-    expect(runBaselineCheck(project(solid(20, 5), null), config)[0].rule).toBe('capture_missing');
-    expect(runBaselineCheck(project(null, solid(20, 5)), config)[0].rule).toBe('baseline_missing');
+    expect(runBaselineCheck(project(solid(20, 5), null), config)[0]?.rule).toBe('capture_missing');
+    expect(runBaselineCheck(project(null, solid(20, 5)), config)[0]?.rule).toBe('baseline_missing');
   });
 });

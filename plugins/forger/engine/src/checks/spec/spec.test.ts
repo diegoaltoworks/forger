@@ -35,7 +35,7 @@ describe('decideSpec', () => {
     const d = decideSpec({named: ['d', 'zzz'], head, base: head});
     expect(d.findings).toEqual([]);
     expect(d.gaps.map(g => [g.opinion, g.modality])).toEqual([['spec.named-requirements-satisfied', 'MUST'], ['spec.named-requirements-satisfied', 'MUST']]);
-    expect(d.gaps[1].detail).toContain('zzz');
+    expect(d.gaps[1]?.detail).toContain('zzz');
   });
   test('SHOULD and MAY unsatisfied are warnings and information, not violations', () => {
     const d = decideSpec({named: ['c', 'e'], head, base: head});
@@ -93,8 +93,8 @@ describe('runSpecDecision', () => {
       if (cmd.startsWith('git branch')) return 'feat/issue-7';
       throw new Error('gh down');
     };
-    expect(decide(boom, provider).gaps[0].opinion).toBe('spec.ticket-names-requirements');
-    expect(decide(gh('main', ''), provider).gaps[0].opinion).toBe('spec.ticket-names-requirements');
+    expect(decide(boom, provider).gaps[0]?.opinion).toBe('spec.ticket-names-requirements');
+    expect(decide(gh('main', ''), provider).gaps[0]?.opinion).toBe('spec.ticket-names-requirements');
   });
 });
 

@@ -31,7 +31,7 @@ function git(opts: {diff?: string; untracked?: string; base?: Record<string, str
     if (cmd.startsWith('git diff')) return opts.diff ?? '';
     if (cmd.startsWith('git ls-files')) return opts.untracked ?? '';
     const shown = /^git show '[^:]*:(.+)'$/.exec(cmd);
-    return shown ? (opts.base?.[shown[1]] ?? '') : '';
+    return shown ? (opts.base?.[shown[1] ?? ''] ?? '') : '';
   };
 }
 
@@ -118,8 +118,8 @@ describe('decision numbers', () => {
     const root = repo({'docs/adr/0021-a.md': '# a', 'docs/adr/0021-b.md': '# b'});
     const out = runDecisionsCheck(root, git({}));
     expect(out.map(f => f.opinion)).toEqual(['architecture.decision-numbers-unique']);
-    expect(out[0].detail).toContain('docs/adr/0021-a.md');
-    expect(out[0].detail).toContain('docs/adr/0021-b.md');
+    expect(out[0]?.detail).toContain('docs/adr/0021-a.md');
+    expect(out[0]?.detail).toContain('docs/adr/0021-b.md');
   });
 
   test('decision records with distinct numbers are no finding', () => {

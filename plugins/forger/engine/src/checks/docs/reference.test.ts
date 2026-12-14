@@ -13,7 +13,7 @@ describe('checkCommandMentions', () => {
     const text = 'Run `forger check --json`.\nThen `forger frobnicate`.\nAnd `bun x/bin/work.ts run --nope`.\n';
     const found = checkCommandMentions('docs/a.md', text, help);
     expect(found.map(f => [f.line, f.rule])).toEqual([[2, 'unknown-command'], [3, 'unknown-flag']]);
-    expect(found[0].opinion).toBe('docs.commands-exist');
+    expect(found[0]?.opinion).toBe('docs.commands-exist');
   });
   test('passes listed commands and flags, placeholders, --help and fenced blocks', () => {
     const text = 'Use `forger run --detach` or `forger check docs`, `forger <name>`, `forger run --help`.\n\n```sh\nforger frobnicate\n```\nThe `forger-state` branch.\n';
@@ -29,7 +29,7 @@ describe('checkConfigKeys', () => {
   test('check docs fails a config key the configuration page lacks', () => {
     const found = checkConfigKeys('c.md', page(['| `repo` | x |']), ['repo', 'gates']);
     expect(found.map(f => [f.rule, f.opinion])).toEqual([['config-key-missing', 'docs.config-keys']]);
-    expect(found[0].detail).toContain('"gates"');
+    expect(found[0]?.detail).toContain('"gates"');
   });
   test('fails a row for a key the config lacks; a dotted row stands for its top key', () => {
     const found = checkConfigKeys('c.md', page(['| `verify.setup` | x |', '| `verify.generated` | x |', '| `ghost` | x |']), ['verify']);

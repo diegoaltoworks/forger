@@ -28,7 +28,7 @@ function shell(results: Record<string, {out: string; code?: number}>): CommandRu
   return cmd => {
     const hit = Object.keys(results).find(c => cmd.includes(c));
     if (hit === undefined) throw new Error('unexpected command');
-    return `${results[hit].out}\nforger-budget-exit:${results[hit].code ?? 0}\n`;
+    return `${results[hit]?.out}\nforger-budget-exit:${results[hit]?.code ?? 0}\n`;
   };
 }
 
@@ -36,9 +36,9 @@ describe('runBudgetsCheck', () => {
   test('a number worse than the baseline is a finding with both numbers', () => {
     const {findings} = runBudgetsCheck(repo([b('bundle', 'size')], {bundle: 100}), shell({size: {out: 'building\n120'}}));
     expect(findings).toHaveLength(1);
-    expect(findings[0].opinion).toBe('testing.budget-ratchet');
-    expect(findings[0].detail).toContain('120');
-    expect(findings[0].detail).toContain('100');
+    expect(findings[0]?.opinion).toBe('testing.budget-ratchet');
+    expect(findings[0]?.detail).toContain('120');
+    expect(findings[0]?.detail).toContain('100');
   });
 
   test('a number that does not cross the baseline is no finding', () => {
@@ -56,26 +56,26 @@ describe('runBudgetsCheck', () => {
   test('output that is not a number is a finding', () => {
     const {findings} = runBudgetsCheck(repo([b('bundle', 'size')], {bundle: 100}), shell({size: {out: 'done'}}));
     expect(findings).toHaveLength(1);
-    expect(findings[0].detail).toContain('not a number');
+    expect(findings[0]?.detail).toContain('not a number');
   });
 
   test('a command that fails is a finding', () => {
     const {findings} = runBudgetsCheck(repo([b('bundle', 'size')], {bundle: 100}), shell({size: {out: 'boom', code: 2}}));
-    expect(findings[0].detail).toContain('exited 2');
+    expect(findings[0]?.detail).toContain('exited 2');
   });
 
   test('a command that cannot be run is a finding', () => {
     const run: CommandRunner = () => {
       throw new Error('no shell');
     };
-    expect(runBudgetsCheck(repo([b('bundle', 'size')], {bundle: 1}), run).findings[0].detail).toContain('no shell');
+    expect(runBudgetsCheck(repo([b('bundle', 'size')], {bundle: 1}), run).findings[0]?.detail).toContain('no shell');
   });
 
   test('a budget with no baseline entry is a gap', () => {
     const {findings, gaps} = runBudgetsCheck(repo([b('bundle', 'size')]), shell({size: {out: '5'}}));
     expect(findings).toEqual([]);
     expect(gaps).toHaveLength(1);
-    expect(gaps[0].detail).toContain('--update');
+    expect(gaps[0]?.detail).toContain('--update');
   });
 
   test('no budgets file or an empty list is nothing to report', () => {

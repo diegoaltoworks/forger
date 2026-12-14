@@ -16,20 +16,20 @@ describe('keyboardFindings', () => {
     const f = keyboardFindings([walk(['a#one', 'button#ok', 'button#ok'], ['a#one', 'button#ok', 'a#late'])], BASE);
     expect(f).toHaveLength(1);
     expect(f[0]).toMatchObject({file: '/settings', rule: 'focus-trap', opinion: 'ui.keyboard'});
-    expect(f[0].detail).toContain('button#ok');
-    expect(f[0].detail).toContain('a#late');
+    expect(f[0]?.detail).toContain('button#ok');
+    expect(f[0]?.detail).toContain('a#late');
   });
 
   test('a control the Tab key never reaches is a finding', () => {
     const f = keyboardFindings([walk(['a#one', 'body'], ['a#one', 'div:nth-of-type(2)'])], BASE);
     expect(f.map(x => x.rule)).toEqual(['unreachable-control']);
-    expect(f[0].detail).toContain('div:nth-of-type(2)');
+    expect(f[0]?.detail).toContain('div:nth-of-type(2)');
   });
 
   test('a focused element with no visible change is a finding', () => {
     const f = keyboardFindings([walk(['a#one', ['button#flat', false], 'body'], ['a#one', 'button#flat'])], BASE);
     expect(f.map(x => x.rule)).toEqual(['focus-not-visible']);
-    expect(f[0].detail).toContain('button#flat');
+    expect(f[0]?.detail).toContain('button#flat');
   });
 
   test('a page whose focus visits every control and returns has no finding', () => {

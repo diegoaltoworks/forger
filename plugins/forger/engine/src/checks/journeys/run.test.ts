@@ -40,8 +40,8 @@ describe('runJourneysCheck', () => {
     const {findings} = runJourneysCheck(root, shell({'run-signup': 3}));
     expect(findings).toHaveLength(1);
     expect(findings[0]).toMatchObject({opinion: 'journeys.pass', rule: 'journey-failed'});
-    expect(findings[0].detail).toContain('"sign up" exited 3');
-    expect(findings[0].detail).toContain('some output');
+    expect(findings[0]?.detail).toContain('"sign up" exited 3');
+    expect(findings[0]?.detail).toContain('some output');
   });
 
   test('every journey passing is no finding', () => {
@@ -148,9 +148,9 @@ describe('journey timing', () => {
     const {findings} = runJourneysCheck(root, shell({}), clockOf(15.5));
     expect(findings).toHaveLength(1);
     expect(findings[0]).toMatchObject({opinion: 'journeys.timed', rule: 'journey-slower'});
-    expect(findings[0].detail).toContain('"sign up"');
-    expect(findings[0].detail).toContain('15.5s');
-    expect(findings[0].detail).toContain('10s');
+    expect(findings[0]?.detail).toContain('"sign up"');
+    expect(findings[0]?.detail).toContain('15.5s');
+    expect(findings[0]?.detail).toContain('10s');
   });
 
   test('a journey within the tolerance has no finding', () => {
@@ -166,7 +166,7 @@ describe('journey timing', () => {
     expect(out.findings).toEqual([]);
     expect(out.gaps).toHaveLength(1);
     expect(out.gaps[0]).toMatchObject({opinion: 'journeys.timed', modality: 'SHOULD'});
-    expect(out.gaps[0].detail).toContain('check journeys --update');
+    expect(out.gaps[0]?.detail).toContain('check journeys --update');
   });
 
   test('a failing journey is a finding and has no time verdict', () => {
