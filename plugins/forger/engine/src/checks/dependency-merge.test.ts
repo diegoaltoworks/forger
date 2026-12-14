@@ -62,4 +62,21 @@ describe('the dependency merge workflow', () => {
     expect(yaml).not.toContain('actions/checkout');
     expect(yaml).toMatch(/HEAD_SHA: \$\{\{ github\.event\.workflow_run\.head_sha \}\}/);
   });
+
+  test('a behind dependency pull request is asked to rebase, not failed', () => {
+    const run = runLines().join('\n');
+    const behind = run.indexOf('= "behind" ]');
+    const post = run.indexOf('context=forger/verify');
+    expect(behind).toBeGreaterThan(run.indexOf('bad_statuses'));
+    expect(behind).toBeLessThan(post);
+    expect(run.slice(behind, post)).toContain('gh pr comment "$oldest" --body "@dependabot rebase"');
+    expect(run.slice(behind, post)).toContain('exit 0');
+  });
+
+  test('one run asks at most one pull request to rebase', () => {
+    const run = runLines().join('\n');
+    expect(run).toContain('sort=created&direction=asc');
+    expect(run).toContain('oldest=$n; break');
+    expect(run.match(/@dependabot rebase/g)).toHaveLength(1);
+  });
 });
