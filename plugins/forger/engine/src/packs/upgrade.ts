@@ -8,6 +8,7 @@
 import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'fs';
 import {dirname, join} from 'path';
 
+import {readEngineVersion} from './engine-version';
 import {DEFAULT_PACKS, LOCK_PATH, loadPacks, parseLock, renderLock, sha256, type Lock, type LockedFile, type LockedPack} from './packs';
 import {forgerPath, loadConfig} from '../config';
 import {installHook, relocatableGates} from './setup';
@@ -150,7 +151,8 @@ export function runUpgrade(projectRoot: string, pluginRoot: string, run?: Comman
     return {id: locked.id, version: pack.manifest.version, files: next};
   });
 
-  const nextLock: Lock = {packs};
+  const engine = readEngineVersion(pluginRoot);
+  const nextLock: Lock = engine === null ? {packs} : {forger: engine, packs};
   const text = renderLock(nextLock);
   if (readFileSync(lockPath, 'utf-8') !== text) write(lockPath, text);
 
@@ -188,7 +190,7 @@ export function markResolved(projectRoot: string, pluginRoot: string, paths: str
     return {path, upstreamFile, hash: sha256(readFileSync(join(pack.dir, source.source), 'utf-8'))};
   });
   const hashes = new Map(pending.map(p => [p.path, p.hash]));
-  const next: Lock = {packs: lock.packs.map(p => ({...p, files: p.files.map(f => ({path: f.path, sha256: hashes.get(f.path) ?? f.sha256}))}))};
+  const next: Lock = {...(lock.forger === undefined ? {} : {forger: lock.forger}), packs: lock.packs.map(p => ({...p, files: p.files.map(f => ({path: f.path, sha256: hashes.get(f.path) ?? f.sha256}))}))};
   write(lockPath, renderLock(next));
   for (const p of pending) rmSync(p.upstreamFile);
   return logical;
