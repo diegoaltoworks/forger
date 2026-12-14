@@ -8,6 +8,7 @@ import type {Command, CommandContext} from '../command';
 import {reposOf} from '../multi';
 import {readGreenPrs, readOrient} from '../supervisor';
 import {superviseRepos} from './long';
+import {installUnit, uninstallUnit} from './install';
 import {printUnit} from './unit';
 import {detachSupervisor} from './detach';
 import {tell} from './tell';
@@ -116,7 +117,7 @@ function tick(ctx: CommandContext, repo: string, guarded = false): LoopTick {
 export const supervise: Command = {
   name: 'supervise',
   needs: 'none',
-  flags: ['once', 'repos', 'unit', 'detach', 'json'],
+  flags: ['once', 'repos', 'unit', 'install', 'uninstall', 'force', 'detach', 'json'],
   help: `  supervise --repos PATH,PATH [--json]
                    The supervisor as a process that runs until SIGTERM or SIGINT: the tick below for a loop when an event
                    arrives for it and every \`supervise.interval_seconds\`. One per loop, held by a lease; after
@@ -128,6 +129,13 @@ export const supervise: Command = {
                    Print what keeps the supervisor running on this host: a systemd user unit or a launchd agent that
                    restarts it when it fails, or under the docker sandbox a container command with a restart policy. Its
                    environment, the tracker token among it, comes from a file it names. Writes and installs nothing
+  supervise --install --repos PATH,PATH [--force] [--json]
+                   Write that definition and its environment file (owner-only; the plugin folder, tracker token, PATH
+                   and GIT_SSH_COMMAND of this environment; the names are printed, never a value), then enable it.
+                   Says whether lingering is on and prints the command that turns it on. Refuses to replace a
+                   different definition without --force
+  supervise --uninstall --repos PATH,PATH [--json]
+                   Disable the service and remove the definition and the environment file
   supervise --once [--repos PATH,PATH] [--json]
                    One tick of the supervisor, with no AI: for each loop, start or restart its engine or run \`recover\`
                    as the approval table allows, and queue the rest for the owner. Each new queued item is told on the loop's status issue
@@ -135,6 +143,8 @@ export const supervise: Command = {
   run(ctx) {
     process.title = processTitle('supervise', ctx.values.repos === undefined ? [ctx.projectRoot] : reposOf(ctx));
     if (ctx.values.detach) return detachSupervisor(ctx);
+    if (ctx.values.install) return installUnit(ctx);
+    if (ctx.values.uninstall) return uninstallUnit(ctx);
     if (ctx.values.unit) return printUnit(ctx);
     if (!ctx.values.once) {
       if (ctx.values.repos !== undefined) return superviseRepos(ctx, (loop, repo) => tick(loop, repo, true));

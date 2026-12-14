@@ -407,11 +407,14 @@ session owns.
 <summary><b>Keeping loops running on a host</b></summary>
 
 The [supervisor](../04-managing-the-loop.md#the-supervisor) starts and restarts the
-engines of the repositories you name. This prints what keeps it alive, for you
-to install:
+engines of the repositories you name. This writes and enables the service that
+keeps it alive after a reboot:
 
 ```sh
-bun "$FORGER_ROOT/bin/work.ts" supervise --unit --repos /path/to/repo,/path/to/other
+bun "$FORGER_ROOT/bin/work.ts" supervise --install --repos /path/to/repo,/path/to/other
 ```
+
+`supervise --unit` prints the definition and writes nothing; `--uninstall`
+removes what `--install` wrote.
 
 </details>
