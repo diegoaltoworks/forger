@@ -190,3 +190,4 @@
 {"event":"merged","at":"2026-12-14T10:34:17.775Z","iteration":478,"ticket":"issue-912","reason":null}
 {"event":"blocked_on_owner","at":"2026-12-14T10:34:29.864Z","iteration":478,"ticket":null,"reason":"issue-877 blocked by issue-860 (owner_review); issue-884 blocked by issue-857 (owner_review); issue-805 blocked by issue-802 (needs_human), issue-801 (needs_human); issue-883 blocked by PR #887 (open, not the loop's)"}
 {"event":"owner_told","at":"2026-12-14T10:54:38.405Z","iteration":0,"ticket":"issue-894","reason":"PR #909 feat: workers and verifiers leave no plugin records, and gc clears the ones left behind: https://github.com/diegoaltoworks/forger/pull/909","item":"owner_review"}
+{"event":"owner_told","at":"2026-12-14T10:54:38.405Z","iteration":0,"ticket":"issue-895","reason":"PR #910 feat: one command installs or updates every part of forger to one version: https://github.com/diegoaltoworks/forger/pull/910","item":"owner_review"}
