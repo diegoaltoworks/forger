@@ -69,3 +69,4 @@
 {"event":"merged","at":"2026-12-14T07:02:48.438Z","iteration":447,"ticket":"issue-868","reason":null}
 {"event":"picked","at":"2026-12-14T07:03:04.522Z","iteration":448,"ticket":"issue-869","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-14T07:07:55.315Z","iteration":448,"ticket":"issue-869","reason":"merge: cd /home/diego/work/forger/.forger/worktrees/issue-869; gh pr checks 892 2>&1 | awk -F'\\t' '{print $2}' | sort | uniq -c; bun plugins/forger/bin/work.ts rebase --ticket issue-869 --json 2>&1 | tail -1; gh pr merge 892 --squash --delete-branch 2>&1 | tail -2"}
+{"event":"worker_denied","at":"2026-12-14T07:07:59.025Z","iteration":448,"ticket":"issue-869","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-869/plugins/forger"}
