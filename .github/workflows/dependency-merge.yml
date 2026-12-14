@@ -1,7 +1,7 @@
 name: Dependency merge
 
 on:
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers] runs no pull request code; it only reads the CI result and merges a dependabot pull request on the tested commit
     workflows: [CI]
     types: [completed]
 

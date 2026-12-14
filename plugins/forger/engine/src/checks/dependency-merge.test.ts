@@ -21,7 +21,7 @@ function runLines(): string[] {
 
 describe('the dependency merge workflow', () => {
   test('the dependency merge workflow runs after CI with least permissions and pinned actions', () => {
-    expect(yaml).toMatch(/^on:\n {2}workflow_run:\n {4}workflows: \[CI\]\n {4}types: \[completed\]\n/m);
+    expect(yaml).toMatch(/^on:\n {2}workflow_run:[^\n]*\n {4}workflows: \[CI\]\n {4}types: \[completed\]\n/m);
     expect(yaml).toMatch(/^permissions:\n {2}contents: read\n/m);
     const grants = lines.filter(l => /^\s+(contents|actions|checks|deployments|id-token|issues|packages|pages|pull-requests|statuses):\s/.test(l)).map(l => l.trim());
     expect(grants).toEqual(['contents: read', 'contents: write', 'pull-requests: write', 'statuses: write']);
