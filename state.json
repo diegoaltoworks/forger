@@ -403,7 +403,10 @@
       "ticket": "issue-881",
       "pid": null,
       "session_id": "4bf3a67d-4bc7-4efd-9962-84b118eb625c",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-14T08:35:56.412Z",
       "plan": {
         "stages": [
