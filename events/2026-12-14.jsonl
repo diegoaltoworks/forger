@@ -204,3 +204,4 @@
 {"event":"branch_updated","at":"2026-12-14T13:27:48.176Z","iteration":479,"ticket":"issue-857","reason":"PR #905"}
 {"event":"owner_told","at":"2026-12-14T13:27:39.118Z","iteration":0,"ticket":null,"reason":"PR #905 is green and merge refused it: {\"pr\":905,\"merged\":false,\"checks\":\"unknown\",\"failing_checks\":[],\"reason\":\"PR #905 touches a guard file (.github/workflows/dependency-merge.yml): the owner reviews and merges it whatever the ticket says\"}","item":"green_pr"}
 {"event":"owner_told","at":"2026-12-14T13:27:39.118Z","iteration":0,"ticket":null,"reason":"PR #906 is green and merge refused it: GraphQL: 2 of 2 required status checks are expected. (mergePullRequest)","item":"green_pr"}
+{"event":"owner_told","at":"2026-12-14T13:27:39.118Z","iteration":0,"ticket":null,"reason":"PR #907 is green and merge refused it: GraphQL: 2 of 2 required status checks are expected. (mergePullRequest)","item":"green_pr"}
