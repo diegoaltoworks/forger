@@ -12,3 +12,4 @@
 {"event":"engine_started","at":"2026-12-14T05:34:43.188Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
 {"event":"picked","at":"2026-12-14T05:35:12.916Z","iteration":439,"ticket":"issue-858","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-14T05:37:09.064Z","iteration":439,"ticket":"issue-858","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-858/plugins/forger"}
+{"event":"worker_denied","at":"2026-12-14T05:37:12.798Z","iteration":439,"ticket":"issue-858","reason":"other-engine: merge from /home/diego/work/forger/.forger/worktrees/issue-858/plugins/forger"}
