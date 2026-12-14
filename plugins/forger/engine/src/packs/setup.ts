@@ -6,6 +6,7 @@
 import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from 'fs';
 import {dirname, join} from 'path';
 
+import {readEngineVersion} from './engine-version';
 import {DEFAULT_PACKS, LOCK_PATH, loadPacks, mergeLock, parseLock, renderLock, selectPacks, sha256, type Lock, type LockedFile} from './packs';
 import {hookCommandLine} from '../hooks';
 import type {CommandRunner, Harness} from '../ports';
@@ -238,7 +239,9 @@ export function runSetup(projectRoot: string, pluginRoot: string, opts: SetupOpt
 
   const lockPath = forgerPath(projectRoot, LOCK_PATH);
   const before: Lock = existsSync(lockPath) ? parseLock(readFileSync(lockPath, 'utf-8')) : {packs: []};
-  const lockText = renderLock(mergeLock(before, installs));
+  const engine = readEngineVersion(pluginRoot);
+  const locked = mergeLock(before, installs);
+  const lockText = renderLock(engine === null ? locked : {forger: engine, packs: locked.packs});
   const lockExists = existsSync(lockPath);
   const lockChanged = !lockExists || readFileSync(lockPath, 'utf-8') !== lockText;
   if (lockChanged) {

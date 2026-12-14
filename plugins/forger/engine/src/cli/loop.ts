@@ -10,6 +10,7 @@ import {cancelledReleaseLine, cancelledReleases, supervisorLine} from '../superv
 import {gitignoreLines} from '../packs';
 import {detachEngine, engineStartLine, readEngineStart} from './detach';
 import type {Command} from './command';
+import {engineFacts, engineLines} from './version/command';
 import {readSupervisor, supervisorEngineLine} from './supervise/lease';
 
 /** The marker keeps the child from restarting itself again: one restart only. */
@@ -96,9 +97,11 @@ export const status: Command = {
     const releases = cancelledReleases(ctx.run(), config.release, config.base_branch);
     const supervisor = readSupervisor(ctx);
     const anomaly = supervisorEngineLine(ctx, supervisor);
-    if (values.json) console.log(JSON.stringify({...runner.statusReport(), engine_start: readEngineStart(ctx), supervisor, anomalies: anomaly ? [anomaly] : [], cancelled_releases: releases}));
+    const engine = engineFacts(ctx, runner.runningEngineFolder());
+    if (values.json) console.log(JSON.stringify({...runner.statusReport(), engine, engine_start: readEngineStart(ctx), supervisor, anomalies: anomaly ? [anomaly] : [], cancelled_releases: releases}));
     else {
       runner.showStatus();
+      for (const line of engineLines(engine)) console.log(line);
       console.log(engineStartLine(ctx));
       if (supervisor) console.log(supervisorLine(supervisor));
       if (anomaly) console.log(`! ${anomaly}`);
