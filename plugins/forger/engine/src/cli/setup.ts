@@ -7,7 +7,7 @@ import type {Harness} from '../ports';
 import {commandFileFacts, deliveryNotConfigured, formatUntrackedCommands, modelsProblems, runChecks} from '../checks';
 import {harnessOfRoot} from './harness-of';
 import {specProvider} from './spec-provider';
-import {ownSessionNote, commandFilePaths, coverageAdvice, formatCoverageAdvice, formatSetup, failingChecksOf, formatUpgrade, formatUpgradeChecks, upgradeChangedFiles, type UpgradeChecks, readRepoFacts, type CoverageAdvice, loadPresets, offerPresets, parsePackList, runSetup, runUpgrade, trackedRuntimeFiles, formatTrackedRuntime, botAdvice, formatBotAdvice, chooseStarter, hasSourceFile, loadStarters, withStarterPacks, type StarterManifest} from '../packs';
+import {markResolved, ownSessionNote, commandFilePaths, coverageAdvice, formatCoverageAdvice, formatSetup, failingChecksOf, formatUpgrade, formatUpgradeChecks, upgradeChangedFiles, type UpgradeChecks, readRepoFacts, type CoverageAdvice, loadPresets, offerPresets, parsePackList, runSetup, runUpgrade, trackedRuntimeFiles, formatTrackedRuntime, botAdvice, formatBotAdvice, chooseStarter, hasSourceFile, loadStarters, withStarterPacks, type StarterManifest} from '../packs';
 import {existsSync, readFileSync} from 'fs';
 import {join} from 'path';
 import {launcherOnPath} from './launcher';
@@ -93,8 +93,8 @@ function coverageNextStep(ctx: CommandContext, chosen: string[]): CoverageAdvice
 export const setup: Command = {
   name: 'setup',
   needs: 'none',
-  flags: ['json', 'gates', 'base-branch', 'tracker', 'flavour', 'preset', 'packs', 'upgrade', 'harness', 'sandbox', 'credential', 'no-starter', 'starter', 'jira-site', 'jira-project'],
-  help: `  setup [--json] [--gates CMD] [--base-branch B] [--tracker KIND] [--jira-site URL --jira-project KEY] [--flavour NAME] [--packs A,B] [--harness H] [--sandbox S] [--credential KIND] [--starter NAME | --no-starter] [--upgrade]
+  flags: ['json', 'gates', 'base-branch', 'tracker', 'flavour', 'preset', 'packs', 'upgrade', 'resolved', 'harness', 'sandbox', 'credential', 'no-starter', 'starter', 'jira-site', 'jira-project'],
+  help: `  setup [--json] [--gates CMD] [--base-branch B] [--tracker KIND] [--jira-site URL --jira-project KEY] [--flavour NAME] [--packs A,B] [--harness H] [--sandbox S] [--credential KIND] [--starter NAME | --no-starter] [--upgrade] [--resolved PATH ...]
                    Install the chosen opinion packs (default base and structure) into .forger/, never overwriting,
                    and record them in .forger/forger.lock.json. On a GitHub tracker it creates the loop
                    labels and makes the base branch require the forger/verify check, when the token can.
@@ -116,9 +116,22 @@ export const setup: Command = {
                    sets the gates to its own and installs the packs it is configured for; --no-starter copies none; never overwrites
                    --upgrade installs the default packs the project lacks, then brings installed packs to this plugin's version: untouched files take the
                    new version, refined files are kept, files both sides changed get <file>.upstream;
+                   --resolved PATH (repeatable) marks a conflict resolved: for a file with a <file>.upstream beside it, the lock takes the pack's hash
+                   and the .upstream file is deleted, so the next upgrade keeps the merged file; it refuses a path with no .upstream file
                    when it wrote a file or added a pack it then runs the checks and names each one that fails (failing_checks with --json)`,
   async run(ctx) {
     const {values, pluginRoot, installedSkills} = ctx;
+    const resolved = values.resolved as string[] | undefined;
+    if (resolved && resolved.length > 0) {
+      try {
+        const done = markResolved(setupRoot(ctx), pluginRoot, resolved);
+        console.log(values.json ? JSON.stringify({resolved: done}) : done.map(p => `resolved       ${p}`).join('\n'));
+      } catch (e) {
+        console.error((e as Error).message);
+        process.exitCode = 1;
+      }
+      return;
+    }
     if (values.upgrade) {
       try {
         const upgrade = runUpgrade(setupRoot(ctx), pluginRoot, c => ctx.run()(c), harnessOfRoot(setupRoot(ctx)));
