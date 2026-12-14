@@ -36,11 +36,11 @@ function project(): string {
   return root;
 }
 
-async function out(argv: string[], pluginRoot: string): Promise<string> {
+async function out(argv: string[], pluginRoot: string, env: Record<string, string | undefined> = {HOME: tmp()}): Promise<string> {
   const lines: string[] = [];
   const spy = spyOn(console, 'log').mockImplementation((...args: unknown[]) => void lines.push(args.join(' ')));
   try {
-    await main(argv, {pluginRoot, run: () => ''});
+    await main(argv, {pluginRoot, env, run: () => ''});
   } finally {
     spy.mockRestore();
   }
@@ -75,7 +75,7 @@ describe('status and the engine', () => {
     process.chdir(root);
     writeFileSync(join(root, '.forger', 'forger.lock.json'), JSON.stringify({forger: '0.4.0', packs: []}));
     const probe = JSON.parse(await out(['status', '--json'], plugin));
-    expect(probe.engine).toEqual({version: '0.5.0', folder: plugin, running_folder: null, packs_version: '0.4.0', packs_older: true});
+    expect(probe.engine).toEqual({version: '0.5.0', folder: plugin, running_folder: null, packs_version: '0.4.0', packs_older: true, hook: null, plugin: null, warning: null});
     const text = await out(['status'], plugin);
     expect(text).toContain(`engine 0.5.0 at ${plugin}`);
     expect(text).toContain('packs installed from forger 0.4.0; run setup --upgrade');
@@ -86,6 +86,31 @@ describe('status and the engine', () => {
     writeFileSync(`${lockFile}.engine`, JSON.stringify({pid: process.pid, folder: other}));
     const running = await out(['status'], plugin);
     expect(running).toContain(`running engine at ${other} (differs from the engine this command runs from)`);
+  });
+});
+
+describe('status warns when engines differ', () => {
+  test('status warns when the hook\'s engine, the runner\'s engine or the harness plugin is another version', async () => {
+    const here = pluginAt('0.5.0');
+    const hook = pluginAt('0.4.0');
+    const installed = pluginAt('0.3.0');
+    const home = tmp();
+    mkdirSync(join(home, '.claude', 'plugins'), {recursive: true});
+    writeFileSync(join(home, '.claude', 'plugins', 'installed_plugins.json'), JSON.stringify({plugins: {'forger@market': [{installPath: installed}]}}));
+    const root = project();
+    process.chdir(root);
+    const env = {HOME: home, FORGER_PLUGIN_ROOT: hook};
+    const facts = JSON.parse(await out(['status', '--json'], here, env)).engine;
+    expect(facts.hook).toEqual({folder: hook, version: '0.4.0'});
+    expect(facts.plugin).toEqual({folder: installed, version: '0.3.0'});
+    expect(facts.warning).toBe('engines differ: hook 0.4.0, plugin 0.3.0, this command 0.5.0');
+    const text = await out(['status'], here, env);
+    expect(text).toContain(`hook engine 0.4.0 at ${hook}`);
+    expect(text).toContain(`plugin 0.3.0 at ${installed}`);
+    expect(text).toContain('! engines differ: hook 0.4.0, plugin 0.3.0, this command 0.5.0');
+
+    const same = JSON.parse(await out(['status', '--json'], here, {HOME: tmp(), FORGER_PLUGIN_ROOT: here})).engine;
+    expect(same.warning).toBeNull();
   });
 });
 

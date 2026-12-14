@@ -1,6 +1,9 @@
 import {existsSync, readFileSync} from 'fs';
 
-import {LOCK_PATH, isOlderVersion, parseLock, readEngineVersion} from '../../packs';
+import {homedir} from 'os';
+import {join} from 'path';
+
+import {LOCK_PATH, installedForger, isOlderVersion, parseLock, readEngineVersion, type EngineAt} from '../../packs';
 import {forgerPath} from '../../config';
 import type {Command, CommandContext} from '../command';
 
@@ -12,6 +15,12 @@ export interface EngineFacts {
   /** The forger version the project's packs were installed from, null when the lock does not say. */
   packs_version: string | null;
   packs_older: boolean;
+  /** The engine the project's hook line resolves to in this session. */
+  hook: EngineAt | null;
+  /** The forger plugin the harness has installed. */
+  plugin: EngineAt | null;
+  /** One line when the engines that matter are not one version. */
+  warning: string | null;
 }
 
 /** `--version` or `-V` with no value asks for the version; `release --write --version V` keeps taking one. */
@@ -21,8 +30,21 @@ export function versionArgs(argv: string[]): string[] {
   return ['version', ...argv.filter(a => !asks(a) && a !== 'version')];
 }
 
-export function engineFacts(ctx: Pick<CommandContext, 'projectRoot' | 'pluginRoot'>, runningFolder: string | null): EngineFacts {
+/** The folder the hook line runs the engine from: the plugin variable when set, else the project's own plugin folder. */
+function hookEngine(projectRoot: string, env: Record<string, string | undefined>): EngineAt | null {
+  const folder = env.FORGER_PLUGIN_ROOT || join(projectRoot, 'plugins', 'forger');
+  const version = readEngineVersion(folder);
+  return version === null ? null : {folder, version};
+}
+
+export function engineFacts(ctx: Pick<CommandContext, 'projectRoot' | 'pluginRoot' | 'deps'>, runningFolder: string | null): EngineFacts {
+  const env = ctx.deps.env ?? process.env;
   const version = readEngineVersion(ctx.pluginRoot);
+  const hook = hookEngine(ctx.projectRoot, env);
+  const plugin = installedForger(env.HOME || homedir());
+  const running = runningFolder === null ? null : readEngineVersion(runningFolder);
+  const seen = [['runner', running], ['hook', hook?.version ?? null], ['plugin', plugin?.version ?? null], ['this command', version]].filter((p): p is [string, string] => p[1] !== null);
+  const warning = new Set(seen.map(p => p[1])).size > 1 ? `engines differ: ${seen.map(([who, v]) => `${who} ${v}`).join(', ')}` : null;
   const lockPath = forgerPath(ctx.projectRoot, LOCK_PATH);
   let packs: string | null = null;
   try {
@@ -30,12 +52,15 @@ export function engineFacts(ctx: Pick<CommandContext, 'projectRoot' | 'pluginRoo
   } catch {
     packs = null;
   }
-  return {version, folder: ctx.pluginRoot, running_folder: runningFolder, packs_version: packs, packs_older: packs !== null && version !== null && isOlderVersion(packs, version)};
+  return {version, folder: ctx.pluginRoot, running_folder: runningFolder, packs_version: packs, packs_older: packs !== null && version !== null && isOlderVersion(packs, version), hook, plugin, warning};
 }
 
 export function engineLines(facts: EngineFacts): string[] {
   const lines = [`engine ${facts.version ?? 'unknown'} at ${facts.folder}`];
   if (facts.running_folder !== null) lines.push(`running engine at ${facts.running_folder}${facts.running_folder === facts.folder ? '' : ' (differs from the engine this command runs from)'}`);
+  if (facts.hook !== null) lines.push(`hook engine ${facts.hook.version ?? 'unknown'} at ${facts.hook.folder}`);
+  if (facts.plugin !== null) lines.push(`plugin ${facts.plugin.version ?? 'unknown'} at ${facts.plugin.folder}`);
+  if (facts.warning !== null) lines.push(`! ${facts.warning}`);
   if (facts.packs_version !== null) lines.push(`packs installed from forger ${facts.packs_version}${facts.packs_older ? '; run setup --upgrade' : ''}`);
   return lines;
 }

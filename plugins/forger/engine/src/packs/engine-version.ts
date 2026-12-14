@@ -1,6 +1,27 @@
 import {existsSync, readFileSync} from 'fs';
 import {join} from 'path';
 
+export interface EngineAt {
+  folder: string;
+  version: string | null;
+}
+
+/** The forger plugin Claude Code has recorded as installed, null when there is none; the first record wins. */
+export function installedForger(home: string): EngineAt | null {
+  const record = join(home, '.claude', 'plugins', 'installed_plugins.json');
+  if (!existsSync(record)) return null;
+  try {
+    const plugins = (JSON.parse(readFileSync(record, 'utf-8')) as {plugins?: Record<string, Array<{installPath?: unknown}>>}).plugins ?? {};
+    for (const [key, installs] of Object.entries(plugins)) {
+      if (key.split('@')[0] !== 'forger') continue;
+      for (const i of installs) if (typeof i.installPath === 'string') return {folder: i.installPath, version: readEngineVersion(i.installPath)};
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 /** The version in the plugin manifest of the folder the engine runs from, null when it cannot be read. */
 export function readEngineVersion(pluginRoot: string): string | null {
   const file = join(pluginRoot, '.claude-plugin', 'plugin.json');
