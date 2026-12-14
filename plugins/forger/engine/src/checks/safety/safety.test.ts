@@ -123,3 +123,16 @@ describe('checkDataForward', () => {
     expect(checkDataForward(['src/a.ts'], config)).toEqual([]);
   });
 });
+
+describe('guard_paths', () => {
+  const base = '"migration_paths": ["a"], "data_test_paths": ["b"]';
+  test('parses a list of globs', () => {
+    expect(parseSafetyConfig(`{${base}, "guard_paths": ["deploy/**"]}`).guard_paths).toEqual(['deploy/**']);
+  });
+  test('absent stays absent', () => {
+    expect(parseSafetyConfig(`{${base}}`).guard_paths).toBeUndefined();
+  });
+  test('a bad list is an error', () => {
+    expect(() => parseSafetyConfig(`{${base}, "guard_paths": [""]}`)).toThrow('guard_paths');
+  });
+});

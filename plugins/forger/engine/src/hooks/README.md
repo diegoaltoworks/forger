@@ -8,6 +8,9 @@ refuses a command that names the tracker's site when the kind is `jira`. It refu
 write to, or a `cd` into, the loop's checkout outside that worktree. While
 an engine is alive, it refuses state-changing git in the loop's checkout.
 
+It also refuses what widens a worker's own way to a merge. That is an approval,
+a workflow run, a secret, an edit of an issue and skipped git hooks.
+
 ## Files
 
 - `shell.ts` - the simple commands of a command line, with quotes, chains,
@@ -16,6 +19,8 @@ an engine is alive, it refuses state-changing git in the loop's checkout.
   rules, and the defaults a policy drops. Pure.
 - `line.ts` - the line a harness runs for the hook, which refuses a worker's call when the
   hook cannot run. Pure.
+- `worker-actions.ts` - the refused actions above, read from a simple command's
+  words. Pure.
 - `decide.ts` - the worker's and the manager's decision over a tool call.
   Pure.
 

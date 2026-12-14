@@ -1,6 +1,6 @@
 {
   "id": "safety",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Nothing secret in the repo, and stored data carried forward: secrets and migrations checked by check safety.",
   "detect": ["dir:migrations", "dir:migrate", "file:schema.prisma", "file:alembic.ini"],
   "files": [

@@ -1,5 +1,5 @@
 import {ticketNaming} from '../config';
-import {approvalProved, eventLine, issueOfTicket, mergeMode, mergePr, terminalEvent, ticketFromBranch, verdictsHome, workerIdentity, type MergeMode} from '../loop';
+import {approvalProved, eventLine, guardFilesOfPr, issueOfTicket, mergeMode, mergePr, terminalEvent, ticketFromBranch, verdictsHome, workerIdentity, type MergeMode} from '../loop';
 import type {CommandRunner} from '../ports';
 import type {Command, CommandContext} from './command';
 import {markRun, moveWorkerTicket, refuseChangedEngine, refuseOtherEngine} from './verify';
@@ -94,6 +94,7 @@ export const merge: Command = {
       ticketNaming: ticketNaming(ctx.config),
       mode: prMergeMode(ctx, pr),
       delivered: {tracker: () => ctx.tracker(), intakeLabel: config.tracker.label},
+      guardFiles: () => guardFilesOfPr(ctx.run(), ctx.projectRoot, pr),
       onMerged: () => recordOwnerMerge(ctx, pr),
     });
     if (r.ticket_warning) console.error(r.ticket_warning);

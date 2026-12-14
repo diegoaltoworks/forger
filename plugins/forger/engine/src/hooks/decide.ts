@@ -10,6 +10,7 @@ import {resolve} from 'path';
 import type {DefaultRule, HookPolicy} from './policy';
 import {isReadOnlyTool, toolServer} from './calls';
 import {programName, scriptOf, segments, type Segment} from './shell';
+import {WORKER_ACTION_MESSAGES, workerActionRule, type WorkerActionRule} from './worker-actions';
 
 export interface ToolCall {
   tool_name: string;
@@ -66,7 +67,7 @@ export const NO_PROJECT_RULE = 'no-project';
 /** The variables that say a process is a worker; clearing one in front of a command would make the hook treat it as the owner's. */
 const WORKER_VARS = /^FORGER_(ROLE|TICKET|ITERATION|WORKTREE|VERIFY_RUN)$/;
 
-type BuiltinRule = DefaultRule | typeof TRACKER_SITE_RULE | typeof VERIFY_NOTE_RULE | typeof HIDDEN_RULE | typeof NO_PROJECT_RULE;
+type BuiltinRule = DefaultRule | WorkerActionRule | typeof TRACKER_SITE_RULE | typeof VERIFY_NOTE_RULE | typeof HIDDEN_RULE | typeof NO_PROJECT_RULE;
 
 export function ruleMessage(rule: BuiltinRule, baseBranch: string): string {
   switch (rule) {
@@ -88,6 +89,8 @@ export function ruleMessage(rule: BuiltinRule, baseBranch: string): string {
       return 'Refused: the hook cannot tell what this runs. Name the program plainly: no variable or substitution as the command word, no alias for a tool, no change to the FORGER_ variables, and no tool the hook does not know.';
     case NO_PROJECT_RULE:
       return 'Refused: a worker works inside its project. Run from your worktree.';
+    default:
+      return WORKER_ACTION_MESSAGES[rule];
   }
 }
 
@@ -542,6 +545,8 @@ function judgeCommand(policy: HookPolicy, command: string, facts: WorkerFacts, r
             : words.length > 0 && (rule === 'merge' ? breaksMerge(words) : rule === 'push-base' ? breaksPush(words, facts) : breaksStatus(words));
       if (broken) return refuse(rule, command);
     }
+    const action = workerActionRule(words, {assigns: segment.assigns, readFile: facts.readFile ? p => facts.readFile!(resolve(cwd || '/', p)) : undefined, gitArgs});
+    if (action) return refuse(action, command);
     if (words.some(w => namesHost(w, facts.trackerHosts ?? []))) return refuse(TRACKER_SITE_RULE, command);
     if (!facts.verifier && reportsJudgement(words)) return refuse(VERIFY_NOTE_RULE, command);
     if (depth === 0 && (hides(segment) || tampersWithWorker(segment))) return refuse(HIDDEN_RULE, command);

@@ -25,6 +25,8 @@ export interface SafetyConfig {
   lockfile_change?: 'warn' | 'fail';
   /** Globs of the paths that handle a person's account or data; a diff on one needs a threat note. */
   sensitive_paths?: string[];
+  /** Globs of the files that guard the project (the hook, the gates, CI); a pull request that touches one is held for the owner. Added to the defaults, never in place of them. */
+  guard_paths?: string[];
   /** The periodic access review; absent or 0 is off. */
   access_review?: {every_merged: number};
 }
@@ -61,6 +63,7 @@ export function parseSafetyConfig(text: string): SafetyConfig {
     throw new SafetyConfigError('"lockfile_change" must be "warn" or "fail"');
   }
   const sensitive = obj.sensitive_paths === undefined ? undefined : globs(obj.sensitive_paths, 'sensitive_paths');
+  const guard = obj.guard_paths === undefined ? undefined : globs(obj.guard_paths, 'guard_paths');
   const review = obj.access_review;
   let accessReview: SafetyConfig['access_review'];
   if (review !== undefined) {
@@ -74,6 +77,7 @@ export function parseSafetyConfig(text: string): SafetyConfig {
     ...(audit === undefined ? {} : {audit_command: audit.trim()}),
     ...(lockfile === undefined ? {} : {lockfile_change: lockfile}),
     ...(sensitive === undefined ? {} : {sensitive_paths: sensitive}),
+    ...(guard === undefined ? {} : {guard_paths: guard}),
     ...(accessReview === undefined ? {} : {access_review: accessReview}),
   };
 }

@@ -25,6 +25,7 @@ export * from './lock';
 export * from './logger';
 export * from './merge';
 export * from './merged';
+export * from './held';
 export * from './owner-review';
 export * from './approval';
 export * from './outcome';
