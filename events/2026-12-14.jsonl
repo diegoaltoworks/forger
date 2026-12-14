@@ -175,3 +175,4 @@
 {"event":"blocked_on_owner","at":"2026-12-14T09:55:48.732Z","iteration":476,"ticket":null,"reason":"issue-877 blocked by issue-860 (untracked); issue-884 blocked by issue-857 (owner_review); issue-805 blocked by issue-802 (needs_human), issue-801 (needs_human); issue-883 blocked by PR #887 (open, not the loop's)"}
 {"event":"engine_started","at":"2026-12-14T09:59:27.554Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
 {"event":"picked","at":"2026-12-14T10:00:02.825Z","iteration":477,"ticket":"issue-860","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-14T10:06:45.568Z","iteration":477,"ticket":"issue-860","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-860/plugins/forger"}
