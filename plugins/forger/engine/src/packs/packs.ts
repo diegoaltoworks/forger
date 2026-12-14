@@ -182,6 +182,8 @@ export interface LockedPack {
 }
 
 export interface Lock {
+  /** The version of forger that last wrote the lock; absent in a lock written before it was recorded. */
+  forger?: string;
   packs: LockedPack[];
 }
 
@@ -205,7 +207,7 @@ export function mergeLock(existing: Lock, installs: Array<{manifest: Manifest; w
     for (const f of written) if (!entry.files.some(x => x.path === f.path)) entry.files.push(f);
     entry.files.sort((a, b) => a.path.localeCompare(b.path));
   }
-  return {packs};
+  return existing.forger === undefined ? {packs} : {forger: existing.forger, packs};
 }
 
 export function renderLock(lock: Lock): string {
@@ -231,7 +233,7 @@ export function parseLock(text: string): Lock {
       }),
     };
   });
-  return {packs};
+  return typeof raw.forger === 'string' && raw.forger !== '' ? {forger: raw.forger, packs} : {packs};
 }
 
 export interface PackListing {
