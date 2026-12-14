@@ -420,26 +420,7 @@
     "issue-824",
     "issue-783"
   ],
-  "set_aside_tasks": [
-    {
-      "ticket": "issue-801",
-      "reason": "Not enough time before the deadline: the ticket needs a command-context refactor plus tests across about 45 files, and about 40 minutes remain. Nothing was changed, the issue is unassigned, and the owner's \"not split\" decision is untouched.",
-      "iteration": 426,
-      "footprint": null,
-      "kind": "shared",
-      "base": "6a18ec9cced2ba8eadcc845b0a431db5526717b3",
-      "seen": "81598019c65f0171"
-    },
-    {
-      "ticket": "issue-802",
-      "reason": "Agent signaled stop - blocked or no actionable work",
-      "iteration": 427,
-      "footprint": null,
-      "kind": "shared",
-      "base": "6a18ec9cced2ba8eadcc845b0a431db5526717b3",
-      "seen": "8bb6fd2346d39799"
-    }
-  ],
+  "set_aside_tasks": [],
   "consecutive_set_asides": 0,
   "engine_hash": "561798253f02840555930746f54327872115429d2581ccfcb937e7c18df6350b",
   "last_remaining_count": 12
