@@ -251,3 +251,4 @@
 {"event":"merged","at":"2026-12-14T23:18:00.651Z","iteration":488,"ticket":"issue-883","reason":null}
 {"event":"picked","at":"2026-12-14T23:18:17.569Z","iteration":489,"ticket":"issue-832","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-14T23:22:23.899Z","iteration":489,"ticket":"issue-832","reason":"merge: gh pr merge 920 --squash --delete-branch 2>&1 | tail -3"}
+{"event":"worker_denied","at":"2026-12-14T23:22:29.144Z","iteration":489,"ticket":"issue-832","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-832/plugins/forger"}
