@@ -254,4 +254,60 @@ describe('runSupervised input delivery', () => {
     await runSupervised({command: 'bash', args: ['-c', 'cat >/dev/null'], cwd: tmp(), input: 'prompt', timeoutMs: 5000, graceMs: 200, inputDir});
     expect(readdirSync(inputDir)).toEqual([]);
   });
+
+  describe('time limit', () => {
+    function clock(jumps: number[]): () => number {
+      let t = 0;
+      let calls = 0;
+      return () => {
+        if (calls++ > 0) t += jumps.shift() ?? 10;
+        return t;
+      };
+    }
+
+    test("a run's time limit excludes a suspend between two checks", async () => {
+      const r = await runSupervised({
+        command: 'bash',
+        args: ['-c', 'sleep 0.4'],
+        cwd: tmp(),
+        input: '',
+        timeoutMs: 1000,
+        graceMs: 200,
+        checkMs: 20,
+        now: clock([10, 3_600_000]),
+      });
+      expect(r.timedOut).toBe(false);
+    });
+
+    test('a suspend is logged with its length', async () => {
+      const suspends: number[] = [];
+      const r = await runSupervised({
+        command: 'bash',
+        args: ['-c', 'sleep 0.3'],
+        cwd: tmp(),
+        input: '',
+        timeoutMs: 1000,
+        graceMs: 200,
+        checkMs: 20,
+        now: clock([10, 3_600_000]),
+        onSuspend: ms => suspends.push(ms),
+      });
+      expect(suspends).toEqual([3_600_000]);
+      expect(r.output).toContain('suspended for 3600s');
+    });
+
+    test('a run really over its limit while awake still ends', async () => {
+      const r = await runSupervised({
+        command: 'bash',
+        args: ['-c', 'sleep 5'],
+        cwd: tmp(),
+        input: '',
+        timeoutMs: 100,
+        graceMs: 200,
+        checkMs: 20,
+        now: clock([10, 3_600_000]),
+      });
+      expect(r.timedOut).toBe(true);
+    });
+  });
 });
