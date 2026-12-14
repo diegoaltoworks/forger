@@ -39,7 +39,7 @@ import {buildPrompt} from './prompt';
 import {clearMarks, SYSTEM_CLOCK, watchPhases, type PhaseClock} from './phases';
 import {beforeWorker, sentBackOf, verdictSinceSendBack, type OpenPrPorts} from './open-pr';
 import {workerEnv} from './worker-env';
-import {gatherFacts, takeSnapshot, ticketFromBranch, type GitRunFacts, type RunSnapshot} from './run-facts';
+import {closingPrOf, gatherFacts, takeSnapshot, ticketFromBranch, type GitRunFacts, type RunSnapshot} from './run-facts';
 import {type InFlightRun, endRun, type LoopStore, stallUpdate, startRun, updateRun} from './state';
 
 /** What an iteration reads and writes, handed in by the runner that owns it. */
@@ -218,7 +218,7 @@ export async function runIteration(
   // the loop's next remaining-work check.
   await ctx.refreshBacklog();
 
-  const gitFacts = gatherFacts(git, base, snapshot);
+  const gitFacts = gatherFacts(git, base, snapshot, undefined, closingPrOf(ctx.tracker));
   // A branch that names no backlog ticket (a typo fix, a recovery branch)
   // leaves the run held to the engine's pick.
   const branchTicket = ticketFromBranch(gitFacts.branch);
@@ -590,10 +590,10 @@ function closeRun(ctx: IterationContext, iteration: number, run: InFlightRun | u
 function factsOfOrphan(ctx: IterationContext, ticket: string | null, base: string, snapshot: RunSnapshot): GitRunFacts {
   if (ticket !== null && validTicket(ticket)) {
     const path = worktreePath(join(ctx.projectRoot, ctx.config.paths.state, '..'), ticket);
-    if (existsSync(path)) return gatherFacts(inWorktree(ctx.gitRunner, path), base, snapshot);
-    if (snapshot.baseSha === '' && snapshot.reflogLength !== Number.MAX_SAFE_INTEGER) return gatherFacts(ctx.gitRunner, base, snapshot, ticketBranch(ticket));
+    if (existsSync(path)) return gatherFacts(inWorktree(ctx.gitRunner, path), base, snapshot, undefined, closingPrOf(ctx.tracker));
+    if (snapshot.baseSha === '' && snapshot.reflogLength !== Number.MAX_SAFE_INTEGER) return gatherFacts(ctx.gitRunner, base, snapshot, ticketBranch(ticket), closingPrOf(ctx.tracker));
   }
-  return gatherFacts(ctx.gitRunner, base, snapshot);
+  return gatherFacts(ctx.gitRunner, base, snapshot, undefined, closingPrOf(ctx.tracker));
 }
 
 /**

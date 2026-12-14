@@ -12,6 +12,7 @@ import type {EventKind, TerminalEvent} from './events';
 export type RecoveryAction =
   | {action: 'verify_merged_head'}
   | {action: 'check_set_asides'}
+  | {action: 'check_ticket_merged'}
   | {action: 'keep'; recommendation: string};
 
 const KEEP: Record<string, string> = {
@@ -28,14 +29,21 @@ const FALLBACK = 'look at the halt reason and the branch, then resume with --cau
 /** The recovery for a halt of this kind; a set-aside halt is a `halted` told apart by its reason. */
 export function recoveryFor(kind: string, reason: string | null = null): RecoveryAction {
   if (kind === 'halted' && isSetAsideHalt(reason ?? '')) return {action: 'check_set_asides'};
+  if (kind === 'halted' && nothingMergedTicket(reason) !== null) return {action: 'check_ticket_merged'};
   if (kind === 'unverified') return {action: 'verify_merged_head'};
   return {action: 'keep', recommendation: Object.hasOwn(KEEP, kind) ? (KEEP[kind] ?? FALLBACK) : FALLBACK};
+}
+
+/** The ticket a "reads completed but nothing merged" halt names; null for any other reason. */
+function nothingMergedTicket(reason: string | null): string | null {
+  return /^(?:Halted: )?"([^"]+)" reads completed in the backlog but nothing merged/.exec(reason ?? '')?.[1] ?? null;
 }
 
 /** The one action to recommend for a halt kind the engine cannot recover. */
 export function recommendationFor(kind: string | null, reason: string | null = null): string {
   if (kind === null) return FALLBACK;
   const r = recoveryFor(kind, reason);
+  if (r.action === 'check_ticket_merged') return 'run `recover`: it clears the halt when the tracker shows the ticket\'s pull request merged';
   if (r.action === 'check_set_asides') return 'fix what the tickets share, edit, split or close each one, then run `recover`';
   return r.action === 'keep' ? r.recommendation : 'run `recover`: the engine verifies the merged head and resumes on a pass';
 }
@@ -70,6 +78,8 @@ export interface RecoveryPorts {
   resume(detail: string): void;
   /** The text of each halt source that is set now. */
   haltTexts(): string[];
+  /** The merged pull request the tracker shows for a ticket; null when none. */
+  mergedPrOfTicket(ticket: string): number | null;
   /** Which of these tickets are still as they were when set aside. */
   unresolved(tickets: string[]): string[];
 }
@@ -87,6 +97,7 @@ export async function recover(halt: TerminalEvent | null, ports: RecoveryPorts):
   const kind = halt.event;
   const plan = recoveryFor(kind, halt.reason);
   if (plan.action === 'check_set_asides') return recoverSetAsides(kind, halt.reason ?? '', ports);
+  if (plan.action === 'check_ticket_merged') return recoverNothingMerged(kind, halt.reason, ports);
   if (plan.action === 'keep') return {recovered: false, kind, detail: plan.recommendation};
   const pr = mergedPrOf(halt.reason);
   if (pr === null) return {recovered: false, kind, detail: 'the halt names no PR to verify; review what landed, then resume with --cause <issue>'};
@@ -112,6 +123,15 @@ function recoverSetAsides(kind: string, reason: string, ports: RecoveryPorts): R
   const open = ports.unresolved(tickets);
   if (open.length > 0) return keep(`unchanged since set aside: ${open.join(', ')}; edit, split, relabel or close each, then run \`recover\` again`);
   const detail = `every ticket in the set-aside run has changed or merged: ${tickets.join(', ')}`;
+  ports.resume(detail);
+  return {recovered: true, kind, detail};
+}
+
+function recoverNothingMerged(kind: string, reason: string | null, ports: RecoveryPorts): RecoveryResult {
+  const ticket = nothingMergedTicket(reason) ?? '';
+  const pr = ports.mergedPrOfTicket(ticket);
+  if (pr === null) return {recovered: false, kind, detail: `the tracker shows no merged pull request for ${ticket}; finish or discard its branch, then resume with --cause <issue>`};
+  const detail = `PR #${pr} for ${ticket} is merged; the halt read the squash merge as no merge`;
   ports.resume(detail);
   return {recovered: true, kind, detail};
 }
