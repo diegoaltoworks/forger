@@ -239,3 +239,4 @@
 {"event":"owner_review","at":"2026-12-14T23:04:26.769Z","iteration":485,"ticket":"issue-884","reason":"PR #917"}
 {"event":"picked","at":"2026-12-14T23:04:50.030Z","iteration":486,"ticket":"issue-916","reason":null,"commands":"engine"}
 {"event":"picked","at":"2026-12-14T23:07:19.889Z","iteration":487,"ticket":"issue-916","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-14T23:08:56.859Z","iteration":487,"ticket":"issue-916","reason":"merge: gh pr merge 918 --squash 2>&1 | tail -5; gh pr view 918 --json state --jq .state"}
