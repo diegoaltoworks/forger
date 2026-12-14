@@ -164,3 +164,4 @@
 {"event":"picked","at":"2026-12-14T09:32:35.900Z","iteration":476,"ticket":"issue-895","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-14T09:48:09.152Z","iteration":476,"ticket":"issue-895","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-895/plugins/forger"}
 {"event":"worker_denied","at":"2026-12-14T09:48:11.224Z","iteration":476,"ticket":"issue-895","reason":"other-engine: merge from /home/diego/work/forger/.forger/worktrees/issue-895/plugins/forger"}
+{"event":"owner_told","at":"2026-12-14T09:53:45.273Z","iteration":0,"ticket":null,"reason":"PR #909 is green and merge refused it: {\"pr\":909,\"merged\":false,\"checks\":\"unknown\",\"failing_checks\":[],\"reason\":\"the ticket says \\\"owner reviews\\\": leave PR #909 open for the owner to merge; the engine labels it owner-review\"}","item":"green_pr"}
