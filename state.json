@@ -1,6 +1,6 @@
 {
-  "iteration": 442,
-  "status": "completed",
+  "iteration": 443,
+  "status": "running",
   "last_completed_at": "2026-12-14T06:05:15.641Z",
   "completed_iterations": 378,
   "failed_iterations": 14,
@@ -382,7 +382,15 @@
     "issue-861",
     "issue-816"
   ],
-  "in_flight": [],
+  "in_flight": [
+    {
+      "ticket": null,
+      "pid": null,
+      "session_id": "1dde3da6-ec8d-4ae8-9873-e784d157e844",
+      "snapshot": null,
+      "started_at": "2026-12-14T06:05:29.980Z"
+    }
+  ],
   "last_error": null,
   "stall_count": 0,
   "declined_tasks": [
