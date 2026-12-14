@@ -41,10 +41,10 @@ describe('answering a ticket set aside', () => {
 });
 
 describe('setAsideComment', () => {
-  test("the hand-back says the uncommitted work is a commit on the ticket's branch", () => {
+  test("the hand-back says the uncommitted work is committed and pushed to the ticket's branch", () => {
     const kept = setAsideComment(7, 'why', true);
-    expect(kept).toContain("commit on the ticket's branch");
-    expect(kept).toContain('not on the remote');
+    expect(kept).toContain("committed and pushed to the ticket's branch");
+    expect(kept).toContain('pushed to the ticket');
     expect(setAsideComment(7, 'why')).not.toContain('uncommitted');
   });
 });
