@@ -404,7 +404,7 @@
   "in_flight": [
     {
       "ticket": "issue-860",
-      "pid": null,
+      "pid": 4052904,
       "session_id": "dcf523e0-098a-4e8b-ab97-2c0342d7d59c",
       "snapshot": {
         "baseSha": "",
