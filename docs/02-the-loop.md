@@ -66,7 +66,8 @@ The ticket is queued as the labelled issue on GitHub, else in `backlog.json` by 
 
 Upkeep takes the same path: [`deps --file`](04-managing-the-loop.md#dependency-upkeep)
 files dependency bumps as tickets. A pull request that is not a ticket's, such as
-a dependency bot's, the loop leaves alone.
+a dependency bot's, the loop leaves alone. A person's own fix passes the same
+gate with a short body: [what it needs](reference/engine.md#a-pull-request-that-is-not-a-tickets).
 
 A spike follows the same path but produces a design (a doc, decision rows,
 boards) and build tickets, which wait for the owner's review unless the owner

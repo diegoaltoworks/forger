@@ -1,5 +1,9 @@
 import {describe, expect, test} from 'bun:test';
 
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+
+import {checkTicketCriteria} from './criteria';
 import {closingReferenceRefusal, resolveSubject} from './verify-subject';
 
 const base = {ticketNaming: 'closing-reference' as const, inBacklog: () => false};
@@ -56,5 +60,18 @@ describe('a pull request on a tracker that names tickets by a key in the title',
     expect(closingReferenceRefusal('key-in-title', 'no reference, issue #12 is related')).toBeNull();
     expect(closingReferenceRefusal('closing-reference', 'Closes #5')).toBeNull();
     expect(closingReferenceRefusal('backlog-id', 'Closes #5')).toBeNull();
+  });
+});
+
+describe('the documented minimal pull request body', () => {
+  const doc = readFileSync(join(import.meta.dir, '../../../../../docs/reference/engine.md'), 'utf8');
+  const example = /smallest body verify accepts:\s*```markdown\n([\s\S]*?)```/.exec(doc)?.[1] ?? '';
+
+  test('the documented minimal pull request body is read by verify with its criteria', () => {
+    const subject = resolveSubject({...base, branch: 'fix/typo', body: example});
+    expect(subject.kind).toBe('body');
+    if (subject.kind !== 'body') return;
+    expect(subject.criteria.length).toBeGreaterThan(0);
+    expect(checkTicketCriteria(example).problems).toEqual([]);
   });
 });
