@@ -107,7 +107,7 @@ describe('computeMeasures', () => {
   test('a ticket carries the plan of its latest run that kept one, and the report shows it', () => {
     const early = {stages: [{id: 'build', slots: [{slot: 'test_first', invoke: 'builtin' as const, target: null}]}]};
     const late = {stages: [{id: 'build', slots: [{slot: 'test_first', invoke: 'skill' as const, target: 'tdd'}]}]};
-    const m = computeMeasures({...base, iterations: [{...its[0], plan: early}, {...its[1], plan: late}, its[2]]});
+    const m = computeMeasures({...base, iterations: its.slice(0, 3).map((it, i) => (i === 0 ? {...it, plan: early} : i === 1 ? {...it, plan: late} : it))});
     const alpha = m.tickets.find(t => t.ticket === 'alpha_ticket');
     expect(alpha?.plan).toEqual(late);
     expect(m.tickets.find(t => t.ticket === 'beta')?.plan).toBeUndefined();
@@ -142,10 +142,10 @@ describe('computeMeasures', () => {
   test('a GitHub ticket branch attaches its CI rounds', () => {
     const m = computeMeasures({
       ...base,
-      iterations: [{...base.iterations[0], ticket: 'issue-72'}],
+      iterations: base.iterations.slice(0, 1).map(it => ({...it, ticket: 'issue-72'})),
       ciRuns: [{headBranch: 'feat/issue-72', event: 'pull_request'}],
     });
-    expect(m.tickets[0].ci_rounds).toBe(1);
+    expect(m.tickets[0]?.ci_rounds).toBe(1);
     expect(m.ci_rounds_unmatched).toEqual({});
   });
   test('a window keeps only the last N iterations and the events within it', () => {
@@ -268,7 +268,7 @@ describe('session cost per ticket', () => {
   test('a session without a transcript makes the ticket unknown, never the cap or zero', () => {
     const m = computeMeasures(inputs([{ticket: 'issue-1', sessionId: sid(1)}, {ticket: 'issue-1', sessionId: sid(2)}, {ticket: 'issue-2', sessionId: sid(3)}], {[sid(1)]: 1.5, [sid(2)]: null}));
     expect(costs(m)).toEqual({'issue-1': null, 'issue-2': null, 'issue-3': null});
-    expect(m.tickets[0].budget_cap_usd).toBe(40);
+    expect(m.tickets[0]?.budget_cap_usd).toBe(40);
   });
   test('a work log line without a session id is unknown', () => {
     expect(costs(computeMeasures(inputs([{ticket: 'issue-1'}], {})))['issue-1']).toBeNull();

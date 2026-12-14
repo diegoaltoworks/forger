@@ -34,7 +34,7 @@ function tracker(): {run: CommandRunner; calls: string[]; filed: Array<{number: 
     const create = cmd.match(/^gh issue create --title '([^']*)' --body '([^']*)'/);
     if (create) {
       const number = 101 + filed.length;
-      filed.push({number, title: create[1], body: create[2], labels: []});
+      filed.push({number, title: create[1] ?? '', body: create[2] ?? '', labels: []});
       return `https://example.test/o/r/issues/${number}\n`;
     }
     return '';

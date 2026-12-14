@@ -37,9 +37,9 @@ describe('botAdvice', () => {
 
   test('a dependabot configuration gets the cooldown and groups settings', () => {
     const [advice] = botAdvice(repo(['.github/dependabot.yml']), 3);
-    expect(advice.bot).toBe('dependabot');
-    expect(advice.cooldown).toContain('default-days: 3');
-    expect(advice.grouping).toContain('patch-and-minor');
+    expect(advice?.bot).toBe('dependabot');
+    expect(advice?.cooldown).toContain('default-days: 3');
+    expect(advice?.grouping).toContain('patch-and-minor');
   });
 
   test('the first of a bot\'s file names found is the one named, and both bots can be present', () => {

@@ -15,7 +15,7 @@ describe('the guard', () => {
     const paths: Record<string, string> = {claude: '.claude/settings.json', opencode: '.opencode/plugins/forger-guard.js', codex: '.codex/hooks.json', copilot: '.github/hooks/forger.json'};
     for (const id of ['claude', 'opencode', 'codex', 'copilot']) {
       const hooks = findHarness(id).hooks!;
-      expect(hooks.path).toBe(paths[id]);
+      expect(hooks.path).toBe(paths[id] ?? '');
       expect(hooks.installed(null)).toBe(false);
       const text = hooks.install(null, command);
       expect(text).toContain(command);

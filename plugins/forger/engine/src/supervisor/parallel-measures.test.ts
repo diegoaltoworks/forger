@@ -81,7 +81,7 @@ describe('the files the measures read', () => {
   test('computeMeasures carries the section through to json and text', () => {
     const iterations = [{iteration: 1, ticket: 'a', elapsedSeconds: 1800, cause: 'ok' as const, status: 'completed', startedAt: at(0), parallelism: 1}];
     const m = computeMeasures({iterations, budgets: [], events: [], ciRuns: [], last: null, schedule: [decision('a', 'b', 'serial', 'dependent')]});
-    expect(m.parallel.by_parallelism[0].merges_per_hour).toBe(2);
+    expect(m.parallel.by_parallelism[0]?.merges_per_hour).toBe(2);
     expect(JSON.parse(JSON.stringify(m)).parallel.verdicts.serial).toBe(1);
     expect(formatMeasures(m)).toContain('scheduling rule: serial 100% (1 of 1): dependent 1');
   });
