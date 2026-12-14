@@ -1,10 +1,14 @@
-import {describe, expect, test} from 'bun:test';
+import {afterEach, describe, expect, test} from 'bun:test';
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'fs';
+import {tmpdir} from 'os';
+import {join} from 'path';
 
 import type {Sandbox, SandboxStart} from '../ports';
 import {agentFor} from './harnesses';
 import {findHarness} from './harnesses';
 import {githubToken} from './github-token';
 import {runArgs, runEnv} from './docker-plan';
+import {dropGoneForgerEntries, installedForger} from '../packs';
 
 function recordingSandbox(): {box: Sandbox; starts: SandboxStart[]} {
   const starts: SandboxStart[] = [];
@@ -72,5 +76,77 @@ describe('the verifier in a sandbox', () => {
     expect(runArgs(input).join(' ')).toContain('FORGER_REF');
     expect(runEnv(input, undefined).FORGER_REF).toBe('pull/5/head');
     expect(runEnv({origin: 'https://x/y', baseBranch: 'main', branch: 'b'}, undefined).FORGER_REF).toBeUndefined();
+  });
+});
+
+const scratch: string[] = [];
+afterEach(() => {
+  for (const d of scratch.splice(0)) rmSync(d, {recursive: true, force: true});
+});
+
+function homeWith(plugins: Record<string, unknown[]>): {home: string; record: string} {
+  const home = mkdtempSync(join(tmpdir(), 'forger-record-'));
+  scratch.push(home);
+  mkdirSync(join(home, '.claude', 'plugins'), {recursive: true});
+  const record = join(home, '.claude', 'plugins', 'installed_plugins.json');
+  writeFileSync(record, JSON.stringify({version: 2, plugins}));
+  return {home, record};
+}
+
+const entry = (scope: string, projectPath?: string) => ({scope, ...(projectPath ? {projectPath} : {}), installPath: '/cache/forger/0.3.0'});
+const entriesOf = (record: string, key: string): Array<{scope: string; projectPath?: string}> => JSON.parse(readFileSync(record, 'utf-8')).plugins[key];
+
+describe('the plugin record', () => {
+  test('a worker and a verifier started by the engine add no entry to the plugin record', async () => {
+    const {home, record} = homeWith({'forger@forger': [entry('user')]});
+    const adding: Sandbox = {
+      id: 'fake',
+      prepare: r => ({ok: true, ticket: r.ticket, path: '/x'}),
+      start(spec) {
+        const plugins = JSON.parse(readFileSync(record, 'utf-8'));
+        plugins.plugins['forger@forger'].push(entry('local', spec.cwd));
+        writeFileSync(record, JSON.stringify(plugins));
+        return {result: Promise.resolve({exitCode: 0, signal: null, output: '', timedOut: false}), end() {}};
+      },
+      cleanup: () => null,
+    };
+    const agent = agentFor(findHarness('claude'), {}, adding, home);
+    const base = {prompt: 'p', sessionId: 's', tier: {model: 'deep', budget: 1}, model: 'opus', workerCommand: 'forger:auto-ticket', timeoutMinutes: 2, killGraceSeconds: 3};
+    await agent.run({...base, cwd: '/wt/issue-5'});
+    await agent.run({...base, cwd: '/scratch/verify-5-a', readOnly: true, ref: 'pull/5/head'});
+    expect(entriesOf(record, 'forger@forger')).toEqual([entry('user')]);
+  });
+
+  test('a folder the record already named before the run keeps its entry', async () => {
+    const {home, record} = homeWith({'forger@forger': [entry('user'), entry('local', '/repo')]});
+    const {box} = recordingSandbox();
+    await agentFor(findHarness('claude'), {}, box, home).run({prompt: 'p', sessionId: 's', tier: {model: 'deep', budget: 1}, model: 'opus', workerCommand: 'x', cwd: '/repo', timeoutMinutes: 2, killGraceSeconds: 3});
+    expect(entriesOf(record, 'forger@forger')).toHaveLength(2);
+  });
+
+  test('gc removes per-folder plugin entries whose folder is gone and keeps the rest, with a backup', () => {
+    const live = mkdtempSync(join(tmpdir(), 'forger-live-'));
+    scratch.push(live);
+    const other = [entry('local', '/gone/for/another')];
+    const {home, record} = homeWith({'forger@forger': [entry('user'), entry('local', '/gone/a'), entry('project', '/gone/b'), entry('local', live)], 'other@m': other});
+    const before = readFileSync(record, 'utf-8');
+    expect(dropGoneForgerEntries(home)).toBe(2);
+    expect(entriesOf(record, 'forger@forger').map(e => e.projectPath)).toEqual([undefined, live]);
+    expect(entriesOf(record, 'other@m')).toEqual(other);
+    expect(readFileSync(`${record}.forger-backup`, 'utf-8')).toBe(before);
+    expect(existsSync(`${record}.forger-tmp`)).toBe(false);
+    expect(dropGoneForgerEntries(home)).toBe(0);
+  });
+
+  test('gc leaves a record it cannot read as it is', () => {
+    const {home, record} = homeWith({});
+    writeFileSync(record, '{nope');
+    expect(dropGoneForgerEntries(home)).toBe(0);
+    expect(readFileSync(record, 'utf-8')).toBe('{nope');
+  });
+
+  test('installedForger reads the user-scope entry', () => {
+    const {home} = homeWith({'forger@forger': [{scope: 'local', projectPath: '/wt/x', installPath: '/old/0.1.0'}, {scope: 'user', installPath: '/new/0.5.0'}]});
+    expect(installedForger(home)?.folder).toBe('/new/0.5.0');
   });
 });

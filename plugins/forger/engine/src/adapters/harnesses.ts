@@ -3,6 +3,8 @@
  * The process supervision lives in `supervise.ts`; a harness only says what to run.
  */
 
+import {homedir} from 'os';
+import {dropForgerEntries, forgerEntriesFor} from '../packs';
 import type {ModelPrice} from '../config';
 import type {AgentRunner, Harness, Sandbox, SpendLimit} from '../ports';
 import {claudeHarness} from './claude';
@@ -30,7 +32,7 @@ export function spendLimitOf(harness: Harness, model: string, prices: Record<str
 }
 
 /** The agent a harness yields; its workers start only through `sandbox`. */
-export function agentFor(harness: Harness, prices: Record<string, ModelPrice>, sandbox: Sandbox): AgentRunner {
+export function agentFor(harness: Harness, prices: Record<string, ModelPrice>, sandbox: Sandbox, home: string = homedir()): AgentRunner {
   return {
     harnessId: harness.id,
     spendLimit(models) {
@@ -39,6 +41,7 @@ export function agentFor(harness: Harness, prices: Record<string, ModelPrice>, s
       return kinds.size === 1 && only !== undefined ? only : 'partial';
     },
     async run(opts) {
+      const hadEntry = harness.sessionPlugin && forgerEntriesFor(home, opts.cwd) > 0;
       const spec = harness.spawn(opts.pluginRoot && sandbox.pluginRoot ? {...opts, pluginRoot: sandbox.pluginRoot} : opts);
       const engineLimit = spendLimitOf(harness, opts.model, prices) === 'engine';
       const price = Object.hasOwn(prices, opts.model) ? prices[opts.model] : undefined;
@@ -57,6 +60,8 @@ export function agentFor(harness: Harness, prices: Record<string, ModelPrice>, s
         spendLimitUsd: engineLimit ? opts.tier.budget : undefined,
         spentUsd: engineLimit ? (output: string) => harness.spentUsd!(output, price) : undefined,
       }).result;
+      // The harness records the folder a session ran in; a record of upkeep, not of the product, so the run leaves it as it found it.
+      if (harness.sessionPlugin && !hadEntry) dropForgerEntries(home, folder => folder === opts.cwd);
       // The claim and the stop reason are read from the worker's words, which a JSON stream escapes.
       const text = harness.plainText?.(result.output);
       const reply = harness.plainText ? (text ?? '') : result.output;

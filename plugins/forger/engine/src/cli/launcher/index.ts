@@ -5,6 +5,8 @@ import type {Command, CommandContext} from '../command';
 import {inspect, onPath, pathLine, planLink, planUnlink, removeLink, writeLink} from './link';
 
 export {launcherOnPath} from './link';
+export {install, installArgs} from './install';
+export {recordProject} from './projects';
 
 function target(ctx: CommandContext): {dir: string; link: string; launcher: string} {
   const dir = resolve(ctx.values.dir ?? join(homedir(), '.local', 'bin'));

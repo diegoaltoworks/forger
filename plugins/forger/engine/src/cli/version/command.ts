@@ -23,10 +23,10 @@ export interface EngineFacts {
   warning: string | null;
 }
 
-/** `--version` or `-V` with no value asks for the version; `release --write --version V` keeps taking one. */
+/** `--version` or `-V` with no value asks for the version; `release --write --version V` and `install --version V` keep taking one. */
 export function versionArgs(argv: string[]): string[] {
   const asks = (a: string): boolean => a === '--version' || a === '-V';
-  if (!argv.some(asks) || argv.find(a => !a.startsWith('-')) === 'release') return argv;
+  if (!argv.some(asks) || ['release', 'install'].includes(argv.find(a => !a.startsWith('-')) ?? '')) return argv;
   return ['version', ...argv.filter(a => !asks(a) && a !== 'version')];
 }
 

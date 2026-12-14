@@ -48,12 +48,12 @@ describe('install commands', () => {
 });
 
 describe('the skill and the update', () => {
-  test('no page says that running the skill again updates forger', () => {
+  test('no page says that running the skill again updates forger, and the install page names the command that does', () => {
     for (const page of PAGES) {
       const flat = read(page).replace(/\s+/g, ' ');
       expect({page, found: /run the `forger(-install|-setup)?` skill again,? (and )?(then|to update)/i.test(flat)}).toEqual({page, found: false});
       expect({page, found: /To update,[^.]*run the `forger(-install|-setup)?` skill again/i.test(flat)}).toEqual({page, found: false});
-      if (page !== 'README.md') expect(flat).toContain('updates nothing');
+      if (page !== 'README.md') expect(flat).toContain('`forger install`');
     }
   });
 
