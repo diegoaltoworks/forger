@@ -8,7 +8,7 @@ const REPO_ROOT = resolve(PLUGIN_ROOT, '../..');
 
 function frontmatter(text: string): string {
   const m = text.match(/^---\n([\s\S]*?)\n---/);
-  return m ? m[1] : '';
+  return m?.[1] ?? '';
 }
 
 function skillFiles(dir: string): string[] {

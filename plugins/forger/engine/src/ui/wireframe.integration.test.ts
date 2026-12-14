@@ -59,7 +59,7 @@ describe('the shipped example wireframe', () => {
     const plan = wireframePlan(base, 'example', free);
     const report = await runScreenshots(plan.config, root, staticAppServer(join(root, plan.root), free), pageWriter, plan.dir);
     expect(report.files).toEqual(['docs/design/example/example-phone-light.png', 'docs/design/example/example-desktop-light.png']);
-    expect(readFileSync(join(root, report.files[0]), 'utf-8')).toBe('true|true|390x844');
+    expect(readFileSync(join(root, report.files[0] ?? ''), 'utf-8')).toBe('true|true|390x844');
     await expect(fetch(`http://127.0.0.1:${free}/`, {signal: AbortSignal.timeout(1000)})).rejects.toThrow();
   });
 

@@ -28,7 +28,7 @@ describe('rework window', () => {
   test('a custom window narrows the match', () => {
     const prs = [pr(1, 0, {ranges: [r('a.ts', 1, 5)]}), pr(2, 3, {ranges: [r('a.ts', 1, 5)]})];
     expect(computeRework({prs, issues: [], picks: [], window: 2}).pairs).toEqual([]);
-    expect(computeRework({prs, issues: [], picks: []}).pairs[0].files).toEqual(['a.ts']);
+    expect(computeRework({prs, issues: [], picks: []}).pairs[0]?.files).toEqual(['a.ts']);
   });
 
   test('an earlier merge is never reworked by a later one reading the other way round', () => {

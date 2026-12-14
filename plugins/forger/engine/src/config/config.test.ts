@@ -121,7 +121,7 @@ describe('resolveModel', () => {
   test('a project maps a role to its own model id, keeping the other roles', () => {
     const c = mergeConfig({models: {deep: 'big-2'}});
     expect(resolveModel('deep', c.models)).toBe('big-2');
-    expect(resolveModel('fast', c.models)).toBe(DEFAULT_CONFIG.models.fast);
+    expect(resolveModel('fast', c.models)).toBe(DEFAULT_CONFIG.models.fast ?? '');
   });
 
   test('an old config naming models in its tiers still resolves to them', () => {

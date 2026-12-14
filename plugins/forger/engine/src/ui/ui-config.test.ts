@@ -107,9 +107,9 @@ describe('parseUiConfig', () => {
 
     test('a state keeps the assertions it declares, validated', () => {
       const [s] = parse([{name: 'world', assert: {in_viewport: '#view', colour: {selector: '#view', hue: 'orange'}}}]).states;
-      expect(s.assert.in_viewport).toEqual(['#view']);
-      expect(s.assert.colour[0].label).toBe('orange');
-      expect(s.assert.no_console_errors).toBe(true);
+      expect(s?.assert.in_viewport).toEqual(['#view']);
+      expect(s?.assert.colour[0]?.label).toBe('orange');
+      expect(s?.assert.no_console_errors).toBe(true);
       expect(() => parse([{name: 'world', assert: {in_viewprot: '#view'}}])).toThrow('states[0].assert.in_viewprot is not an assertion');
     });
 

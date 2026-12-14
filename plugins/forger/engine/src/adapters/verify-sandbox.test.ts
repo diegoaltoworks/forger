@@ -30,16 +30,16 @@ describe('the verifier in a sandbox', () => {
     const agent = agentFor(findHarness('claude'), {}, box);
     await agent.run({prompt: 'p', sessionId: 's', tier: {model: 'deep', budget: 1}, model: 'opus', workerCommand: 'forger:verify', cwd: '/scratch/verify-5-a', timeoutMinutes: 2, killGraceSeconds: 3, readOnly: true, ref: 'pull/5/head'});
     expect(starts).toHaveLength(1);
-    expect(starts[0].readOnly).toBe(true);
-    expect(starts[0].ref).toBe('pull/5/head');
-    expect(starts[0].timeoutMs).toBe(120000);
-    expect(starts[0].graceMs).toBe(3000);
+    expect(starts[0]?.readOnly).toBe(true);
+    expect(starts[0]?.ref).toBe('pull/5/head');
+    expect(starts[0]?.timeoutMs).toBe(120000);
+    expect(starts[0]?.graceMs).toBe(3000);
   });
 
   test('a worker run is not read-only', async () => {
     const {box, starts} = recordingSandbox();
     await agentFor(findHarness('claude'), {}, box).run({prompt: 'p', sessionId: 's', tier: {model: 'deep', budget: 1}, model: 'opus', workerCommand: 'x', cwd: '/w', timeoutMinutes: 1, killGraceSeconds: 1});
-    expect(starts[0].readOnly).toBeUndefined();
+    expect(starts[0]?.readOnly).toBeUndefined();
   });
 
   test('a read-only app token asks GitHub for read permissions only', async () => {

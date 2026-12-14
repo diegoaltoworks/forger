@@ -102,7 +102,7 @@ describe('planCaptures with locales', () => {
     const open = planCaptures(c).find(p => p.state === 'open');
     expect(open?.steps).toEqual([{click: '#ar'}, {click: '#o'}]);
     const withParam = parseUiConfig(JSON.stringify({paths: ['a'], start: 's', routes: ['/l?x=1'], locales: [{code: 'ar', dir: 'rtl', param: 'lang'}]}));
-    expect(planCaptures(withParam)[0].url).toBe('http://localhost:3000/l?x=1&lang=ar');
+    expect(planCaptures(withParam)[0]?.url).toBe('http://localhost:3000/l?x=1&lang=ar');
   });
 
   test('a locale with no way to switch the app, a bad dir or a repeated code is refused', () => {

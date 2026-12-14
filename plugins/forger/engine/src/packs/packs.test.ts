@@ -39,8 +39,9 @@ function withChange(path: string[], value: unknown): unknown {
   const copy = JSON.parse(JSON.stringify(good));
   let node = copy;
   for (const key of path.slice(0, -1)) node = node[key];
-  if (value === undefined) delete node[path[path.length - 1]];
-  else node[path[path.length - 1]] = value;
+  const last = path[path.length - 1] ?? '';
+  if (value === undefined) delete node[last];
+  else node[last] = value;
   return copy;
 }
 
@@ -141,12 +142,12 @@ describe('lock', () => {
 
   test('records written files with their hash, sorted', () => {
     const lock = mergeLock(empty, [{manifest, written: [{path: 'b', sha256: 'h2'}, {path: 'a', sha256: 'h1'}]}]);
-    expect(lock.packs[0].files.map(f => f.path)).toEqual(['a', 'b']);
+    expect(lock.packs[0]?.files.map(f => f.path)).toEqual(['a', 'b']);
   });
   test('keeps the recorded hash when a file is seen again', () => {
     const first = mergeLock(empty, [{manifest, written: [{path: 'a', sha256: 'old'}]}]);
     const second = mergeLock(first, [{manifest, written: [{path: 'a', sha256: 'new'}]}]);
-    expect(second.packs[0].files).toEqual([{path: 'a', sha256: 'old'}]);
+    expect(second.packs[0]?.files).toEqual([{path: 'a', sha256: 'old'}]);
   });
   test('a second pack is appended after the first', () => {
     const other = {...manifest, id: 'other'};
@@ -167,7 +168,7 @@ describe('lock', () => {
 describe('listings', () => {
   const available = [{manifest: parseManifest(good), dir: '/x'}];
   test('packs show what is installed', () => {
-    expect(listPacks(available, {packs: []})[0].installed).toBe(false);
+    expect(listPacks(available, {packs: []})[0]?.installed).toBe(false);
     const lock = {packs: [{id: 'demo', version: '0.9.0', files: []}]};
     expect(listPacks(available, lock)[0]).toMatchObject({installed: true, installedVersion: '0.9.0'});
   });
