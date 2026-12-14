@@ -37,3 +37,4 @@
 {"event":"picked","at":"2026-12-14T06:03:09.808Z","iteration":442,"ticket":"issue-816","reason":null,"commands":"engine"}
 {"event":"merged","at":"2026-12-14T06:05:15.641Z","iteration":442,"ticket":"issue-816","reason":"PR #822: approved ahead by the owner"}
 {"event":"structure_review_filed","at":"2026-12-14T06:05:21.568Z","iteration":442,"ticket":null,"reason":"25 tickets merged since the last review (every_merged 25)"}
+{"event":"picked","at":"2026-12-14T06:05:34.059Z","iteration":443,"ticket":"issue-821","reason":null,"commands":"engine"}
