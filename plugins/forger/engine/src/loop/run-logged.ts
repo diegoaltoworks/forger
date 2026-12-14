@@ -6,6 +6,7 @@
 
 import {readResultLine, type CommandRun} from './evidence-check';
 import {VERIFY_RUN_VAR} from './verify-progress/judgements';
+import {withoutQuietTestEnv} from './worker-env';
 
 export function logLine(run: CommandRun): string {
   return JSON.stringify(run) + '\n';
@@ -44,18 +45,10 @@ export function commandLine(args: string[]): string {
 }
 
 /**
- * Variables under which a test runner switches to an agent mode that prints
- * failures only. With them set, the log holds no passed test, and no test the
- * verifier cites could check out.
- */
-const QUIET_TEST_ENV = ['CLAUDECODE', 'REPL_ID', 'AGENT'];
-
-/**
  * The environment a logged command runs in: the caller's, without the quiet-output switches,
  * and without the verify run, so the code under test cannot report a judgement.
  */
 export function loggedEnv(env: Record<string, string | undefined>): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const [k, v] of Object.entries(env)) if (v !== undefined && k !== VERIFY_RUN_VAR && !QUIET_TEST_ENV.includes(k)) out[k] = v;
-  return out;
+  const {[VERIFY_RUN_VAR]: _run, ...rest} = withoutQuietTestEnv(env);
+  return rest;
 }

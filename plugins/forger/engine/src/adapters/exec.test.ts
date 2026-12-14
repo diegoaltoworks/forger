@@ -137,3 +137,20 @@ test('every network git command written in the engine source is one the runners 
   expect(found.some(c => c.includes('fetch'))).toBe(true);
   expect(found.filter(c => !isNetworkGit(c))).toEqual([]);
 });
+
+describe('the quiet test-output switches', () => {
+  test('the verifier and the gate run start without the quiet test-output switches', () => {
+    const saved = {CLAUDECODE: process.env.CLAUDECODE, REPL_ID: process.env.REPL_ID, AGENT: process.env.AGENT};
+    Object.assign(process.env, {CLAUDECODE: '1', REPL_ID: 'r', AGENT: 'a'});
+    try {
+      const probe = 'echo "[$CLAUDECODE][$REPL_ID][$AGENT][$HOME]"';
+      const out = execCapture(tmpdir())(probe).stdout;
+      expect(out).toBe(`[][][][${process.env.HOME}]`);
+      expect(execCapture(tmpdir(), {AGENT: 'x'})(probe).stdout).toBe(`[][][][${process.env.HOME}]`);
+      expect(execRunner(tmpdir())(probe)).toBe(`[][][][${process.env.HOME}]`);
+    } finally {
+      for (const [k, v] of Object.entries(saved)) if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  });
+});

@@ -68,6 +68,21 @@ describe('runSupervised', () => {
     expect(r.output.trim()).toBe('worker:path');
   });
 
+  test("a worker's environment holds none of the quiet test-output switches", async () => {
+    const run = (baseEnv?: Record<string, string>) =>
+      runSupervised({command: 'bash', args: ['-c', 'echo "[$CLAUDECODE][$REPL_ID][$AGENT][$KEEP]"'], cwd: tmp(), ...(baseEnv ? {baseEnv} : {}), input: '', timeoutMs: 5000, graceMs: 500});
+    const quiet = {CLAUDECODE: '1', REPL_ID: 'r', AGENT: 'a', KEEP: 'k'};
+    expect((await run(quiet)).output.trim()).toBe('[][][][k]');
+    const saved = {...process.env};
+    Object.assign(process.env, quiet);
+    try {
+      expect((await run()).output.trim()).toBe('[][][][k]');
+    } finally {
+      for (const k of Object.keys(quiet)) if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+  });
+
   test('ends a worker that ignores SIGTERM and its grandchild, and resolves', async () => {
     const dir = tmp();
     const pidFile = join(dir, 'grandchild.pid');
