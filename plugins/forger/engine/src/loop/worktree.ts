@@ -6,10 +6,52 @@
  * a worktree entry.
  */
 
-import {join} from 'path';
+import {createHash} from 'crypto';
+import {existsSync, readFileSync, writeFileSync} from 'fs';
+import {join, posix, resolve} from 'path';
 
 import {TIMED_OUT_EXIT, type CapturingRunner, type CommandResult, type CommandRunner} from '../ports';
 import {isUnreachable} from './infra';
+import {LOCKFILE_INSTALLS} from './verify';
+
+/** Install changed lockfiles before a worker runs; successful hashes belong to this git worktree. */
+export function installWorktreeDependencies(root: string, capture: CapturingRunner, log: (message: string) => void): void {
+  const run = (command: string): string => {
+    const result = capture(command);
+    if (result.exitCode !== 0) throw new Error(`${command}: ${failure(result)}`);
+    return result.stdout;
+  };
+  const names = LOCKFILE_INSTALLS.map(l => quote(`:(glob)**/${l.file}`)).join(' ');
+  const listed = run(`git -C ${quote(root)} ls-files -z --cached --others --exclude-standard -- ${names}`);
+  const files = new Set(listed.split('\0').filter(f => LOCKFILE_INSTALLS.some(l => posix.basename(f) === l.file) && existsSync(join(root, f))));
+  if (files.size === 0) return;
+  const record = resolve(root, run(`git -C ${quote(root)} rev-parse --git-path forger-installed-lockfiles.json`).trim());
+  let installed: Record<string, string> = {};
+  try {
+    const saved = JSON.parse(readFileSync(record, 'utf-8'));
+    if (saved !== null && typeof saved === 'object' && !Array.isArray(saved)) installed = saved;
+  } catch {
+    // A missing or unreadable record proves no install: run the frozen command again.
+  }
+  for (const folder of new Set([...files].map(f => posix.dirname(f)))) {
+    const choice = LOCKFILE_INSTALLS.find(l => files.has(posix.join(folder, l.file)))!;
+    const file = posix.join(folder, choice.file);
+    const hash = createHash('sha256').update(readFileSync(join(root, file))).digest('hex');
+    if (installed[file] === hash) continue;
+    const command = `cd ${quote(join(root, folder))} && ${choice.command}`;
+    log(`Installing ${file}: ${choice.command}`);
+    try {
+      run(command);
+      // A successful command must still leave the frozen input unchanged.
+      if (createHash('sha256').update(readFileSync(join(root, file))).digest('hex') !== hash) throw new Error(`${file} changed during installation`);
+      installed[file] = hash;
+      writeFileSync(record, JSON.stringify(installed) + '\n');
+    } catch (e) {
+      throw new Error(`dependency install failed (${command}): ${(e as Error).message}`, {cause: e});
+    }
+    log(`Installed ${file} (sha256 ${hash})`);
+  }
+}
 
 export interface WorktreeResult {
   ok: boolean;

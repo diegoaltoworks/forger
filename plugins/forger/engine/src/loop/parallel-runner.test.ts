@@ -75,7 +75,7 @@ describe('parallelism 1', () => {
     await t.runner.run(2);
     expect(t.peak()).toBe(1);
     expect(t.calls.map(c => c.cwd)).toEqual([t.root, t.root]);
-    expect(t.captured).toEqual([]);
+    expect(t.captured.filter(c => !c.includes(' ls-files '))).toEqual([]);
   });
 });
 

@@ -196,6 +196,7 @@ export class AutomationRunner {
       logger: this.logger,
       outputDir: this.outputDir,
       gitRunner: this.gitRunner,
+      gitCapture: this.gitCapture,
       tracker: this.tracker,
       agent: this.agent,
       uuid: this.uuid,

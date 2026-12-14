@@ -1,7 +1,11 @@
-import {describe, expect, test} from 'bun:test';
+import {afterEach, describe, expect, test} from 'bun:test';
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'fs';
+import {tmpdir} from 'os';
+import {join} from 'path';
 
 import type {CapturingRunner, CommandResult} from '../ports';
-import {createWorktree, worktreeAt, rebaseOnBase, removeWorktree, ticketBranch, validTicket, worktreePath} from './worktree';
+import {createWorktree, installWorktreeDependencies, worktreeAt, rebaseOnBase, removeWorktree, ticketBranch, validTicket, worktreePath} from './worktree';
+import {LOCKFILE_INSTALLS} from './verify';
 
 const O = {ticket: 'issue-9', baseBranch: 'main', stateDir: '/r/.forger'};
 const NO_BRANCH = {'rev-parse': {stdout: '', stderr: '', exitCode: 1}};
@@ -9,6 +13,83 @@ const PATH = '/r/.forger/worktrees/issue-9';
 
 const ok = (stdout = ''): CommandResult => ({stdout, stderr: '', exitCode: 0});
 const bad = (stderr: string, stdout = ''): CommandResult => ({stdout, stderr, exitCode: 1});
+
+const dirs: string[] = [];
+afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, {recursive: true, force: true}); });
+
+describe('worktree dependency hashes', () => {
+  function fixture(files: string[]) {
+    const root = mkdtempSync(join(tmpdir(), 'forger-lockfile-'));
+    dirs.push(root);
+    mkdirSync(join(root, '.git'));
+    for (const file of files) {
+      mkdirSync(join(root, file, '..'), {recursive: true});
+      writeFileSync(join(root, file), file);
+    }
+    const record = join(root, '.git/forger-installed-lockfiles.json');
+    const calls: string[] = [];
+    const run: CapturingRunner = cmd => {
+      if (cmd.includes('ls-files')) return ok(files.join('\0'));
+      if (cmd.includes('--git-path')) return ok(record);
+      calls.push(cmd);
+      return ok();
+    };
+    return {root, record, calls, run};
+  }
+
+  for (const {file, command} of LOCKFILE_INSTALLS) {
+    test(`uses the verifier's frozen command for ${file}`, () => {
+      const t = fixture([file]);
+      installWorktreeDependencies(t.root, t.run, () => {});
+      expect(t.calls).toEqual([`cd '${t.root}' && ${command}`]);
+      expect(JSON.parse(readFileSync(t.record, 'utf-8'))[file]).toMatch(/^[a-f0-9]{64}$/);
+    });
+  }
+
+  test('installs each nested project in its own directory with verifier lockfile precedence', () => {
+    const t = fixture(['engine/bun.lock', 'engine/yarn.lock', 'web app/package-lock.json']);
+    installWorktreeDependencies(t.root, t.run, () => {});
+    expect(t.calls).toEqual([`cd '${join(t.root, 'engine')}' && bun install --frozen-lockfile`, `cd '${join(t.root, 'web app')}' && npm ci`]);
+    installWorktreeDependencies(t.root, t.run, () => {});
+    expect(t.calls).toHaveLength(2);
+  });
+
+  test('a failed command records no successful hash and is retried', () => {
+    const t = fixture(['bun.lock']);
+    expect(() => installWorktreeDependencies(t.root, cmd => cmd.includes('bun install') ? bad('registry unavailable') : t.run(cmd), () => {})).toThrow('registry unavailable');
+    expect(existsSync(t.record)).toBe(false);
+    installWorktreeDependencies(t.root, t.run, () => {});
+    expect(t.calls).toHaveLength(1);
+  });
+
+  test('a command that rewrites its lockfile is refused and records no success', () => {
+    const t = fixture(['bun.lock']);
+    expect(() => installWorktreeDependencies(t.root, cmd => {
+      if (cmd.includes('bun install')) writeFileSync(join(t.root, 'bun.lock'), 'changed');
+      return t.run(cmd);
+    }, () => {})).toThrow('changed during installation');
+    expect(existsSync(t.record)).toBe(false);
+  });
+
+  test('an unreadable or invalid hash record cannot suppress installation', () => {
+    const t = fixture(['bun.lock']);
+    for (const contents of ['{', 'null', '[]']) {
+      writeFileSync(t.record, contents);
+      installWorktreeDependencies(t.root, t.run, () => {});
+    }
+    expect(t.calls).toHaveLength(3);
+  });
+
+  test('a project with no live lockfile runs no install or metadata lookup', () => {
+    const t = fixture(['bun.lock']);
+    rmSync(join(t.root, 'bun.lock'));
+    installWorktreeDependencies(t.root, cmd => {
+      expect(cmd).not.toContain('--git-path');
+      return t.run(cmd);
+    }, () => {});
+    expect(t.calls).toEqual([]);
+  });
+});
 
 function fake(replies: Record<string, CommandResult>): {run: CapturingRunner; calls: string[]} {
   const calls: string[] = [];

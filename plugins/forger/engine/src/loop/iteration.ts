@@ -9,11 +9,11 @@
 import {join} from 'path';
 import {quote} from '../tracker';
 import {existsSync, writeFileSync} from 'fs';
-import {inWorktree, ticketBranch, validTicket, worktreePath} from './worktree';
+import {inWorktree, installWorktreeDependencies, ticketBranch, validTicket, worktreePath} from './worktree';
 
 import type {Backlog, Footprint} from '../backlog';
 import {resolveModel, type WorkloopConfig} from '../config';
-import type {AgentRunner, CommandRunner, ProbeRunner, Tracker} from '../ports';
+import {capturing, type AgentRunner, type CapturingRunner, type CommandRunner, type ProbeRunner, type Tracker} from '../ports';
 import {parseClaim, type Claim} from './claim';
 import {conflictComment, conflictReask, parseConflict, type Conflict} from './conflict';
 import {asideKind, avoidedFootprints, avoidedTickets, setAsideComment, setAsideOnTracker, setAsideUpdate, ticketFingerprint, type AsideKind, type SetAsideEntry} from './aside';
@@ -51,6 +51,8 @@ export interface IterationContext {
   logger: Logger;
   outputDir: string;
   gitRunner: CommandRunner;
+  /** Keeps command failures for dependency setup instead of treating them as empty output. */
+  gitCapture?: CapturingRunner;
   /** The tracker the loop's hand-backs go through. */
   tracker: Tracker;
   agent: AgentRunner;
@@ -151,6 +153,13 @@ export async function runIteration(
   // Read before the run: a worker that hands the ticket over takes it out of the queue, and its text with it.
   const ownBody = attemptedTask ? ctx.backlog.body(attemptedTask) : null;
   const {timeoutMinutes, killGraceSeconds} = ctx.config.limits;
+  try {
+    installWorktreeDependencies(root, ctx.gitCapture ?? capturing(ctx.gitRunner), message => ctx.logger.log('INFO', message));
+  } catch (e) {
+    const reason = `infrastructure error: ${(e as Error).message}`;
+    return settle(ctx, sessionId, iteration, attemptedTask, false,
+      {status: 'error', result: 'neutral', merged: false, error: reason, warning: reason, halt: reason}, false);
+  }
   const probes = attemptedTask && ctx.probeRunner ? runProbes(parseProbes(ctx.backlog.body(attemptedTask)), c => ctx.probeRunner!(c, root, timeoutMinutes * 60 * 1000)) : [];
   const failed = failedProbe(probes);
   if (failed) {
@@ -170,7 +179,9 @@ export async function runIteration(
   if (early?.merged) return settleEarlyMerge(ctx, sessionId, iteration, attemptedTask, early.pr, approvedAhead(pickedText), countStall, placement);
   if (early?.detail) ctx.logger.log('WARN', early.detail);
   const deadline = new Date(Date.now() + timeoutMinutes * 60 * 1000);
-  const extra = [probePromptSection(probes), early?.note ?? ''].filter(s => s !== '').join('\n\n');
+  const extra = [probePromptSection(probes), early?.note ?? '',
+    'If a type check names files that no longer exist, clear the generated type caches and run it again.',
+  ].filter(s => s !== '').join('\n\n');
   const prompt = buildPrompt(ctx.config, iteration, state.completed_tasks, attemptedTask, placement !== undefined, deadline, extra);
   const tier = ctx.backlog.tier(attemptedTask);
   ctx.logger.log('INFO', `Running the agent (session: ${sessionId.slice(0, 8)}...)`);

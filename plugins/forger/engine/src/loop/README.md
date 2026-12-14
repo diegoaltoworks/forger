@@ -75,6 +75,9 @@ Pure:
 - `worktree.ts` - a worktree per ticket, and the rebase of its branch on the
   base (ADR 0011). Names are pure. Git calls go through an injected capturing
   `CommandRunner`.
+  Before a worker starts, changed lockfiles use the verifier's frozen install
+  commands in their package directories. Successful hashes live in the worktree's
+  git metadata; a failed install halts as infrastructure and starts no worker.
 - `worktree-workspace.ts` - the workspace half of a `Sandbox` as a git worktree, which the engine uses when
   no sandbox is given.
 - `parallel.ts` - the parts of the parallel loop that decide or compose

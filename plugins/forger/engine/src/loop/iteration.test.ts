@@ -97,3 +97,73 @@ describe('keepsWork', () => {
     expect(keepsWork({merged: false, status: 'conflict'})).toBe(false);
   });
 });
+
+describe('worker dependency setup', () => {
+  function setup() {
+    const root = mkdtempSync(join(tmpdir(), 'forger-install-'));
+    dirs.push(root);
+    mkdirSync(join(root, '.git'));
+    const config = mergeConfig({});
+    const calls: string[] = [];
+    const store = localStateFor(root, config);
+    let fail = false;
+    let prompt = '';
+    const runner = () => new AutomationRunner(root, config, backlogFrom(() => data, config), {
+      stateStore: store,
+      gitRunner: cmd => {
+        if (cmd.includes('ls-files')) return 'bun.lock\0';
+        if (cmd.includes('--git-path')) return join(root, '.git', 'forger-installed-lockfiles.json');
+        if (cmd.includes('bun install')) {
+          calls.push(cmd);
+          if (fail) throw new Error('registry unavailable');
+        }
+        return '';
+      },
+      agent: {run: async o => {
+        calls.push('worker');
+        prompt = o.prompt;
+        return {exitCode: 1, signal: null, output: '', timedOut: false};
+      }},
+    });
+    const lock = join(root, 'bun.lock');
+    writeFileSync(lock, 'first lock');
+    return {root, calls, lock, store, runner, fail: () => { fail = true; }, prompt: () => prompt};
+  }
+
+  test('a changed lockfile runs the frozen install before the worker starts', async () => {
+    const t = setup();
+    await t.runner().runIteration(1);
+    expect(t.calls).toHaveLength(2);
+    expect(t.calls[0]).toContain('bun install --frozen-lockfile');
+    expect(t.calls[1]).toBe('worker');
+    writeFileSync(t.lock, 'changed lock');
+    await t.runner().runIteration(2);
+    expect(t.calls.filter(c => c.includes('bun install'))).toHaveLength(2);
+    expect(readFileSync(t.lock, 'utf-8')).toBe('changed lock');
+    expect(readFileSync(join(t.root, '.forger/work.log'), 'utf-8')).toContain('Installed bun.lock');
+  });
+
+  test('an unchanged lockfile runs no install', async () => {
+    const t = setup();
+    await t.runner().runIteration(1);
+    t.calls.length = 0;
+    // A fresh runner must read the successful installation from disk.
+    await t.runner().runIteration(2);
+    expect(t.calls).toEqual(['worker']);
+    expect(t.prompt()).toContain('clear the generated type caches');
+  });
+
+  test('a failed install ends the run as an infrastructure error', async () => {
+    const t = setup();
+    t.fail();
+    await t.runner().runIteration(1);
+    expect(t.calls).toHaveLength(1);
+    const state = JSON.parse(readFileSync(join(t.root, '.forger/state.json'), 'utf-8'));
+    expect(state.last_error).toContain('infrastructure error');
+    expect(state.last_error).toContain('bun install --frozen-lockfile');
+    expect(state.in_flight).toEqual([]);
+    expect(state.failed_iterations).toBe(0);
+    expect(state.consecutive_failures).toBe(0);
+    expect(state.set_aside_tasks).toEqual([]);
+  });
+});
