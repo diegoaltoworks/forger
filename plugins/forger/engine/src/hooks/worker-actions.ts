@@ -42,7 +42,7 @@ const GH_VALUED = new Set(['-R', '--repo', '--hostname']);
 function ghWords(words: string[]): string[] {
   const out: string[] = [];
   for (let i = 1; i < words.length; i++) {
-    const w = words[i];
+    const w = words[i] ?? '';
     if (GH_VALUED.has(w)) i++;
     else if (!w.startsWith('--repo=') && !/^-R./.test(w) && !w.startsWith('--hostname=')) out.push(w);
   }
@@ -58,7 +58,7 @@ function apiCall(args: string[]): {method: string; endpoint: string; words: stri
   let fields = false;
   let endpoint = '';
   for (let i = 1; i < args.length; i++) {
-    const w = args[i];
+    const w = args[i] ?? '';
     if (w === '-X' || w === '--method') method = (args[++i] ?? '').toUpperCase();
     else if (w.startsWith('--method=')) method = w.slice('--method='.length).toUpperCase();
     else if (/^-X./.test(w)) method = w.slice(2).toUpperCase();
@@ -91,7 +91,8 @@ function onlyAssigns(args: string[]): boolean {
 /** The rule a gh command breaks among the refused actions, or null. */
 function ghBreaks(words: string[], bodies: (flagNames: string[]) => string[]): WorkerActionRule | null {
   const args = ghWords(words);
-  const [group, sub] = args;
+  const group = args[0] ?? '';
+  const sub = args[1] ?? '';
   if (group === 'pr' && sub === 'review' && hasFlag(args, '-a', '--approve')) return REVIEW_RULE;
   if (group === 'workflow' && ['run', 'enable', 'disable'].includes(sub)) return WORKFLOW_RULE;
   if (group === 'run' && ['rerun', 'cancel', 'watch-and-rerun'].includes(sub)) return WORKFLOW_RULE;
@@ -133,9 +134,9 @@ function bodyReader(words: string[], readFile?: (path: string) => string | null)
   return flags => {
     const out: string[] = [];
     for (let i = 1; i < words.length; i++) {
-      const w = words[i];
+      const w = words[i] ?? '';
       const eq = flags.find(f => f.startsWith('--') && w.startsWith(`${f}=`));
-      const value = eq ? w.slice(eq.length + 1) : flags.includes(w) ? words[i + 1] : /^-[bF]./.test(w) && flags.includes(w.slice(0, 2)) ? w.slice(2) : undefined;
+      const value = eq ? w.slice(eq.length + 1) : flags.includes(w) ? (words[i + 1] ?? '') : /^-[bF]./.test(w) && flags.includes(w.slice(0, 2)) ? w.slice(2) : undefined;
       if (value === undefined) continue;
       const file = flags.includes('--body-file') && (w === '--body-file' || eq === '--body-file') ? value : w === '-F' ? value : null;
       out.push(value);
@@ -157,7 +158,7 @@ function hooksPathConfig(w: string): boolean {
 
 /** Whether a git command skips git's hooks or points them elsewhere. */
 function gitSkipsHooks(words: string[], git: {args: string[]}): boolean {
-  const sub = git.args[0];
+  const sub = git.args[0] ?? '';
   const cfg = words.slice(1, words.length - git.args.length);
   if (cfg.some(hooksPathConfig)) return true;
   if (sub === 'config' && git.args.slice(1).some(hooksPathConfig)) return true;
@@ -181,11 +182,11 @@ export interface ActionContext {
 export function workerActionRule(words: string[], ctx: ActionContext): WorkerActionRule | null {
   if ((ctx.assigns ?? []).some(v => HOOK_VARS.test(v))) return GIT_HOOKS_RULE;
   if (words.length === 0) return null;
-  const program = programName(words[0]);
+  const program = programName(words[0] ?? '');
   if (program === 'gh') return ghBreaks(words, bodyReader(words, ctx.readFile));
   const git = ctx.gitArgs(words);
   if (git && gitSkipsHooks(words, git)) return GIT_HOOKS_RULE;
-  const at = words.findIndex((w, i) => i > 0 && w === 'approve' && /(^|\/)work(\.ts)?$|^\$/.test(words[i - 1]));
+  const at = words.findIndex((w, i) => i > 0 && w === 'approve' && /(^|\/)work(\.ts)?$|^\$/.test(words[i - 1] ?? ''));
   if (at !== -1) return APPROVAL_RULE;
   return null;
 }
