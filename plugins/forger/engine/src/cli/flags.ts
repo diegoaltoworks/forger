@@ -55,6 +55,7 @@ export const FLAGS = {
   upgrade: {type: 'boolean'},
   starter: {type: 'string'},
   'no-starter': {type: 'boolean'},
+  protect: {type: 'boolean'},
   'jira-site': {type: 'string'},
   'jira-project': {type: 'string'},
   detect: {type: 'boolean', default: false},

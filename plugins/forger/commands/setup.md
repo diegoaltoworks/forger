@@ -68,6 +68,11 @@ that), the report has a `tracked_runtime` list and a line naming the file and
 
 ## 3. Label
 
+`setup` refuses on the base branch and writes nothing; if it does, tell the owner
+to switch to another branch and run it again. It leaves branch protection alone and
+prints the command that would require the `forger/verify` check; run it with
+`--protect` only when the owner asks for that, and relay the change it reports.
+
 When the tracker is `github`, `setup` creates the loop labels itself. Relay the
 `labels` result it printed: each label created, or the error when it could not
 create them. Create no label by hand. When the tracker is `jira`, no label is

@@ -332,6 +332,8 @@ In a repository with no source file it first copies the starter from
 `plugins/forger/starters/` (Bun and TypeScript by default), without
 overwriting, and uses the starter's gates and packs.
 
+`setup` run on the base branch refuses and writes nothing; run it on another branch (a repository with no commit yet can be set up on its first branch). It leaves branch protection alone and prints the one command that would change it: `--protect` makes the base branch require the `forger/verify` check when the token can, and reports it as a change made, or as one it could not make and why.
+
 `--sandbox` sets where workers run, `host` or `docker`; `docker` also checks that the Docker API is reachable. `--credential` sets whether the harness's model credential is an `api_key` or a subscription token, and says how to make a subscription token for headless use.
 
 </details>
