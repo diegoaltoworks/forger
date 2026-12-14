@@ -43,7 +43,7 @@ describe('buildStatus', () => {
         max_stall_iterations: 5,
       },
       current_ticket: 'a',
-      in_flight: [{ticket: 'a', pid: 91, session_id: 's1', started_at: 't0', alive: true, plan: null}],
+      in_flight: [{ticket: 'a', pid: 91, session_id: 's1', started_at: 't0', alive: true, stale: false, plan: null}],
       next_pick: 'b',
       remaining: 4,
       workable: 2,
@@ -51,6 +51,15 @@ describe('buildStatus', () => {
       completed_tasks: [],
       declined: [],
     });
+  });
+
+  test('status marks an in-flight run with a dead pid as stale', () => {
+    const state = {...defaultState(), status: 'running' as const, in_flight: [
+      {ticket: 'a', pid: 5, session_id: 's1', snapshot: null, started_at: 't0'},
+      {ticket: 'b', pid: 6, session_id: 's2', snapshot: null, started_at: 't0'},
+    ]};
+    const out = buildStatus({state, isAlive: pid => pid === 6, runnerPid: 5, runnerAlive: false, halted: false, remaining: 0, workable: 0, next: null, maxStallIterations: 5, maxConsecutiveFailures: 3, spendLimit: 'none'});
+    expect(out.in_flight.map(r => [r.ticket, r.alive, r.stale])).toEqual([['a', false, true], ['b', true, false]]);
   });
 
   test('a dead runner keeps its pid but is not alive; halt shows from either source', () => {

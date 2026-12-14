@@ -685,6 +685,38 @@ describe('AutomationRunner single runner', () => {
     expect(eventsOf(root).map(e => e.event)).toEqual(['runner_gone']);
   });
 
+  test('orient closes an in-flight run whose pull request merged, naming it', () => {
+    const {root} = runnerWith(fail);
+    writeFileSync(
+      join(root, '.forger', 'state.json'),
+      JSON.stringify({...defaultState(), iteration: 4, status: 'running', in_flight: [{ticket: 'the_ticket', pid: 99, session_id: 's1', snapshot: {baseSha: 'aaa', reflogLength: 1}, started_at: ''}]})
+    );
+    const git = (cmd: string): string => {
+      if (cmd === "git rev-parse 'origin/main'") return 'bbb';
+      if (cmd === 'git reflog --format=%gs') return 'checkout: moving from main to feat/the_ticket\nold';
+      if (cmd === 'git reflog --format="%H %gs"') return 'own commit: feat: the ticket\nold checkout: moving';
+      if (cmd === "git merge-base --is-ancestor 'own' 'bbb' && echo yes") return 'yes';
+      if (cmd === 'git branch --show-current') return 'main';
+      return '';
+    };
+    const cleared = runnerIn(root, {gitRunner: git, isAlive: () => false}, done).reconcile();
+    expect(cleared).toEqual(['the_ticket: closed out as merged; its runner is gone']);
+    expect(readState(root).in_flight).toEqual([]);
+  });
+
+  test('orient clears a lock whose pid is dead and leaves a live one alone', () => {
+    const {root} = runnerWith(fail);
+    const lock = join(root, '.forger', 'runner.lock');
+    writeFileSync(lock, '4242');
+    expect(runnerIn(root, {isAlive: () => false}).reconcile()).toEqual(['runner lock: cleared, pid 4242 is dead']);
+    expect(existsSync(lock)).toBe(false);
+    writeFileSync(lock, '4242');
+    writeFileSync(join(root, '.forger', 'state.json'), JSON.stringify({...defaultState(), status: 'running', in_flight: [{ticket: 'the_ticket', pid: 4242, session_id: 's1', snapshot: null, started_at: ''}]}));
+    expect(runnerIn(root, {isAlive: () => true}).reconcile()).toEqual([]);
+    expect(existsSync(lock)).toBe(true);
+    expect(readState(root).in_flight).toHaveLength(1);
+  });
+
   test('an orphan with nothing merged counts as a failure, not as progress', async () => {
     const {root} = runnerWith(fail);
     writeFileSync(

@@ -33,6 +33,8 @@ interface InFlightStatus {
   started_at: string;
   /** False when the run has no known pid or the pid is gone. */
   alive: boolean;
+  /** True when the run's pid is known and gone: nothing holds it, and `orient` closes it out. */
+  stale: boolean;
   /** The pipeline plan the run started with; null when none was recorded. */
   plan: StoredPlan | null;
 }
@@ -84,6 +86,7 @@ export function buildStatus(i: StatusInputs): StatusReport {
       session_id: r.session_id,
       started_at: r.started_at,
       alive: r.pid !== null && i.isAlive(r.pid),
+      stale: r.pid !== null && !i.isAlive(r.pid),
       plan: r.plan ?? null,
     })),
     next_pick: i.next,

@@ -430,6 +430,31 @@ export class AutomationRunner {
     closeOrphan(this.iteration);
   }
 
+  /**
+   * Closes out what a dead runner left behind, without starting a run: its
+   * open runs are settled from git and the tracker, and a lock naming a dead
+   * pid is cleared. Nothing happens while a runner or any run's pid is alive.
+   * Returns one line per entry cleared.
+   */
+  reconcile(): string[] {
+    if (this.lock.liveHolder() !== null) return [];
+    const cleared: string[] = [];
+    const before = this.store.load();
+    const held = before.in_flight.some(r => r.pid !== null && this.isAliveFn(r.pid));
+    if (!held && before.status === 'running') {
+      this.closeOrphan();
+      const after = this.store.load();
+      const runs = before.in_flight.length > 0 ? before.in_flight.map(r => r.ticket) : [null];
+      for (const t of runs) {
+        const merged = t !== null && after.completed_tasks.includes(t);
+        cleared.push(`${t ?? 'an iteration with no ticket'}: closed out as ${merged ? 'merged' : 'interrupted'}; its runner is gone`);
+      }
+    }
+    const stale = this.lock.clearStale();
+    if (stale !== undefined) cleared.push(`runner lock: cleared, ${stale === null ? 'it named no pid' : `pid ${stale} is dead`}`);
+    return cleared;
+  }
+
   /** One attempt at the lease: ok, held by another engine, or lost to a state branch that cannot be written. */
   private tryClaim(): {ok: true} | {ok: false; reason: 'held' | 'lost'; text: string} {
     const settings = this.leaseSettings;
@@ -1020,7 +1045,8 @@ export class AutomationRunner {
     console.log(`Remaining tasks: ${remaining} (${this.getWorkableCount()} workable now)`);
     console.log(`Next task: ${this.getNextTaskName() || 'none'}`);
     for (const run of state.in_flight) {
-      console.log(`In flight: ${run.ticket ?? 'no ticket'} (pid ${run.pid ?? 'unknown'})`);
+      const stale = run.pid !== null && !this.isAliveFn(run.pid);
+      console.log(`In flight: ${run.ticket ?? 'no ticket'} (pid ${run.pid ?? 'unknown'})${stale ? ' - stale: its pid is dead; run `orient` to close it out' : ''}`);
     }
     if (state.last_error) {
       console.log(`${colors.yellow}Last error: ${state.last_error}${colors.reset}`);
