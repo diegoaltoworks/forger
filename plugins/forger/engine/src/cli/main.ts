@@ -19,6 +19,7 @@ import {listCollectionRoots, listInstalledSkills, workerCommandsSource} from '..
 import {openTracker} from '../tracker';
 import {STAGES, type CliDeps, type CommandContext, type Stage} from './command';
 import {FLAGS} from './flags';
+import {installArgs} from './launcher';
 import {releaseArgs} from '../supervisor';
 import {versionArgs} from './version/command';
 import {openBacklog} from './open-backlog';
@@ -128,7 +129,7 @@ export function unexpectedError(err: unknown, debug: boolean): string {
 export async function main(argv: string[] = process.argv.slice(2), deps: CliDeps = {}): Promise<void> {
   let parsed: ReturnType<typeof parseArgs<{options: typeof FLAGS; allowPositionals: true}>>;
   try {
-    parsed = parseArgs({args: versionArgs(releaseArgs(argv)), options: FLAGS, allowPositionals: true});
+    parsed = parseArgs({args: versionArgs(releaseArgs(installArgs(argv))), options: FLAGS, allowPositionals: true});
   } catch (err) {
     const unknown = (err as {code?: string}).code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION' ? /Unknown option '--?([^']+)'/.exec((err as Error).message)?.[1] : undefined;
     if (unknown === undefined) throw err;

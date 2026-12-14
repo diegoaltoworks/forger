@@ -57,12 +57,12 @@ describe('what npx skills add offers', () => {
     }
   });
 
-  test('the install skill links the launcher without a hedge and sends a change of version to the update steps', () => {
+  test('the install skill is one call to forger install, which links the launcher and moves a change of version', () => {
     const text = readFileSync(join(REPO_ROOT, 'skills/forger-install/SKILL.md'), 'utf-8');
-    expect(text).toMatch(/work\.ts link/);
+    expect(text).toMatch(/work\.ts install/);
+    expect(text).not.toMatch(/work\.ts link/);
     expect(text).not.toMatch(/later release/);
-    expect(text).not.toMatch(/when the tagged engine has that command/);
-    expect(text).toMatch(/update steps in `docs\/reference\/install\.md`/);
+    expect(text).not.toMatch(/update steps in `docs\/reference\/install\.md`/);
   });
 
   test('the install skill says what it installs in a harness with plugins before it acts', () => {
@@ -70,9 +70,7 @@ describe('what npx skills add offers', () => {
     const told = text.indexOf('Tell the owner all of this');
     expect(text.slice(0, told)).toMatch(/plugin/);
     expect(told).toBeGreaterThan(-1);
-    expect(told).toBeLessThan(text.indexOf('run them'));
-    expect(text).toMatch(/docs\/reference\/install\.md/);
-    expect(text).toMatch(/nothing is installed twice|without installing the plugin again/);
+    expect(told).toBeLessThan(text.indexOf('work.ts install'));
     expect(text).not.toMatch(/settings\.json|\.zshrc|\.bashrc/);
   });
 
@@ -92,7 +90,6 @@ describe('what npx skills add offers', () => {
     expect(compare).toBeGreaterThan(-1);
     expect(text).toMatch(/rev-parse HEAD/);
     expect(text).toMatch(/the tag is not found, or the two commits differ, say so and stop/);
-    expect(compare).toBeLessThan(text.indexOf('work.ts link'));
-    expect(compare).toBeLessThan(text.indexOf('4. In a harness'));
+    expect(compare).toBeLessThan(text.indexOf('work.ts install'));
   });
 });

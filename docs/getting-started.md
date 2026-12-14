@@ -160,7 +160,7 @@ engine.
 
 ## 👀 4. Watch it
 
-The engine CLI answers the same questions from a shell. The install skill put `forger` on your path. See [using forger directly](reference/using-forger-directly.md).
+The engine CLI answers the same questions from a shell. The install skill put `forger` on your path, and `forger install` brings every part of forger to one version when you update. See [using forger directly](reference/using-forger-directly.md).
 
 ```
 forger status
