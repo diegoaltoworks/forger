@@ -1,6 +1,8 @@
 import {execCapture} from '../adapters';
 import {capturing} from '../ports';
-import {createWorktree, rebaseOnBase, removeWorktree, stateDirFor} from '../loop';
+import {join} from 'path';
+
+import {gcBranches, gcVerifyCheckouts, loopRootOf, mergeReports, processAlive, createWorktree, rebaseOnBase, removeWorktree, renderGc, stateDirFor, worktreesDirOf} from '../loop';
 import type {Command} from './command';
 
 function options(ticket: string | undefined, ctx: Parameters<Command['run']>[0]) {
@@ -51,5 +53,25 @@ export const rebase: Command = {
           ? `${r.branch} conflicts with ${r.onto}: ${r.files.join(', ')}`
           : `rebase: ${r.error}`;
     console.log(ctx.values.json ? JSON.stringify(r) : text);
+  },
+};
+
+export const gc: Command = {
+  name: 'gc',
+  needs: 'config',
+  flags: ['json'],
+  help: `  gc [--json]      Remove what merged tickets and dead verifies left behind: the worktree and local branch
+                   of each ticket whose pull request merged and whose branch tip is that pull request's head,
+                   and each verify checkout whose verify process is not alive. Prints one line per thing
+                   removed and one per thing kept with why (an open pull request, commits beyond the merged
+                   head, uncommitted changes, a running verify)`,
+  run(ctx) {
+    const run = ctx.run();
+    const root = loopRootOf(run, ctx.projectRoot);
+    const report = mergeReports(
+      gcBranches(run, {root, worktreesDir: worktreesDirOf(root, ctx.config.paths.state)}),
+      gcVerifyCheckouts(run, join(root, ctx.config.paths.tmp), {isAlive: processAlive})
+    );
+    console.log(ctx.values.json ? JSON.stringify(report) : renderGc(report));
   },
 };

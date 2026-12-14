@@ -26,11 +26,14 @@ function fixture() {
   const verdicts = join(root, 'verdicts');
   const scratch = join(root, '.forger', 'tmp');
   const calls: string[] = [];
+  let added = '';
   const run: CommandRunner = cmd => {
     calls.push(cmd);
     if (cmd.startsWith('gh pr view')) return view;
     if (cmd.startsWith('gh issue view')) return issueBody;
     if (cmd.startsWith('gh pr diff')) return '+the diff';
+    if (cmd.startsWith('git worktree add')) added = /--detach '([^']+)'/.exec(cmd)?.[1] ?? '';
+    if (cmd.startsWith('git worktree list')) return `worktree ${added}\n`;
     return '';
   };
   const prompts: string[] = [];

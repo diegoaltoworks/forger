@@ -23,7 +23,7 @@ import {parseCommandLog} from './run-logged';
 import {EVIDENCE_DEMOTION, parseCriteria, parseUiStates, reduceVerdict, type CheckedEntry, type Criterion} from './verdict';
 import {buildVerifierInput, recordVerdict, type VerdictRecord} from './verify-input';
 import {WORKER_WORKTREE_VAR} from './worker-env';
-import {freeBytes, isOutOfSpace, makeScratch, outOfSpaceMessage, removeScratch} from './scratch';
+import {dropCheckout, freeBytes, isOutOfSpace, makeScratch, markCheckout, outOfSpaceMessage, unmarkCheckout} from './scratch';
 import {resolveSubject} from './verify-subject';
 import {dropKept, judgementsFile, readKept, VERIFY_RUN_VAR, type VerifyRun} from './verify-progress';
 import {verifierDiff} from './verify-diff';
@@ -335,6 +335,7 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
   let dir = '';
   try {
     dir = makeScratch(opts.tmpDir, `verify-${opts.pr}-`);
+    markCheckout(dir);
   } catch (e) {
     outOfSpace(e);
   }
@@ -458,23 +459,7 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
   } finally {
     rmSync(log, {force: true});
     dropCheckout(run, dir);
-  }
-}
-
-/** Removes the checkout and its folder; a worktree git cannot remove is pruned once its folder is gone. */
-export function dropCheckout(run: CommandRunner, dir: string): void {
-  let removed = true;
-  try {
-    run(`git worktree remove --force ${shellQuote(dir)}`);
-  } catch {
-    removed = false;
-  }
-  removeScratch(dir);
-  if (removed) return;
-  try {
-    run('git worktree prune');
-  } catch {
-    // a stale worktree entry is pruned by git itself later; it holds no space
+    unmarkCheckout(dir);
   }
 }
 

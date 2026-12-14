@@ -5,8 +5,11 @@
  * else the user runs.
  */
 
-import {mkdirSync, mkdtempSync, rmSync, statfsSync} from 'fs';
+import {existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statfsSync, statSync, writeFileSync} from 'fs';
 import {join} from 'path';
+
+import type {CommandRunner} from '../ports';
+import {quote, type GcReport} from './worktree';
 
 const SPACE_CODES = new Set(['ENOSPC', 'EDQUOT']);
 const SPACE_TEXT = /\b(ENOSPC|EDQUOT)\b|no space left on device|disk quota exceeded/i;
@@ -56,4 +59,93 @@ export function makeScratch(root: string, prefix: string): string {
 /** Removes a scratch folder and whatever an aborted run left in it. */
 export function removeScratch(dir: string): void {
   rmSync(dir, {recursive: true, force: true});
+}
+
+/** The file naming the process that owns a checkout, beside it so the checkout itself stays a clean tree. */
+function ownerFile(dir: string): string {
+  return `${dir}.pid`;
+}
+
+/** Records this process as the owner of a checkout, so `gc` can tell a live verify from a dead one. */
+export function markCheckout(dir: string, pid: number = process.pid): void {
+  writeFileSync(ownerFile(dir), String(pid));
+}
+
+export function unmarkCheckout(dir: string): void {
+  rmSync(ownerFile(dir), {force: true});
+}
+
+/** The pid that owns a checkout; null when no marker is there or it holds no number. */
+function checkoutOwner(dir: string): number | null {
+  try {
+    const n = parseInt(readFileSync(ownerFile(dir), 'utf8').trim(), 10);
+    return Number.isInteger(n) && n > 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether git lists `dir` as one of its worktrees. Pure. */
+function listedWorktree(porcelain: string, dir: string): boolean {
+  return porcelain.split('\n').some(l => l.trim() === `worktree ${dir}`);
+}
+
+/**
+ * Removes a checkout and its folder. Git is asked to remove it only when it
+ * lists it, so a checkout it no longer knows goes as a folder with no error;
+ * entries left behind are then pruned.
+ */
+export function dropCheckout(run: CommandRunner, dir: string): void {
+  let known = false;
+  try {
+    known = listedWorktree(run('git worktree list --porcelain'), dir);
+  } catch {
+    // Unreadable is treated as unlisted: the folder goes either way.
+  }
+  if (known) {
+    try {
+      run(`git worktree remove --force ${quote(dir)}`);
+    } catch {
+      // The folder is removed below and the entry pruned.
+    }
+  }
+  removeScratch(dir);
+  try {
+    run('git worktree prune');
+  } catch {
+    // A stale entry is pruned by git itself later; it holds no space.
+  }
+}
+
+export interface VerifyGcIo {
+  isAlive: (pid: number) => boolean;
+}
+
+/** Removes every verify checkout under `tmpDir` whose verify process is not alive. */
+export function gcVerifyCheckouts(run: CommandRunner, tmpDir: string, io: VerifyGcIo): GcReport {
+  const report: GcReport = {removed: [], kept: []};
+  if (!existsSync(tmpDir)) return report;
+  for (const name of readdirSync(tmpDir)) {
+    const dir = join(tmpDir, name);
+    if (!/^verify-\d+-[^.]+$/.test(name) || !statSync(dir).isDirectory()) continue;
+    const owner = checkoutOwner(dir);
+    if (owner !== null && io.isAlive(owner)) {
+      report.kept.push({action: 'kept', what: `verify checkout ${dir}`, why: `its verify is running (process ${owner})`});
+      continue;
+    }
+    dropCheckout(run, dir);
+    for (const f of [ownerFile(dir), `${dir}.commands.jsonl`]) rmSync(f, {force: true});
+    report.removed.push({action: 'removed', what: `verify checkout ${dir}`, why: null});
+  }
+  return report;
+}
+
+/** The process exists; a permission error means it exists under another user. */
+export function processAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return (e as {code?: string}).code === 'EPERM';
+  }
 }

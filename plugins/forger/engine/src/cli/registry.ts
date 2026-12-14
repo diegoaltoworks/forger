@@ -45,7 +45,7 @@ import {version} from './version/command';
 import {verifyNote} from './verify-note';
 import {critique} from './critique';
 import {replay} from './replay';
-import {rebase, worktree} from './worktree';
+import {gc, rebase, worktree} from './worktree';
 
 export const COMMANDS: Command[] = [
   run,
@@ -90,6 +90,7 @@ export const COMMANDS: Command[] = [
   sendBack,
   prBody,
   worktree,
+  gc,
   rebase,
   handover,
   approval,

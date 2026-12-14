@@ -166,3 +166,149 @@ export function rebaseOnBase(run: CapturingRunner, o: WorktreeOptions): RebaseRe
 export function inWorktree(run: CommandRunner, path: string): CommandRunner {
   return cmd => run(cmd.startsWith('git ') ? `git -C ${quote(path)} ${cmd.slice(4)}` : cmd);
 }
+
+interface GcLine {
+  action: 'removed' | 'kept';
+  /** What it is: `worktree <path>`, `branch <name>` or `verify checkout <path>`. */
+  what: string;
+  /** Why it was kept; null for a removal. */
+  why: string | null;
+}
+
+export interface GcReport {
+  removed: GcLine[];
+  kept: GcLine[];
+}
+
+interface PrOfBranch {
+  state: string;
+  head: string;
+}
+
+export interface BranchFacts {
+  /** The commit the local branch points at. */
+  tip: string;
+  prs: PrOfBranch[];
+  /** The branch is checked out at a worktree that is not the ticket's own. */
+  elsewhere: boolean;
+  /** The ticket's worktree has uncommitted changes; false when it has none or there is no worktree. */
+  dirty: boolean;
+}
+
+/** Why a branch and its worktree stay, or null when both may go. Pure. */
+export function keepReason(f: BranchFacts): string | null {
+  if (f.elsewhere) return 'checked out in another worktree';
+  if (f.prs.some(p => p.state === 'OPEN')) return 'an open pull request';
+  const merged = f.prs.filter(p => p.state === 'MERGED');
+  if (merged.length === 0) return 'no merged pull request';
+  if (!merged.some(p => p.head === f.tip)) return 'commits beyond the merged head';
+  if (f.dirty) return 'uncommitted changes in its worktree';
+  return null;
+}
+
+/** Where the ticket worktrees live: beside the state file. Pure. */
+export function worktreesDirOf(root: string, statePath: string): string {
+  return join(root, ...statePath.split('/').slice(0, -1), 'worktrees');
+}
+
+interface Entry {
+  path: string;
+  branch: string | null;
+}
+
+/** The worktrees git lists, with the branch each has checked out. Pure. */
+export function parseWorktrees(porcelain: string): Entry[] {
+  return porcelain
+    .split(/\n\s*\n/)
+    .map(block => {
+      const lines = block.split('\n').map(l => l.trim());
+      const path = lines.find(l => l.startsWith('worktree '))?.slice('worktree '.length);
+      const ref = lines.find(l => l.startsWith('branch '))?.slice('branch '.length);
+      return path ? {path, branch: ref ? ref.replace(/^refs\/heads\//, '') : null} : null;
+    })
+    .filter((e): e is Entry => e !== null);
+}
+
+function tryRun(run: CommandRunner, cmd: string): string | null {
+  try {
+    return run(cmd);
+  } catch {
+    return null;
+  }
+}
+
+function prsOf(run: CommandRunner, branch: string): PrOfBranch[] | null {
+  const out = tryRun(run, `gh pr list --state all --head ${quote(branch)} --json state,headRefOid --limit 50`);
+  if (out === null) return null;
+  try {
+    return (JSON.parse(out) as Array<{state: string; headRefOid: string}>).map(p => ({state: p.state, head: p.headRefOid}));
+  } catch {
+    return null;
+  }
+}
+
+export interface TicketGcOptions {
+  /** The main checkout, where git is asked to remove worktrees and branches. */
+  root: string;
+  /** The folder holding the ticket worktrees. */
+  worktreesDir: string;
+}
+
+/**
+ * Removes the worktree and the local branch of every `feat/` branch whose pull
+ * request merged and whose tip is that pull request's head. `only` limits it
+ * to one branch, and `mergedHead` stands for the pull request a merge has just
+ * made, which the code host may not list yet.
+ */
+export function gcBranches(run: CommandRunner, o: TicketGcOptions, only?: {branch: string; mergedHead: string}): GcReport {
+  const report: GcReport = {removed: [], kept: []};
+  const git = `git -C ${quote(o.root)}`;
+  const listed = tryRun(run, `${git} worktree list --porcelain`);
+  const entries = listed === null ? [] : parseWorktrees(listed);
+  const refs = tryRun(run, `${git} for-each-ref --format=%(refname:short) refs/heads/feat/`);
+  if (refs === null) return {removed: [], kept: [{action: 'kept', what: 'branches', why: 'git could not list them'}]};
+  const branches = refs.split('\n').map(b => b.trim()).filter(Boolean).filter(b => !only || b === only.branch);
+  for (const branch of branches) {
+    const holder = entries.find(e => e.branch === branch);
+    const own = holder !== undefined && holder.path.startsWith(`${o.worktreesDir}/`);
+    const keep = (why: string) => report.kept.push({action: 'kept', what: `branch ${branch}`, why});
+    const tip = tryRun(run, `${git} rev-parse ${quote(`refs/heads/${branch}`)}`)?.trim();
+    if (!tip) {
+      keep('its tip could not be read');
+      continue;
+    }
+    let prs = prsOf(run, branch);
+    if (only && branch === only.branch) prs = [...(prs ?? []).filter(p => p.state !== 'OPEN'), {state: 'MERGED', head: only.mergedHead}];
+    if (prs === null) {
+      keep('its pull requests could not be read');
+      continue;
+    }
+    let dirty = false;
+    if (own) {
+      const status = tryRun(run, `git -C ${quote(holder.path)} status --porcelain`);
+      dirty = status === null || status.trim() !== '';
+    }
+    const why = keepReason({tip, prs, elsewhere: holder !== undefined && !own, dirty});
+    if (why) {
+      keep(why);
+      continue;
+    }
+    if (own) {
+      tryRun(run, `${git} worktree remove --force ${quote(holder.path)}`);
+      report.removed.push({action: 'removed', what: `worktree ${holder.path}`, why: null});
+    }
+    if (tryRun(run, `${git} branch -D ${quote(branch)}`) === null) keep('git could not delete it');
+    else report.removed.push({action: 'removed', what: `branch ${branch}`, why: null});
+  }
+  return report;
+}
+
+export function mergeReports(...parts: GcReport[]): GcReport {
+  return {removed: parts.flatMap(p => p.removed), kept: parts.flatMap(p => p.kept)};
+}
+
+/** One line per thing removed or kept. Pure. */
+export function renderGc(r: GcReport): string {
+  const lines = [...r.removed.map(l => `removed ${l.what}`), ...r.kept.map(l => `kept ${l.what}: ${l.why}`)];
+  return lines.length === 0 ? 'nothing to remove' : lines.join('\n');
+}

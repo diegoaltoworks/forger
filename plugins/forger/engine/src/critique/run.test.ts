@@ -30,6 +30,7 @@ function setup(world: World) {
     commands.push(cmd);
     if (cmd.startsWith('gh pr diff')) return world.changed.join('\n');
     if (cmd.startsWith('gh pr view')) return JSON.stringify({headRefOid: 'abc1234def'});
+    if (cmd.startsWith('git worktree list')) return `worktree ${copy}\n`;
     if (cmd.startsWith('git worktree add')) {
       copy = /--detach '([^']+)'/.exec(cmd)?.[1] ?? '';
       if (world.plan !== null) {
