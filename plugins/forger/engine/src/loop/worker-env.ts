@@ -45,3 +45,17 @@ export function workerIdentity(env: Record<string, string | undefined>): WorkerI
 export function workerWorktree(env: Record<string, string | undefined>): string | null {
   return env[WORKER_WORKTREE_VAR] || null;
 }
+
+/**
+ * Variables under which a test runner switches to an agent mode that prints
+ * failures only. With them set, the log holds no passed test, and no test the
+ * verifier cites could check out.
+ */
+const QUIET_TEST_ENV = ['CLAUDECODE', 'REPL_ID', 'AGENT'];
+
+/** The environment without the quiet test-output switches and without unset entries; every other variable passes through. */
+export function withoutQuietTestEnv(env: Record<string, string | undefined>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(env)) if (v !== undefined && !QUIET_TEST_ENV.includes(k)) out[k] = v;
+  return out;
+}

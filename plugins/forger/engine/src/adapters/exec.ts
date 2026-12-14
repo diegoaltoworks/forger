@@ -8,6 +8,7 @@
 import {execFileSync, execSync, type ExecSyncOptionsWithStringEncoding} from 'child_process';
 
 import {DEFAULT_CONFIG} from '../config';
+import {withoutQuietTestEnv} from '../loop';
 import {TIMED_OUT_EXIT, isNetworkGit, type CapturingRunner, type CommandResult, type CommandRunner, type NotifyRunner, type ProbeRunner} from '../ports';
 
 export interface NetworkGitLimit {
@@ -48,7 +49,8 @@ child.on('exit', code => late ? end(${TIMED_OUT_EXIT}) : process.exit(code ?? 1)
 `;
 
 /** execSync, except that a network git command has a time limit and is tried once more when it passes it. */
-function exec(cmd: string, options: ExecSyncOptionsWithStringEncoding & {cwd: string}, limit: NetworkGitLimit): string {
+function exec(cmd: string, given: ExecSyncOptionsWithStringEncoding & {cwd: string}, limit: NetworkGitLimit): string {
+  const options = {...given, env: withoutQuietTestEnv(given.env ?? process.env)};
   if (!isNetworkGit(cmd)) return execSync(cmd, options);
   for (let attempt = 1; ; attempt++) {
     const started = Date.now();

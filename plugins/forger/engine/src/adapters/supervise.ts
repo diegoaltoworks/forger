@@ -19,6 +19,7 @@ import {closeSync, mkdtempSync, openSync, rmSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
 
+import {withoutQuietTestEnv} from '../loop';
 import type {SupervisedResult} from '../ports';
 
 export interface SupervisedOptions {
@@ -78,7 +79,7 @@ export function runSupervised(opts: SupervisedOptions): Promise<SupervisedResult
   return new Promise(resolve => {
     let child: ReturnType<typeof spawn>;
     try {
-      child = spawn(command, args, {cwd, env: {...(opts.baseEnv ?? process.env), ...(opts.env ?? {})}, stdio: [stdin, 'pipe', 'pipe'], detached: true});
+      child = spawn(command, args, {cwd, env: {...withoutQuietTestEnv(opts.baseEnv ?? process.env), ...(opts.env ?? {})}, stdio: [stdin, 'pipe', 'pipe'], detached: true});
     } finally {
       // The worker holds its own descriptor to the file now.
       closeSync(stdin);
