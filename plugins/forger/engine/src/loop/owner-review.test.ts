@@ -29,12 +29,12 @@ describe('merge refusal', () => {
     expect(ownerReviewRefusal('owner reviews', 12)).toContain('PR #12');
     expect(ownerReviewRefusal('when green', 12)).toBeNull();
   });
-  test('mergePr refuses before it reads the PR', async () => {
+  test('mergePr refuses and labels the PR before it reads its checks', async () => {
     const calls: string[] = [];
     const r = await mergePr(c => (calls.push(c), ''), {pr: 4, baseBranch: 'main', verdictsDir: '/none', timeoutMs: 0, mode: 'owner reviews'});
     expect(r).toMatchObject({pr: 4, merged: false});
     expect(r.reason).toContain('owner reviews');
-    expect(calls).toEqual([]);
+    expect(calls).toEqual(['gh pr view 4 --json headRefName --jq .headRefName', 'gh pr edit 4 --add-label owner-review']);
   });
 });
 

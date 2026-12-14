@@ -9,6 +9,7 @@ import type {Backlog} from '../backlog';
 import type {WorkloopConfig} from '../config';
 import type {AutomationRunner} from '../loop';
 import type {AgentRunner, CapturingRunner, CommandRunner, Sandbox, StateStore, Tracker} from '../ports';
+import type {Group} from './help';
 import type {FlagName, Values} from './flags';
 
 export interface CliDeps {
@@ -77,9 +78,17 @@ export interface CommandContext {
 
 export interface Command {
   name: string;
+
   needs: Stage;
   flags: FlagName[];
   /** The command's lines in the usage text, verbatim. */
   help: string;
   run(ctx: CommandContext): void | Promise<void>;
+}
+
+/** A registered command: the command with its place in the overview `forger --help` prints. */
+export interface ListedCommand extends Command {
+  /** One sentence. */
+  summary: string;
+  group: Group;
 }
