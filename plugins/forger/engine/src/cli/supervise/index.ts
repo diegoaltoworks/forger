@@ -1,7 +1,7 @@
 import {resolve} from 'path';
 
 import {jiraSettingsOf} from '../../config';
-import {eventLine, mergedPrOf, parseAllEvents, setAsideReasons, standingHalt, terminalEvent, waitingOnOwner} from '../../loop';
+import {processTitle, eventLine, mergedPrOf, parseAllEvents, setAsideReasons, standingHalt, terminalEvent, waitingOnOwner} from '../../loop';
 import {failedStepItem, formatTick, limitRestarts, planTick, repoNames, setAsideItems, tickSucceeded, waitingItems, type EngineStepName, type TickFacts, type LoopTick, type QueuedItem, type ReviewPr} from '../../supervisor';
 import {jiraTicketLabel} from '../../tracker';
 import type {Command, CommandContext} from '../command';
@@ -133,6 +133,7 @@ export const supervise: Command = {
                    as the approval table allows, and queue the rest for the owner. Each new queued item is told on the loop's status issue
                    and to \`supervise.notify_command\`: a halt or a failed start at once, the rest as a digest. Exits 1 when a step failed or a loop could not be read`,
   run(ctx) {
+    process.title = processTitle('supervise', ctx.values.repos === undefined ? [ctx.projectRoot] : reposOf(ctx));
     if (ctx.values.detach) return detachSupervisor(ctx);
     if (ctx.values.unit) return printUnit(ctx);
     if (!ctx.values.once) {
