@@ -39,6 +39,7 @@ interface RollupEntry {
   state?: string | null;
   workflowName?: string | null;
   startedAt?: string | null;
+  completedAt?: string | null;
   detailsUrl?: string | null;
 }
 
@@ -128,8 +129,14 @@ export function cancelledChecks(rollup: unknown): {name: string; run: string | n
     .map(e => ({name: e.name ?? e.context ?? 'unnamed check', run: /\/actions\/runs\/(\d+)/.exec(e.detailsUrl ?? '')?.[1] ?? null}));
 }
 
+/** When the last check finished, in ms; null when none carries a time. A status context has no end, so its start stands for it. */
+export function greenSince(rollup: unknown): number | null {
+  const times = latestRuns(rollup).map(e => Date.parse(e.completedAt ?? e.startedAt ?? '')).filter(t => t > 0);
+  return times.length === 0 ? null : Math.max(...times);
+}
+
 /** The rollup lists the statuses of the PR head only, so a pass for an earlier head never shows here. */
-function verifyStatusPassed(rollup: unknown): boolean {
+export function verifyStatusPassed(rollup: unknown): boolean {
   return entries(rollup).some(e => e.context === VERIFY_STATUS_CONTEXT && entryResult(e) === 'passed');
 }
 

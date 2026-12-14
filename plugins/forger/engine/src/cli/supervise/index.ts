@@ -6,7 +6,7 @@ import {failedStepItem, formatTick, limitRestarts, planTick, repoNames, setAside
 import {jiraTicketLabel} from '../../tracker';
 import type {Command, CommandContext} from '../command';
 import {reposOf} from '../multi';
-import {readOrient} from '../supervisor';
+import {readGreenPrs, readOrient} from '../supervisor';
 import {superviseRepos} from './long';
 import {printUnit} from './unit';
 import {detachSupervisor} from './detach';
@@ -49,6 +49,7 @@ function readWaiting(ctx: CommandContext, reasons: ReadonlyMap<number, string>):
 
 function readFacts(ctx: CommandContext): {facts: TickFacts; error: string | null} {
   const {status, plan, events} = readOrient(ctx);
+  const tracker = ctx.tracker();
   let waiting: QueuedItem[] = [];
   let error: string | null = null;
   try {
@@ -61,7 +62,10 @@ function readFacts(ctx: CommandContext): {facts: TickFacts; error: string | null
     const event = standingHalt(events);
     halt = {event, reason: plan.reason, revertFiled: event?.event === 'unverified' && revertFiled(ctx, mergedPrOf(event.reason))};
   }
-  return {facts: {plan, engineDied: status.runner.pid !== null && !status.runner.alive, halt, waiting}, error};
+  const green = tracker.queue === 'tracker' ? readGreenPrs(ctx) : [];
+  if (green === null) error ??= 'the open pull requests: gh could not list them';
+  const inFlight = status.in_flight.flatMap(r => (r.alive && r.ticket !== null ? [r.ticket] : []));
+  return {facts: {plan, engineDied: status.runner.pid !== null && !status.runner.alive, halt, waiting, green: green ?? [], inFlight}, error};
 }
 
 /** `guarded` counts each engine start in the loop's events and stops starting past `supervise.max_restarts`. */
@@ -73,9 +77,22 @@ function tick(ctx: CommandContext, repo: string, guarded = false): LoopTick {
     const engine = ctx.deps.engine ?? spawnEngine(ctx.pluginRoot);
     const planned = planTick(facts);
     const steps = guarded ? limitRestarts(planned, parseAllEvents(ctx.stateStore.readEvents()), ctx.config.supervise.max_restarts) : planned;
+    const refused = new Set<number>();
     for (const s of steps) {
       if (s.step === 'queue') {
         out.queued.push(s.item);
+        continue;
+      }
+      if (s.step === 'verify' || s.step === 'merge') {
+        if (refused.has(s.pr)) continue;
+        const r = engine(ctx.projectRoot, [s.step, '--pr', String(s.pr), '--json']);
+        const ok = r.exitCode === 0;
+        const detail = (ok ? r.stdout : r.stderr || r.stdout).trim() || `exit ${r.exitCode}`;
+        out.done.push({step: s.step, pr: s.pr, ok, detail});
+        if (!ok) {
+          refused.add(s.pr);
+          out.queued.push({kind: 'green_pr', ticket: null, text: `PR #${s.pr} is green and ${s.step} refused it: ${detail}`});
+        }
         continue;
       }
       // Recorded before the start: a start that cannot be counted is not made.

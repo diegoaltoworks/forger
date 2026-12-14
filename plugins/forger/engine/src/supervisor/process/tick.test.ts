@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'bun:test';
 
-import {terminalEvent, type EventKind} from '../../loop';
+import {terminalEvent, type EventKind, type GreenPr} from '../../loop';
 import {failedStepItem, planTick, setAsideItems, waitingItems, type TickFacts} from './tick';
 
 const quiet: TickFacts = {plan: {action: 'attach', reason: 'a runner is alive'}, engineDied: false, halt: null, waiting: []};
@@ -81,5 +81,24 @@ describe('one tick of the supervisor', () => {
       {kind: 'set_aside', ticket: 'issue-9', text: 'Nine: gates stayed red'},
       {kind: 'owner_review', ticket: 'issue-5', text: 'PR #12 feat: x: u'},
     ]);
+  });
+});
+
+const greenPr = (over: Partial<GreenPr> = {}): GreenPr => ({pr: 7, ticket: 'issue-7', head: 'abc', green_for_seconds: 3600, verdict: 'pass', owner_review: false, ...over});
+
+describe('the green ticket pull requests in a tick', () => {
+  test('the supervisor tick merges a green verified ticket pull request it did not pick', () => {
+    expect(planTick({...quiet, green: [greenPr()]})).toEqual([{step: 'merge', pr: 7}]);
+    expect(planTick({...quiet, green: [greenPr({verdict: null})]})).toEqual([{step: 'verify', pr: 7}, {step: 'merge', pr: 7}]);
+  });
+
+  test('the supervisor tick never merges an owner-review pull request', () => {
+    expect(planTick({...quiet, green: [greenPr({owner_review: true}), greenPr({pr: 8, ticket: 'issue-8', owner_review: true, verdict: null})]})).toEqual([]);
+  });
+
+  test('a blocked head, a ticket a worker is building and a refusing approval table leave the pull request alone', () => {
+    expect(planTick({...quiet, green: [greenPr({verdict: 'block'}), greenPr({pr: 8, verdict: 'unclear'})]})).toEqual([]);
+    expect(planTick({...quiet, green: [greenPr()], inFlight: ['issue-7']})).toEqual([]);
+    expect(planTick({...quiet, green: [greenPr()]}, () => 'owner')).toEqual([]);
   });
 });

@@ -118,6 +118,7 @@ export const APPROVAL_POLICY = {
   start_supervisor: 'alone',
   start_runner: 'alone',
   restart_dead_runner: 'alone',
+  merge_green_ticket_pr: 'alone',
   attach_watcher: 'alone',
   record_note_or_process_rule_by_pr: 'alone',
   stop_runner_on_wrong_base: 'alone_and_report',
@@ -157,6 +158,7 @@ const SUPERVISOR_POLICY: Partial<Record<ApprovalAction, Authority>> = {
   start_supervisor: 'never',
   start_runner: 'alone',
   restart_dead_runner: 'alone',
+  merge_green_ticket_pr: 'alone',
   resume_after_known_recovery: 'alone_and_report',
   // The manager carries the owner's word from its session; no process has heard it.
   record_owner_approval: 'never',

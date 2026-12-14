@@ -4,10 +4,10 @@
  * anything here, and the CLI runs the steps as engine commands.
  */
 
-import {mergedPrOf, reasonSummary, recommendationFor, recoveryFor, type TerminalEvent} from '../../loop';
+import {mergedPrOf, reasonSummary, recommendationFor, recoveryFor, type GreenPr, type TerminalEvent} from '../../loop';
 import {approvalFor, type ApprovalAction, type Authority, type OrientAction} from '../supervisor';
 
-export type ItemKind = 'halt' | 'timeout' | 'start_failed' | 'set_aside' | 'owner_review' | 'needs_info' | 'restart_limit';
+export type ItemKind = 'halt' | 'timeout' | 'start_failed' | 'set_aside' | 'owner_review' | 'needs_info' | 'restart_limit' | 'green_pr';
 
 export interface QueuedItem {
   kind: ItemKind;
@@ -17,7 +17,9 @@ export interface QueuedItem {
 
 export type EngineStepName = 'start' | 'restart' | 'recover';
 
-export type Step = {step: EngineStepName} | {step: 'queue'; item: QueuedItem};
+type PrStepName = 'verify' | 'merge';
+
+export type Step = {step: EngineStepName} | {step: PrStepName; pr: number} | {step: 'queue'; item: QueuedItem};
 
 interface HaltFacts {
   /** The standing halt event; null when no event names the halt. */
@@ -33,6 +35,10 @@ export interface TickFacts {
   engineDied: boolean;
   halt: HaltFacts | null;
   waiting: QueuedItem[];
+  /** The open ticket pull requests with green checks; absent when none was read. */
+  green?: GreenPr[];
+  /** Tickets a worker is building now; their pull requests are the worker's to finish. */
+  inFlight?: string[];
 }
 
 const ACTIONS: Record<EngineStepName, ApprovalAction> = {
@@ -62,6 +68,19 @@ function engineStep(facts: TickFacts): EngineStepName | null {
   return facts.engineDied ? 'restart' : 'start';
 }
 
+/**
+ * `verify` for a green pull request with no verdict for its head, then `merge`.
+ * An owner-review pull request is never touched, and a head a verdict blocked
+ * is left to the engine's rework.
+ */
+function greenPrSteps(facts: TickFacts, authority: (action: ApprovalAction) => Authority): Step[] {
+  const ready = (facts.green ?? []).filter(g => !g.owner_review && !(facts.inFlight ?? []).includes(g.ticket) && (g.verdict === null || g.verdict === 'pass'));
+  if (ready.length === 0) return [];
+  const answer = authority('merge_green_ticket_pr');
+  if (answer !== 'alone' && answer !== 'alone_and_report') return [];
+  return ready.flatMap((g): Step[] => [...(g.verdict === null ? [{step: 'verify' as const, pr: g.pr}] : []), {step: 'merge', pr: g.pr}]);
+}
+
 export function planTick(facts: TickFacts, authority: (action: ApprovalAction) => Authority = a => approvalFor(a, 'supervisor')): Step[] {
   const steps: Step[] = [];
   const queue = (item: QueuedItem): number => steps.push({step: 'queue', item});
@@ -79,6 +98,7 @@ export function planTick(facts: TickFacts, authority: (action: ApprovalAction) =
       : recommendationFor(facts.halt.event?.event ?? null, facts.halt.event?.reason ?? null);
     queue(haltItem(facts.halt, why));
   }
+  steps.push(...greenPrSteps(facts, authority));
   for (const item of facts.waiting) queue(item);
   return steps;
 }
@@ -124,7 +144,8 @@ export function setAsideItems(entries: Array<{ticket: string; reason: string}>):
 }
 
 interface DoneStep {
-  step: EngineStepName;
+  step: EngineStepName | PrStepName;
+  pr?: number;
   ok: boolean;
   detail: string;
 }
@@ -145,7 +166,7 @@ export function formatTick(loops: LoopTick[]): string {
   return loops
     .flatMap(l => [
       `[${l.repo}]`,
-      ...(l.done.length ? l.done.map(d => `  did: ${d.step}${d.ok ? '' : ' (failed)'} - ${d.detail}`) : ['  did: nothing']),
+      ...(l.done.length ? l.done.map(d => `  did: ${d.step}${d.pr === undefined ? '' : ` #${d.pr}`}${d.ok ? '' : ' (failed)'} - ${d.detail}`) : ['  did: nothing']),
       ...(l.queued.length ? l.queued.map(q => `  queued: ${q.kind}${q.ticket ? ` ${q.ticket}` : ''} - ${q.text}`) : ['  queued: nothing']),
       ...(l.error === null ? [] : [`  could not be read: ${l.error}`]),
     ])

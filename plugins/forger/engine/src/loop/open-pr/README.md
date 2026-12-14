@@ -17,6 +17,7 @@ The engine never merges it, and a verdict for the head sent back does not count.
 - `decide.ts` - finish the pull request, update it first, or tell the worker about it.
   An owner's ticket and another account's pull request are left alone, and what a send-back changes. Pure.
   A ticket the owner approved ahead of time is not an owner's ticket here.
+  It also folds `gh pr list` into the green, unmerged ticket pull requests that `status`, `orient` and the supervisor's tick act on.
 - `finish.ts` - runs the update, `verify` and `merge` through the injected ports.
 - `update.ts` - reads whether the branch is behind or conflicts, updates it
   and waits for the checks of the updated head.
