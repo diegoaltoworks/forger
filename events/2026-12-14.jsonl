@@ -130,3 +130,4 @@
 {"event":"blocked_on_owner","at":"2026-12-14T08:46:13.971Z","iteration":458,"ticket":null,"reason":"issue-877 blocked by issue-860 (owner_review); issue-805 blocked by issue-802 (needs_human), issue-801 (needs_human); issue-883 blocked by PR #887 (open, not the loop's)"}
 {"event":"engine_started","at":"2026-12-14T08:48:37.200Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
 {"event":"picked","at":"2026-12-14T08:49:16.328Z","iteration":459,"ticket":"issue-857","reason":null,"commands":"engine"}
+{"event":"picked","at":"2026-12-14T08:51:57.606Z","iteration":460,"ticket":"issue-857","reason":null,"commands":"engine"}
