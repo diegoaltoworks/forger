@@ -184,3 +184,4 @@
 {"event":"owner_review","at":"2026-12-14T10:15:52.007Z","iteration":477,"ticket":"issue-860","reason":"PR #911"}
 {"event":"blocked_on_owner","at":"2026-12-14T10:16:10.730Z","iteration":477,"ticket":null,"reason":"issue-877 blocked by issue-860 (owner_review); issue-884 blocked by issue-857 (owner_review); issue-805 blocked by issue-802 (needs_human), issue-801 (needs_human); issue-883 blocked by PR #887 (open, not the loop's)"}
 {"event":"engine_started","at":"2026-12-14T10:26:35.215Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-14T10:27:07.724Z","iteration":478,"ticket":"issue-912","reason":null,"commands":"engine"}
