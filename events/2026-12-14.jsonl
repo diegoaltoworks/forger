@@ -23,3 +23,4 @@
 {"event":"merged","at":"2026-12-14T05:48:32.916Z","iteration":440,"ticket":"issue-862","reason":null}
 {"event":"picked","at":"2026-12-14T05:48:50.135Z","iteration":441,"ticket":"issue-861","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-14T05:55:41.639Z","iteration":441,"ticket":"issue-861","reason":"merge: cd /home/diego/work/forger/.forger/worktrees/issue-861; bun plugins/forger/bin/work.ts rebase --ticket issue-861 --json | head -c 200; gh pr merge 885 --squash --delete-branch 2>&1 | tail -3; gh pr view 885 --json state -q .state"}
+{"event":"worker_denied","at":"2026-12-14T05:55:45.391Z","iteration":441,"ticket":"issue-861","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-861/plugins/forger"}
