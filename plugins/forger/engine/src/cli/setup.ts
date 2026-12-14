@@ -88,10 +88,40 @@ function jiraSetup(ctx: CommandContext): JiraOutcome | undefined {
   }
 }
 
-function formatRequire(r: RequireOutcome | undefined, branch: string): string[] {
+function formatRequire(r: RequireOutcome | undefined, branch: string, protect: boolean, applicable: boolean): string[] {
+  if (!applicable) return [];
+  if (!protect) return [`protection left alone: run setup --protect to make ${branch} require ${VERIFY_STATUS_CONTEXT}`];
   if (!r) return [];
   if (r.error) return [`! could not make ${branch} require ${VERIFY_STATUS_CONTEXT}: ${r.error}; add it to the branch protection by hand`];
-  return r.added ? [`check   ${VERIFY_STATUS_CONTEXT} required on ${branch}`] : [];
+  return [r.added ? `changed  ${branch} now requires ${VERIFY_STATUS_CONTEXT}` : `kept    ${branch} already requires ${VERIFY_STATUS_CONTEXT}`];
+}
+
+function answer(ctx: CommandContext, command: string): string {
+  try {
+    return ctx.run()(command).trim();
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * The branch setup would write on the base branch of, when it is the checked-out one. A repository with no
+ * commit yet has no base branch checkout to dirty, and a base branch not yet recorded is only the remote's default.
+ */
+function baseBranchCheckedOut(ctx: CommandContext, flag: string | undefined): string | null {
+  const root = setupRoot(ctx);
+  if (answer(ctx, 'git rev-parse --verify -q HEAD') === '') return null;
+  const current = answer(ctx, 'git symbolic-ref --short HEAD');
+  if (current === '') return null;
+  let base = flag;
+  if (!base) {
+    if (existsSync(forgerPath(root, '.forger/workloop.config.json'))) base = loadConfig(root).base_branch;
+    else {
+      const remote = answer(ctx, 'git symbolic-ref --short refs/remotes/origin/HEAD');
+      base = remote.startsWith('origin/') ? remote.slice('origin/'.length) : undefined;
+    }
+  }
+  return base !== undefined && base === current ? current : null;
 }
 
 const DEFAULT_REPORT = 'coverage/lcov.info';
@@ -113,11 +143,13 @@ function coverageNextStep(ctx: CommandContext, chosen: string[]): CoverageAdvice
 export const setup: Command = {
   name: 'setup',
   needs: 'none',
-  flags: ['force', 'json', 'gates', 'base-branch', 'tracker', 'flavour', 'preset', 'packs', 'upgrade', 'resolved', 'harness', 'sandbox', 'credential', 'no-starter', 'starter', 'jira-site', 'jira-project'],
-  help: `  setup [--json] [--gates CMD] [--base-branch B] [--tracker KIND] [--jira-site URL --jira-project KEY] [--flavour NAME] [--packs A,B] [--harness H] [--sandbox S] [--credential KIND] [--starter NAME | --no-starter] [--upgrade] [--resolved PATH ...] [--force]
+  flags: ['force', 'json', 'protect', 'gates', 'base-branch', 'tracker', 'flavour', 'preset', 'packs', 'upgrade', 'resolved', 'harness', 'sandbox', 'credential', 'no-starter', 'starter', 'jira-site', 'jira-project'],
+  help: `  setup [--json] [--gates CMD] [--base-branch B] [--tracker KIND] [--jira-site URL --jira-project KEY] [--flavour NAME] [--packs A,B] [--harness H] [--sandbox S] [--credential KIND] [--starter NAME | --no-starter] [--upgrade] [--resolved PATH ...] [--protect] [--force]
                    Install the chosen opinion packs (default base and structure) into .forger/, never overwriting,
                    and record them in .forger/forger.lock.json. On a GitHub tracker it creates the loop
-                   labels and makes the base branch require the forger/verify check, when the token can.
+                   labels. On the base branch it refuses and writes nothing: run it on another branch.
+                   It leaves branch protection alone and prints the command; --protect makes the base branch
+                   require the forger/verify check, when the token can, and reports it as a change.
                    It installs forger's tool-call hook into the harness's project settings, keeping
                    a settings file that already runs it.
                    With the safety pack, it prints for a Renovate or Dependabot configuration it finds the cooldown and grouping settings; it edits neither.
@@ -153,6 +185,14 @@ export const setup: Command = {
       console.error(`--force: writing although ${holders.join(' and ')} holds the checkout`);
     }
     const resolved = values.resolved as string[] | undefined;
+    if (!values.upgrade && !(resolved && resolved.length > 0)) {
+      const onBase = baseBranchCheckedOut(ctx, values['base-branch'] as string | undefined);
+      if (onBase !== null) {
+        console.error(`setup writes into the checkout, and ${onBase} is the base branch. Switch to another branch (git switch -c forger-setup), then run setup again.`);
+        process.exitCode = 1;
+        return;
+      }
+    }
     if (resolved && resolved.length > 0) {
       try {
         const done = markResolved(setupRoot(ctx), pluginRoot, resolved);
@@ -253,7 +293,9 @@ export const setup: Command = {
     const modelNotes = modelsProblems(loadConfig(setupRoot(ctx)), harness ?? findHarness(loadConfig(setupRoot(ctx)).harness), null).map(f => f.detail);
     const labels = createLabels(ctx);
     const jira = jiraSetup(ctx);
-    const verifyCheck = requireVerify(ctx);
+    const protect = values.protect === true;
+    const verifyCheck = protect ? requireVerify(ctx) : undefined;
+    const protectable = publishesVerifyStatus(loadConfig(setupRoot(ctx)));
     const chosen = starter ? withStarterPacks(parsePackList(values.packs), starter) : parsePackList(values.packs);
     const coverage = coverageNextStep(ctx, chosen);
     const delivery = chosen.includes('delivery') ? deliveryNotConfigured(setupRoot(ctx)) : null;
@@ -275,7 +317,7 @@ export const setup: Command = {
           ...labels.created.map(l => `label   ${l}`),
           ...(labels.error ? [`! ${labels.error}`] : []),
           ...(jira ? [...formatJiraSetupNote(jira), ...(jira.status_issue ? ['status  issue made'] : []), ...(jira.error ? [`! ${jira.error}`] : [])] : []),
-          ...formatRequire(verifyCheck, loadConfig(setupRoot(ctx)).base_branch),
+          ...formatRequire(verifyCheck, loadConfig(setupRoot(ctx)).base_branch, protect, protectable),
           ...(coverage ? [formatCoverageAdvice(coverage)] : []),
           ...(delivery ? [`! ${delivery}`] : []),
           ...formatBotAdvice(bots),
