@@ -17,3 +17,4 @@
 {"event":"merged","at":"2026-12-14T05:39:46.553Z","iteration":439,"ticket":"issue-858","reason":null}
 {"event":"picked","at":"2026-12-14T05:40:02.177Z","iteration":440,"ticket":"issue-862","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-14T05:45:48.057Z","iteration":440,"ticket":"issue-862","reason":"merge: gh pr merge 864 --squash 2>&1 | tail -3; gh issue view 862 --json state -q .state"}
+{"event":"worker_denied","at":"2026-12-14T05:45:51.778Z","iteration":440,"ticket":"issue-862","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-862/plugins/forger"}
