@@ -25,6 +25,8 @@ export interface CliDeps {
   env?: Record<string, string | undefined> | undefined;
   /** Stands in for the pause between two looks at the engine's checkout. */
   sleep?: ((ms: number) => Promise<void>) | undefined;
+  /** Stands in for the home folder the harness's plugin record is read from. */
+  home?: string | undefined;
   installedSkills?: (() => string[]) | undefined;
   collectionRoots?: (() => string[]) | undefined;
   /** Starts this command again with the same arguments and returns its exit code; the real one spawns a child with the same stdio. */

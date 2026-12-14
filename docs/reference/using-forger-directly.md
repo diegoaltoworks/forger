@@ -56,7 +56,7 @@ A person should not run these. Each acts on one ticket's pull request or the loo
 | `critique` | Files the critic's findings as tickets. |
 | `approval` | Answers who may do an action, for the manager or the supervisor. |
 | `worktree` | Creates a ticket's worktree and branch. |
-| `gc` | Removes the worktrees, branches and verify checkouts that merged tickets and dead verifies left. |
+| `gc` | Removes the worktrees, branches and verify checkouts that merged tickets and dead verifies left, and the plugin-record entries of folders that are gone. |
 | `rebase` | Rebases a ticket's branch on the base branch. |
 | `run-logged` | Runs a command and appends its output to the log the verifier checks. |
 | `hook` | The harness's tool-call hook. |
