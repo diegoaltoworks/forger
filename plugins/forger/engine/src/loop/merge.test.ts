@@ -269,6 +269,44 @@ describe('several runs of one check', () => {
   });
 });
 
+describe('a refused merge and the owner-review label', () => {
+  const HEAD_REF = 'gh pr view 9 --json headRefName --jq .headRefName';
+  const LABEL = 'gh pr edit 9 --add-label owner-review';
+
+  function labelling(rollup: Check[]) {
+    const gh = fakeGh([rollup]);
+    const writes: TrackerWrite[] = [];
+    const run: CommandRunner = cmd => (cmd === HEAD_REF ? 'feat/issue-4\n' : gh.run(cmd));
+    const tracker = {
+      state: () => ({state: 'OPEN', closedBy: []}),
+      labels: () => [],
+      apply: ((w: TrackerWrite) => {
+        writes.push(w);
+        return '';
+      }) as Tracker['apply'],
+    };
+    const options = {...opts, delivered: {tracker: () => tracker, intakeLabel: 'ready-for-agent'}};
+    return {run, calls: gh.calls, writes, options};
+  }
+
+  test('an owner-review refusal labels the pull request and the issue', async () => {
+    const {run, calls, writes, options} = labelling(['SUCCESS']);
+    const r = await mergePr(run, {...options, mode: 'owner reviews'});
+    expect(r.merged).toBe(false);
+    expect(calls).toContain(LABEL);
+    expect(calls).not.toContain(MERGE);
+    expect(writes).toEqual([{kind: 'labels', ticket: 4, add: ['owner-review'], remove: []}]);
+  });
+
+  test('a refusal for a failed check labels nothing', async () => {
+    const {run, calls, writes, options} = labelling(['FAILURE']);
+    const r = await mergePr(run, options);
+    expect(r.reason).toBe('failing checks: check-0');
+    expect(calls.filter(c => c.includes('--add-label'))).toEqual([]);
+    expect(writes).toEqual([]);
+  });
+});
+
 describe('the ticket of a merged PR', () => {
   /** The gh stub of a green PR from the ticket's branch, with a tracker that records its writes. */
   function delivery(defaultBranch: string, over: {rollup?: Check[]; failing?: boolean; state?: string} = {}) {
