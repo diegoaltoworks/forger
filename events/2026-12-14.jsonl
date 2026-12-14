@@ -263,3 +263,4 @@
 {"event":"merged","at":"2026-12-14T23:32:07.973Z","iteration":490,"ticket":"issue-914","reason":null}
 {"event":"picked","at":"2026-12-14T23:32:24.745Z","iteration":491,"ticket":"issue-915","reason":null,"commands":"engine"}
 {"event":"worker_denied","at":"2026-12-14T23:35:22.112Z","iteration":491,"ticket":"issue-915","reason":"other-engine: verify from /home/diego/work/forger/.forger/worktrees/issue-915/plugins/forger"}
+{"event":"worker_denied","at":"2026-12-14T23:35:24.104Z","iteration":491,"ticket":"issue-915","reason":"other-engine: merge from /home/diego/work/forger/.forger/worktrees/issue-915/plugins/forger"}
