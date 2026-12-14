@@ -400,7 +400,10 @@
       "ticket": "issue-875",
       "pid": null,
       "session_id": "5baa10b9-4918-4294-b736-455861c66624",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2026-12-14T08:07:51.700Z",
       "plan": {
         "stages": [
