@@ -6,6 +6,7 @@
 import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from 'fs';
 import {dirname, join} from 'path';
 
+import {generatedPackFiles} from '../dependency-merge';
 import {readEngineVersion} from './engine-version';
 import {DEFAULT_PACKS, LOCK_PATH, loadPacks, mergeLock, parseLock, renderLock, selectPacks, sha256, type Lock, type LockedFile} from './packs';
 import {hookCommandLine} from '../hooks';
@@ -233,6 +234,11 @@ export function runSetup(projectRoot: string, pluginRoot: string, opts: SetupOpt
       const action = writeIfAbsent(forgerPath(projectRoot, f.target), () => content);
       files.push({path: f.target, action});
       if (action === 'written') written.push({path: f.target, sha256: sha256(content)});
+    }
+    for (const g of generatedPackFiles(projectRoot, manifest.id)) {
+      const action = writeIfAbsent(join(projectRoot, g.target), () => g.content);
+      files.push({path: g.target, action});
+      if (action === 'written') written.push({path: g.target, sha256: sha256(g.content)});
     }
     return {manifest, written};
   });

@@ -12,6 +12,7 @@ import {join} from 'path';
 import {loadConfig} from '../../config';
 import {parseNameStatus} from '../decisions';
 import type {CommandRunner, Tracker} from '../../ports';
+import {checkDependencyMerge} from './dependency-merge-check';
 import {checkThreatNote} from './threat-note';
 import {checkLockfiles, lockfilesIn, type LockfileReason} from './lockfile';
 import {SAFETY_PATH, auditGaps, auditShellCommand, checkDataForward, checkSecrets, isEnvFile, parseAddedLines, judgeAudit, parseSafetyConfig, type AddedLine, type SafetyConfig} from './safety';
@@ -98,7 +99,7 @@ export function runSafetyCheckOutput(projectRoot: string, run: CommandRunner, tr
   const threats = sensitive.length === 0 ? [] : checkThreatNote(paths, sensitive, pullRequestBody(run, env));
   const fails = config.lockfile_change === 'fail';
   return {
-    findings: [...checkSecrets(added, paths.filter(isEnvFile)), ...checkDataForward(paths, config), ...audit, ...threats, ...(fails ? drift : [])],
+    findings: [...checkSecrets(added, paths.filter(isEnvFile)), ...checkDataForward(paths, config), ...audit, ...threats, ...checkDependencyMerge(projectRoot), ...(fails ? drift : [])],
     warnings: fails ? [] : drift,
     gaps: auditGaps(config),
   };

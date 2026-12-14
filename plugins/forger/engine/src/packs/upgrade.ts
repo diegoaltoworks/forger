@@ -8,6 +8,7 @@
 import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'fs';
 import {dirname, join} from 'path';
 
+import {generatedPackFiles} from '../dependency-merge';
 import {readEngineVersion} from './engine-version';
 import {DEFAULT_PACKS, LOCK_PATH, loadPacks, parseLock, renderLock, sha256, type Lock, type LockedFile, type LockedPack} from './packs';
 import {forgerPath, loadConfig} from '../config';
@@ -118,9 +119,11 @@ export function runUpgrade(projectRoot: string, pluginRoot: string, run?: Comman
     const next: LockedFile[] = [];
     const lockedByPath = new Map(locked.files.map(f => [f.path, f.sha256]));
 
-    for (const f of pack.manifest.files) {
-      const upstream = readFileSync(join(pack.dir, f.source), 'utf-8');
-      const target = forgerPath(projectRoot, f.target);
+    const generated = generatedPackFiles(projectRoot, locked.id);
+    const wanted = [...pack.manifest.files.map(f => ({target: f.target, upstream: readFileSync(join(pack.dir, f.source), 'utf-8'), path: forgerPath(projectRoot, f.target)})), ...generated.map(g => ({target: g.target, upstream: g.content, path: join(projectRoot, g.target)}))];
+    for (const f of wanted) {
+      const {upstream} = f;
+      const target = f.path;
       const lockHash = lockedByPath.get(f.target) ?? null;
       const disk = hashOf(target);
       const action = classify({lock: lockHash, disk, upstream: sha256(upstream)});
@@ -141,7 +144,7 @@ export function runUpgrade(projectRoot: string, pluginRoot: string, run?: Comman
       files.push(entry);
     }
 
-    const current = new Set(pack.manifest.files.map(f => f.target));
+    const current = new Set(wanted.map(f => f.target));
     for (const f of locked.files) {
       if (current.has(f.path)) continue;
       files.push({pack: locked.id, path: f.path, action: 'removed'});

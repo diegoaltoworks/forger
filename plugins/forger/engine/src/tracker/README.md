@@ -18,6 +18,7 @@ configured kind into a tracker. A read is a method and a write is data.
   Pure. Three calls read. They give the open tickets with a label.
   They give a ticket's text and blockers with its node id. They give the facts
   of several tickets. One call blocks a ticket by another.
+- `on-github.ts` - `onGithubTracker`, whether a config's tickets are GitHub issues. Pure.
 - `filed-labels.ts` - `filedLabels`, the labels of a filed ticket. The caller's
   own, and the intake label when the backlog is in the tracker. Pure.
 - `open.ts` - `openTracker`, the tracker for a config's kind. The kinds on
