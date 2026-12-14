@@ -123,6 +123,13 @@ A supervisor started with `--detach` does not come back after a restart of the
 machine until a manager starts it again. `status` and `orient` say when a
 supervisor holds a loop, with its process id.
 
+After a crash or a reboot, `status` marks an in-flight run whose process is gone
+as stale. `orient` then closes it out: a run whose pull request merged is
+recorded as merged, one with no live process and no merged pull request as
+interrupted, and an engine lock naming a dead process is cleared. It prints one
+line per entry it cleared (`--json`: a `cleared` list) and never touches a run
+whose process is alive.
+
 ## The manager's session
 
 The manager walks the same layers every session, in order, and reports

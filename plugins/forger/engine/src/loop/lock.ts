@@ -96,6 +96,16 @@ export class RunnerLock {
     return {ok: true, tookOver: decision.action === 'takeover' ? decision.stalePid : undefined};
   }
 
+  /** Clears a lock whose pid is dead (or unreadable); a live holder's lock is left alone. Returns the pid it cleared, or null. */
+  clearStale(): number | null | undefined {
+    const content = this.read();
+    if (content === null) return undefined;
+    const pid = parsePid(content);
+    if (pid !== null && this.isAlive(pid)) return undefined;
+    this.remove();
+    return pid;
+  }
+
   /** Removes the lock only if this runner still holds it. */
   release(): void {
     if (this.holder() === this.ownPid) this.remove();

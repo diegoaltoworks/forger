@@ -236,6 +236,7 @@ export function waitingSection(ctx: CommandContext): string {
 function supervise(which: 'orient' | 'report') {
   return (ctx: CommandContext): void => {
     const {values, projectRoot, config} = ctx;
+    const cleared = which === 'orient' ? ctx.runner.reconcile() : [];
     const oriented = readOrient(ctx);
     const {plan, events} = oriented;
     const marker = join(projectRoot, config.paths.output, LAST_REPORT);
@@ -251,7 +252,7 @@ function supervise(which: 'orient' | 'report') {
     }
     const processChanges = which === 'report' ? readProcessChanges(ctx) : ({kind: 'unread'} as ProcessChangesRead);
     const supervisor = which === 'orient' ? readSupervisor(ctx) : null;
-    const out = which === 'orient' ? {...plan, engine_start: readEngineStart(ctx), supervisor, manager_step: managerStep(supervisor)} : buildReport({
+    const out = which === 'orient' ? {...plan, cleared, engine_start: readEngineStart(ctx), supervisor, manager_step: managerStep(supervisor)} : buildReport({
           ...waitingInputs(ctx, oriented, processChanges),
           processChanges: processChanges.kind === 'changes' ? processChanges.value : null,
           merged,
@@ -268,7 +269,7 @@ function supervise(which: 'orient' | 'report') {
     }
     if (values.json) console.log(JSON.stringify(out));
     else if (which === 'report') console.log(formatReport(out as ReturnType<typeof buildReport>));
-    else console.log([`${plan.action}: ${plan.reason}`, engineStartLine(ctx), supervisor ? supervisorLine(supervisor) : `manager step: ${managerStep(supervisor)} - no supervisor holds this loop; run \`supervise --repos ${projectRoot} --detach\``, ...plan.anomalies.map(a => `! ${a}`)].join('\n'));
+    else console.log([...cleared.map(c => `cleared ${c}`), `${plan.action}: ${plan.reason}`, engineStartLine(ctx), supervisor ? supervisorLine(supervisor) : `manager step: ${managerStep(supervisor)} - no supervisor holds this loop; run \`supervise --repos ${projectRoot} --detach\``, ...plan.anomalies.map(a => `! ${a}`)].join('\n'));
   };
 }
 
