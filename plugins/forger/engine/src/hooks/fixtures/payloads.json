@@ -1,0 +1,25 @@
+{
+  "claude": [
+    {"tool_name": "WebSearch", "tool_input": {"query": "bun test"}},
+    {"tool_name": "WebFetch", "tool_input": {"url": "https://bun.sh", "prompt": "summarise"}},
+    {"tool_name": "TodoWrite", "tool_input": {"todos": []}},
+    {"tool_name": "Agent", "tool_input": {"description": "search", "prompt": "find it", "subagent_type": "Explore"}},
+    {"tool_name": "Task", "tool_input": {"description": "search", "prompt": "find it"}},
+    {"tool_name": "AskUserQuestion", "tool_input": {"questions": []}},
+    {"tool_name": "Skill", "tool_input": {"skill": "forger:review"}},
+    {"tool_name": "ToolSearch", "tool_input": {"query": "select:Read"}}
+  ],
+  "codex": [
+    {"tool_name": "web_search", "tool_input": {"query": "bun test"}},
+    {"tool_name": "update_plan", "tool_input": {"plan": []}},
+    {"tool_name": "view_image", "tool_input": {"path": "a.png"}}
+  ],
+  "copilot": [
+    {"toolName": "web_fetch", "toolArgs": "{\"url\":\"https://bun.sh\"}"},
+    {"toolName": "update_todo", "toolArgs": "{\"todos\":\"- [ ] a\"}"},
+    {"toolName": "task", "toolArgs": "{\"prompt\":\"find it\",\"agent_type\":\"explore\"}"},
+    {"toolName": "store_memory", "toolArgs": "{\"fact\":\"x\"}"},
+    {"toolName": "ask_user", "toolArgs": "{\"question\":\"which?\"}"},
+    {"toolName": "report_intent", "toolArgs": "{\"intent\":\"Reading\"}"}
+  ]
+}
