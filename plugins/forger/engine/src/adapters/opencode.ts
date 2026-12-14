@@ -22,7 +22,7 @@ export function opencodeCommandName(name: string): string {
 export function stripClaudeFrontmatter(source: string): string {
   const match = /^---\n([\s\S]*?)\n---\n/.exec(source);
   if (!match) return source;
-  const kept = match[1].split('\n').filter(l => !l.startsWith('allowed-tools:'));
+  const kept = (match[1] ?? '').split('\n').filter(l => !l.startsWith('allowed-tools:'));
   return `---\n${kept.join('\n')}\n---\n${source.slice(match[0].length)}`;
 }
 

@@ -5,7 +5,7 @@
  * writes. A file whose hash differs from the lock is never overwritten.
  */
 
-import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'fs';
+import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'fs';
 import {dirname, join} from 'path';
 
 import {DEFAULT_PACKS, LOCK_PATH, loadPacks, parseLock, renderLock, sha256, type Lock, type LockedFile, type LockedPack} from './packs';
@@ -167,8 +167,35 @@ export function runUpgrade(projectRoot: string, pluginRoot: string, run?: Comman
   return {files, review, added: missing, ...(structure ? {structure} : {}), ...(flavour ? {flavour} : {}), ...(relocated ? {gates: 'rewritten' as const} : {}), ...(hook ? {hook} : {})};
 }
 
+/**
+ * `setup --resolved PATH`: the owner has merged the pack's version into the file, so the lock
+ * takes the pack's hash for it and the `.upstream` file goes. The next upgrade then reads the
+ * file as the project's refinement of the current pack.
+ */
+export function markResolved(projectRoot: string, pluginRoot: string, paths: string[]): string[] {
+  const lockPath = forgerPath(projectRoot, LOCK_PATH);
+  if (!existsSync(lockPath)) throw new Error(`${LOCK_PATH} not found: run setup first`);
+  const lock = parseLock(readFileSync(lockPath, 'utf-8'));
+  const available = loadPacks(pluginRoot);
+  const logical = paths.map(p => (p.endsWith(UPSTREAM_SUFFIX) ? p.slice(0, -UPSTREAM_SUFFIX.length) : p));
+  const pending = logical.map(path => {
+    const upstreamFile = forgerPath(projectRoot, path + UPSTREAM_SUFFIX);
+    if (!existsSync(upstreamFile)) throw new Error(`${path + UPSTREAM_SUFFIX} does not exist: only a file with a ${UPSTREAM_SUFFIX} file beside it can be marked resolved`);
+    const locked = lock.packs.find(p => p.files.some(f => f.path === path));
+    const pack = locked && available.find(p => p.manifest.id === locked.id);
+    const source = pack?.manifest.files.find(f => f.target === path);
+    if (!pack || !source) throw new Error(`${path} is not a file of an installed pack that this plugin ships`);
+    return {path, upstreamFile, hash: sha256(readFileSync(join(pack.dir, source.source), 'utf-8'))};
+  });
+  const hashes = new Map(pending.map(p => [p.path, p.hash]));
+  const next: Lock = {packs: lock.packs.map(p => ({...p, files: p.files.map(f => ({path: f.path, sha256: hashes.get(f.path) ?? f.sha256}))}))};
+  write(lockPath, renderLock(next));
+  for (const p of pending) rmSync(p.upstreamFile);
+  return logical;
+}
+
 export function formatUpgrade(result: UpgradeResult): string {
-  const lines = result.files.filter(f => f.action !== 'unchanged').map(f => `${f.action.padEnd(14)} ${f.path}${f.upstreamFile ? ` (pack version in ${f.upstreamFile})` : ''}`);
+  const lines = result.files.filter(f => f.action !== 'unchanged').map(f => `${f.action.padEnd(14)} ${f.path}${f.upstreamFile ? ` (pack version in ${f.upstreamFile}; once merged, run: setup --resolved ${f.path})` : ''}`);
   lines.unshift(...result.added.map(id => `added          pack ${id}`));
   if (result.structure) lines.push(...formatStructureSetup(result.structure));
   if (result.hook?.action === 'written') lines.push(`written        ${result.hook.path} (the hook line now refuses a worker's call when the hook cannot run; commit it to the base branch)`);

@@ -69,6 +69,7 @@ export function takeNote(run: VerifyRun, note: Note, resolves: (e: Evidence) => 
   const {problems, entries} = checkVerdict([criterion], [entry], resolves);
   if (problems.length > 0) return {refused: problems.join('; ')};
   const [checked] = entries;
+  if (checked === undefined) return {refused: `${id} was not judged`};
   if (checked.demoted) return {refused: `${id} does not count: ${checked.demoted}`};
   return {kept: {...checked, text: criterion.text}};
 }

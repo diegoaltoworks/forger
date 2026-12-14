@@ -246,7 +246,7 @@ function parseDiffChanges(diff: string): {added: LineRange[]; deleted: LineRange
     }
     const f = /^\+\+\+ (?:b\/)?(.+)$/.exec(line);
     if (f) {
-      file = f[1] === '/dev/null' ? null : f[1];
+      file = f[1] === '/dev/null' ? null : (f[1] ?? null);
       continue;
     }
     const h = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line);

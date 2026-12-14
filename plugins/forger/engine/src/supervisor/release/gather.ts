@@ -13,7 +13,7 @@ export function mergesFromLog(log: string): {pr: number; title: string}[] {
     .split('\n')
     .map(line => PR_AT_END.exec(line.split('\t')[1] ?? ''))
     .filter((m): m is RegExpExecArray => m !== null)
-    .map(m => ({pr: Number(m[2]), title: m[1].replace(/(\s*\(#\d+\))+$/, '')}));
+    .map(m => ({pr: Number(m[2]), title: (m[1] ?? '').replace(/(\s*\(#\d+\))+$/, '')}));
 }
 
 const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;

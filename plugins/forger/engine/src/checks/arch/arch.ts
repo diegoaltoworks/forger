@@ -220,10 +220,10 @@ export const tsExtractor: ImportExtractor = {
         else refs.push({specifier, kind, line: lineAt(code, at)});
       }
     };
-    scan(STATIC, m => ({specifier: m[3], kind: m[1] ? 'type' : 'static', at: m.index + m[0].indexOf('import')}));
-    scan(REEXPORT, m => ({specifier: m[3], kind: m[1] ? 'type' : 'reexport', at: m.index + m[0].indexOf('export')}));
-    scan(DYNAMIC, m => ({specifier: m[2], kind: 'dynamic', at: m.index}));
-    scan(REQUIRE, m => ({specifier: m[2], kind: 'require', at: m.index}));
+    scan(STATIC, m => ({specifier: m[3] ?? '', kind: m[1] ? 'type' : 'static', at: m.index + m[0].indexOf('import')}));
+    scan(REEXPORT, m => ({specifier: m[3] ?? '', kind: m[1] ? 'type' : 'reexport', at: m.index + m[0].indexOf('export')}));
+    scan(DYNAMIC, m => ({specifier: m[2] ?? '', kind: 'dynamic', at: m.index}));
+    scan(REQUIRE, m => ({specifier: m[2] ?? '', kind: 'require', at: m.index}));
     return refs.sort((a, b) => a.line - b.line);
   },
 };

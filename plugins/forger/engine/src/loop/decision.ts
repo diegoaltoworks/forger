@@ -23,7 +23,7 @@ export function appendDecision(body: string, entry: string): string {
   if (start === -1) return `${lines.join('\n').trimEnd()}\n\n${DECISIONS_HEADING}\n\n${entry}\n`;
   let end = lines.length;
   for (let i = start + 1; i < lines.length; i++) {
-    if (/^#{1,2}\s/.test(lines[i])) {
+    if (/^#{1,2}\s/.test(lines[i] ?? '')) {
       end = i;
       break;
     }

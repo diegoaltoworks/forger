@@ -30,7 +30,7 @@ export function computeJourneyShare(prs: ChangedFiles[], journeys: JourneyPaths[
   for (const pr of prs) {
     const hit = matchers.filter(m => pr.files.some(f => m.res.some(re => re.test(f))));
     if (hit.length > 0) touched += 1;
-    for (const m of hit) byJourney[m.name] += 1;
+    for (const m of hit) byJourney[m.name] = (byJourney[m.name] ?? 0) + 1;
   }
   return {merged: prs.length, touched_a_journey: touched, by_journey: byJourney, upkeep: prs.length - touched};
 }

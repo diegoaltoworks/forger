@@ -19,7 +19,7 @@ function outcomeOf(walk: KeyboardWalk): Outcome {
   const seen = new Set<string>();
   for (const [i, stop] of walk.stops.entries()) {
     if (stop.element === 'body') return {kind: 'returned'};
-    if (seen.has(stop.element)) return stop.element === walk.stops[0].element && i > 1 ? {kind: 'returned'} : {kind: 'trapped', at: stop.element};
+    if (seen.has(stop.element)) return stop.element === walk.stops[0]?.element && i > 1 ? {kind: 'returned'} : {kind: 'trapped', at: stop.element};
     seen.add(stop.element);
   }
   return {kind: 'limit'};

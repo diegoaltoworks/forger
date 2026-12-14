@@ -47,20 +47,20 @@ export function parseProbes(body: string | null | undefined): Probe[] {
   for (const line of body.replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/)) {
     const heading = HEADING.exec(line);
     if (heading) {
-      inSection = /^probes?\s*:?$/i.test(heading[1]);
+      inSection = /^probes?\s*:?$/i.test(heading[1] ?? '');
       continue;
     }
     const item = inSection ? ITEM.exec(line) : null;
     if (!item) continue;
     const text = item[1];
-    if (/^none\.?$/i.test(text)) continue;
+    if (text === undefined || /^none\.?$/i.test(text)) continue;
     const command = /`([^`]+)`/.exec(text);
     if (!command) {
       probes.push({command: '', expected: text, expectation: null});
       continue;
     }
     const expected = text.slice(command.index + command[0].length).trim();
-    probes.push({command: command[1], expected, expectation: parseExpectation(expected)});
+    probes.push({command: command[1] ?? '', expected, expectation: parseExpectation(expected)});
   }
   return probes;
 }

@@ -29,8 +29,9 @@ interface Threat {
 function parseItem(line: string): Threat | undefined {
   const m = /^(?:[-*+]|\d+[.)])[ \t]+(.*)$/.exec(line);
   if (!m) return undefined;
-  const i = m[1].indexOf(':');
-  const threat = i === -1 ? {risk: m[1].trim(), done: ''} : {risk: m[1].slice(0, i).trim(), done: m[1].slice(i + 1).trim()};
+  const body = m[1] ?? '';
+  const i = body.indexOf(':');
+  const threat = i === -1 ? {risk: body.trim(), done: ''} : {risk: body.slice(0, i).trim(), done: body.slice(i + 1).trim()};
   return threat.risk === '' ? undefined : threat;
 }
 
@@ -42,7 +43,7 @@ function sensitiveTouched(paths: string[], sensitive: string[]): string[] {
 export function checkThreatNote(paths: string[], sensitive: string[], body: string): Finding[] {
   const touched = sensitiveTouched(paths, sensitive);
   if (touched.length === 0) return [];
-  const make = (rule: string, detail: string): Finding => ({file: touched[0], line: 1, rule, opinion: THREAT_NOTE_OPINION, detail: `${detail} (sensitive paths touched: ${touched.join(', ')})`});
+  const make = (rule: string, detail: string): Finding => ({file: touched[0] ?? '', line: 1, rule, opinion: THREAT_NOTE_OPINION, detail: `${detail} (sensitive paths touched: ${touched.join(', ')})`});
   const lines = threatNoteLines(body);
   if (lines === undefined) return [make('threat-note-missing', `the pull request body has no \`## ${THREAT_NOTE_HEADING}\` section`)];
   const items = lines.map(parseItem).filter((t): t is Threat => t !== undefined);

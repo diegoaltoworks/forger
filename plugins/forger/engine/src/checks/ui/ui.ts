@@ -26,7 +26,7 @@ export function checkUiEvidence(changes: FileChange[], config: UiConfig, prBody 
   if (config.screenshots_branch !== undefined && linksScreenshotsBranch(prBody, config.screenshots_branch)) return [];
   return [
     {
-      file: touched[0].path,
+      file: touched[0]?.path ?? '',
       line: 1,
       rule: 'ui-without-screenshots',
       opinion: UI_OPINION,

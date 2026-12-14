@@ -53,5 +53,5 @@ export function unfiledParts(issue: number, parts: string[], tickets: Array<{tit
 /** The number at the end of the address a tracker answers a filing with. */
 export function filedNumber(address: string): number | null {
   const m = address.trim().match(/(\d+)\/?$/);
-  return m ? parseInt(m[1], 10) : null;
+  return m?.[1] !== undefined ? parseInt(m[1], 10) : null;
 }

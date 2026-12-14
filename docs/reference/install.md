@@ -350,6 +350,13 @@ On a GitHub tracker it also creates the loop labels.
 </details>
 
 <details>
+<summary><b>What is a `.upstream` file?</b></summary>
+
+When `setup --upgrade` finds a file you refined and the pack changed too, it keeps your file and writes the pack's version beside it as `<file>.upstream`. Merge the two by hand, then run `setup --resolved <file>`: it records the pack's version in the lock and deletes the `.upstream` file, so the next upgrade keeps your merged file.
+
+</details>
+
+<details>
 <summary><b>What if the hook line is old or my own?</b></summary>
 
 The hook line refuses a worker's call when the hook cannot run. `setup --upgrade`

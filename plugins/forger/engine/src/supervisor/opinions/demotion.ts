@@ -25,7 +25,7 @@ export interface DemotionAssessment {
 export function assessDemotion(row: OpinionFailures, rung: Rung, merged: number, minMerged: number): DemotionAssessment {
   const reason = row.never_failed && merged >= minMerged ? 'never-failed' : row.ended_waived > row.ended_fixed ? 'waived-more-than-fixed' : null;
   const below = RUNGS.indexOf(rung) - 1;
-  return {opinion: row.opinion, rung, merged, min_merged: minMerged, tickets_failed: row.tickets_failed, ended_fixed: row.ended_fixed, ended_waived: row.ended_waived, candidate: reason !== null, reason, proposal: below < 0 ? 'removal' : RUNGS[below]};
+  return {opinion: row.opinion, rung, merged, min_merged: minMerged, tickets_failed: row.tickets_failed, ended_fixed: row.ended_fixed, ended_waived: row.ended_waived, candidate: reason !== null, reason, proposal: below < 0 ? 'removal' : RUNGS[below] ?? 'removal'};
 }
 
 export function demotionCandidates(rows: OpinionFailures[], rungs: ReadonlyMap<string, Rung>, merged: number, minMerged: number): DemotionAssessment[] {

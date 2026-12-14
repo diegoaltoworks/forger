@@ -50,7 +50,7 @@ export function validateDecline(input: {ticket?: string | undefined; reason?: st
 /** The issue number of an `issue-<n>` ticket; null for any other id. */
 export function issueNumber(ticket: string): number | null {
   const m = ticket.match(/^issue-(\d+)$/);
-  return m ? parseInt(m[1], 10) : null;
+  return m?.[1] !== undefined ? parseInt(m[1], 10) : null;
 }
 
 /** A decline record from the file's text; null when it is missing or not a record. */

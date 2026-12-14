@@ -25,7 +25,7 @@ export function parseSatisfies(body: string): string[] {
   for (const line of body.split('\n')) {
     const m = /^\s*(?:[-*]\s*)?Satisfies:\s*(.*)$/i.exec(line);
     if (!m) continue;
-    for (const id of m[1].split(/[\s,]+/)) if (id !== '' && !ids.includes(id)) ids.push(id);
+    for (const id of (m[1] ?? '').split(/[\s,]+/)) if (id !== '' && !ids.includes(id)) ids.push(id);
   }
   return ids;
 }

@@ -50,7 +50,7 @@ export function firstWord(name: string): string {
   return name
     .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
     .split(/[-_.]/)[0]
-    .toLowerCase();
+    ?.toLowerCase() ?? '';
 }
 
 export interface SourceSplit {
@@ -97,7 +97,7 @@ function repeatsFolder(file: string): boolean {
   const stem = stemOf(baseOf(file));
   return folderStems(folder).some(s => {
     if (stem.length <= s.length || !stem.toLowerCase().startsWith(s)) return false;
-    return /[-_]|[A-Z]/.test(stem[s.length]);
+    return /[-_]|[A-Z]/.test(stem[s.length] ?? '');
   });
 }
 

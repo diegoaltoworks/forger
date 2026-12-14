@@ -39,7 +39,7 @@ export function parseCommandLog(text: string): CommandRun[] {
 
 /** The command line for arguments run as given: one argument is the line itself, several are each quoted so they stay one word. */
 export function commandLine(args: string[]): string {
-  if (args.length === 1) return args[0].trim();
+  if (args.length === 1) return (args[0] ?? '').trim();
   return args.map(a => (/^[A-Za-z0-9_@%+=:,./-]+$/.test(a) ? a : `'${a.replace(/'/g, `'\\''`)}'`)).join(' ');
 }
 

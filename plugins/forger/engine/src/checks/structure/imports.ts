@@ -22,7 +22,7 @@ interface Parsed {
 /** `@scope/pkg/sub` -> `@scope/pkg`, `pkg/sub` -> `pkg`, `node:fs` stays. */
 function packageOf(specifier: string): string {
   const parts = specifier.split('/');
-  return specifier.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
+  return specifier.startsWith('@') ? parts.slice(0, 2).join('/') : (parts[0] ?? specifier);
 }
 
 const LEADING_NOISE = /^(?:\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*/;
@@ -76,7 +76,7 @@ function clientImportsServer(files: Parsed[], config: StructureConfig): Observat
     if (!startsWithMarker(f.text, config.client_markers)) continue;
     f.refs.forEach((ref, i) => {
       const target = f.targets[i];
-      if (target === null || !server.some(re => re.test(target))) return;
+      if (target === null || target === undefined || !server.some(re => re.test(target))) return;
       out.push({
         rule: 'structure.client-imports-server',
         path: f.path,
@@ -97,7 +97,7 @@ function boundaries(files: Parsed[], config: StructureConfig): Observation[] {
     if (!from) continue;
     f.refs.forEach((ref, i) => {
       const target = f.targets[i];
-      if (target !== null) {
+      if (target !== null && target !== undefined) {
         const to = groupOf(target, config.boundaries);
         if (!to || to.name === from.name || from.may_import.includes(to.name)) return;
         out.push({
@@ -155,18 +155,18 @@ export function cyclesOf(graph: Map<string, string[]>): string[][] {
     if (group.length > 1 || (graph.get(v) ?? []).includes(v)) out.push(group.sort());
   };
   for (const v of [...graph.keys()].sort()) if (!index.has(v)) visit(v);
-  return out.sort((a, b) => a[0].localeCompare(b[0]));
+  return out.sort((a, b) => (a[0] ?? '').localeCompare(b[0] ?? ''));
 }
 
 /** Type-only imports are erased, so they do not make a runtime cycle. */
 function cycles(files: Parsed[]): Observation[] {
   const graph = new Map<string, string[]>();
   for (const f of files) {
-    graph.set(f.path, [...new Set(f.refs.flatMap((r, i) => (r.kind === 'type' || f.targets[i] === null ? [] : [f.targets[i] as string])))]);
+    graph.set(f.path, [...new Set(f.refs.flatMap((r, i) => { const t = f.targets[i]; return r.kind === 'type' || t === null || t === undefined ? [] : [t]; }))]);
   }
   return cyclesOf(graph).map(group => ({
     rule: 'structure.cycle',
-    path: group[0],
+    path: group[0] ?? '',
     line: 1,
     key: group.join(' -> '),
     message: `import cycle: ${group.join(' -> ')} -> ${group[0]}; break it by moving the shared part to a file both import`,

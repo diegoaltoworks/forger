@@ -38,12 +38,12 @@ function isPath(path: string, tree: TreeFacts): boolean {
   if (segments.some(s => s === '..' || s === '...')) return false;
   if (segments.length === 1) return SOURCE_NAME.test(path) && !PRODUCT_NAME.test(path);
   // `origin/main` and `owner/repo` have the shape of a path; one of these two tells them apart.
-  return tree.hasRoot(segments[0]) || EXTENSION.test(segments[segments.length - 1]);
+  return tree.hasRoot(segments[0] ?? '') || EXTENSION.test(segments[segments.length - 1] ?? '');
 }
 
 /** The repository paths a text puts in backticks. A span with a space in it is a command or a name, not a path. */
 export function pathsIn(text: string, tree: TreeFacts): string[] {
-  const paths = [...text.matchAll(/`([^`\n]+)`/g)].map(m => normalise(m[1])).filter(p => isPath(p, tree));
+  const paths = [...text.matchAll(/`([^`\n]+)`/g)].map(m => normalise(m[1] ?? '')).filter(p => isPath(p, tree));
   return [...new Set(paths)];
 }
 
@@ -53,9 +53,10 @@ export function section(body: string, name: string): string {
   let depth = 0;
   for (const line of body.replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/)) {
     const heading = /^(#{1,6})\s+(.*)$/.exec(line);
-    if (depth > 0 && heading && heading[1].length <= depth) break;
+    const [, hashes = '', title = ''] = heading ?? [];
+    if (depth > 0 && heading && hashes.length <= depth) break;
     if (depth > 0) lines.push(line);
-    else if (heading && new RegExp(`^${name}\\b`, 'i').test(heading[2])) depth = heading[1].length;
+    else if (heading && new RegExp(`^${name}\\b`, 'i').test(title)) depth = hashes.length;
   }
   return lines.join('\n');
 }

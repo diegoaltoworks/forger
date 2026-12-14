@@ -260,7 +260,7 @@ export const CONFIG_KEYS: readonly string[] = Object.keys({
 
 /** The model a role stands for; a name that is not a role is already a model id. Pure. */
 export function resolveModel(role: string, models: Record<string, string>): string {
-  return Object.hasOwn(models, role) ? models[role] : role;
+  return Object.hasOwn(models, role) ? (models[role] ?? role) : role;
 }
 
 export const DEFAULT_CONFIG: WorkloopConfig = {

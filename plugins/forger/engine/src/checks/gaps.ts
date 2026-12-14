@@ -34,7 +34,7 @@ export function classifyGaps(gaps: Gap[], waivers: Waiver[]): ReportedGap[] {
   const asFindings: Finding[] = gaps.map(g => ({file: g.file, line: 0, rule: 'coverage-gap', opinion: g.opinion, detail: g.detail}));
   const {waived} = applyWaivers(asFindings, waivers);
   return gaps.map((g, i): ReportedGap => {
-    const hit = waived.find(w => w.file === asFindings[i].file && w.opinion === g.opinion && w.detail === g.detail);
+    const hit = waived.find(w => w.file === asFindings[i]?.file && w.opinion === g.opinion && w.detail === g.detail);
     return {...g, severity: severityFor(g.modality), ...(hit ? {waiver: hit.waiver} : {})};
   });
 }
@@ -72,7 +72,7 @@ export function unreadSources(paths: string[], isRead: (path: string) => boolean
     if (!extensions.includes(ext) || isRead(p)) continue;
     groups.set(ext, [...(groups.get(ext) ?? []), p]);
   }
-  return [...groups].map(([extension, files]) => ({extension, count: files.length, first: files[0]})).sort((a, b) => a.extension.localeCompare(b.extension));
+  return [...groups].map(([extension, files]) => ({extension, count: files.length, first: files[0] ?? ''})).sort((a, b) => a.extension.localeCompare(b.extension));
 }
 
 /** One SHOULD gap per unread extension: a pass over code nothing read must not look like a pass. */

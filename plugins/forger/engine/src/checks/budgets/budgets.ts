@@ -159,6 +159,7 @@ export function updateBaseline(budgets: Budget[], measures: Measure[], baseline:
   const refused: string[] = [];
   budgets.forEach((b, i) => {
     const m = measures[i];
+    if (m === undefined) return;
     if (!m.ok) {
       refused.push(`budget "${b.name}" not updated: ${m.reason}`);
       return;

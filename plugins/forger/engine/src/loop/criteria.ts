@@ -96,7 +96,7 @@ const TEXT_COMMAND = /^(?:grep|egrep|fgrep|ls|test\s+-[fe]|\[\s+-[fe]|cat\b.*\|\
 /** Whether a criterion (whatever form the classifier gave a `test -f`) proves only that words or a file exist: a grep, a listing, a file test or a `cat | wc`. */
 function isTextCheck(verdict: CriterionVerdict): boolean {
   if (!verdict.ok) return false;
-  const commands = [...verdict.text.matchAll(/`([^`]+)`/g)].map(m => m[1].trim());
+  const commands = [...verdict.text.matchAll(/`([^`]+)`/g)].map(m => (m[1] ?? '').trim());
   return commands.length > 0 && commands.every(c => TEXT_COMMAND.test(c));
 }
 
@@ -107,7 +107,7 @@ function isNeutral(verdict: CriterionVerdict): boolean {
 
 /** Whether the Knock-on and Placement sections name Markdown files and nothing else. */
 function touchesOnlyMarkdown(body: string): boolean {
-  const paths = ['knock-on', 'placement'].flatMap(name => [...(sectionText(body, name) ?? '').matchAll(/`([^`\n]+)`/g)].map(m => m[1].trim()));
+  const paths = ['knock-on', 'placement'].flatMap(name => [...(sectionText(body, name) ?? '').matchAll(/`([^`\n]+)`/g)].map(m => (m[1] ?? '').trim()));
   return paths.length > 0 && paths.every(p => /\.md$/i.test(p));
 }
 

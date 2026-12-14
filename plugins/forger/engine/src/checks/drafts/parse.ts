@@ -63,29 +63,31 @@ export function parseDrafts(markdown: string): DraftsDocument {
   for (const line of markdown.split(/\r?\n/)) {
     if (FENCE.test(line)) fenced = !fenced;
     const heading = fenced ? null : HEADING.exec(line);
-    if (heading && heading[1].length <= 2) {
-      inSection = heading[1].length === 2 && heading[2].toLowerCase() === DRAFTS_HEADING.toLowerCase();
+    const level = heading?.[1]?.length ?? 0;
+    const headingText = heading?.[2] ?? '';
+    if (heading && level <= 2) {
+      inSection = level === 2 && headingText.toLowerCase() === DRAFTS_HEADING.toLowerCase();
       present ||= inSection;
-      inCarried = heading[1].length === 2 && heading[2].toLowerCase() === OPEN_FROM_LAST_HEADING.toLowerCase();
+      inCarried = level === 2 && headingText.toLowerCase() === OPEN_FROM_LAST_HEADING.toLowerCase();
       body = null;
       continue;
     }
     if (inCarried) for (const m of line.matchAll(/#(\d+)/g)) carried.add(Number(m[1]));
     if (!inSection) continue;
     const current = drafts[drafts.length - 1];
-    if (heading && heading[1].length === 3) {
-      drafts.push({draft: {title: heading[2], priority: null, phase: null, sections: {}, blockers: []}, sections: new Map()});
+    if (heading && level === 3) {
+      drafts.push({draft: {title: headingText, priority: null, phase: null, sections: {}, blockers: []}, sections: new Map()});
       body = null;
     } else if (!current) {
       preamble.push(line);
-    } else if (heading && heading[1].length === 4) {
+    } else if (heading && level === 4) {
       body = [];
-      current.sections.set(heading[2].toLowerCase(), body);
+      current.sections.set(headingText.toLowerCase(), body);
     } else if (body) {
       body.push(line);
     } else {
       const field = FIELD.exec(line);
-      if (field) current.draft[field[1].toLowerCase() === 'phase' ? 'phase' : 'priority'] = field[2];
+      if (field) current.draft[(field[1] ?? '').toLowerCase() === 'phase' ? 'phase' : 'priority'] = field[2] ?? null;
     }
   }
   return {

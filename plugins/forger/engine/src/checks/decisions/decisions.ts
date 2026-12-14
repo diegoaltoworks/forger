@@ -91,8 +91,8 @@ function sortKeys(v: unknown): unknown {
  * ones it adds over the deleted manifest of the same name that leaves the fewest.
  */
 export function diffAgainstMoved(after: string, deleted: string[], read: ManifestReader): DependencyDiff {
-  const candidates = [null, ...deleted].map(before => diffDependencies(before, after, read));
-  return deleted.length === 0 ? candidates[0] : candidates.slice(1).reduce((best, d) => (d.added.length < best.added.length ? d : best));
+  if (deleted.length === 0) return diffDependencies(null, after, read);
+  return deleted.map(before => diffDependencies(before, after, read)).reduce((best, d) => (d.added.length < best.added.length ? d : best));
 }
 
 export function hasAdr(changes: FileChange[]): boolean {
@@ -163,7 +163,7 @@ export function checkDecisionNumbers(names: string[]): Finding[] {
     .map(([number, files]) => {
       const sorted = files.slice().sort().map(f => `${ADR_DIR}${f}`);
       return {
-        file: sorted[0],
+        file: sorted[0] ?? '',
         line: 1,
         rule: 'decision-number-repeated',
         opinion: NUMBERS_OPINION,

@@ -84,6 +84,7 @@ describe('runGuardsCheck', () => {
     expect(runGuardsCheck(root, git({diff: `D\t${BASELINE}`})).map(f => f.rule)).toEqual(['guard-deleted']);
     expect(runGuardsCheck(root, git({diff: 'D\ta/x.test.ts'})).map(f => f.rule)).toEqual(['test-deleted']);
     expect(runGuardsCheck(repo({'b/x.test.ts': 'x'}), git({diff: 'D\ta/x.test.ts\nA\tb/x.test.ts'}))).toEqual([]);
+    expect(runGuardsCheck(repo({'a/x.integration.test.ts': 'x'}), git({diff: 'D\ta/x.test.ts\nA\ta/x.integration.test.ts'}))).toEqual([]);
   });
 
   test('a skip added to a changed test and a skip in a new test fail', () => {

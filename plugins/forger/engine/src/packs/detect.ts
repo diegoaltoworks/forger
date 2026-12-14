@@ -129,7 +129,7 @@ export function readRepoFacts(root: string): RepoFacts {
   }
   const tomlPath = join(root, 'pyproject.toml');
   const tables = existsSync(tomlPath)
-    ? [...readFileSync(tomlPath, 'utf-8').matchAll(/^\s*\[\[?\s*([^\][]+?)\s*\]\]?\s*(?:#.*)?$/gm)].map(m => m[1])
+    ? [...readFileSync(tomlPath, 'utf-8').matchAll(/^\s*\[\[?\s*([^\][]+?)\s*\]\]?\s*(?:#.*)?$/gm)].flatMap(m => m[1] ?? [])
     : [];
   return {files: files.sort(), dirs: dirs.sort(), deps: deps.sort(), tables: [...new Set(tables)].sort()};
 }

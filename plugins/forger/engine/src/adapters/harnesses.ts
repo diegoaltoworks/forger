@@ -35,7 +35,8 @@ export function agentFor(harness: Harness, prices: Record<string, ModelPrice>, s
     harnessId: harness.id,
     spendLimit(models) {
       const kinds = new Set(models.map(m => spendLimitOf(harness, m, prices)));
-      return kinds.size === 1 ? [...kinds][0] : 'partial';
+      const [only] = kinds;
+      return kinds.size === 1 && only !== undefined ? only : 'partial';
     },
     async run(opts) {
       const spec = harness.spawn(opts.pluginRoot && sandbox.pluginRoot ? {...opts, pluginRoot: sandbox.pluginRoot} : opts);

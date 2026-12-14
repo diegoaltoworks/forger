@@ -34,7 +34,10 @@ export function trackedNames(lsFiles: string): Set<string> {
     .split('\n')
     .map(l => l.trim())
     .filter(l => l.startsWith(`${LEGACY_DIR}/`))
-    .map(l => l.slice(LEGACY_DIR.length + 1).split('/')[0]);
+    .flatMap(l => {
+      const top = l.slice(LEGACY_DIR.length + 1).split('/')[0];
+      return top === undefined ? [] : [top];
+    });
   return new Set(names);
 }
 

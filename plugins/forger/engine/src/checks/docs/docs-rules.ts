@@ -119,10 +119,9 @@ export function parseDenylist(text: string): string[] {
 export const thirdPartySkills: LineRule = line => line.match(THIRD_PARTY_SKILLS) ?? [];
 
 export function denylist(terms: string[]): LineRule {
-  const lowered = terms.map(t => t.toLowerCase());
   return line => {
     const hay = line.toLowerCase();
-    return terms.filter((_, i) => hay.includes(lowered[i]));
+    return terms.filter(t => hay.includes(t.toLowerCase()));
   };
 }
 

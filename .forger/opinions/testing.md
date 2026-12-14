@@ -35,8 +35,12 @@ the code before the fix, so it is known to catch the pattern and not a snapshot.
 
 A unit test that reaches the network or spawns a process is slow, flaky and
 hides the seam it should have. `check tests` flags a test file that imports one
-of `network_modules`; tests under `integration_paths` are exempt, so a slow
-test has a home that is named. Rewrite both lists to match your tree.
+of `network_modules`, and one that calls a runtime function listed in
+`runtime_calls` (the runtime's own spawn, serve and the global fetch), which no
+import shows. Tests under `integration_paths` are exempt, so a slow test has a
+home that is named. A unit test that must wait on time takes the clock as an
+argument. Rewrite the lists to match your tree; a project that lists no
+`runtime_calls` gets the import rule alone.
 
 ## Tests are named for behaviour
 
