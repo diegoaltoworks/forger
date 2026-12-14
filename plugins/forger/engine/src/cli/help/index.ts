@@ -19,6 +19,7 @@ export const GROUPS: {id: Group; title: string}[] = [
 /** Every command, in the order the overview lists it: by group, then as written here. */
 export const OVERVIEW: {name: string; group: Group; summary: string}[] = [
   {name: 'setup', group: 'start', summary: 'Install forger into this repository'},
+  {name: 'install', group: 'start', summary: 'Install or update every part of forger to one version'},
   {name: 'link', group: 'start', summary: 'Put the forger launcher on your path'},
   {name: 'unlink', group: 'start', summary: 'Take the launcher off your path'},
   {name: 'migrate', group: 'start', summary: "Move forger's files from the legacy layout"},
