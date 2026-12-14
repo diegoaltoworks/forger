@@ -210,3 +210,4 @@
 {"event":"picked","at":"2026-12-14T13:31:53.875Z","iteration":480,"ticket":"issue-859","reason":null,"commands":"engine"}
 {"event":"branch_updated","at":"2026-12-14T13:32:01.489Z","iteration":480,"ticket":"issue-859","reason":"PR #906"}
 {"event":"merged","at":"2026-12-14T13:35:13.805Z","iteration":480,"ticket":"issue-859","reason":"PR #906: approved ahead by the owner"}
+{"event":"picked","at":"2026-12-14T13:35:33.257Z","iteration":481,"ticket":"issue-860","reason":null,"commands":"engine"}
