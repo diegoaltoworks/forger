@@ -176,7 +176,9 @@ Asked once, written down, refined later (see `05-refining-the-process.md`):
 - The loop lease, when the state lives on the branch. `orient` reports it: a live lease held by another machine is the
   reason not to start, and a stale lease of this machine is an anomaly the next start clears. Restarting an engine
   needs no wait: a stop by SIGTERM or SIGINT releases the lease, and a lease left by a killed engine on this machine
-  is taken over at once.
+  is taken over at once. A stop by SIGTERM or SIGINT first ends each running worker's process group, with the same
+  grace as a HALT, and only then releases the lock. `status` lists a worker of the repository that is still alive while
+  no engine is, with its pid and ticket and the command that ends it.
 - The base branch against its remote. `orient` lists a gap as an anomaly while no engine is alive, and a checkout with
   an uncommitted change besides the engine's runtime files by path; `run` closes the gap as
   [Before the first pick](02-the-loop.md#before-the-first-pick) tells.

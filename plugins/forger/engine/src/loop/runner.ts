@@ -136,6 +136,9 @@ export class AutomationRunner {
   private outputDir: string;
   private gitRunner: CommandRunner;
   private agent: AgentRunner;
+  /** Aborted when the engine is stopped by a signal, so each worker's process group is ended. */
+  private stopWorkers = new AbortController();
+  private liveWorkers = new Set<Promise<unknown>>();
   private sandbox: WorkspaceSandbox;
   private uuid: () => string;
   private lock: RunnerLock;
@@ -181,7 +184,7 @@ export class AutomationRunner {
     this.onSignal = deps.onSignal ?? ((signal, handler) => void process.on(signal, handler));
     this.exit = deps.exit ?? (code => process.exit(code));
     this.sandbox = deps.sandbox ?? worktreeWorkspace(this.gitCapture);
-    this.agent = deps.agent ?? {run: () => Promise.reject(new Error('no agent runner was given to this runner'))};
+    this.agent = this.trackingAgent(deps.agent ?? {run: () => Promise.reject(new Error('no agent runner was given to this runner'))});
     this.uuid = deps.uuid ?? (() => crypto.randomUUID());
     this.now = deps.now ?? Date.now;
     this.sleep = deps.sleep ?? (ms => new Promise(resolve => setTimeout(resolve, ms)));
@@ -555,12 +558,20 @@ export class AutomationRunner {
     // A stopped service must not leave the lease to expire: the next start would be refused.
     for (const signal of ['SIGTERM', 'SIGINT'] as const) {
       this.onSignal(signal, () => {
-        this.logger.log('WARN', `Stopped by ${signal}; releasing the lease and the lock`);
-        const running = !this.released;
-        this.releaseHeld();
-        // After the release, so a watcher that starts an engine on this event is not refused.
-        if (running) this.emitSafely('stopped', signal);
-        this.exit(signal === 'SIGTERM' ? 143 : 130);
+        const finish = (): void => {
+          this.logger.log('WARN', `Stopped by ${signal}; releasing the lease and the lock`);
+          const running = !this.released;
+          this.releaseHeld();
+          // After the release, so a watcher that starts an engine on this event is not refused.
+          if (running) this.emitSafely('stopped', signal);
+          this.exit(signal === 'SIGTERM' ? 143 : 130);
+        };
+        if (this.liveWorkers.size === 0) return finish();
+        if (this.stopWorkers.signal.aborted) return;
+        // A worker the engine leaves behind keeps running with nothing to stop it; the lock goes only once each has ended.
+        this.logger.log('WARN', `Stopped by ${signal}; ending ${this.liveWorkers.size} running worker(s) after ${this.config.limits.killGraceSeconds}s`);
+        this.stopWorkers.abort();
+        void Promise.allSettled([...this.liveWorkers]).then(finish);
       });
     }
     this.continuous = continuous;
@@ -585,6 +596,20 @@ export class AutomationRunner {
     } finally {
       this.releaseHeld();
     }
+  }
+
+  /** The agent, with each run it starts counted and ended when the engine is stopped by a signal. */
+  private trackingAgent(agent: AgentRunner): AgentRunner {
+    const tracked = Object.create(agent) as AgentRunner;
+    tracked.run = opts => {
+      const abort = opts.abort ? AbortSignal.any([opts.abort, this.stopWorkers.signal]) : this.stopWorkers.signal;
+      const run = agent.run({...opts, abort});
+      this.liveWorkers.add(run);
+      const forget = (): void => void this.liveWorkers.delete(run);
+      run.then(forget, forget);
+      return run;
+    };
+    return tracked;
   }
 
   /** Frees the lease and the lock once, whether the run ended or a signal stopped it. */
@@ -1047,6 +1072,9 @@ export class AutomationRunner {
     for (const run of state.in_flight) {
       const stale = run.pid !== null && !this.isAliveFn(run.pid);
       console.log(`In flight: ${run.ticket ?? 'no ticket'} (pid ${run.pid ?? 'unknown'})${stale ? ' - stale: its pid is dead; run `orient` to close it out' : ''}`);
+    }
+    for (const worker of this.statusReport().orphan_workers) {
+      console.log(`${colors.yellow}Worker with no engine: ${worker.ticket ?? 'no ticket'} (pid ${worker.pid}) - end it with \`${worker.end_with}\`${colors.reset}`);
     }
     if (state.last_error) {
       console.log(`${colors.yellow}Last error: ${state.last_error}${colors.reset}`);

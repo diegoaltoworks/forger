@@ -55,6 +55,8 @@ export interface StatusReport {
   current_ticket: string | null;
   /** One entry per run in flight, oldest first. */
   in_flight: InFlightStatus[];
+  /** Workers of this repository still alive while no engine is: nothing will stop them but the owner. */
+  orphan_workers: Array<{ticket: string | null; pid: number; end_with: string}>;
   next_pick: string | null;
   remaining: number;
   workable: number;
@@ -62,6 +64,11 @@ export interface StatusReport {
   completed_tasks: string[];
   /** Tickets the worker declined, each with its latest reason. */
   declined: Array<{ticket: string; reason: DeclineReason}>;
+}
+
+/** The command that ends a worker and everything it started; the worker leads its own process group. */
+function endWith(pid: number): string {
+  return `kill -TERM -- -${pid}`;
 }
 
 export function buildStatus(i: StatusInputs): StatusReport {
@@ -89,6 +96,9 @@ export function buildStatus(i: StatusInputs): StatusReport {
       stale: r.pid !== null && !i.isAlive(r.pid),
       plan: r.plan ?? null,
     })),
+    orphan_workers: i.runnerAlive
+      ? []
+      : s.in_flight.flatMap(r => (r.pid !== null && i.isAlive(r.pid) ? [{ticket: r.ticket, pid: r.pid, end_with: endWith(r.pid)}] : [])),
     next_pick: i.next,
     remaining: i.remaining,
     workable: i.workable,
