@@ -150,3 +150,4 @@
 {"event":"worker_denied","at":"2026-12-14T09:16:10.875Z","iteration":468,"ticket":"issue-870","reason":"hidden-command: W=\"bun /home/diego/.forger/engine/plugins/forger/bin/work.ts run-logged --run-log /home/diego/work/forger/.forger/output/commands-468.jsonl --file /home/diego/work/forger/.forger/tmp/verify-907-h8Lypb.commands.jsonl --root /home/diego/work/forger/.forger/tmp/verify-907-h8Lypb --\"; $=W 2>/dev/null; eval \"$W bun test plugins/forger/engine/src/cli/supervise/install.integration.test.ts\" 2>&1 | tail -30; echo EXIT $?; eval \"$W bun plugins/forger/bin/work.ts check docs\" 2>&1 | tail -10"}
 {"event":"owner_review","at":"2026-12-14T09:16:47.536Z","iteration":468,"ticket":"issue-870","reason":"PR #907"}
 {"event":"picked","at":"2026-12-14T09:17:11.513Z","iteration":469,"ticket":"issue-882","reason":null,"commands":"engine"}
+{"event":"picked","at":"2026-12-14T09:20:45.278Z","iteration":470,"ticket":"issue-882","reason":null,"commands":"engine"}
