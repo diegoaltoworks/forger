@@ -41,9 +41,11 @@ describe('the tools of each harness', () => {
       expect(list.length).toBeGreaterThan(0);
       for (const payload of list) {
         const calls = toolCalls(payload);
+        const [call] = calls;
         expect(calls.length).toBe(1);
-        const d = decideWorker(DEFAULT_POLICY, calls[0], facts);
-        expect([harness, calls[0].tool_name, d.allow]).toEqual([harness, calls[0].tool_name, true]);
+        if (!call) throw new Error(`${harness}: the payload holds no tool call`);
+        const d = decideWorker(DEFAULT_POLICY, call, facts);
+        expect([harness, call.tool_name, d.allow]).toEqual([harness, call.tool_name, true]);
       }
     }
   });
