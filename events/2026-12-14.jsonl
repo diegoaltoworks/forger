@@ -30,3 +30,4 @@
 {"event":"approved","at":"2026-12-14T06:00:53.685Z","iteration":0,"ticket":"issue-816","reason":"by diegoaltoworks"}
 {"event":"approved","at":"2026-12-14T06:01:04.405Z","iteration":0,"ticket":"issue-824","reason":"by diegoaltoworks"}
 {"event":"approved","at":"2026-12-14T06:01:16.013Z","iteration":0,"ticket":"issue-783","reason":"by diegoaltoworks"}
+{"event":"worker_denied","at":"2026-12-14T06:01:32.946Z","iteration":441,"ticket":"issue-861","reason":"hidden-command: R=\"bun /home/diego/.forger/engine/plugins/forger/bin/work.ts run-logged --run-log /home/diego/work/forger/.forger/output/commands-441.jsonl --file /home/diego/work/forger/.forger/tmp/verify-885-Oq55tE.commands.jsonl --root /home/diego/work/forger/.forger/tmp/verify-885-Oq55tE --\"; $R bun plugins/forger/bin/work.ts version; echo \"exit $?\"; $R bun plugins/forger/bin/work.ts check docs 2>&1 | tail -15; echo \"exit ${pipestatus[1]}\""}
