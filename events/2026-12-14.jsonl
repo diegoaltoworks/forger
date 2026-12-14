@@ -172,3 +172,4 @@
 {"event":"owner_told","at":"2026-12-14T09:53:45.273Z","iteration":0,"ticket":"issue-882","reason":"PR #908 feat: setup refuses on the base branch, and branch protection is opt-in with --protect: https://github.com/diegoaltoworks/forger/pull/908","item":"owner_review"}
 {"event":"waiting","at":"2026-12-14T09:54:07.940Z","iteration":476,"ticket":null,"reason":"the state branch could not be reached: Lost the loop lease: the state branch could not be written. Not running without it"}
 {"event":"owner_review","at":"2026-12-14T09:55:29.099Z","iteration":476,"ticket":"issue-895","reason":"PR #910"}
+{"event":"blocked_on_owner","at":"2026-12-14T09:55:48.732Z","iteration":476,"ticket":null,"reason":"issue-877 blocked by issue-860 (untracked); issue-884 blocked by issue-857 (owner_review); issue-805 blocked by issue-802 (needs_human), issue-801 (needs_human); issue-883 blocked by PR #887 (open, not the loop's)"}
