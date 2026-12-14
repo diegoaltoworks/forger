@@ -23,6 +23,7 @@ import {releaseArgs} from '../supervisor';
 import {versionArgs} from './version/command';
 import {openBacklog} from './open-backlog';
 import {storedPlanFor} from './pipeline';
+import {renderCommandHelp} from './help';
 import {COMMANDS, findCommand, nearestName, renderHelp} from './registry';
 import {openPrPorts} from './recover';
 
@@ -137,8 +138,19 @@ export async function main(argv: string[] = process.argv.slice(2), deps: CliDeps
   }
   const {values, positionals} = parsed;
 
-  if (values.help) {
-    console.log(renderHelp());
+  const asked = positionals[0] === 'help' ? positionals[1] : values.help ? positionals[0] : undefined;
+  if (positionals[0] === 'help' || values.help) {
+    if (asked === undefined) {
+      console.log(renderHelp());
+      return;
+    }
+    const target = findCommand(asked);
+    if (!target) {
+      console.error(usageError('command', asked, COMMANDS.map(c => c.name)));
+      process.exitCode = 2;
+      return;
+    }
+    console.log(renderCommandHelp(target));
     return;
   }
 

@@ -8,6 +8,6 @@ const page = readFileSync(resolve(import.meta.dir, '../../../../../../docs/refer
 
 test('every command the help lists is named on the direct-use page', () => {
   const help = renderHelp();
-  const missing = COMMANDS.filter(c => help.includes(c.help) && !page.includes(`\`${c.name}\``)).map(c => c.name);
+  const missing = COMMANDS.filter(c => help.includes(`  ${c.name} `) && !page.includes(`\`${c.name}\``)).map(c => c.name);
   expect(missing).toEqual([]);
 });

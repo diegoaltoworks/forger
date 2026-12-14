@@ -28,7 +28,10 @@ export const run: Command = {
   help: `  run [N]          Run N iterations (default: 1); first fast-forwards a base branch that is behind its remote
   run --continuous Run until all tasks complete
   run --continuous --detach
-                   Start the engine so it outlives this session: a container with a restart policy under the docker sandbox, else a new session`,
+                   Start the engine so it outlives this session: a container with a restart policy under the docker sandbox, else a new session
+                   Only one runner works a repo at a time: a second run refuses while the runner named in the lock file is alive.
+                   Stops after N iterations (enforced per session), when no progress is made for maxStallIterations (stall detection), when the HALT file exists, and on maxConsecutiveFailures consecutive failures.
+                   Config: .forger/workloop.config.json in the consumer repo (see docs/reference/configuration.md).`,
   async run(ctx) {
     const {values, positionals, runner, run, config, projectRoot, pluginRoot} = ctx;
     process.title = processTitle('run', [projectRoot]);

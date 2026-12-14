@@ -2079,6 +2079,55 @@ describe('models gate', () => {
   });
 });
 
+describe('help', () => {
+  async function printed(argv: string[]): Promise<string> {
+    const lines: string[] = [];
+    const spy = spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
+      lines.push(args.join(' '));
+    });
+    try {
+      await main(argv, {});
+    } finally {
+      spy.mockRestore();
+    }
+    return lines.join('\n');
+  }
+
+  test('help with a command name prints only that command', async () => {
+    const out = await printed(['help', 'status']);
+    expect(out).toContain('forger status');
+    expect(out).not.toContain('forger setup');
+    expect(out).not.toContain('Getting started');
+  });
+
+  test("a command run with --help prints that command's help", async () => {
+    expect(await printed(['status', '--help'])).toBe(await printed(['help', 'status']));
+  });
+
+  test('help alone, --help and -h print the overview', async () => {
+    const overview = await printed(['--help']);
+    expect(overview).toContain('Getting started:');
+    expect(await printed(['help'])).toBe(overview);
+    expect(await printed(['-h'])).toBe(overview);
+  });
+
+  test('help for an unknown command says so and exits 2', async () => {
+    const lines: string[] = [];
+    const spy = spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+      lines.push(args.join(' '));
+    });
+    process.exitCode = 0;
+    try {
+      await main(['help', 'nosuch'], {});
+    } finally {
+      spy.mockRestore();
+    }
+    expect(lines.join('\n')).toContain('unknown command nosuch');
+    expect(process.exitCode).toBe(2);
+    process.exitCode = 0;
+  });
+});
+
 describe('usage errors', () => {
   async function errors(argv: string[]): Promise<string> {
     const lines: string[] = [];
