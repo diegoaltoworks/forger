@@ -1,3 +1,4 @@
 {"event":"owner_told","at":"2026-12-15T00:11:44.492Z","iteration":0,"ticket":"issue-916","reason":"PR #918 feat: a behind dependency pull request is rebased by the bot, not left failed: https://github.com/diegoaltoworks/forger/pull/918","item":"owner_review"}
 {"event":"engine_started","at":"2026-12-15T06:22:23.479Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
 {"event":"picked","at":"2026-12-15T06:22:56.150Z","iteration":493,"ticket":"issue-924","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-15T06:25:17.297Z","iteration":493,"ticket":"issue-924","reason":"other-engine: merge from /home/diego/work/forger/.forger/worktrees/issue-924/plugins/forger"}
