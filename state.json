@@ -1,8 +1,8 @@
 {
   "iteration": 493,
-  "status": "running",
-  "last_completed_at": "2026-12-14T23:46:07.519Z",
-  "completed_iterations": 406,
+  "status": "completed",
+  "last_completed_at": "2026-12-15T06:28:38.600Z",
+  "completed_iterations": 407,
   "failed_iterations": 14,
   "consecutive_failures": 0,
   "completed_tasks": [
@@ -408,140 +408,10 @@
     "issue-832",
     "issue-914",
     "issue-915",
-    "issue-853"
+    "issue-853",
+    "issue-924"
   ],
-  "in_flight": [
-    {
-      "ticket": "issue-924",
-      "pid": 2471364,
-      "session_id": "c9ecb385-2e1f-49e8-8da6-88ddcf55cf29",
-      "snapshot": {
-        "baseSha": "",
-        "reflogLength": 1
-      },
-      "started_at": "2026-12-15T06:22:51.234Z",
-      "plan": {
-        "stages": [
-          {
-            "id": "intake",
-            "slots": [
-              {
-                "slot": "interview",
-                "invoke": "builtin",
-                "target": "Ask the open decisions in numbered rounds, each with a recommended answer"
-              },
-              {
-                "slot": "glossary",
-                "invoke": "builtin",
-                "target": "Record new terms in GLOSSARY.md and decisions in docs/adr/"
-              },
-              {
-                "slot": "prototype",
-                "invoke": "file",
-                "target": "/home/diego/work/forger/plugins/forger/skills/prototype/SKILL.md",
-                "on": "creative_intent"
-              },
-              {
-                "slot": "triage",
-                "invoke": "file",
-                "target": "/home/diego/work/forger/plugins/forger/skills/triage/SKILL.md"
-              }
-            ]
-          },
-          {
-            "id": "plan",
-            "slots": []
-          },
-          {
-            "id": "build",
-            "slots": [
-              {
-                "slot": "test_first",
-                "invoke": "file",
-                "target": "/home/diego/work/forger/plugins/forger/skills/test_first/SKILL.md"
-              },
-              {
-                "slot": "diagnose",
-                "invoke": "file",
-                "target": "/home/diego/work/forger/plugins/forger/skills/diagnose/SKILL.md",
-                "on": "gate_red"
-              }
-            ]
-          },
-          {
-            "id": "review",
-            "slots": [
-              {
-                "slot": "review",
-                "invoke": "file",
-                "target": "/home/diego/work/forger/plugins/forger/skills/review/SKILL.md"
-              }
-            ]
-          },
-          {
-            "id": "risk",
-            "slots": [
-              {
-                "slot": "risk",
-                "invoke": "file",
-                "target": "/home/diego/work/forger/plugins/forger/skills/risk/SKILL.md"
-              }
-            ]
-          },
-          {
-            "id": "pr",
-            "slots": [
-              {
-                "slot": "pr_body",
-                "invoke": "builtin",
-                "target": "Write the PR body by docs/03-tickets.md"
-              },
-              {
-                "slot": "merge_conflicts",
-                "invoke": "builtin",
-                "target": "Resolve the conflict by hand and re-run the gates",
-                "on": "rebase_conflict"
-              }
-            ]
-          },
-          {
-            "id": "verify",
-            "slots": [
-              {
-                "slot": "verify",
-                "invoke": "builtin",
-                "target": null
-              }
-            ]
-          },
-          {
-            "id": "merge",
-            "slots": []
-          },
-          {
-            "id": "critique",
-            "slots": [
-              {
-                "slot": "critique",
-                "invoke": "file",
-                "target": "/home/diego/work/forger/plugins/forger/skills/critique/SKILL.md"
-              }
-            ]
-          },
-          {
-            "id": "retro",
-            "slots": [
-              {
-                "slot": "retro",
-                "invoke": "builtin",
-                "target": "Walk the retro steps: capture, cause, form, write, land"
-              }
-            ]
-          }
-        ]
-      }
-    }
-  ],
+  "in_flight": [],
   "last_error": null,
   "stall_count": 0,
   "declined_tasks": [
