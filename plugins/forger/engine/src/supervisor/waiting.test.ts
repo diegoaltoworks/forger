@@ -26,8 +26,8 @@ describe('waitingIssues', () => {
   test('every needs-info, needs-human and needs-triage issue, in number order, with its recommendation when it has one', () => {
     const w = waitingIssues(issues);
     expect(w.map(i => i.question)).toEqual(['#9 c is needs-human', '#81 a is needs-info', '#82 b is needs-triage']);
-    expect(w[1].recommendation).toBe('split it');
-    expect(w[0].recommendation).toContain('no recommendation');
+    expect(w[1]?.recommendation).toBe('split it');
+    expect(w[0]?.recommendation).toContain('no recommendation');
   });
 });
 
@@ -35,12 +35,12 @@ describe('a ticket set aside', () => {
   test('report lists a ticket set aside with its reason under waiting on you', () => {
     const w = waitingIssues([{number: 9, title: 'c', labels: ['needs-human'], body: ''}], new Map([[9, 'needs a key\nsecond line']]));
     expect(w).toHaveLength(1);
-    expect(w[0].question).toBe('#9 c is needs-human');
-    expect(w[0].because).toBe('the loop set it aside: needs a key');
+    expect(w[0]?.question).toBe('#9 c is needs-human');
+    expect(w[0]?.because).toBe('the loop set it aside: needs a key');
   });
   test('a reason recorded for an issue that is not needs-human is not shown', () => {
     const w = waitingIssues([{number: 9, title: 'c', labels: ['needs-info'], body: ''}], new Map([[9, 'old']]));
-    expect(w[0].because).not.toContain('set it aside');
+    expect(w[0]?.because).not.toContain('set it aside');
   });
 });
 
@@ -49,7 +49,7 @@ describe('deskOrder', () => {
     const item = (kind: Parameters<typeof deskItem>[0], question: string) => deskItem(kind, {question, recommendation: 'r', because: 'b'});
     const given = [item('anomaly', 'a'), item('question', 'q1'), item('review', 'r1'), item('decision', 'd'), item('halt', 'h'), item('question', 'q2'), item('review', 'r2')];
     expect(deskOrder(given).map(i => i.question)).toEqual(['h', 'r1', 'r2', 'q1', 'q2', 'a', 'd']);
-    expect(given[0].question).toBe('a');
+    expect(given[0]?.question).toBe('a');
   });
 });
 
@@ -61,8 +61,8 @@ describe('proposedAdrs', () => {
     ];
     const w = proposedAdrs(adrs);
     expect(w).toHaveLength(1);
-    expect(w[0].question).toBe('ADR 0001-a is Proposed: A thing');
-    expect(w[0].recommendation).toBe('Accept');
+    expect(w[0]?.question).toBe('ADR 0001-a is Proposed: A thing');
+    expect(w[0]?.recommendation).toBe('Accept');
   });
 });
 
@@ -93,7 +93,7 @@ describe('uncausedClearItems', () => {
       terminalEvent('halt_cleared', 2, null, 'fine', new Date(0), {cause: 5, not_a_defect: null}),
     ]);
     expect(items).toHaveLength(1);
-    expect(items[0].question).toContain('boom');
+    expect(items[0]?.question).toContain('boom');
   });
 });
 
@@ -107,14 +107,14 @@ describe('ownerReviewPrs', () => {
       'PR #12 first is waiting for your review: https://example.test/pull/12',
       'PR #20 second is waiting for your review: https://example.test/pull/20',
     ]);
-    expect(w[0].recommendation).toContain('merge it');
+    expect(w[0]?.recommendation).toContain('merge it');
   });
 });
 
 describe('failedDeliveryItems', () => {
   test('lists a failed delivery until a later one passes', () => {
     const failed = {event: 'delivery_failed', at: 't', iteration: 1, ticket: 'issue-1', reason: 'PR #5: check failed'} as never;
-    expect(failedDeliveryItems([failed])[0].question).toContain('PR #5');
+    expect(failedDeliveryItems([failed])[0]?.question).toContain('PR #5');
     expect(failedDeliveryItems([failed, {event: 'delivered', at: 't', iteration: 2, ticket: 'issue-2', reason: 'PR #6: ok'} as never])).toEqual([]);
   });
 });
@@ -147,10 +147,10 @@ describe('process changes since the last comparison', () => {
   test('process changes since the last comparison put one item under waiting on you that recommends a replay', () => {
     const items = processChangeItems({kind: 'changes', value: {since: sha, changes: processChangesFromLog(`${'c'.repeat(40)}\tfeat: x (#3)\n${'d'.repeat(40)}\tfeat: y (#4)`)}});
     expect(items).toHaveLength(1);
-    expect(items[0].question).toContain('2 process changes have merged');
-    expect(items[0].question).toContain(sha);
-    expect(items[0].recommendation).toContain('measure --diff');
-    expect(items[0].because).toContain('assumed to help');
+    expect(items[0]?.question).toContain('2 process changes have merged');
+    expect(items[0]?.question).toContain(sha);
+    expect(items[0]?.recommendation).toContain('measure --diff');
+    expect(items[0]?.because).toContain('assumed to help');
   });
 
   test('no item is added when no process change has merged since the last comparison', () => {
@@ -161,12 +161,12 @@ describe('process changes since the last comparison', () => {
   test('a repository that holds the engine and has no comparisons record is told to record a first comparison', () => {
     const items = processChangeItems({kind: 'no_record'});
     expect(items).toHaveLength(1);
-    expect(items[0].recommendation).toContain('.forger/comparisons.json');
+    expect(items[0]?.recommendation).toContain('.forger/comparisons.json');
   });
 
   test('an unreadable record becomes one item with its problems', () => {
     const items = processChangeItems({kind: 'problems', problems: ['it is not a list']});
     expect(items).toHaveLength(1);
-    expect(items[0].question).toContain('it is not a list');
+    expect(items[0]?.question).toContain('it is not a list');
   });
 });

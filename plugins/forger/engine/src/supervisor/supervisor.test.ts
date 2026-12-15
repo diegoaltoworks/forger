@@ -204,14 +204,13 @@ describe('approval policy by role', () => {
 
   test('the approval table in the supervising guide matches the table in the engine', () => {
     const guide = readFileSync(join(import.meta.dir, '../../../../../docs/04-managing-the-loop.md'), 'utf-8');
-    const rows = guide
-      .split('## Approval reference')[1]
+    const rows = (guide.split('## Approval reference')[1] ?? '')
       .split('\n')
       .filter(line => line.startsWith('|'))
       .map(line => line.split('|').slice(1, -1).map(cell => cell.trim().replaceAll('`', '')));
     const [header, , ...body] = rows;
     expect(header).toEqual(['Action', 'Name', 'Manager', 'Supervisor']);
-    const documented = body.flatMap(([, names, manager, supervisor]) => names.split(', ').map(name => [name, manager, supervisor]));
+    const documented = body.flatMap(([, names, manager, supervisor]) => names?.split(', ').map(name => [name, manager, supervisor]));
     const encoded = actions.map(a => [a, approvalFor(a, 'manager'), approvalFor(a, 'supervisor')]);
     expect(documented.sort()).toEqual(encoded.sort());
   });
@@ -223,7 +222,7 @@ describe('report recoveries', () => {
     const plan = orient({...base, status: halted, haltReason: 'x'});
     const r = buildReport({status: halted, plan, branch: 'main', baseBranch: 'main', haltKind: 'timed_out', recovered: ['t1: PR #2 verified after the merge: pass']});
     expect(r.recovered).toEqual(['t1: PR #2 verified after the merge: pass']);
-    expect(r.waiting_on_owner[0].recommendation).toContain('pushed a branch');
+    expect(r.waiting_on_owner[0]?.recommendation).toContain('pushed a branch');
     expect(formatReport(r)).toContain('**Recovered by the engine**');
   });
 });
@@ -238,7 +237,7 @@ describe('report on a conflict stop', () => {
     expect(text).toContain('1. A - shrink (trade-off: smaller type)');
     expect(text).toContain('2. B - wrap (trade-off: taller footer)');
     expect(text).toContain('Recommendation: B');
-    expect(r.waiting_on_owner[0].recommendation).toBe('decide 344 "<choice>"');
+    expect(r.waiting_on_owner[0]?.recommendation).toBe('decide 344 "<choice>"');
   });
 });
 

@@ -32,9 +32,9 @@ test('a draft names its origin and holds each section of a ticket with nothing u
 
 test('the draft sections are the required rows of the ticket sections table', () => {
   const doc = readFileSync(join(import.meta.dir, '../../../../../../docs/03-tickets.md'), 'utf-8');
-  const table = doc.split('## Sections')[1].split('\n## ')[0];
-  const rows = table.split('\n').filter(l => l.startsWith('| ')).slice(1);
-  const required = rows.filter(r => !/^\| [^|]+\| optional: a line/.test(r)).map(r => r.split('|')[1].trim().split(' / ').at(-1) as string);
+  const table = doc.split('## Sections')[1]?.split('\n## ')[0];
+  const rows = table?.split('\n').filter(l => l.startsWith('| ')).slice(1) ?? [];
+  const required = rows.filter(r => !/^\| [^|]+\| optional: a line/.test(r)).map(r => r.split('|')[1]?.trim().split(' / ').at(-1) as string);
   expect(DRAFT_SECTIONS.slice(1)).toEqual(expect.arrayContaining(required.filter(s => s !== 'Problem' && s !== 'Likely cause')));
   expect(DRAFT_SECTIONS).toHaveLength(required.length);
 });

@@ -43,6 +43,7 @@ describe('planReplay and issueBody', () => {
     const p = parseRequests(SET);
     if (!p.ok) throw new Error('unreachable');
     const plan = planReplay(p.requests);
+    if (!plan[0] || !plan[2]) throw new Error('unreachable');
     expect(issueBody(plan[0], {})).toBe('From a form.');
     expect(issueBody(plan[2], {save: 5, tag: 6})).toBe('## Blocked by\n- #5\n- #6');
   });

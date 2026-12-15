@@ -69,7 +69,7 @@ async function runWith(work: (w: Worker) => void, timedOut = false): Promise<str
     },
   });
   await runner.runIteration(1);
-  return readFileSync(join(output, 'iteration-1.log'), 'utf-8').split('=== output ===')[0];
+  return readFileSync(join(output, 'iteration-1.log'), 'utf-8').split('=== output ===')[0]!;
 }
 
 describe('the phases of a run', () => {

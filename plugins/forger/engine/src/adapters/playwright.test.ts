@@ -198,9 +198,9 @@ describe('the Playwright adapter', () => {
     );
     const walks = await playwrightAuditor('/unused', () => fake, () => 'AXE').keyboard([WALK_REQUEST], 10);
     expect(walks).toHaveLength(1);
-    expect(walks[0].controls).toEqual(['a#one', 'button#ok']);
-    expect(walks[0].limit).toBe(10);
-    expect(walks[0].stops).toEqual([
+    expect(walks[0]?.controls).toEqual(['a#one', 'button#ok']);
+    expect(walks[0]?.limit).toBe(10);
+    expect(walks[0]?.stops).toEqual([
       {element: 'a#one', showsFocus: false},
       {element: 'button#ok', showsFocus: true},
       {element: 'a#one', showsFocus: true},
@@ -211,11 +211,11 @@ describe('the Playwright adapter', () => {
   test('the keyboard walk ends when focus falls back to the body, and at its limit', async () => {
     const toBody = walkFake([{path: 'a#one', prevPath: null, prevShows: null}, {path: 'body', prevPath: 'a#one', prevShows: true}], []);
     const ended = await playwrightAuditor('/unused', () => toBody, () => 'AXE').keyboard([WALK_REQUEST], 10);
-    expect(ended[0].stops.map(s => s.element)).toEqual(['a#one', 'body']);
+    expect(ended[0]?.stops.map(s => s.element)).toEqual(['a#one', 'body']);
 
     const endless = walkFake([{path: 'a#one', prevPath: null, prevShows: null}, {path: 'a#two', prevPath: 'a#one', prevShows: true}, {path: 'a#three', prevPath: 'a#two', prevShows: true}], []);
     const capped = await playwrightAuditor('/unused', () => endless, () => 'AXE').keyboard([WALK_REQUEST], 2);
-    expect(capped[0].stops.map(s => s.element)).toEqual(['a#one', 'a#two']);
+    expect(capped[0]?.stops.map(s => s.element)).toEqual(['a#one', 'a#two']);
   });
 
   test('the keyboard walk closes the browser when a page fails to load', async () => {

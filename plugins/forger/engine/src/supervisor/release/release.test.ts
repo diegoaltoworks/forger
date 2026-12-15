@@ -214,7 +214,7 @@ describe('a release that waits on its checks', () => {
   test('status flags an open release pull request whose latest checks were cancelled', () => {
     const flags = flagged([pr(5, release, [run('gates', 'CANCELLED', '2026-01-01T00:00:00Z'), run('lint', 'CANCELLED', '2026-01-01T00:00:00Z')])]);
     expect(flags).toEqual([{pr: 5, checks: ['gates', 'lint'], rerun: ['gh run rerun 7']}]);
-    expect(cancelledReleaseLine(flags![0])).toBe('release PR #5 has cancelled checks (gates, lint); run them again with `gh run rerun 7`');
+    expect((flags ?? []).map(f => cancelledReleaseLine(f))[0]).toBe('release PR #5 has cancelled checks (gates, lint); run them again with `gh run rerun 7`');
   });
   test('a superseded cancelled run, and a pull request that is no release, are not flagged', () => {
     const superseded = [run('gates', 'CANCELLED', '2026-01-01T00:00:00Z'), run('gates', 'SUCCESS', '2026-01-01T00:05:00Z', 8)];
@@ -222,7 +222,7 @@ describe('a release that waits on its checks', () => {
   });
   test('a cancelled check with no run address says to run it again in CI', () => {
     const flags = flagged([pr(5, release, [{__typename: 'CheckRun', name: 'gates', status: 'COMPLETED', conclusion: 'CANCELLED'}])]);
-    expect(cancelledReleaseLine(flags![0])).toBe('release PR #5 has cancelled checks (gates); run them again from your CI');
+    expect((flags ?? []).map(f => cancelledReleaseLine(f))[0]).toBe('release PR #5 has cancelled checks (gates); run them again from your CI');
   });
   test('unreadable pull requests are unknown, and no configured release asks nothing', () => {
     expect(cancelledReleases(() => '', SETTINGS, 'main')).toBe(null);

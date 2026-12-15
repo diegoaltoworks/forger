@@ -13,7 +13,7 @@ function replay(answers: Record<string, {status: number; body: unknown}>): Captu
     const path = Object.keys(answers).sort((a, b) => b.length - a.length).find(p => cmd.includes(`'https://example.atlassian.net${p}'`));
     if (!path) return {stdout: '', stderr: 'no route', exitCode: 1};
     const a = answers[path];
-    return {stdout: `${JSON.stringify(a.body)}\n${a.status}`, stderr: '', exitCode: 0};
+    return {stdout: `${JSON.stringify(a?.body)}\n${a?.status}`, stderr: '', exitCode: 0};
   };
 }
 

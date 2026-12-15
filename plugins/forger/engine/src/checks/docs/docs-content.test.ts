@@ -32,11 +32,11 @@ describe('splitFences', () => {
     expect(r.prose).toEqual(['a', '', '', '', 'b']);
   });
   test('splitFences keeps the words after the language', () => {
-    expect(splitFences('```sh run\necho hi\n```').fences[0].info).toBe('sh run');
+    expect(splitFences('```sh run\necho hi\n```').fences[0]?.info).toBe('sh run');
   });
   test('a longer fence is not closed by a shorter one', () => {
     const r = splitFences('````\n```\nx\n````\ny');
-    expect(r.fences[0].body).toBe('```\nx');
+    expect(r.fences[0]?.body).toBe('```\nx');
     expect(r.prose[4]).toBe('y');
   });
 });
@@ -102,7 +102,7 @@ describe('checkLinks', () => {
     const r = checkLinks('README.md', '[x](docs/a.md#nowhere)', world);
     expect(r).toHaveLength(1);
     expect(r[0]).toMatchObject({rule: 'broken-anchor', opinion: 'docs.links-resolve'});
-    expect(r[0].detail).toContain('docs/a.md');
+    expect(r[0]?.detail).toContain('docs/a.md');
   });
   test('an anchor missing in the same file is broken', () => {
     expect(rules('README.md', '[x](#nowhere)')).toEqual([[1, 'broken-anchor']]);
@@ -197,6 +197,6 @@ describe('checkAvoidedTerms', () => {
   });
   test('a sentence ending in the word is flagged', () => expect(run('start the runner.')).toHaveLength(1));
   test('reports the opinion id', () => {
-    expect(checkAvoidedTerms('a.md', 'runner', terms)[0].opinion).toBe('docs.glossary-terms');
+    expect(checkAvoidedTerms('a.md', 'runner', terms)[0]?.opinion).toBe('docs.glossary-terms');
   });
 });

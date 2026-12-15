@@ -39,13 +39,13 @@ function harnessCommands(text: string): Record<string, Record<string, string>> {
   const out: Record<string, Record<string, string>> = {};
   const lines = text.split('\n').map(l => l.trim());
   for (let i = 0; i < lines.length; i++) {
-    if (!/^\|\s*Harness\s*\|/.test(lines[i])) continue;
-    const headers = lines[i].split('|').slice(2, -1).map(c => c.trim());
-    for (let j = i + 2; j < lines.length && lines[j].startsWith('|'); j++) {
-      const [names, ...cells] = lines[j].split('|').slice(1, -1).map(c => c.trim());
+    if (!/^\|\s*Harness\s*\|/.test(lines[i] ?? '')) continue;
+    const headers = (lines[i] ?? '').split('|').slice(2, -1).map(c => c.trim());
+    for (let j = i + 2; j < lines.length && lines[j]?.startsWith('|'); j++) {
+      const [names = '', ...cells] = (lines[j] ?? '').split('|').slice(1, -1).map(c => c.trim());
       for (const name of names.split(',').map(n => n.trim())) {
         out[name] ??= {};
-        for (const [k, h] of headers.entries()) out[name][h] = cells[k].replace(/`/g, '');
+        for (const [k, h] of headers.entries()) out[name][h] = cells[k]?.replace(/`/g, '') ?? '';
       }
     }
   }
@@ -69,7 +69,7 @@ function sectionHeadings(text: string): string[] {
 
 /** Link texts of every markdown link, outside code blocks. */
 function linkTexts(text: string): string[] {
-  return splitFences(text).prose.flatMap(l => [...l.matchAll(/(?<!!)\[([^\]]+)\]\([^)]+\)/g)].map(m => m[1]));
+  return splitFences(text).prose.flatMap(l => [...l.matchAll(/(?<!!)\[([^\]]+)\]\([^)]+\)/g)].flatMap(m => m[1] ?? []));
 }
 
 function fencedCommands(text: string): string[] {
@@ -85,12 +85,12 @@ function fencedCommands(text: string): string[] {
 /** Why a command line is not one a reader can run, or null when it is. */
 function unknownCommand(line: string): string | null {
   const engine = /(?:work\.ts|^forger)\s+([a-z-]+)/.exec(line);
-  if (engine) return CLI.includes(engine[1]) ? null : `engine command "${engine[1]}" is not in the usage`;
+  if (engine) return CLI.includes(engine[1] ?? '') ? null : `engine command "${engine[1]}" is not in the usage`;
   const slash = /^\/forger:[a-z-]+/.exec(line);
   if (slash) return SLASH_COMMANDS.includes(slash[0]) ? null : `slash command "${slash[0]}" is not a plugin command`;
   const packaged = /^[/$]forger-([a-z-]+)$/.exec(line);
-  if (packaged) return STEPS.includes(packaged[1]) || SKILLS.includes(packaged[1]) ? null : `packaged command "${line}" is not a plugin command or skill`;
-  const tool = line.split(/\s+/)[0];
+  if (packaged) return STEPS.includes(packaged[1] ?? '') || SKILLS.includes(packaged[1] ?? '') ? null : `packaged command "${line}" is not a plugin command or skill`;
+  const tool = line.split(/\s+/)[0] ?? '';
   return PREREQUISITES.includes(tool) ? null : `"${tool}" is neither a forger command nor a prerequisite`;
 }
 
@@ -182,7 +182,7 @@ describe('the root README', () => {
     expect(started).not.toContain('Step three above sets the project up');
     const typed = harnessCommands(started);
     for (const h of HARNESSES) {
-      const name = HARNESS_NAMES[h.id];
+      const name = HARNESS_NAMES[h.id] ?? '';
       expect([name, typed[name]?.Command, typed[name]?.Plan, typed[name]?.Work]).toEqual([name, ...STEPS_SHOWN.map(step => startCommand(h.id, step))]);
     }
     expect(started).toContain('| Harness | Plan | Work |');
@@ -211,17 +211,17 @@ describe('the root README', () => {
     const install = section(text, 'Install');
     const steps = install.split(/^(?=\d+\. )/m).slice(1);
     expect(steps.map(s => s.slice(0, 2))).toEqual(['1.', '2.', '3.']);
-    const after = steps[2].split(/\n(?=\S)/).slice(1).join('\n');
+    const after = steps[2]?.split(/\n(?=\S)/).slice(1).join('\n');
     expect(after).not.toContain('| Harness |');
     expect(install).not.toContain('by harness:');
     expect(install).not.toContain('You:');
     const folded = (body: string) => body.replace(/^ {3}/gm, '');
     ['install', 'setup'].forEach((step, i) => {
-      const own = folded(steps[i + 1].split(/\n(?=\S)/)[0]);
+      const own = folded(steps[i + 1]?.split(/\n(?=\S)/)[0] ?? '');
       expect(fencedCommands(own)).toEqual([`/forger-${step}`]);
       expect(own.indexOf('```')).toBeLessThan(own.indexOf('<details>'));
       expect(own).toContain(`<details>\n<summary>Command by harness</summary>\n\n| Harness | Command |\n|---|---|\n| Claude Code, Copilot, OpenCode | \`/forger-${step}\` |\n| Codex | \`$forger-${step}\` |\n\n</details>`);
-      for (const h of HARNESSES) expect([h.id, harnessCommands(own)[HARNESS_NAMES[h.id]]?.Command]).toEqual([h.id, `${h.id === 'codex' ? '$' : '/'}forger-${step}`]);
+      for (const h of HARNESSES) expect([h.id, harnessCommands(own)[HARNESS_NAMES[h.id] ?? '']?.Command]).toEqual([h.id, `${h.id === 'codex' ? '$' : '/'}forger-${step}`]);
     });
     const started = section(text, 'Getting started');
     expect(fencedCommands(started)[0]).toBe('/forger-setup');
@@ -248,12 +248,12 @@ describe('the root README', () => {
     const text = read('docs/reference/install.md');
     const blocks = detailsBlocks(text);
     expect(blocks.map(b => b.name).slice(0, HARNESSES.length)).toEqual(['Claude Code', 'Codex', 'Copilot', 'OpenCode']);
-    expect(fencedCommands(blocks[0].body)).toEqual(expect.arrayContaining(['claude plugin marketplace add diegoaltoworks/forger', 'claude plugin install forger@forger', 'claude plugin marketplace update forger', 'claude plugin update forger@forger']));
+    expect(fencedCommands(blocks[0]?.body ?? '')).toEqual(expect.arrayContaining(['claude plugin marketplace add diegoaltoworks/forger', 'claude plugin install forger@forger', 'claude plugin marketplace update forger', 'claude plugin update forger@forger']));
     FOLDED.forEach((h, i) => {
-      const body = blocks[i + 1].body;
-      expect(fencedCommands(body).join('\n')).toContain(`setup --harness ${h.id}`);
+      const body = blocks[i + 1]?.body;
+      expect(fencedCommands(body ?? '').join('\n')).toContain(`setup --harness ${h.id}`);
       expect(body).toContain('Whether a real run has used this adapter is in the [adapters reference](adapters.md#guards).');
-      const rows = body.split('\n').filter(l => /^\| (setup|plan|work) \|/.test(l));
+      const rows = (body ?? '').split('\n').filter(l => /^\| (setup|plan|work) \|/.test(l));
       expect(rows.flatMap(inlineCode)).toEqual(STEPS_SHOWN.map(step => `${START_PREFIX[h.id]}${step}`));
     });
   });

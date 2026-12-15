@@ -294,7 +294,7 @@ describe('githubBacklog', () => {
     expect(limited.message).toContain('Infrastructure error (rate_limit)');
     expect(limited.message).toContain('GitHub graphql rate limit (5000 an hour)');
     expect(limited.message).toContain(`resets at ${new Date(1793703600000).toISOString()}`);
-    expect(calls).toEqual([calls[0], RATE_LIMIT_COMMAND]);
+    expect(calls).toEqual([calls[0] ?? '', RATE_LIMIT_COMMAND]);
   });
 
   test('a rate limit whose reset cannot be read still reads as a rate limit', () => {

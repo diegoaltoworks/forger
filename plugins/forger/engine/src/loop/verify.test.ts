@@ -64,7 +64,7 @@ function fixture() {
     sessionId: 's',
     now: () => new Date('2026-01-01T00:00:00Z'),
   };
-  const cwdOf = (cmd: string): string => /git worktree add --detach '([^']+)'/.exec(cmd)![1];
+  const cwdOf = (cmd: string): string => /git worktree add --detach '([^']+)'/.exec(cmd)![1]!;
   return {run, calls, prompts, cwds, cwdOf, agentSaying, opts, verdicts, scratch};
 }
 
@@ -96,7 +96,7 @@ describe('verifyPr', () => {
     const envs: (Record<string, string> | undefined)[] = [];
     const inner = f.agentSaying(JSON.stringify({verdict: []}));
     await verifyPr(f.run, {run: o => (envs.push(o.env), inner.run(o))}, f.opts);
-    expect(envs).toEqual([{FORGER_WORKTREE: f.cwds[0]}]);
+    expect(envs).toEqual([{FORGER_WORKTREE: f.cwds[0]!}]);
   });
   test('invalid output is recorded cannot_tell for every criterion', async () => {
     const f = fixture();
@@ -126,9 +126,9 @@ describe('verifyPr', () => {
       },
     };
     await verifyPr(f.run, agent, f.opts);
-    expect(f.cwds[0].startsWith(f.scratch + '/')).toBe(true);
+    expect(f.cwds[0]?.startsWith(f.scratch + '/')).toBe(true);
     expect(during).toBe(true);
-    expect(existsSync(f.cwds[0])).toBe(false);
+    expect(existsSync(f.cwds[0]!)).toBe(false);
     expect(readdirSync(f.scratch)).toEqual([]);
   });
 
@@ -568,9 +568,9 @@ describe('screenshot evidence', () => {
     const out = JSON.stringify({verdict: [{criterion: 'c1', verdict: 'met', evidence: [{kind: 'command', ref: 'bun test'}]}]});
     await verifyPr(run, f.agentSaying(out), {...f.opts, tracker: githubTracker(run)});
     const prompt = f.prompts[0];
-    expect(prompt.split('## Changed screenshots')[1].split('## Approved')[0]).toContain('- docs/screenshots/filled.png');
-    expect(prompt.split('## Changed screenshots')[1].split('## Approved')[0]).not.toContain(shot);
-    expect(prompt.split('## Approved screenshots (not shown)')[1]).toContain(`- ${shot}`);
+    expect(prompt?.split('## Changed screenshots')[1]?.split('## Approved')[0]).toContain('- docs/screenshots/filled.png');
+    expect(prompt?.split('## Changed screenshots')[1]?.split('## Approved')[0]).not.toContain(shot);
+    expect(prompt?.split('## Approved screenshots (not shown)')[1]).toContain(`- ${shot}`);
   });
 
   test('a manifest the PR adds to its own head does not hide its screenshots', async () => {
@@ -634,7 +634,7 @@ describe('the kept command log', () => {
   test('verify keeps the command log beside the verdict when evidence does not check out', async () => {
     const f = fixture();
     const record = await verifyPr(f.run, f.agentSaying(verdict(met('never ran'), met('bun test'))), f.opts);
-    expect(record.entries[0].demoted).toContain('evidence does not check out');
+    expect(record.entries[0]?.demoted).toContain('evidence does not check out');
     const kept = commandLogFile(f.verdicts, 5, 'deadbeef');
     expect(readFileSync(kept, 'utf-8')).toContain('bun test');
     expect(record.commandLog).toBe(kept);

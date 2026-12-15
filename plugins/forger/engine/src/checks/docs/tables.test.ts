@@ -13,7 +13,7 @@ describe('checkPackTables', () => {
   test('check docs fails a pack opinion missing from the packs page', () => {
     const found = checkPackTables('p.md', page('| `ui.evidence` | x |'), packs);
     expect(found.map(f => [f.rule, f.opinion])).toEqual([['pack-opinion-missing', 'docs.pack-opinions-listed']]);
-    expect(found[0].detail).toContain('ui.tokens');
+    expect(found[0]?.detail).toContain('ui.tokens');
   });
   test('a row that lists several ids counts for each; a pack with no section is not read', () => {
     expect(checkPackTables('p.md', page('| `ui.evidence`, `ui.tokens` | x |'), packs)).toEqual([]);
@@ -28,7 +28,7 @@ describe('checkCommandRows', () => {
   test('check docs fails a command file with no row in the commands page', () => {
     const found = checkCommandRows('c.md', page, ['plan', 'desk']);
     expect(found.map(f => [f.rule, f.opinion])).toEqual([['command-row-missing', 'docs.command-rows']]);
-    expect(found[0].detail).toContain('desk.md');
+    expect(found[0]?.detail).toContain('desk.md');
   });
 });
 
@@ -36,7 +36,7 @@ describe('checkSkillsNamed', () => {
   test('check docs fails a shipped skill the skill slots page does not name', () => {
     const found = checkSkillsNamed('s.md', 'The `review` skill.\n', ['review', 'risk']);
     expect(found.map(f => [f.rule, f.opinion])).toEqual([['skill-not-named', 'docs.skills-named']]);
-    expect(found[0].detail).toContain('"risk"');
+    expect(found[0]?.detail).toContain('"risk"');
   });
 });
 

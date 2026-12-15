@@ -24,10 +24,12 @@ describe('costUsd', () => {
 
 describe('priceFor', () => {
   test('an exact key beats a part match, the longest part beats a shorter one', () => {
-    const t: PriceTable = {...prices, 'alpha-big': prices.beta};
-    expect(priceFor('alpha', t)).toBe(t.alpha);
-    expect(priceFor('alpha-big', t)).toBe(t['alpha-big']);
-    expect(priceFor('my-alpha-big-1', t)).toBe(t['alpha-big']);
+    const {alpha, beta} = prices;
+    if (!alpha || !beta) throw new Error('the fixture prices alpha and beta');
+    const t: PriceTable = {...prices, 'alpha-big': beta};
+    expect(priceFor('alpha', t)).toBe(alpha);
+    expect(priceFor('alpha-big', t)).toBe(beta);
+    expect(priceFor('my-alpha-big-1', t)).toBe(beta);
     expect(priceFor('nothing', t)).toBeNull();
   });
   test('the defaults price the model families', () => {

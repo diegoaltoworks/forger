@@ -164,7 +164,7 @@ describe('check ticket', () => {
     expect(commands).toEqual([openTicketsCommand('ready-for-agent')]);
     expect(commands[0]).toContain("-F owner='{owner}'");
     expect(commands[0]).toContain("-F repo='{repo}'");
-    const query = commands[0].slice(commands[0].indexOf('-f query='));
+    const query = commands[0]?.slice(commands[0]?.indexOf('-f query='));
     expect(query).not.toContain('{owner}');
     expect(query).not.toContain('{repo}');
     expect(query).toContain('repository(owner:$owner,name:$repo)');

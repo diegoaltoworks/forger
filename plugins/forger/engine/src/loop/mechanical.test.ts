@@ -34,8 +34,8 @@ describe('partitionCriteria', () => {
   });
 
   test('a criterion without a binding reads as unbound', () => {
-    expect(boundRequirement(criteria[3])).toBeNull();
-    expect(boundRequirement(criteria[0])).toBe('R-1');
+    expect(boundRequirement(criteria[3]!)).toBeNull();
+    expect(boundRequirement(criteria[0]!)).toBe('R-1');
   });
 });
 
@@ -48,7 +48,7 @@ describe('mergeEntries', () => {
     expect(m.decision).toBe('block');
   });
   test('all criteria mechanical passes without a verifier', () => {
-    const only = partitionCriteria([criteria[0]], report);
-    expect(mergeEntries([criteria[0]], only.mechanical, []).decision).toBe('pass');
+    const only = partitionCriteria([criteria[0]!], report);
+    expect(mergeEntries([criteria[0]!], only.mechanical, []).decision).toBe('pass');
   });
 });

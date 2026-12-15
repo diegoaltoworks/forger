@@ -420,6 +420,8 @@ describe('setup and the earlier hook line', () => {
   const FILES: Record<string, string> = {claude: '.claude/settings.json', codex: '.codex/hooks.json', copilot: '.github/hooks/forger.json', opencode: '.opencode/plugins/forger-guard.js'};
   const harnesses = {claude: claudeHarness, codex: codexHarness, copilot: copilotHarness, opencode: opencodeHarness};
 
+  const fileOf = (id: string): string => FILES[id] ?? '';
+
   function earlier(id: string): string {
     const hooks = harnesses[id as keyof typeof harnesses].hooks!;
     if (id === 'copilot') return JSON.stringify({version: 1, hooks: {preToolUse: [{type: 'command', bash: EARLIER_HOOK_LINE, timeoutSec: 30}]}}, null, 2) + '\n';
@@ -429,8 +431,8 @@ describe('setup and the earlier hook line', () => {
 
   function setup(id: string, text: string): {root: string; entry: string | undefined} {
     const root = emptyProject();
-    mkdirSync(join(root, FILES[id].split('/').slice(0, -1).join('/')), {recursive: true});
-    writeFileSync(join(root, FILES[id]), text);
+    mkdirSync(join(root, fileOf(id).split('/').slice(0, -1).join('/')), {recursive: true});
+    writeFileSync(join(root, fileOf(id)), text);
     const result = runSetup(root, PLUGIN_ROOT, {harness: harnesses[id as keyof typeof harnesses]});
     return {root, entry: result.files.find(f => f.path === FILES[id])?.action};
   }
@@ -438,7 +440,7 @@ describe('setup and the earlier hook line', () => {
   test('setup replaces the earlier hook line and keeps a project\'s own line', () => {
     for (const id of Object.keys(FILES)) {
       const {root, entry} = setup(id, earlier(id));
-      const text = readFileSync(join(root, FILES[id]), 'utf-8');
+      const text = readFileSync(join(root, fileOf(id)), 'utf-8');
       expect(entry).toBe('written');
       expect(text).toContain('forger hook could not run');
       expect(harnesses[id as keyof typeof harnesses].hooks!.failsClosed(text)).toBe(true);
@@ -449,7 +451,7 @@ describe('setup and the earlier hook line', () => {
     const own = JSON.stringify({hooks: {PreToolUse: [{matcher: 'Bash', hooks: [{type: 'command', command: 'bun "$CLAUDE_PROJECT_DIR"/x/work.ts hook'}]}]}}, null, 2) + '\n';
     const kept = setup('claude', own);
     expect(kept.entry).toBe('kept');
-    expect(readFileSync(join(kept.root, FILES.claude), 'utf-8')).toBe(own);
+    expect(readFileSync(join(kept.root, fileOf('claude')), 'utf-8')).toBe(own);
     expect(claudeHarness.hooks!.failsClosed(own)).toBe(false);
   });
 
@@ -473,7 +475,7 @@ describe('setup and the earlier hook line', () => {
   test('a fresh install writes the line that fails closed', () => {
     const root = emptyProject();
     runSetup(root, PLUGIN_ROOT, {harness: claudeHarness});
-    expect(JSON.parse(readFileSync(join(root, FILES.claude), 'utf-8')).hooks.PreToolUse[0].hooks[0].command).toBe(HOOK_COMMAND_LINE);
+    expect(JSON.parse(readFileSync(join(root, fileOf('claude')), 'utf-8')).hooks.PreToolUse[0].hooks[0].command).toBe(HOOK_COMMAND_LINE);
   });
 });
 

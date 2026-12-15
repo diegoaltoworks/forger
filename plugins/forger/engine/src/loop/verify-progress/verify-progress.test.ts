@@ -78,7 +78,7 @@ function fixture() {
 }
 
 const criteria = [{id: 'c1', text: 'first'}, {id: 'c2', text: 'second'}];
-const asked = (prompt: string) => prompt.split('## Acceptance criteria\n')[1].split('\n\n')[0];
+const asked = (prompt: string) => prompt.split('## Acceptance criteria\n')[1]?.split('\n\n')[0];
 
 describe('kept judgements', () => {
   test('a judgement the verifier reports is kept for the head being verified', async () => {
@@ -94,7 +94,7 @@ describe('kept judgements', () => {
     const f = fixture();
     await verifyPr(f.run, f.verifier([met('c1')], ''), f.opts);
     await verifyPr(f.run, f.verifier([], reply('c2')), f.opts);
-    expect(asked(f.prompts[1])).toBe('- c2: second');
+    expect(asked(f.prompts[1]!)).toBe('- c2: second');
     expect(f.prompts[1]).toContain('- c1: first -> met; command bun test');
   });
 
@@ -112,7 +112,7 @@ describe('kept judgements', () => {
     await verifyPr(f.run, f.verifier([met('c1')], ''), f.opts);
     f.push('bbbb');
     await verifyPr(f.run, f.verifier([], reply('c1', 'c2')), f.opts);
-    expect(asked(f.prompts[1])).toBe('- c1: first\n- c2: second');
+    expect(asked(f.prompts[1]!)).toBe('- c1: first\n- c2: second');
     expect(f.prompts[1]).not.toContain('Already judged on this head');
   });
 
@@ -121,7 +121,7 @@ describe('kept judgements', () => {
     await verifyPr(f.run, f.verifier([met('c1', 'bun run nothing')], ''), f.opts);
     expect(f.answers[0]).toContain('does not count');
     await verifyPr(f.run, f.verifier([], reply('c1', 'c2')), f.opts);
-    expect(asked(f.prompts[1])).toBe('- c1: first\n- c2: second');
+    expect(asked(f.prompts[1]!)).toBe('- c1: first\n- c2: second');
   });
 
   test('with every criterion kept, the second attempt gives the verdict without asking a model', async () => {
@@ -146,7 +146,7 @@ describe('kept judgements', () => {
     await verifyPr(f.run, f.verifier([met('c1'), {criterion: 'c2', result: 'cannot_tell', evidence: [], missing: 'infra'}], ''), f.opts);
     f.edit('## Acceptance\n- [ ] first, reworded\n- [ ] second\n');
     await verifyPr(f.run, f.verifier([], reply('c1', 'c2')), f.opts);
-    expect(asked(f.prompts[1])).toBe('- c1: first, reworded\n- c2: second');
+    expect(asked(f.prompts[1]!)).toBe('- c1: first, reworded\n- c2: second');
   });
 
   test('a judgement that breaks the rules of a verdict is refused', () => {

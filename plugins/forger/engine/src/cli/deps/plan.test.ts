@@ -53,7 +53,7 @@ const registry =
     const name = /^npm view '([^']+)' versions time dist-tags --json$/.exec(cmd)?.[1];
     if (name === undefined || !(name in recorded)) throw new Error(`npm error network request failed`);
     asked.push(name);
-    return recorded[name];
+    return recorded[name] ?? '';
   };
 
 describe('work deps --plan', () => {

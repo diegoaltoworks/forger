@@ -17,7 +17,7 @@ describe('structure rules', () => {
     expect(obs.map(o => [o.rule, o.path, o.count])).toEqual([['structure.folder-size', 'src/lib', 16]]);
     const {fresh} = classify(obs, null);
     expect(fresh).toHaveLength(1);
-    expect(toFinding(fresh[0]).opinion).toBe('structure.folder-size');
+    expect(fresh.slice(0, 1).map(toFinding)[0]?.opinion).toBe('structure.folder-size');
   });
 
   test('test files and ignored paths do not count toward folder size', () => {
@@ -36,7 +36,7 @@ describe('structure rules', () => {
     const obs = rules(['a/stop-a.ts', 'a/stop-b.ts', 'a/stop-c.ts', 'a/stop-d.ts', 'a/other.ts']);
     expect(obs).toHaveLength(1);
     expect(obs[0]).toMatchObject({rule: 'structure.prefix-cluster', path: 'a', prefix: 'stop'});
-    expect(obs[0].message).toContain('"stop"');
+    expect(obs[0]?.message).toContain('"stop"');
     expect(rules(['a/stop-a.ts', 'a/stop-b.ts', 'a/stop-c.ts'])).toEqual([]);
   });
 
@@ -157,7 +157,7 @@ describe('structure baseline', () => {
 });
 
 describe('structure import rules', () => {
-  const tree = (t: Record<string, string>, extra: Record<string, unknown>) => observe(Object.keys(t), config(extra), p => t[p]);
+  const tree = (t: Record<string, string>, extra: Record<string, unknown>) => observe(Object.keys(t), config(extra), p => t[p] ?? '');
   const guard = {server_guards: [{files: '**/*.server.*', must_import: 'server-only'}]};
 
   test('a server file without its guard import is a structure.server-guard finding', () => {
@@ -178,7 +178,7 @@ describe('structure import rules', () => {
       guard,
     );
     expect(obs.map(o => [o.rule, o.path, o.line])).toEqual([['structure.client-imports-server', 'src/ui.tsx', 3]]);
-    expect(toFinding(obs[0]).line).toBe(3);
+    expect(obs.slice(0, 1).map(toFinding)[0]?.line).toBe(3);
   });
 
   const groups = {
@@ -207,7 +207,7 @@ describe('structure import rules', () => {
     const obs = tree({'a.ts': "import './b';", 'b.ts': "import './c';", 'c.ts': "import './a';", 'd.ts': "import './a';"}, {cycles: true});
     expect(obs).toHaveLength(1);
     expect(obs[0]).toMatchObject({rule: 'structure.cycle', path: 'a.ts', key: 'a.ts -> b.ts -> c.ts'});
-    expect(obs[0].message).toContain('a.ts -> b.ts -> c.ts -> a.ts');
+    expect(obs[0]?.message).toContain('a.ts -> b.ts -> c.ts -> a.ts');
     expect(tree({'a.ts': "import type {T} from './b';", 'b.ts': "import './a';"}, {cycles: true})).toEqual([]);
     expect(tree({'a.ts': "import './b';", 'b.ts': "import './a';"}, {})).toEqual([]);
   });

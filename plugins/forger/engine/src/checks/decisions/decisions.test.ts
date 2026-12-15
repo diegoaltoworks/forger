@@ -43,7 +43,7 @@ describe('checkDecisions', () => {
   }
 
   test('findings carry the opinion id', () => {
-    expect(checkDecisions([], [added])[0].opinion).toBe('architecture.decisions-recorded');
+    expect(checkDecisions([], [added])[0]?.opinion).toBe('architecture.decisions-recorded');
   });
 });
 

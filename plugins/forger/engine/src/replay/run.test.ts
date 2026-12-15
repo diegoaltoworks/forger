@@ -21,5 +21,5 @@ test('files in order, then links the blockers of each dependent', () => {
   const creates = calls.filter(c => c.startsWith('gh issue create'));
   expect(creates[0]).toContain("--label 'ready-for-agent'");
   expect(creates[1]).toContain('## Blocked by\n- #11');
-  expect(calls.findIndex(c => c.includes('addBlockedBy'))).toBeGreaterThan(calls.indexOf(creates[1]));
+  expect(calls.findIndex(c => c.includes('addBlockedBy'))).toBeGreaterThan(calls.indexOf(creates[1] ?? ''));
 });
