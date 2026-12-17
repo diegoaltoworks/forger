@@ -13,7 +13,7 @@ stops an engine, never waives a check, never edits a rule, and never starts the
 loop.
 
 Every engine call below runs from the repo root as
-`bun "${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts" <command>`; call it `work` here.
+`bun "${FORGER_PLUGIN_ROOT:-$([ -d "$HOME/.forger/engine/plugins/forger" ] && echo "$HOME/.forger/engine/plugins/forger" || echo "${CLAUDE_PLUGIN_ROOT}")}/bin/work.ts" <command>`; call it `work` here.
 
 ## 1. Is it set up
 
@@ -35,7 +35,7 @@ clean, stop and name which.
 
 Make the branch `chore/forger-update` from the base branch and run, there:
 ```
-bun "${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts" setup --upgrade --json
+bun "${FORGER_PLUGIN_ROOT:-$([ -d "$HOME/.forger/engine/plugins/forger" ] && echo "$HOME/.forger/engine/plugins/forger" || echo "${CLAUDE_PLUGIN_ROOT}")}/bin/work.ts" setup --upgrade --json
 ```
 The tool classifies each installed file by comparing the lock, the disk and the
 pack: untouched files take the new version, refined files are kept, new files are
@@ -65,7 +65,7 @@ whose body has an `## Acceptance` heading with one checkbox item:
 ```
 ## Acceptance
 
-- [ ] `bun "${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts" check` exits 0
+- [ ] `bun "${FORGER_PLUGIN_ROOT:-$([ -d "$HOME/.forger/engine/plugins/forger" ] && echo "$HOME/.forger/engine/plugins/forger" || echo "${CLAUDE_PLUGIN_ROOT}")}/bin/work.ts" check` exits 0
 ```
 Run `work verify --pr <n>`, then `work merge --pr <n>`. The base branch is never
 pushed to. When `verify` does not pass, stop and report its verdict.

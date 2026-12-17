@@ -15,6 +15,13 @@ const INSTALLED_PLUGIN_FOLDER = '$HOME/.forger/engine/plugins/forger';
 /** The plugin folder as a shell expands it: the engine's own when it started the session, the installed one otherwise. */
 export const PLUGIN_FOLDER_REF = '${FORGER_PLUGIN_ROOT:-' + INSTALLED_PLUGIN_FOLDER + '}';
 
+/**
+ * The plugin folder a command file names the engine by: the session's own when the engine started it, the installed engine when it exists,
+ * the plugin the harness enabled otherwise.
+ */
+export const COMMAND_PLUGIN_FOLDER_REF =
+  '${FORGER_PLUGIN_ROOT:-$([ -d "' + INSTALLED_PLUGIN_FOLDER + '" ] && echo "' + INSTALLED_PLUGIN_FOLDER + '" || echo "${CLAUDE_PLUGIN_ROOT}")}';
+
 /** The hook call a line wraps. */
 const HOOK_CALL = `bun "${PLUGIN_FOLDER_REF}/bin/work.ts" hook`;
 
