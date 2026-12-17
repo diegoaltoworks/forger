@@ -27,7 +27,7 @@ Some steps below are skill slots: the project may plug an installed skill into
 each. The pipeline says which slots run in which stage and what fills each:
 
 ```
-bun "${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts" pipeline --json --stage <id> --issue <n>
+bun "${FORGER_PLUGIN_ROOT:-$([ -d "$HOME/.forger/engine/plugins/forger" ] && echo "$HOME/.forger/engine/plugins/forger" || echo "${CLAUDE_PLUGIN_ROOT}")}/bin/work.ts" pipeline --json --stage <id> --issue <n>
 ```
 
 Ask for the stage you are in: `build` (steps 4 and 5), `review` and `risk` (step 6), `pr` (step 8).
@@ -36,7 +36,7 @@ For a slot, read `invoke`. `skill`: invoke the skill named in `target`. `file`:
 read the file at `target` and follow it. `builtin`: do the step yourself as written
 here, as you also do when the tool fails. A slot with `on` runs only when that
 event happens. Start every step whose `invoke` is `skill` or `file` with the `preamble` of
-`bun "${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts" skills --json`, verbatim, and never
+`bun "${FORGER_PLUGIN_ROOT:-$([ -d "$HOME/.forger/engine/plugins/forger" ] && echo "$HOME/.forger/engine/plugins/forger" || echo "${CLAUDE_PLUGIN_ROOT}")}/bin/work.ts" skills --json`, verbatim, and never
 invoke a skill listed in its `forbid`. Never name or choose a skill yourself.
 
 ## Read first (in order)
@@ -64,14 +64,14 @@ the moment the gates are green; a pushed branch survives a kill, a local one doe
 ### 2. Read the ticket named in the prompt
 The prompt names the ticket to build: the engine's pick. Do not choose another
 and do not re-derive the order. Ticket `issue-<n>` is
-read with `bun "${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts" ticket <n>`,
+read with `bun "${FORGER_PLUGIN_ROOT:-$([ -d "$HOME/.forger/engine/plugins/forger" ] && echo "$HOME/.forger/engine/plugins/forger" || echo "${CLAUDE_PLUGIN_ROOT}")}/bin/work.ts" ticket <n>`,
 which prints its title, labels and text for every tracker kind; on a local or
 no tracker read it in `backlog.json`. When the
 prompt says there is no workable ticket, signal `stop`.
 
 Build it or decline it. If the ticket is blocked on something only a human can
 supply, is too large for one iteration, or is unclear, run
-`bun "${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts" decline --ticket <id> --reason blocked|too-large|unclear --detail "<what the owner must change>" --json`,
+`bun "${FORGER_PLUGIN_ROOT:-$([ -d "$HOME/.forger/engine/plugins/forger" ] && echo "$HOME/.forger/engine/plugins/forger" || echo "${CLAUDE_PLUGIN_ROOT}")}/bin/work.ts" decline --ticket <id> --reason blocked|too-large|unclear --detail "<what the owner must change>" --json`,
 A ticket declined as `too-large` also gets one `--part "<title>"` for each
 ticket you would split it into; `split` files them as drafts.
 Then signal `stop` and say which and why. The command records the decline and
@@ -87,7 +87,7 @@ takes the ticket out of the backlog; do not relabel the issue by hand.
 ### 4. Implement
 - All work happens in your worktree: the loop's checkout is read by path and never entered or written.
 - If the issue has a `Satisfies:` line, read the context of each ID it names with
-  `bun "${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts" slice <ID...>` (exit 2: no spec provider installed; carry on).
+  `bun "${FORGER_PLUGIN_ROOT:-$([ -d "$HOME/.forger/engine/plugins/forger" ] && echo "$HOME/.forger/engine/plugins/forger" || echo "${CLAUDE_PLUGIN_ROOT}")}/bin/work.ts" slice <ID...>` (exit 2: no spec provider installed; carry on).
 - Follow existing patterns - read the files the ticket names and match the code
   around them. `files` and `reuse` are hints, not a contract; the code is.
 - **Respect every gotcha in `process.md`.** Those are the repo's hard
@@ -181,7 +181,7 @@ Documentation is part of Definition of Done, every iteration:
 ### 8. Commit + PR
 The PR body comes from the `pr_body` slot. Built-in: write it by
 `docs/03-tickets.md`. Whatever the slot wrote, save it to a file and run
-`bun "${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts" pr-body --file <file> --issue <n> --section "<title>" --fix --json`
+`bun "${FORGER_PLUGIN_ROOT:-$([ -d "$HOME/.forger/engine/plugins/forger" ] && echo "$HOME/.forger/engine/plugins/forger" || echo "${CLAUDE_PLUGIN_ROOT}")}/bin/work.ts" pr-body --file <file> --issue <n> --section "<title>" --fix --json`
 (one `--section` per review section the ticket names); open the PR only when it
 reports `ok`.
 
@@ -204,8 +204,8 @@ gh pr create --title "feat: <summary>" --body "<what + how + gate results>
 
 Closes #<issue>" --base <base-branch>
 # on a Jira tracker: title "<KEY>-<n>: <summary>" and no Closes line, as the backlog text says
-bun "${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts" verify --pr <pr> --json
-bun "${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts" merge --pr <pr> --json
+bun "${FORGER_PLUGIN_ROOT:-$([ -d "$HOME/.forger/engine/plugins/forger" ] && echo "$HOME/.forger/engine/plugins/forger" || echo "${CLAUDE_PLUGIN_ROOT}")}/bin/work.ts" verify --pr <pr> --json
+bun "${FORGER_PLUGIN_ROOT:-$([ -d "$HOME/.forger/engine/plugins/forger" ] && echo "$HOME/.forger/engine/plugins/forger" || echo "${CLAUDE_PLUGIN_ROOT}")}/bin/work.ts" merge --pr <pr> --json
 git checkout <base-branch> && git pull
 ```
 Run `verify` as soon as the PR is open, without waiting for CI yourself: it

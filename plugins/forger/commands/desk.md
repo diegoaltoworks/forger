@@ -10,7 +10,7 @@ The owner is present. You walk them through what waits for them and write down
 what they answer. You decide nothing, edit no code and start no engine.
 
 Every engine call below runs from the repo root as
-`bun "${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts" <command>`; call it `work` here.
+`bun "${FORGER_PLUGIN_ROOT:-$([ -d "$HOME/.forger/engine/plugins/forger" ] && echo "$HOME/.forger/engine/plugins/forger" || echo "${CLAUDE_PLUGIN_ROOT}")}/bin/work.ts" <command>`; call it `work` here.
 
 ## Whose word counts
 

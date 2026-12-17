@@ -25,7 +25,7 @@ step says each loop, run it from that repository's root.
 Read `.forger/workloop.config.json` in the current repo. If it is missing, tell
 the user this repo is not set up yet and point them at `/forger:setup` - then
 stop. Every command below runs from the repo root as
-`bun ${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts <command>`; call it `work` here.
+`bun "${FORGER_PLUGIN_ROOT:-$([ -d "$HOME/.forger/engine/plugins/forger" ] && echo "$HOME/.forger/engine/plugins/forger" || echo "${CLAUDE_PLUGIN_ROOT}")}/bin/work.ts" <command>`; call it `work` here.
 
 ## 1. Orient from facts
 
