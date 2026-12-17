@@ -16,6 +16,10 @@ export interface HookSettings {
   installed: boolean;
   /** False when the settings run the hook through a line that lets a call through when the hook cannot run. */
   failsClosed?: boolean;
+  /** True when the settings name `FORGER_PLUGIN_ROOT` with no fallback, so a session the engine did not start runs a path with no folder in it. */
+  bareVariable?: boolean;
+  /** The plugin folder the line resolves to in this session when `bin/work.ts` is not in it. */
+  missingEngine?: string | undefined;
 }
 
 export function hookFindings(policyText: string | null, settings: HookSettings | null): Finding[] {
@@ -33,6 +37,12 @@ export function hookFindings(policyText: string | null, settings: HookSettings |
   if (settings && !settings.installed) out.push(finding(settings.path, 'hook-missing', "the harness's settings do not run `work.ts hook`; run setup"));
   if (settings?.installed && settings.failsClosed === false) {
     out.push(finding(settings.path, 'hook-fails-open', 'the hook line lets a call go through when the hook cannot run; run `setup --upgrade` and commit the changed settings file'));
+  }
+  if (settings?.installed && settings.bareVariable) {
+    out.push(finding(settings.path, 'hook-no-fallback', 'the hook line names FORGER_PLUGIN_ROOT with no fallback, so it fails in a session the engine did not start; run `setup --upgrade` and commit the changed settings file'));
+  }
+  if (settings?.installed && settings.missingEngine !== undefined) {
+    out.push(finding(settings.path, 'hook-engine-missing', `the hook line resolves to ${settings.missingEngine}, which holds no bin/work.ts; set FORGER_PLUGIN_ROOT to the engine's plugin folder or install the engine`));
   }
   return out;
 }
