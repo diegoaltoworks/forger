@@ -152,6 +152,7 @@ Files: [`plugins/forger/packs/safety/`](../plugins/forger/packs/safety/files/saf
 | `safety.data-forward` | a diff that touches `migration_paths` without adding or changing a test under `data_test_paths` |
 | `safety.dependency-audit` | the project's `audit_command` exits non-zero or cannot start; with none configured the check reads `unmeasured` (a MAY gap) |
 | `safety.lockfile-change` | a lockfile changes with no `dependencies` label on the ticket and no `Lockfile:` line in the pull request body; a warning unless `lockfile_change` is `fail` |
+| `safety.dependency-merge` | a dependency bot is configured and `.github/workflows/dependency-merge.yml` is missing, or it does not wait for a workflow that runs on pull requests |
 | `safety.threat-note` | a diff that touches a `sensitive_paths` glob while the pull request body has no `## Threat note` section, an empty one, or an item with nothing done about it |
 
 `.forger/safety.json` holds the two path lists, the optional `sensitive_paths`, the optional `lockfile_change` (`warn` by default, or `fail`) and the optional `audit_command`, the project's own audit, whose flags choose the severity it fails at. Frozen lockfiles in the gates and destructive commands listed in the process gotchas are rules kept by judgement.

@@ -193,6 +193,43 @@ is open, so until then the label is the one reason that passes. In CI the ticket
 is read only when the job gives the tracker a token; the body is also read from
 the pull request's event.
 
+## A dependency bot's pull request merges on green CI
+
+The base branch requires `forger/verify`, which only the engine posts for a
+ticket's pull request, so a bot's update could never merge by itself. On a
+GitHub tracker with the safety pack, `setup` writes
+`.github/workflows/dependency-merge.yml`, generated for the project:
+
+- It runs when a workflow of the repository that runs on `pull_request`
+  completes; the file lists those workflows by name.
+- It acts only on a successful `pull_request` run whose actor is the dependency
+  bot (`dependabot[bot]`, and `renovate[bot]` when a Renovate configuration
+  exists), from this repository and not a fork.
+- It finds the one open pull request for the head commit and goes on only when
+  its author is the bot, its base is the `base_branch` it reads from the
+  workloop configuration at run time, and its head is still that commit.
+- It goes on only when every check run on the commit has completed as success,
+  skipped or neutral, and every commit status is success.
+- When a Dependabot pull request is behind its base, it does not fail: it asks
+  Dependabot to rebase the oldest open Dependabot pull request that is behind,
+  one per run, so CI runs again on the rebased head and the open ones land in
+  turn instead of racing.
+- It posts `forger/verify` as success, naming a dependency update merged on green
+  CI, then squash-merges that commit and deletes the branch. Majors are included:
+  green CI decides for every bot update.
+- Top-level permissions are `contents: read`; only the job has `contents: write`,
+  `pull-requests: write` and `statuses: write`. Event values reach the script
+  through `env`, the pull request is never checked out, and a concurrency group
+  per head commit stops two runs merging one pull request.
+
+`setup --upgrade` regenerates the file when the list of pull-request workflows
+changed, and keeps a file the project refined, like any pack file. The opinion is
+`safety.dependency-merge`: `check safety` fails when a project with a bot
+configuration has no such file, or its list misses a workflow that runs on pull
+requests, and names the missing one. A project that does not want it waives the
+opinion in `.forger/waivers.json`. `setup` leaves the base branch's protection
+as it is.
+
 ## A nightly scan reads what a pull request does not
 
 `check safety` audits dependencies only when a pull request runs it, so an
@@ -248,11 +285,9 @@ security and version updates for each Bun project and for GitHub Actions, with
 patch and minor updates grouped and each major alone. `deps` and the bot work
 together: the bot opens the pull requests, `deps` plans update tickets under the
 cooldown and closes the bot pull requests the base branch has overtaken. A bot
-pull request merges on green CI through `.github/workflows/dependency-merge.yml`,
-and `forger/verify` on it is posted by that workflow, not the engine. When a
-green bot pull request is behind its base, the workflow does not fail: it asks
-the bot to rebase the oldest open bot pull request that is behind, one per run,
-so CI runs again on the rebased head and the open ones land in turn. The
+pull request merges on green CI through `.github/workflows/dependency-merge.yml`
+(see above), and `forger/verify` on it is posted by that workflow, not the
+engine. The
 policy for reporting a vulnerability is `SECURITY.md`, and
 `.github/CODEOWNERS` names the owner of the hook, the merge and verify path, the
 supervisor and the workflows.

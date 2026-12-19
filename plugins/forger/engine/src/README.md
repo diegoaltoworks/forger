@@ -21,6 +21,7 @@ public interface. Other folders import a folder, not its files.
 | [`hooks/`](hooks/README.md) | The harness hook's decision: what a worker or manager is refused, and the policy it reads |
 | [`supervisor/`](supervisor/README.md) | Read-only facts, the manager's decisions, measures and retro records |
 | [`config/`](config/README.md) | Loading `.forger/workloop.config.json` and its defaults, and the one place that names forger's folder |
+| [`dependency-merge/`](dependency-merge/README.md) | The workflow that merges a dependency bot's pull request on green CI, generated for a project, and the facts the check reads |
 | [`ports/`](ports/README.md) | The types the core is written against and the adapters implement: `CommandRunner`, `AgentRunner`, `Harness`, `AppServer`, `Screenshotter` |
 | [`adapters/`](adapters/README.md) | Running a command, spawning the agent, serving and photographing an app |
 

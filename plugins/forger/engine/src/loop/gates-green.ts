@@ -37,7 +37,12 @@ export function decideGatesGreen(criterion: Criterion, rollup: unknown, ciConfig
   const checks = namedChecks(rollup);
   if (checks.length === 0) return ciConfigured ? {state: 'pending'} : {state: 'no_ci'};
   const failing = checks.filter(c => c.result === 'failed').map(c => c.name);
-  const named = (n: string, c: {name: string}) => c.name.toLowerCase() === n.toLowerCase() || c.name.toLowerCase().endsWith(`/ ${n.toLowerCase()}`);
+  // GitHub Actions names a check "<workflow> / <job>"; a CI that posts commit statuses names one "<ci>: <job>" (ci/circleci: test).
+  const named = (n: string, c: {name: string}) => {
+    const name = c.name.toLowerCase();
+    const job = n.toLowerCase();
+    return name === job || name.endsWith(`/ ${job}`) || name.endsWith(`: ${job}`);
+  };
   const required = requiredChecks(criterion);
   const missing = required.filter(n => !checks.some(c => c.result === 'passed' && named(n, c)));
   if (failing.length > 0) {
