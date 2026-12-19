@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.0
+
+### Added
+
+- #884 feat: every project gets a workflow that merges dependency bot pull requests on green CI (PR #917)
+
+### Fixed
+
+- #916 feat: a behind dependency pull request is rebased by the bot, not left failed (PR #918)
+
 ## 0.6.0
 
 ### Added
