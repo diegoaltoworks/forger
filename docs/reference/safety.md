@@ -249,7 +249,10 @@ patch and minor updates grouped and each major alone. `deps` and the bot work
 together: the bot opens the pull requests, `deps` plans update tickets under the
 cooldown and closes the bot pull requests the base branch has overtaken. A bot
 pull request merges on green CI through `.github/workflows/dependency-merge.yml`,
-and `forger/verify` on it is posted by that workflow, not the engine. The
+and `forger/verify` on it is posted by that workflow, not the engine. When a
+green bot pull request is behind its base, the workflow does not fail: it asks
+the bot to rebase the oldest open bot pull request that is behind, one per run,
+so CI runs again on the rebased head and the open ones land in turn. The
 policy for reporting a vulnerability is `SECURITY.md`, and
 `.github/CODEOWNERS` names the owner of the hook, the merge and verify path, the
 supervisor and the workflows.
