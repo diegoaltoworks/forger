@@ -164,7 +164,7 @@ describe('hooks', () => {
     const after = JSON.parse(claudeHooks.install(before, command));
     expect(after.model).toBe('x');
     expect(after.hooks.Stop).toEqual([]);
-    expect(after.hooks.PreToolUse.map((e: {hooks: Array<{command: string}>}) => e.hooks[0].command)).toEqual(['lint', closedHookLine(command)]);
+    expect(after.hooks.PreToolUse.map((e: {hooks: Array<{command: string}>}) => e.hooks[0]?.command)).toEqual(['lint', closedHookLine(command)]);
   });
   test('settings that already run the hook, by any path, are returned unchanged', () => {
     const own = JSON.stringify({hooks: {PreToolUse: [{matcher: 'Bash', hooks: [{type: 'command', command: 'bun "$CLAUDE_PROJECT_DIR"/plugins/forger/bin/work.ts hook'}]}]}});
@@ -235,12 +235,12 @@ describe('the worker words apart from the stream', () => {
   const verdict = '{"verdict":[{"criterion":"c1","verdict":"met","evidence":[]}]}';
 
   test('a verdict written as a bare object is read from the reply of a harness that prints an event stream', async () => {
-    expect(extractVerdict(await reply(verdict))?.[0].criterion).toBe('c1');
+    expect(extractVerdict(await reply(verdict))?.[0]?.criterion).toBe('c1');
   });
 
   test('a verdict after a sentence and a verdict in a code fence are read from the reply of a harness that prints an event stream', async () => {
-    expect(extractVerdict(await reply(`All criteria checked. ${verdict}`))?.[0].criterion).toBe('c1');
-    expect(extractVerdict(await reply(`Here it is:\n\`\`\`json\n${verdict}\n\`\`\``))?.[0].criterion).toBe('c1');
+    expect(extractVerdict(await reply(`All criteria checked. ${verdict}`))?.[0]?.criterion).toBe('c1');
+    expect(extractVerdict(await reply(`Here it is:\n\`\`\`json\n${verdict}\n\`\`\``))?.[0]?.criterion).toBe('c1');
   });
 
   test("the agent result carries the worker's words apart from the stream, and the output itself for a harness with no text reader", async () => {

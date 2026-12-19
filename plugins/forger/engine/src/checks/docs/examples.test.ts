@@ -10,14 +10,14 @@ describe('checkExamples', () => {
     const f = checkExamples('a.md', page('false'), exec({exitCode: 3, output: ''}));
     expect(f).toHaveLength(1);
     expect(f[0]).toMatchObject({file: 'a.md', line: 4, opinion: 'docs.examples-run'});
-    expect(f[0].detail).toContain('exited 3');
+    expect(f[0]?.detail).toContain('exited 3');
   });
 
   test('output that differs from the block shown after it is a finding', () => {
     const text = page('echo hi', '\n```output\none\ntwo\n```\n');
     const f = checkExamples('a.md', text, exec({exitCode: 0, output: 'one\nTWO'}));
     expect(f).toHaveLength(1);
-    expect(f[0].detail).toContain('line 2: expected "two", got "TWO"');
+    expect(f[0]?.detail).toContain('line 2: expected "two", got "TWO"');
   });
 
   test('trailing spaces and a final newline are ignored', () => {
@@ -35,7 +35,7 @@ describe('checkExamples', () => {
   test('a marked block that passes the time limit is a finding', () => {
     const f = checkExamples('a.md', page('sleep 99'), exec({exitCode: 124, output: ''}));
     expect(f).toHaveLength(1);
-    expect(f[0].detail).toContain('did not finish');
+    expect(f[0]?.detail).toContain('did not finish');
   });
 
   test('a marked block with no output block is checked by its exit alone', () => {

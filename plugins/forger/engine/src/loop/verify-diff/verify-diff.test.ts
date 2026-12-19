@@ -65,7 +65,7 @@ async function verify(diff: string, setup: Setup = {}) {
     sessionId: 's',
   };
   const record = await verifyPr(run, agent, opts);
-  return {record, shown: prompts[0].split('## Diff against the base\n')[1]};
+  return {record, shown: prompts[0]?.split('## Diff against the base\n')[1]};
 }
 
 test("a changed file that matches verify.generated is summarised in one line and its content is not in the verifier's diff", async () => {
@@ -89,7 +89,7 @@ test('the verdict lists the files that were summarised', async () => {
   const {record} = await verify(written + lock);
   expect(record.summarised).toEqual(['web/bun.lock']);
   const [handed] = handedOver([record], 1);
-  expect(handoverComment(handed, {c1: 'first'})).toContain('Summarised, not read:\n- web/bun.lock');
+  expect(handoverComment(handed!, {c1: 'first'})).toContain('Summarised, not read:\n- web/bun.lock');
 });
 
 test('verify.generated is validated and has a default', () => {

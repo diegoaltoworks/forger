@@ -33,7 +33,7 @@ describe('guardsReport', () => {
   test('facts --guards lists the configured guard files and the tests that name a given path', () => {
     const files = ['a/budget.json', 'a/layout.e2e.spec.ts', 'a/other.test.ts', 'src/x.ts'];
     const text: Record<string, string> = {'a/layout.e2e.spec.ts': "expect(file).toBe('src/x.ts')", 'a/other.test.ts': 'nothing'};
-    const r = guardsReport(['src/x.ts'], files, ['a/*.json'], ['**/*.test.*', '**/*.spec.*'], f => text[f]);
+    const r = guardsReport(['src/x.ts'], files, ['a/*.json'], ['**/*.test.*', '**/*.spec.*'], f => text[f]!);
     expect(r).toEqual({paths: ['src/x.ts'], guards: ['a/budget.json'], tests: ['a/layout.e2e.spec.ts'], journeys: []});
   });
 

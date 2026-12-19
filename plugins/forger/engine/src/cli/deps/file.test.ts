@@ -48,15 +48,15 @@ function world(latest: Record<string, string>, open: Issue[] = []) {
     calls.push(cmd);
     const view = /^npm view '([^']+)' versions time dist-tags/.exec(cmd);
     if (view) {
-      const version = latest[view[1]];
+      const version = latest[view[1] ?? ''] ?? '';
       return JSON.stringify({versions: version, time: {[version]: '2020-01-01T00:00:00.000Z'}, 'dist-tags': {latest: version}});
     }
     const notes = /^npm view '([^']+)' repository\.url homepage/.exec(cmd);
     if (notes) return JSON.stringify({'repository.url': `git+https://github.com/o/${notes[1]}.git`});
     if (cmd.startsWith('gh issue list')) return JSON.stringify(issues.map(i => ({...i, labels: i.labels.map(name => ({name}))})));
     if (cmd.startsWith('gh issue create')) {
-      const [, title, body] = /^gh issue create --title '([^']*)' --body '((?:[^']|'\\'')*)'/.exec(cmd)!;
-      const labels = [...cmd.slice(cmd.lastIndexOf("--body '")).matchAll(/--label '([^']+)'/g)].map(m => m[1]);
+      const [, title = '', body = ''] = /^gh issue create --title '([^']*)' --body '((?:[^']|'\\'')*)'/.exec(cmd)!;
+      const labels = [...cmd.slice(cmd.lastIndexOf("--body '")).matchAll(/--label '([^']+)'/g)].flatMap(m => m[1] ?? []);
       const issue = {number: 101 + filed.length, title, body: body.replaceAll("'\\''", "'"), labels};
       filed.push(issue);
       issues.push(issue);
@@ -97,11 +97,11 @@ describe('work deps --file', () => {
     const w = world({a: '1.0.1', b: '2.3.0', c: '2.0.0'});
     expect((await deps(w.run)).code).toBe(0);
     const [combined] = w.filed;
-    expect(combined.title).toBe('Update dependencies: patch and minor bumps');
-    expect(combined.body).toContain('- `a` 1.0.0 -> 1.0.1 in `.`');
-    expect(combined.body).toContain('- `b` 2.0.0 -> 2.3.0 in `.`');
-    expect(combined.body).not.toContain('`c`');
-    expect(combined.labels).toEqual(['dependencies', 'ready-for-agent']);
+    expect(combined?.title).toBe('Update dependencies: patch and minor bumps');
+    expect(combined?.body).toContain('- `a` 1.0.0 -> 1.0.1 in `.`');
+    expect(combined?.body).toContain('- `b` 2.0.0 -> 2.3.0 in `.`');
+    expect(combined?.body).not.toContain('`c`');
+    expect(combined?.labels).toEqual(['dependencies', 'ready-for-agent']);
   });
 
   test("the combined ticket's acceptance passes the ticket check", async () => {
@@ -109,10 +109,10 @@ describe('work deps --file', () => {
       project({a: '1.0.0'}, {}, audit ? {'.forger/safety.json': {migration_paths: [], data_test_paths: [], audit_command: audit}} : {});
       const w = world({a: '1.0.1'});
       expect((await deps(w.run)).code).toBe(0);
-      const check = checkTicketCriteria(w.filed[0].body);
+      const check = checkTicketCriteria(w.filed[0]?.body ?? '');
       expect(check.problems).toEqual([]);
       expect(check.criteria).toHaveLength(audit ? 3 : 2);
-      if (audit) expect(w.filed[0].body).toContain(`${audit}\` exits 0`);
+      if (audit) expect(w.filed[0]?.body).toContain(`${audit}\` exits 0`);
     }
   });
 
@@ -125,8 +125,8 @@ describe('work deps --file', () => {
       expect(checkTicketCriteria(f.body).problems).toEqual([]);
       expect(f.labels).toEqual(['dependencies', 'ready-for-agent']);
     }
-    expect(w.filed[1].body).toContain('- `fast` 1.0.0 -> 2.0.0 in `.`');
-    expect(w.filed[1].body).toContain('Release notes: https://github.com/o/fast/releases');
+    expect(w.filed[1]?.body).toContain('- `fast` 1.0.0 -> 2.0.0 in `.`');
+    expect(w.filed[1]?.body).toContain('Release notes: https://github.com/o/fast/releases');
   });
 
   test('a run files no more tickets than deps.max_tickets and prints the rest as waiting', async () => {

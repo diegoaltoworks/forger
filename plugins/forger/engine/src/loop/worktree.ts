@@ -6,6 +6,8 @@
  * a worktree entry.
  */
 
+import {createHash} from 'crypto';
+import {existsSync, readFileSync, writeFileSync} from 'fs';
 import {join} from 'path';
 
 import {TIMED_OUT_EXIT, type CapturingRunner, type CommandResult, type CommandRunner} from '../ports';
@@ -314,4 +316,69 @@ export function mergeReports(...parts: GcReport[]): GcReport {
 export function renderGc(r: GcReport): string {
   const lines = [...r.removed.map(l => `removed ${l.what}`), ...r.kept.map(l => `kept ${l.what}: ${l.why}`)];
   return lines.length === 0 ? 'nothing to remove' : lines.join('\n');
+}
+
+/** Folders whose lockfiles belong to something the project ships or tests with, not to the project's own build. */
+const NOT_THE_PROJECTS = new Set(['starters', 'starter', 'templates', 'template', 'fixtures', 'fixture', 'testdata', 'node_modules', 'vendor']);
+
+export interface LockfileInstall {
+  /** The lockfile's path from the root of the worktree. */
+  file: string;
+  /** The folder the install runs in, from the root of the worktree. */
+  dir: string;
+  command: string;
+}
+
+/** The project's own lockfiles among the tracked files, each with the frozen install `table` (verify's) names for it. Pure. */
+export function projectLockfiles(tracked: string[], table: readonly {file: string; command: string}[]): LockfileInstall[] {
+  const found: LockfileInstall[] = [];
+  for (const file of tracked) {
+    const parts = file.split('/');
+    const install = table.find(l => l.file === parts[parts.length - 1]);
+    if (!install || parts.slice(0, -1).some(p => NOT_THE_PROJECTS.has(p.toLowerCase()))) continue;
+    found.push({file, dir: parts.length === 1 ? '.' : parts.slice(0, -1).join('/'), command: install.command});
+  }
+  return found;
+}
+
+/** The installs whose lockfile differs from the one last installed (`installed`, by path); a lockfile that cannot be read counts as changed. */
+export function changedInstalls(locks: LockfileInstall[], installed: Record<string, string>, hashOf: (file: string) => string | null): (LockfileInstall & {hash: string})[] {
+  const changed: (LockfileInstall & {hash: string})[] = [];
+  for (const l of locks) {
+    const hash = hashOf(l.file) ?? '';
+    if (hash === '' || installed[l.file] !== hash) changed.push({...l, hash});
+  }
+  return changed;
+}
+
+export function fileHash(path: string): string | null {
+  try {
+    return createHash('sha256').update(readFileSync(path)).digest('hex');
+  } catch {
+    return null;
+  }
+}
+
+/** Beside the worktree's git data, so it goes with the worktree and is never committed. */
+export function installRecordFile(gitDir: string): string {
+  return join(gitDir, 'forger-installed.json');
+}
+
+export function readInstalled(file: string): Record<string, string> {
+  try {
+    if (!existsSync(file)) return {};
+    const data = JSON.parse(readFileSync(file, 'utf-8')) as unknown;
+    return typeof data === 'object' && data !== null && !Array.isArray(data) ? (data as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function writeInstalled(file: string, installed: Record<string, string>): void {
+  writeFileSync(file, `${JSON.stringify(installed, null, 2)}\n`);
+}
+
+/** The install command as a shell line run from the worktree's root. */
+export function installLine(i: LockfileInstall): string {
+  return i.dir === '.' ? i.command : `cd ${quote(i.dir)} && ${i.command}`;
 }

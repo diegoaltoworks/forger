@@ -12,7 +12,7 @@ const pages = (dir: string): string[] =>
   });
 
 const bareWork = (text: string): string[] =>
-  [...text.matchAll(/`([^`\n]+)`/g)].map(m => m[1]).filter(code => /^work(\s|$)/.test(code));
+  [...text.matchAll(/`([^`\n]+)`/g)].map(m => m[1] ?? '').filter(code => /^work(\s|$)/.test(code));
 
 describe('docs engine command', () => {
   test('no page names the engine as a bare work command', () => {

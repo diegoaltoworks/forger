@@ -48,7 +48,7 @@ describe('updateBranch', () => {
 describe('waitForNewHead', () => {
   const wait = (reads: (PrFact | null)[]) => {
     let at = 0;
-    return waitForNewHead(() => reads[Math.min(at++, reads.length - 1)], 'old', {timeoutMs: 30, pollMs: 10, sleep: async () => {}});
+    return waitForNewHead(() => reads[Math.min(at++, reads.length - 1)] ?? null, 'old', {timeoutMs: 30, pollMs: 10, sleep: async () => {}});
   };
 
   test('the old head and unfinished checks are waited past', async () => {

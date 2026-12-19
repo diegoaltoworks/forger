@@ -92,7 +92,7 @@ describe('state assertions', () => {
     expect(report.failures[0]).toMatchObject({state: 'world', viewport: 'phone', theme: 'dark', assertion: 'in_viewport "#view"'});
     expect(formatFailures(report.failures)).toStartWith('state "world" at phone, dark: in_viewport "#view": ');
     expect(report.files).toHaveLength(6);
-    expect(f.shots()[2].probe).toEqual({boxes: ['#view', '.hud'], pixels: []});
+    expect(f.shots()[2]?.probe).toEqual({boxes: ['#view', '.hud'], pixels: []});
   });
 
   test('a screenshotter that probes nothing reports no failures', async () => {

@@ -70,8 +70,8 @@ describe('checkVerdict and reduceVerdict', () => {
   test('met with unresolvable evidence is demoted, not rejected', () => {
     const r = run([e('c1', 'met', [bad]), e('c2', 'met')]);
     expect(r.problems).toEqual([]);
-    expect(r.entries[0].verdict).toBe('cannot_tell');
-    expect(r.entries[0].demoted).toBeDefined();
+    expect(r.entries[0]?.verdict).toBe('cannot_tell');
+    expect(r.entries[0]?.demoted).toBeDefined();
     expect(r.decision).toBe('unclear');
   });
 
@@ -81,14 +81,14 @@ describe('checkVerdict and reduceVerdict', () => {
 
   test('a met with any unresolved citation is cannot_tell, naming it and what was missing', () => {
     const c = run([e('c1', 'met', [bad, good]), e('c2', 'met')]).entries[0];
-    expect(c.verdict).toBe('cannot_tell');
-    expect(c.missing).toBe('no_data');
-    expect(c.demoted).toBe(`${EVIDENCE_DEMOTION}file ghost.ts:1`);
-    expect(run([e('c1', 'met', [{kind: 'test', ref: 'absent'}]), e('c2', 'met')]).entries[0].missing).toBe('no_test');
+    expect(c?.verdict).toBe('cannot_tell');
+    expect(c?.missing).toBe('no_data');
+    expect(c?.demoted).toBe(`${EVIDENCE_DEMOTION}file ghost.ts:1`);
+    expect(run([e('c1', 'met', [{kind: 'test', ref: 'absent'}]), e('c2', 'met')]).entries[0]?.missing).toBe('no_test');
   });
 
   test('a not_met needs only one resolvable reference', () => {
-    expect(run([e('c1', 'not_met', [bad, good]), e('c2', 'met')]).entries[0].verdict).toBe('not_met');
+    expect(run([e('c1', 'not_met', [bad, good]), e('c2', 'met')]).entries[0]?.verdict).toBe('not_met');
   });
 
   test('a cannot_tell without a valid missing is rejected', () => {
@@ -139,7 +139,7 @@ describe('UI states', () => {
     ], seen);
     expect(r.problems).toEqual([]);
     expect(r.entries.map(e => e.verdict)).toEqual(['cannot_tell', 'met']);
-    expect(r.entries[0].demoted).toContain('screenshot');
+    expect(r.entries[0]?.demoted).toContain('screenshot');
   });
 
   test('not_met on a screenshot blocks', () => {

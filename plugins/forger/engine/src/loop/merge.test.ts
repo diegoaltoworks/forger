@@ -75,7 +75,7 @@ function fakeGh(rollups: Check[][], base = 'main\n'):{run: CommandRunner; calls:
     }
     if (cmd === VIEW) {
       const checks = rollups[Math.min(reads++, rollups.length - 1)];
-      return prJson(merged ? 'MERGED' : 'OPEN', checks);
+      return prJson(merged ? 'MERGED' : 'OPEN', checks!);
     }
     return '';
   };
@@ -295,6 +295,29 @@ describe('a refused merge and the owner-review label', () => {
     expect(r.merged).toBe(false);
     expect(calls).toContain(LABEL);
     expect(calls).not.toContain(MERGE);
+    expect(writes).toEqual([{kind: 'labels', ticket: 4, add: ['owner-review'], remove: []}]);
+  });
+
+  test('a guard-file hold labels the pull request and the issue', async () => {
+    const {run, calls, writes, options} = labelling(['SUCCESS']);
+    const r = await mergePr(run, {...options, guardFiles: () => ['.github/workflows/ci.yml']});
+    expect(r.merged).toBe(false);
+    expect(calls).toContain(LABEL);
+    expect(calls).not.toContain(MERGE);
+    expect(writes).toEqual([{kind: 'labels', ticket: 4, add: ['owner-review'], remove: []}]);
+  });
+
+  test('a hold for an unreadable diff labels the pull request and the issue', async () => {
+    const {run, calls, writes, options} = labelling(['SUCCESS']);
+    const r = await mergePr(run, {
+      ...options,
+      guardFiles: () => {
+        throw new Error('no diff');
+      },
+    });
+    expect(r.merged).toBe(false);
+    expect(r.reason).toContain('could not be read');
+    expect(calls).toContain(LABEL);
     expect(writes).toEqual([{kind: 'labels', ticket: 4, add: ['owner-review'], remove: []}]);
   });
 

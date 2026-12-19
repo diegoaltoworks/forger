@@ -37,7 +37,7 @@ describe('recordsFromReport', () => {
   test('a report with no finding yields one record with no opinion', () => {
     const records = recordsFromReport(buildReport([{check: 'docs', findings: []}], []), ctx);
     expect(records).toEqual([{...ctx, failed: 0, waived: 0, clean: true}]);
-    expect(records[0].opinion).toBeUndefined();
+    expect(records[0]?.opinion).toBeUndefined();
   });
 });
 

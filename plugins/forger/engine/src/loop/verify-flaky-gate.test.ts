@@ -93,7 +93,7 @@ describe('a failed gate is run once more', () => {
     const e = gateEntry(await verifyPr(f.run, f.agent, f.opts));
     expect(e.verdict).toBe('met');
     expect(f.flaky).toEqual([{pr: 5, head: 'abc1234', check: 'test', tests: ['clock > reads the wall clock']}]);
-    expect(flakyReason(f.flaky[0])).toBe('PR #5: test (clock > reads the wall clock)');
+    expect(flakyReason(f.flaky[0]!)).toBe('PR #5: test (clock > reads the wall clock)');
   });
 
   test('Gates green is not_met when the rerun fails too', async () => {

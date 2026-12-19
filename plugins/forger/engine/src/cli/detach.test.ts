@@ -81,7 +81,7 @@ describe('run --detach', () => {
     const spawned: string[][] = [];
     await runCli(['run', '--continuous', '--detach'], fakeDocker(false, calls), argv => (spawned.push(argv), 4242));
     expect(spawned).toHaveLength(1);
-    expect(spawned[0].join(' ')).toContain('run --continuous');
+    expect(spawned[0]?.join(' ')).toContain('run --continuous');
     expect(calls.some(c => c.startsWith("docker 'create'"))).toBe(false);
     const status = JSON.parse(await runCli(['status', '--json'], fakeDocker(false, [])));
     expect(status.engine_start).toEqual({mode: 'session', pid: 4242});

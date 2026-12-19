@@ -76,9 +76,9 @@ describe('the recorded run, worked by hand', () => {
 
 describe('planned follow-ups', () => {
   test('a later PR that names the earlier one or its issue builds on it and is not rework', () => {
-    const named = [prs[0], prs[1], {...prs[2], body: 'Builds on #99, which #100 left open'}];
+    const named = prs.slice(0, 3).map((p, i) => (i === 2 ? {...p, body: 'Builds on #99, which #100 left open'} : p));
     expect(computeRework({prs: named, issues: [], picks: [], window: 5}).pairs).toEqual([]);
-    const byIssue = [prs[0], prs[1], {...prs[2], body: 'Needs issue #99 done first'}];
+    const byIssue = prs.slice(0, 3).map((p, i) => (i === 2 ? {...p, body: 'Needs issue #99 done first'} : p));
     expect(computeRework({prs: byIssue, issues: [], picks: [], window: 5}).reworked).toBe(0);
   });
 });

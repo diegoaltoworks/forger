@@ -135,6 +135,6 @@ describe('the agent', () => {
       prompt: 'p', sessionId: 's', tier: {model: 'standard', budget: 5}, model: 'sonnet', workerCommand: 'forger:auto-ticket',
       cwd: '/fake', timeoutMinutes: 1, killGraceSeconds: 2, pluginRoot: '/host/plugin',
     });
-    expect(started[0].args.slice(-2)).toEqual(['--plugin-dir', '/opt/forger']);
+    expect(started[0]?.args.slice(-2)).toEqual(['--plugin-dir', '/opt/forger']);
   });
 });

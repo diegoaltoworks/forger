@@ -76,9 +76,9 @@ describe('an unreachable tracker', () => {
     expect(waits[1]).toBe(UNREACHABLE_FIRST_WAIT_MS * 2);
     expect(Math.max(...waits)).toBe(UNREACHABLE_CAP_MS);
     expect(waits.slice(waits.indexOf(UNREACHABLE_CAP_MS)).every(w => w === UNREACHABLE_CAP_MS)).toBe(true);
-    expect(waits.every((w, i) => i === 0 || w >= waits[i - 1])).toBe(true);
+    expect(waits.every((w, i) => i === 0 || w >= waits[i - 1]!)).toBe(true);
     const total = waits.reduce((a, b) => a + b, 0);
     expect(total).toBeGreaterThanOrEqual(UNREACHABLE_BOUND_MS);
-    expect(total - waits[waits.length - 1]).toBeLessThan(UNREACHABLE_BOUND_MS);
+    expect(total - waits[waits.length - 1]!).toBeLessThan(UNREACHABLE_BOUND_MS);
   });
 });

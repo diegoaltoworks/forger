@@ -161,7 +161,7 @@ describe('diffReports', () => {
     const r = report(3, 7, {timeout: 1}, 2);
     const d = diffReports(r, r);
     expect(d.tickets_merged.delta).toBe(0);
-    expect(d.failure_causes.timeout.delta).toBe(0);
+    expect(d.failure_causes.timeout?.delta).toBe(0);
     expect(d.cost_per_merged_ticket.delta).toBe(0);
   });
 

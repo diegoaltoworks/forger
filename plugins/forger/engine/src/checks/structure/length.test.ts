@@ -44,14 +44,14 @@ describe('file length', () => {
     const out = runStructureCheck(repo({'src/a.ts': 6, 'src/b.ts': 5}), runner(paths));
     expect(out.findings).toEqual([]);
     expect(out.warnings.map(w => [w.file, w.opinion, w.lines, w.marked])).toEqual([['src/a.ts', 'structure.file-length', 6, false]]);
-    expect(out.warnings[0].detail).toContain('6 lines');
+    expect(out.warnings[0]?.detail).toContain('6 lines');
   });
 
   test('a test file is measured against the tests indicator', () => {
     const paths = ['src/a.test.ts', 'src/b.test.ts'];
     const out = warned(repo({'src/a.test.ts': 9, 'src/b.test.ts': 8}), runner(paths));
     expect(out.map(w => [w.file, w.lines])).toEqual([['src/a.test.ts', 9]]);
-    expect(out[0].detail).toContain('indicator of 8');
+    expect(out[0]?.detail).toContain('indicator of 8');
   });
 
   test('a file covered by an exemption with a reason gives no warning', () => {
@@ -100,7 +100,7 @@ describe('file length', () => {
     const out = runStructureCheck(repo({'src/a.ts': 7}), runner(['src/a.ts'], {noBase: true}), undefined, {inRun: true});
     expect(out.findings).toEqual([]);
     expect(out.warnings.map(w => w.marked)).toEqual([false]);
-    expect(out.warnings[0].detail).toContain('growth is not known');
+    expect(out.warnings[0]?.detail).toContain('growth is not known');
   });
 
   test('the file length keys are validated and have defaults', () => {

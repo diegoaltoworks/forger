@@ -4,7 +4,7 @@ import type {CapturingRunner, Sandbox} from '../ports';
 import {finishWorktree, keepUncommittedWork} from './parallel';
 import {createWorktree, worktreePath} from './worktree';
 
-export type WorkspaceSandbox = Pick<Sandbox, 'prepare' | 'cleanup' | 'keep'>;
+export type WorkspaceSandbox = Pick<Sandbox, 'prepare' | 'cleanup' | 'keep'> & Partial<Pick<Sandbox, 'start'>>;
 
 export function worktreeWorkspace(git: CapturingRunner): WorkspaceSandbox {
   return {

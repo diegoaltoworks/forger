@@ -163,7 +163,7 @@ describe('the workflows', () => {
   test('a finding outside the baseline is fresh and an unmatched entry is stale', () => {
     const f = [{rule: 'r1', file: 'a.ts', line: 3}, {rule: 'r2', file: 'b.ts', line: 1}];
     const {fresh, stale} = compareToBaseline(f, [{rule: 'r1', file: 'a.ts', reason: 'x'}, {rule: 'r9', file: 'c.ts', reason: 'y'}]);
-    expect(fresh).toEqual([f[1]]);
+    expect(fresh).toEqual(f.slice(1));
     expect(stale.map(s => s.rule)).toEqual(['r9']);
   });
 

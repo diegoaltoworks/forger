@@ -51,7 +51,7 @@ function world({prs, base = [{}], latest = {}, tickets = []}: World) {
     if (cmd.startsWith('gh issue list')) return JSON.stringify(tickets.map((title, i) => ({number: i + 1, title, labels: [], body: ''})));
     const view = /^npm view '([^']+)' versions time/.exec(cmd);
     if (view) {
-      const version = latest[view[1]];
+      const version = latest[view[1] ?? ''] ?? '';
       return JSON.stringify({versions: version, time: {[version]: '2020-01-01T00:00:00.000Z'}, 'dist-tags': {latest: version}});
     }
     if (cmd.startsWith('gh issue create')) return `https://example.test/o/r/issues/${filed.push(cmd)}\n`;

@@ -305,7 +305,7 @@ describe('check structure', () => {
     process.chdir(projectWith({}));
     const err = spyOn(console, 'error').mockImplementation(() => {});
     await capture(['check', 'structure'], () => '');
-    expect(err.mock.calls[0][0]).toContain('structure.json not found');
+    expect(err.mock.calls[0]?.[0]).toContain('structure.json not found');
     err.mockRestore();
     expect(process.exitCode).toBe(1);
     process.exitCode = 0;
@@ -334,7 +334,7 @@ describe('check arch', () => {
     process.chdir(projectWith({}));
     const err = spyOn(console, 'error').mockImplementation(() => {});
     await capture(['check', 'arch'], () => '');
-    expect(err.mock.calls[0][0]).toContain('architecture.json not found');
+    expect(err.mock.calls[0]?.[0]).toContain('architecture.json not found');
     err.mockRestore();
     expect(process.exitCode).toBe(1);
     process.exitCode = 0;
@@ -577,7 +577,7 @@ describe('setup creates the loop labels', () => {
     const run: CommandRunner = cmd => {
       if (cmd.startsWith('gh label list')) return [...repo].join('\n');
       const m = /^gh label create '([^']+)'/.exec(cmd);
-      if (m) repo.add(m[1]);
+      if (m) repo.add(m[1] ?? '');
       return '';
     };
     const first = JSON.parse(await capture(['setup', '--json'], run));
@@ -1372,7 +1372,7 @@ describe('screenshot', () => {
     const err = spyOn(console, 'error').mockImplementation(() => {});
     try {
       await capture(['screenshot', '--json']);
-      expect(JSON.parse(err.mock.calls[0][0])).toMatchObject({ok: false, infrastructure: false});
+      expect(JSON.parse(err.mock.calls[0]?.[0])).toMatchObject({ok: false, infrastructure: false});
       expect(process.exitCode).toBe(1);
     } finally {
       err.mockRestore();
@@ -1387,8 +1387,8 @@ describe('screenshot', () => {
     const err = spyOn(console, 'error').mockImplementation(() => {});
     try {
       await capture(['screenshot', '--json', '--wireframe', 'issue-9']);
-      expect(JSON.parse(err.mock.calls[0][0])).toMatchObject({ok: false, infrastructure: false});
-      expect(JSON.parse(err.mock.calls[0][0]).error).toContain('docs/design/issue-9/index.html not found');
+      expect(JSON.parse(err.mock.calls[0]?.[0])).toMatchObject({ok: false, infrastructure: false});
+      expect(JSON.parse(err.mock.calls[0]?.[0]).error).toContain('docs/design/issue-9/index.html not found');
       expect(process.exitCode).toBe(1);
     } finally {
       err.mockRestore();
@@ -1403,8 +1403,8 @@ describe('screenshot', () => {
     const err = spyOn(console, 'error').mockImplementation(() => {});
     try {
       await capture(['screenshot', '--json', '--capture', 'play']);
-      expect(JSON.parse(err.mock.calls[0][0])).toMatchObject({ok: false, infrastructure: false});
-      expect(JSON.parse(err.mock.calls[0][0]).error).toContain('no capture named "play"');
+      expect(JSON.parse(err.mock.calls[0]?.[0])).toMatchObject({ok: false, infrastructure: false});
+      expect(JSON.parse(err.mock.calls[0]?.[0]).error).toContain('no capture named "play"');
       expect(process.exitCode).toBe(1);
     } finally {
       err.mockRestore();
@@ -1420,7 +1420,7 @@ describe('screenshot', () => {
     const err = spyOn(console, 'error').mockImplementation(() => {});
     try {
       await capture(['screenshot', '--json']);
-      const out = JSON.parse(err.mock.calls[0][0]);
+      const out = JSON.parse(err.mock.calls[0]?.[0]);
       expect(out).toMatchObject({ok: false, infrastructure: true});
       expect(out.error).toContain('playwright');
       expect(process.exitCode).toBe(2);
@@ -1958,7 +1958,7 @@ describe('commands gate', () => {
 
   test('check commands fails and names an ignored command file', async () => {
     const {paths} = await codexRepo();
-    const out = JSON.parse(await capture(['check', 'commands', '--json'], gitSays(paths.slice(1).join('\n'), paths[0])));
+    const out = JSON.parse(await capture(['check', 'commands', '--json'], gitSays(paths.slice(1).join('\n'), paths[0] ?? '')));
     expect(process.exitCode).toBe(1);
     process.exitCode = 0;
     expect(out).toHaveLength(1);
@@ -1985,7 +1985,7 @@ describe('commands gate', () => {
       process.exitCode = 0;
     }
     expect(err.join('\n')).toContain('Not starting: the commands gate fails');
-    expect(err.join('\n')).toContain(paths[0]);
+    expect(err.join('\n')).toContain(paths[0] ?? '');
     expect(err.join('\n')).toContain('check commands');
     expect(existsSync(join(root, '.forger', 'state.json'))).toBe(false);
   });

@@ -28,11 +28,11 @@ describe('model credentials', () => {
     const table = Object.fromEntries(
       HARNESSES.map(h => [h.id, {api_key: modelCredential(h, 'api_key'), subscription: modelCredential(h, 'subscription')}])
     );
-    expect(table.claude.api_key).toEqual({ok: true, variables: ['ANTHROPIC_API_KEY']});
-    expect(table.claude.subscription).toEqual({ok: true, variables: ['CLAUDE_CODE_OAUTH_TOKEN']});
-    expect(table.codex.api_key).toEqual({ok: true, variables: ['CODEX_API_KEY', 'OPENAI_API_KEY']});
-    expect(table.copilot.subscription).toEqual({ok: true, variables: ['COPILOT_GITHUB_TOKEN']});
-    expect(table.opencode.api_key).toEqual({ok: true, variables: ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY']});
+    expect(table.claude?.api_key).toEqual({ok: true, variables: ['ANTHROPIC_API_KEY']});
+    expect(table.claude?.subscription).toEqual({ok: true, variables: ['CLAUDE_CODE_OAUTH_TOKEN']});
+    expect(table.codex?.api_key).toEqual({ok: true, variables: ['CODEX_API_KEY', 'OPENAI_API_KEY']});
+    expect(table.copilot?.subscription).toEqual({ok: true, variables: ['COPILOT_GITHUB_TOKEN']});
+    expect(table.opencode?.api_key).toEqual({ok: true, variables: ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY']});
   });
 
   test('a kind the CLI documents no variable for is refused, naming the kind that works', () => {
@@ -87,8 +87,8 @@ describe('the GitHub token', () => {
     expect(await githubToken(input)).toEqual({ok: true, token: 'ghs_minted'});
     const mints = gh.calls.filter(c => c.method === 'POST');
     expect(mints).toHaveLength(2);
-    expect(mints[0].body).toEqual({repositories: ['widgets']});
-    const claims = JSON.parse(Buffer.from(mints[0].bearer.split('.')[1], 'base64url').toString());
+    expect(mints[0]?.body).toEqual({repositories: ['widgets']});
+    const claims = JSON.parse(Buffer.from(mints[0]?.bearer.split('.')[1] ?? '', 'base64url').toString());
     expect(claims.iss).toBe('123');
     expect(claims.exp - 1_000_000).toBeLessThan(10 * 60);
   });
