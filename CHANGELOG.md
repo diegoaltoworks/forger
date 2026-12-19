@@ -1,5 +1,60 @@
 # Changelog
 
+## 0.6.0
+
+### Added
+
+- #858 feat: a mistyped flag or command says what was meant, with no stack trace (PR #863)
+- #861 feat: forger version, and status names which engine runs the loop (PR #885)
+- #868 feat: halt --wait returns once the runner has stopped and names its last ticket (PR #891)
+- #871 feat: orient checks that git can reach the remote and names the failure (PR #893)
+- #872 feat: the docs say what a pull request that is not a ticket's needs to pass verify (PR #898)
+- #874 feat: reading the backlog links a body's Blocked by that is not linked natively (PR #900)
+- #876 feat: engine, worker and supervisor processes name their repository in ps (PR #902)
+- #881 feat: a timed-out ticket with a pull request continues on its branch, told which check failed (PR #904)
+- #859 feat: forger --help is a short grouped overview, and forger help <command> shows one command (PR #906)
+- #870 feat: supervise --install writes and enables a supervisor unit that survives a reboot (PR #907)
+- #895 feat: one command installs or updates every part of forger to one version (PR #910)
+- #857 feat: a dependency bot pull request merges when CI is green, without forger's verify (PR #905)
+- #914 feat: the test files under checks read no index unchecked (PR #921)
+- #915 feat: the test files under loop read no index unchecked (PR #922)
+- #853 feat: the test files read no index unchecked, and the compiler holds it (PR #923)
+
+### Fixed
+
+- #862 feat: an upgrade conflict can be marked resolved, and a changed pack must change its version (PR #864)
+- #816 feat: the owner-review hold reads the pull request and a checked approval, not the caller's environment (PR #822)
+- #824 feat: the hook allows a plain read of the tracker's API with a variable in its path, and lets a project allow a tool server (PR #830)
+- #821 feat: a worker cannot approve, re-configure or edit its way to a merge, and a guard file waits for the owner (PR #829)
+- #783 feat: the sandbox and launcher pages live under reference, and the managing page is named for the manager (PR #852)
+- #865 feat: a squash-merged ticket whose branch is gone counts as merged, and recover clears a nothing-merged halt (PR #888)
+- #866 feat: orient closes the runs and clears the lock a dead runner left, and status marks a dead in-flight run stale (PR #889)
+- #867 feat: status and orient list green unmerged ticket pull requests, and the supervisor tick merges them (PR #890)
+- #869 feat: setup refuses to write into a checkout a live runner or supervisor holds (PR #892)
+- #878 feat: stopping the engine ends its workers, and status names a worker with no engine (PR #896)
+- #880 feat: a stopped run's changes are committed and pushed to its branch (PR #897)
+- #873 feat: forger gc removes merged tickets' worktrees and branches and dead verify checkouts (PR #899)
+- #875 feat: the engine starts every worker, gate and verifier without quiet test-output switches (PR #901)
+- #879 feat: a ticket's time budget counts only time the machine was awake (PR #903)
+- #912 feat: a refused owner-review merge labels the pull request and issue, so the supervisor stops retrying it (PR #913)
+- #882 feat: setup refuses on the base branch, and branch protection is opt-in with --protect (PR #908)
+- #894 feat: workers and verifiers leave no plugin records, and gc clears the ones left behind (PR #909)
+- no ticket build(deps): bump actions/upload-artifact from 4.6.2 to 7.0.2 (PR #840)
+- no ticket build(deps): bump actions/checkout from 4.4.0 to 7.0.1 (PR #837)
+- no ticket build(deps): bump actions/download-artifact from 4.3.0 to 8.0.2 (PR #842)
+- #883 feat: the engine installs a changed lockfile in a ticket's worktree before its worker starts (PR #919)
+- #832 feat: the starter workflow pins its actions by commit (PR #920)
+- #924 feat: a merge held for a guard file labels the pull request owner-review (PR #925)
+- no ticket build(deps-dev): bump @types/bun from 1.4.4 to 1.4.5 in /plugins/forger/starters/bun-typescript in the minor-and-patch group across 1 directory (PR #836)
+- no ticket build(deps-dev): bump @types/bun from 1.4.4 to 1.4.5 in /tools/brand in the minor-and-patch group across 1 directory (PR #839)
+- no ticket build(deps-dev): bump typescript from 5.9.3 to 7.0.2 in /plugins/forger/engine (PR #838)
+- no ticket build(deps-dev): bump typescript from 5.9.3 to 7.0.2 in /plugins/forger/starters/bun-typescript (PR #841)
+- no ticket build(deps-dev): bump typescript from 5.9.3 to 7.0.2 in /tools/brand (PR #843)
+- no ticket build(deps-dev): bump the minor-and-patch group across 1 directory with 2 updates (PR #926)
+- #860 feat: the hook line setup writes works in a session with no FORGER_PLUGIN_ROOT (PR #911)
+- #877 feat: command files resolve the engine as the hook line does (PR #927)
+- no ticket fix: a named job in Gates green matches a commit status named "<ci>: <job>" (PR #930)
+
 ## 0.5.0
 
 ### Added
