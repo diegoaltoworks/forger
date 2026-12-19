@@ -9,6 +9,9 @@ the skill slots a project can plug its own skills into.
   reads the pack directories and hashes the files it records.
 - `setup.ts` - installs the chosen packs into a project, never overwriting.
   Writes files.
+- The safety pack's `.github/workflows/dependency-merge.yml` comes from
+  `../dependency-merge`. `setup` writes it when missing. `upgrade.ts` treats it
+  like any pack file.
 - `upgrade.ts` - `setup --upgrade`: the pure classifier over the lock, disk and
   pack hashes, and the shell that applies it. Never overwrites a file whose
   hash differs from the lock. Writes files.

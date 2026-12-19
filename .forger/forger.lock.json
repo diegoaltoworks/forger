@@ -65,11 +65,11 @@
     },
     {
       "id": "safety",
-      "version": "1.5.0",
+      "version": "1.6.0",
       "files": [
         {
           "path": ".forger/opinions/safety.md",
-          "sha256": "9a73cd4efa9410a92f4a92f2d8b6ae45ea1ac4b5e909ae1637b05442d4387d18"
+          "sha256": "670e841283a027cc95e8393bb9e453428b521b6179d579db8c909bded9b8ff67"
         },
         {
           "path": ".forger/safety.json",
@@ -78,6 +78,10 @@
         {
           "path": ".forger/templates/access-review.md",
           "sha256": "5af7a942b0052af93be5b42d96e084a54b687b8bd431f716bce2f9c378d7255e"
+        },
+        {
+          "path": ".github/workflows/dependency-merge.yml",
+          "sha256": "f286e75373fc975135a88caffc948cbc2768fed2dbbceae281c4d8bd09620c49"
         }
       ]
     },

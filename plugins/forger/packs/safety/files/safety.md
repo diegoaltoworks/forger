@@ -46,6 +46,21 @@ with `Lockfile:` and says why. It warns by default; set `"lockfile_change":
 pull request exists there is no body to read, so with `fail` only the label
 passes the check until the pull request is open.
 
+## A dependency bot's pull request merges on green CI (check: safety.dependency-merge)
+
+The base branch requires `forger/verify`, which only the engine posts, so a
+dependency bot's pull request could never merge without a person. On a GitHub
+tracker, `setup` writes `.github/workflows/dependency-merge.yml` for the project.
+It runs after every workflow that runs on pull requests, acts only on a pull
+request from the bot (and Renovate's, when it is configured) in this repository
+that targets the base branch in the workloop configuration, and merges it once
+every check on its head commit is green, posting `forger/verify` first. It never
+checks out or runs the pull request's code. The file is the project's once
+written: `setup --upgrade` regenerates it only while it is unrefined. `check
+safety` fails when a bot is configured and the file is missing, or when it does
+not wait for a workflow that runs on pull requests. To opt out, waive
+`safety.dependency-merge` in `.forger/waivers.json`.
+
 ## A change on a sensitive path has a threat note (check: safety.threat-note)
 
 Analysers are weak on broken access control and on an unsafe design, so the
