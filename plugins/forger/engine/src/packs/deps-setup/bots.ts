@@ -4,15 +4,7 @@
  * bot's configuration is the owner's file, so it is only ever looked for.
  */
 
-import {existsSync} from 'fs';
-import {join} from 'path';
-
-type Bot = 'renovate' | 'dependabot';
-
-const CONFIGS: Record<Bot, string[]> = {
-  renovate: ['renovate.json', 'renovate.json5', '.renovaterc', '.renovaterc.json', '.github/renovate.json', '.github/renovate.json5', '.gitlab/renovate.json', '.gitlab/renovate.json5'],
-  dependabot: ['.github/dependabot.yml', '.github/dependabot.yaml'],
-};
+import {configuredBots, type Bot} from '../../dependency-merge';
 
 export interface BotAdvice {
   bot: Bot;
@@ -33,10 +25,7 @@ const SETTINGS: Record<Bot, (days: number) => Pick<BotAdvice, 'cooldown' | 'grou
 };
 
 export function botAdvice(root: string, cooldownDays: number): BotAdvice[] {
-  return (Object.keys(CONFIGS) as Bot[]).flatMap(bot => {
-    const file = CONFIGS[bot].find(f => existsSync(join(root, f)));
-    return file ? [{bot, file, ...SETTINGS[bot](cooldownDays)}] : [];
-  });
+  return configuredBots(root).map(({bot, file}) => ({bot, file, ...SETTINGS[bot](cooldownDays)}));
 }
 
 export function formatBotAdvice(advice: BotAdvice[]): string[] {
