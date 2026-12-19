@@ -210,6 +210,10 @@ GitHub tracker with the safety pack, `setup` writes
   workloop configuration at run time, and its head is still that commit.
 - It goes on only when every check run on the commit has completed as success,
   skipped or neutral, and every commit status is success.
+- When a Dependabot pull request is behind its base, it does not fail: it asks
+  Dependabot to rebase the oldest open Dependabot pull request that is behind,
+  one per run, so CI runs again on the rebased head and the open ones land in
+  turn instead of racing.
 - It posts `forger/verify` as success, naming a dependency update merged on green
   CI, then squash-merges that commit and deletes the branch. Majors are included:
   green CI decides for every bot update.

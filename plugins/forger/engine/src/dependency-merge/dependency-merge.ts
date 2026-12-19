@@ -152,6 +152,19 @@ jobs:
           bad_statuses=$(gh api --paginate "repos/$GH_REPO/commits/$HEAD_SHA/status?per_page=100" \\
             --jq '.statuses[] | select(.context != "forger/verify" and .state != "success") | .context')
           [ -z "$bad_statuses" ] || { echo "statuses not green: $bad_statuses"; exit 0; }
+          # A branch behind its base cannot merge. One rebase request per run, for the oldest behind pull request
+          # of the dependency bot, so the open ones land in turn instead of racing each other.
+          if [ "$(echo "$pr" | jq -r '.mergeable_state')" = "behind" ] && [ "$(echo "$pr" | jq -r '.user.login')" = "dependabot[bot]" ]; then
+            oldest=""
+            for n in $(gh api "repos/$GH_REPO/pulls?state=open&base=$base&sort=created&direction=asc&per_page=100" \\
+              | jq -r --arg repo "$GH_REPO" '.[] | select(.user.login == "dependabot[bot]" and .head.repo.full_name == $repo) | .number'); do
+              if [ "$(gh api "repos/$GH_REPO/pulls/$n" --jq '.mergeable_state')" = "behind" ]; then oldest=$n; break; fi
+            done
+            [ -n "$oldest" ] || oldest=$number
+            gh pr comment "$oldest" --body "@dependabot rebase"
+            echo "pull request $oldest is behind $base; asked the dependency bot to rebase it"
+            exit 0
+          fi
           gh api "repos/$GH_REPO/statuses/$HEAD_SHA" -f state=success -f context=forger/verify \\
             -f description="Dependency update merged on green CI without a forger ticket"
           gh pr merge "$number" --squash --delete-branch --match-head-commit "$HEAD_SHA"

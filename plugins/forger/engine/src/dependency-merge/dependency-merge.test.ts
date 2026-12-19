@@ -122,6 +122,27 @@ describe('the dependency merge workflow', () => {
     expect(yaml).not.toMatch(/^\s*-?\s*uses:/m);
   });
 
+  test('a behind dependency pull request is asked to rebase, not failed', () => {
+    const root = project({'.github/workflows/ci.yml': CI});
+    setup(root);
+    const run = runLines(workflow(root));
+    const behind = run.indexOf('= "behind" ]');
+    const post = run.indexOf('state=success -f context=forger/verify');
+    expect(behind).toBeGreaterThan(run.indexOf('statuses not green'));
+    expect(behind).toBeLessThan(post);
+    expect(run.slice(behind, post)).toContain('gh pr comment "$oldest" --body "@dependabot rebase"');
+    expect(run.slice(behind, post)).toContain('exit 0');
+  });
+
+  test('one run asks at most one pull request to rebase', () => {
+    const root = project({'.github/workflows/ci.yml': CI});
+    setup(root);
+    const run = runLines(workflow(root));
+    expect(run).toContain('pulls?state=open&base=$base&sort=created&direction=asc');
+    expect(run).toContain('oldest=$n; break');
+    expect(run.match(/@dependabot rebase/g)).toHaveLength(1);
+  });
+
   test('forger own repository holds the generated file', () => {
     expect(readFileSync(join(REPO, DEPENDENCY_MERGE_PATH), 'utf-8')).toBe(dependencyMergeFile(REPO) as string);
   });
