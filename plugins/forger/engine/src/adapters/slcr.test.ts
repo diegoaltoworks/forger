@@ -15,8 +15,8 @@ describe('parseCheckSpecs', () => {
   test('reads each requirement state per spec file from recorded output', () => {
     const specs = parseCheckSpecs(fixture('check.json'));
     expect(specs).toHaveLength(1);
-    expect(specs[0].file).toBe('SPEC.slcr.yml');
-    expect(specs[0].requirements.map(r => `${r.id}:${r.state}`)).toEqual([
+    expect(specs[0]?.file).toBe('SPEC.slcr.yml');
+    expect(specs[0]?.requirements.map(r => `${r.id}:${r.state}`)).toEqual([
       'REQ-001:unsatisfied', 'REQ-002:unsatisfied', 'REQ-003:satisfied', 'REQ-004:satisfied', 'REQ-005:unsatisfied', 'REQ-006:satisfied', 'REQ-007:satisfied',
     ]);
   });
@@ -91,7 +91,7 @@ describe('slcrProvider on a real repository', () => {
       expect(seen).toHaveLength(1);
       expect(seen[0]).toContain('forger-spec-base-');
       expect(seen[0]).toEndWith(': on base');
-      expect(existsSync(seen[0].split(': ')[0])).toBe(false);
+      expect(existsSync(seen[0]?.split(': ')[0] ?? '')).toBe(false);
     } finally {
       rmSync(root, {recursive: true, force: true});
     }

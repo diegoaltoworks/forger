@@ -102,7 +102,7 @@ describe('tierFor', () => {
     const p = backlogOf({t: {status: 'not_started', priority: 'P0', effort: 'medium'}});
     expect(tierFor(p, config, 't')).toEqual({
       model: p0.model,
-      budget: p0.budget * config.effort_multiplier.medium,
+      budget: p0.budget * (config.effort_multiplier.medium ?? Number.NaN),
     });
   });
 
@@ -110,7 +110,7 @@ describe('tierFor', () => {
     const p = backlogOf({t: {status: 'not_started', priority: 'P2', effort: 'small'}});
     expect(tierFor(p, config, 't')).toEqual({
       model: fallback.model,
-      budget: fallback.budget * config.effort_multiplier.small,
+      budget: fallback.budget * (config.effort_multiplier.small ?? Number.NaN),
     });
   });
 
@@ -122,7 +122,7 @@ describe('tierFor', () => {
   test('large effort applies the large multiplier', () => {
     const p = backlogOf({t: {status: 'not_started', priority: 'P0', effort: 'large'}});
     expect(tierFor(p, config, 't').budget).toBe(
-      p0.budget * config.effort_multiplier.large,
+      p0.budget * (config.effort_multiplier.large ?? Number.NaN),
     );
   });
 

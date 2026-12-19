@@ -111,7 +111,7 @@ export const CHECKS: Record<string, (ctx: CheckContext) => Finding[] | CheckOutp
   },
   ui: ctx => runUiCheckOutput(ctx.projectRoot, ctx.run),
   a11y: ctx => runA11yCheckOutput(ctx.projectRoot, ctx.browser),
-  hooks: ctx => runHooksCheck(ctx.projectRoot, ctx.harness),
+  hooks: ctx => runHooksCheck(ctx.projectRoot, ctx.harness, ctx.pluginRoot ? {...process.env, FORGER_PLUGIN_ROOT: ctx.pluginRoot} : process.env),
   commands: ctx => (ctx.pluginRoot && ctx.harness ? runCommandsCheck(ctx.projectRoot, commandFilePaths(ctx.pluginRoot, ctx.harness), ctx.run) : []),
   models: ctx => runModelsCheck(loadConfig(ctx.projectRoot), ctx.harness),
   tracker: ctx => {
@@ -204,7 +204,8 @@ export function hooksGateProblems(projectRoot: string, pluginRoot: string, harne
   const lockPath = forgerPath(projectRoot, LOCK_PATH);
   if (!existsSync(lockPath)) return [];
   if (!checksToRun(loadPacks(pluginRoot), parseLock(readFileSync(lockPath, 'utf-8'))).includes('hooks')) return [];
-  return applyWaivers(runHooksCheck(projectRoot, harness), loadWaivers(projectRoot)).violations;
+  // The engine exports its own plugin folder to the workers it starts, so that is the engine the line resolves to for them.
+  return applyWaivers(runHooksCheck(projectRoot, harness, {...process.env, FORGER_PLUGIN_ROOT: pluginRoot}), loadWaivers(projectRoot)).violations;
 }
 
 /** The sentence `run` and `orient` give for a red hooks gate; null when it is green. */

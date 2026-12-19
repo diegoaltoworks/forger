@@ -27,6 +27,7 @@ function worktreeSection(config: WorkloopConfig, pick: string): string {
     '## Your worktree',
     `- You are already in your own worktree, on the branch \`feat/${pick}\` made from ${config.base_branch}. Do not create or switch branches, and never touch another checkout.`,
     `- Before you push, and again before you merge if ${config.base_branch} moved, run \`bun plugins/forger/bin/work.ts rebase --ticket ${pick} --json\`. On \`conflict\` resolve it by hand, once, re-run the gates and push; if it still conflicts, stop and say so.`,
+    '- When a type check names files that no longer exist, clear the generated type caches and run it again.',
   ].join('\n');
 }
 

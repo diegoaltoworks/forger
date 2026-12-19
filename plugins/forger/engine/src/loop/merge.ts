@@ -177,7 +177,10 @@ export async function mergePr(run: CommandRunner, opts: MergeOptions): Promise<M
     } catch (e) {
       held = `PR #${opts.pr}: its changed files could not be read to check for guard files (${(e as Error).message}); the owner merges it`;
     }
-    if (held) return result(opts.pr, null, held);
+    if (held) {
+      labelOwnerReview(run, opts);
+      return result(opts.pr, null, held);
+    }
   }
   if (opts.ticketNaming === 'key-in-title') {
     const refused = closingReferenceRefusal(opts.ticketNaming, bodyOf(run, opts.pr));

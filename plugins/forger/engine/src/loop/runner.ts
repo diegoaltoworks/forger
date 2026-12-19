@@ -30,6 +30,7 @@ import type {StoredPlan} from '../pipeline';
 import {type IterationContext, type Placement, closeOrphan, runIteration} from './iteration';
 import {conflictAfterAttempt, folderMapFrom} from './parallel';
 import {inWorktree} from './worktree';
+import {sandboxCopyCommand} from './copy-command';
 import {worktreeWorkspace, type WorkspaceSandbox} from './worktree-workspace';
 import {pidAlive, RunnerLock} from './lock';
 import {draftAcceptanceRule} from './criteria';
@@ -775,11 +776,13 @@ export class AutomationRunner {
     if (made.reused) this.logger.log('INFO', `Using the worktree already at ${cwd} for ${ticket}`);
     if (made.restarted) this.logger.log('INFO', `The branch of ${ticket} had no commit of its own: started again from ${this.config.base_branch}`);
     let keepFailed: string | null = null;
+    const start = this.sandbox.start;
     return {
       ticket,
       cwd,
       gitRunner: inWorktree(this.gitRunner, cwd),
       abort,
+      install: start ? sandboxCopyCommand({start: spec => start.call(this.sandbox, spec)}, {readOnly: false, timeoutMs: this.config.limits.timeoutMinutes * 60_000, graceMs: this.config.limits.killGraceSeconds * 1000}) : undefined,
       conflicts: () => conflictAfterAttempt(this.gitCapture, o),
       keepWork: () => {
         const kept = this.sandbox.keep?.(o) ?? {kept: false, error: null};

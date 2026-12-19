@@ -5,7 +5,7 @@
  * stops the call. The file is forger's own, so installing writes it whole.
  */
 
-import {EARLIER_HOOK_LINE, HOOK_LINE_MARK} from '../hooks';
+import {EARLIER_HOOK_LINE, HOOK_LINE_MARK, hookCommandLine} from '../hooks';
 import type {HarnessHooks} from '../ports';
 import {HOOK_COMMAND} from './claude-hooks';
 
@@ -45,5 +45,5 @@ export const opencodeHooks: HarnessHooks = {
   path: OPENCODE_PLUGIN,
   installed: settings => settings !== null && settings.includes('ForgerGuard') && HOOK_COMMAND.test(settings.replace(/\\"/g, '"')),
   failsClosed: settings => settings !== null && settings.includes(HOOK_LINE_MARK),
-  install: (settings, command) => (opencodeHooks.installed(settings) && !(settings as string).includes(`COMMAND = ${JSON.stringify(EARLIER_HOOK_LINE)}`) ? (settings as string) : opencodePlugin(command)),
+  install: (settings, command) => (opencodeHooks.installed(settings) && ![EARLIER_HOOK_LINE, hookCommandLine(EARLIER_HOOK_LINE)].some(l => (settings as string).includes(`COMMAND = ${JSON.stringify(l)}`)) ? (settings as string) : opencodePlugin(command)),
 };

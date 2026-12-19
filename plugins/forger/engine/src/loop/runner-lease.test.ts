@@ -53,21 +53,21 @@ function twoEngines() {
 describe('AutomationRunner with the state on a branch', () => {
   test('one engine runs, the other refuses while the lease is live, and takes over after the TTL', async () => {
     const {clones, engine} = twoEngines();
-    gitStateStore({repo: clones[0]}).claimLease({self: 'crashed', host: 'h0', ttlSeconds: 900, now: new Date(T0)});
+    gitStateStore({repo: clones[0]!}).claimLease({self: 'crashed', host: 'h0', ttlSeconds: 900, now: new Date(T0)});
 
-    expect(await engine(clones[1], 'b', () => T0 + 60_000).run(1)).toBe(false);
-    expect(await engine(clones[1], 'b', () => T0 + 901_000).run(1)).toBe(true);
+    expect(await engine(clones[1]!, 'b', () => T0 + 60_000).run(1)).toBe(false);
+    expect(await engine(clones[1]!, 'b', () => T0 + 901_000).run(1)).toBe(true);
 
-    const events = gitStateStore({repo: clones[0]}).readEvents();
+    const events = gitStateStore({repo: clones[0]!}).readEvents();
     expect(events).toContain('"event":"lease_takeover"');
     expect(events).toContain('crashed');
   });
 
   test('releases the lease when the loop ends, so the next engine acquires at once', async () => {
     const {clones, engine} = twoEngines();
-    expect(await engine(clones[0], 'a', () => T0).run(1)).toBe(true);
-    expect(gitStateStore({repo: clones[1]}).readLease()).toBe(null);
-    expect(await engine(clones[1], 'b', () => T0 + 1000).run(1)).toBe(true);
+    expect(await engine(clones[0]!, 'a', () => T0).run(1)).toBe(true);
+    expect(gitStateStore({repo: clones[1]!}).readLease()).toBe(null);
+    expect(await engine(clones[1]!, 'b', () => T0 + 1000).run(1)).toBe(true);
   });
 });
 

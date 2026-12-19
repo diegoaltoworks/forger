@@ -46,7 +46,7 @@ describe('publicEntryFindings', () => {
     const out = publicEntryFindings([...tree, f('src/b/use.ts', "\nimport {x} from '../a/inner';")], config);
     expect(out).toHaveLength(1);
     expect(out[0]).toMatchObject({file: 'src/b/use.ts', line: 2, opinion: PUBLIC_ENTRY_OPINION});
-    expect(out[0].detail).toContain('src/a/index.ts');
+    expect(out[0]?.detail).toContain('src/a/index.ts');
   });
 
   test.each([

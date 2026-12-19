@@ -27,7 +27,7 @@ function fake(answers: Record<string, string>, seen: string[] = []): CommandRunn
   return cmd => {
     seen.push(cmd);
     if (!(cmd in answers)) throw new Error(`unexpected: ${cmd}`);
-    return answers[cmd];
+    return answers[cmd] ?? '';
   };
 }
 

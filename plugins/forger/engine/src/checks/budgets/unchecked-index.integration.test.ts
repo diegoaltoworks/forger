@@ -3,11 +3,11 @@ import {resolve} from 'path';
 
 const ENGINE = resolve(import.meta.dir, '../../..');
 
-test('no source file reads an index unchecked', () => {
+test('no file reads an index unchecked', () => {
   const run = Bun.spawnSync(['bunx', 'tsc', '--noEmit', '--noUncheckedIndexedAccess', '-p', '.'], {cwd: ENGINE});
   const errors = run.stdout
     .toString()
     .split('\n')
-    .filter((line) => line.includes('error TS') && !line.includes('.test.ts('));
+    .filter((line) => line.includes('error TS'));
   expect(errors).toEqual([]);
 }, 120_000);

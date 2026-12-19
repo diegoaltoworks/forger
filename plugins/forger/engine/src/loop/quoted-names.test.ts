@@ -112,7 +112,7 @@ export function unquotedNames(line: string): string[] {
   const found: string[] = [];
   const template = /`[^`]*\b(?:git|gh) [^`]*`/g;
   for (const t of rest.match(template) ?? []) {
-    for (const m of t.matchAll(/\$\{([^}]*)\}/g)) if (NAMED.test(m[1]) && !QUOTING.test(m[1])) found.push(m[1]);
+    for (const m of t.matchAll(/\$\{([^}]*)\}/g)) if (NAMED.test(m[1]!) && !QUOTING.test(m[1]!)) found.push(m[1]!);
   }
   return found;
 }

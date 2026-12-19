@@ -36,9 +36,9 @@ test('run-logged keeps an argument that holds a space as one argument', async ()
   const log = join(d, 'log.jsonl');
   await runLogged(['--file', log, '--', 'printf', '%s|', 'one two', 'three']);
   const [run] = parseCommandLog(readFileSync(log, 'utf-8'));
-  expect(run.exit).toBe(0);
-  expect(run.output).toBe('one two|three|');
-  expect(run.command).toBe(`printf '%s|' 'one two' three`);
+  expect(run?.exit).toBe(0);
+  expect(run?.output).toBe('one two|three|');
+  expect(run?.command).toBe(`printf '%s|' 'one two' three`);
 });
 
 test('run-logged records the folder a command ran in, relative to the copy', async () => {
@@ -56,9 +56,9 @@ test('run-logged keeps the result lines of a long output and marks the record tr
   const log = join(d, 'log.jsonl');
   await runLogged(['--file', log, '--', `echo '(pass) early test'; head -c 300000 /dev/zero | tr '\\0' x`]);
   const [run] = parseCommandLog(readFileSync(log, 'utf-8'));
-  expect(run.truncated).toBe(true);
-  expect(run.output).toContain('(pass) early test');
-  expect(run.output.length).toBeLessThan(201_000);
+  expect(run?.truncated).toBe(true);
+  expect(run?.output).toContain('(pass) early test');
+  expect(run?.output.length).toBeLessThan(201_000);
 });
 
 test('run-logged adds the command and its seconds, without the output, to the log of the run', async () => {
@@ -66,7 +66,7 @@ test('run-logged adds the command and its seconds, without the output, to the lo
   const runLog = join(d, 'output', 'commands-1.jsonl');
   await runLogged(['--file', join(d, 'log.jsonl'), '--run-log', runLog, '--', 'echo hello']);
   const [run] = parseCommandLog(readFileSync(runLog, 'utf-8'));
-  expect(run.command).toBe('echo hello');
-  expect(run.output).toBe('');
-  expect(run.seconds).toBeGreaterThanOrEqual(0);
+  expect(run?.command).toBe('echo hello');
+  expect(run?.output).toBe('');
+  expect(run?.seconds).toBeGreaterThanOrEqual(0);
 });

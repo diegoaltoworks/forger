@@ -40,12 +40,12 @@ describe('check docs fails a paragraph that two pages share', () => {
   test('reports the later page with the home of the paragraph', () => {
     const f = checkRepeated(pages);
     expect(f.map(x => [x.file, x.line, x.opinion])).toEqual([['docs/reference/b.md', 3, REPEATED_OPINION]]);
-    expect(f[0].detail).toContain('docs/a.md:3');
+    expect(f[0]?.detail).toContain('docs/a.md:3');
   });
   test('a short paragraph, a repeat inside one page, and a plan are not findings', () => {
     expect(checkRepeated([{file: 'docs/a.md', text: 'Short text here.\n\nShort text here.\n'}, {file: 'docs/b.md', text: 'Short text here.\n'}])).toEqual([]);
     expect(checkRepeated([{file: 'docs/a.md', text: `${long}\n\n${long}\n`}])).toEqual([]);
-    expect(checkRepeated([pages[0], {file: 'docs/plan-x.md', text: pages[0].text}])).toEqual([]);
+    expect(checkRepeated([...pages.slice(0, 1), {file: 'docs/plan-x.md', text: pages[0]?.text ?? ''}])).toEqual([]);
   });
 });
 

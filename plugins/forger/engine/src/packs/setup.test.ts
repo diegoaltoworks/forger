@@ -4,7 +4,7 @@ import {tmpdir} from 'os';
 import {join, resolve} from 'path';
 
 import {claudeHarness, codexHarness, copilotHarness, opencodeHarness} from '../adapters';
-import {EARLIER_HOOK_LINE} from '../hooks';
+import {EARLIER_HOOK_LINE, hookCommandLine} from '../hooks';
 import {formatJiraSetupNote, jiraSetupNote} from '../tracker';
 import {sha256} from './packs';
 import {commandFilePaths, findBaseBranch, formatSetup, gitignoreLines, mergeGitignore, relocatableGates, renderConfig, runSetup, HOOK_COMMAND_LINE, trackedRuntimeFiles, formatTrackedRuntime, withCheck, workerCommandsSource, ownSessionNote} from './setup';
@@ -115,7 +115,7 @@ describe('runSetup', () => {
     const root = emptyProject();
     runSetup(root, PLUGIN_ROOT, {gates: 'make test'});
     const config = JSON.parse(readFileSync(join(root, '.forger/workloop.config.json'), 'utf-8'));
-    expect(config.gates).toBe('make test && bun "$FORGER_PLUGIN_ROOT/bin/work.ts" check');
+    expect(config.gates).toBe('make test && bun "${FORGER_PLUGIN_ROOT:-$HOME/.forger/engine/plugins/forger}/bin/work.ts" check');
     expect(config.gates).not.toContain(PLUGIN_ROOT);
   });
 
@@ -339,12 +339,13 @@ describe('setup --harness', () => {
 
 describe('relocatableGates', () => {
   test('swaps an absolute check command for the variable form', () => {
-    expect(relocatableGates('make test && bun /opt/a/plug/bin/work.ts check')).toBe('make test && bun "$FORGER_PLUGIN_ROOT/bin/work.ts" check');
-    expect(relocatableGates('bun "/opt/p/bin/work.ts" check')).toBe('bun "$FORGER_PLUGIN_ROOT/bin/work.ts" check');
+    expect(relocatableGates('make test && bun /opt/a/plug/bin/work.ts check')).toBe('make test && bun "${FORGER_PLUGIN_ROOT:-$HOME/.forger/engine/plugins/forger}/bin/work.ts" check');
+    expect(relocatableGates('bun "/opt/p/bin/work.ts" check')).toBe('bun "${FORGER_PLUGIN_ROOT:-$HOME/.forger/engine/plugins/forger}/bin/work.ts" check');
   });
-  test('leaves a relative or variable form alone', () => {
+  test('swaps the bare variable form for the fallback form and leaves a relative or fallback form alone', () => {
+    expect(relocatableGates('bun "$FORGER_PLUGIN_ROOT/bin/work.ts" check')).toBe('bun "${FORGER_PLUGIN_ROOT:-$HOME/.forger/engine/plugins/forger}/bin/work.ts" check');
+    expect(relocatableGates('bun "${FORGER_PLUGIN_ROOT:-$HOME/.forger/engine/plugins/forger}/bin/work.ts" check')).toBe('bun "${FORGER_PLUGIN_ROOT:-$HOME/.forger/engine/plugins/forger}/bin/work.ts" check');
     expect(relocatableGates('bun plugins/forger/bin/work.ts check')).toBe('bun plugins/forger/bin/work.ts check');
-    expect(relocatableGates('bun "$FORGER_PLUGIN_ROOT/bin/work.ts" check')).toBe('bun "$FORGER_PLUGIN_ROOT/bin/work.ts" check');
   });
 });
 
@@ -419,6 +420,8 @@ describe('setup and the earlier hook line', () => {
   const FILES: Record<string, string> = {claude: '.claude/settings.json', codex: '.codex/hooks.json', copilot: '.github/hooks/forger.json', opencode: '.opencode/plugins/forger-guard.js'};
   const harnesses = {claude: claudeHarness, codex: codexHarness, copilot: copilotHarness, opencode: opencodeHarness};
 
+  const fileOf = (id: string): string => FILES[id] ?? '';
+
   function earlier(id: string): string {
     const hooks = harnesses[id as keyof typeof harnesses].hooks!;
     if (id === 'copilot') return JSON.stringify({version: 1, hooks: {preToolUse: [{type: 'command', bash: EARLIER_HOOK_LINE, timeoutSec: 30}]}}, null, 2) + '\n';
@@ -428,8 +431,8 @@ describe('setup and the earlier hook line', () => {
 
   function setup(id: string, text: string): {root: string; entry: string | undefined} {
     const root = emptyProject();
-    mkdirSync(join(root, FILES[id].split('/').slice(0, -1).join('/')), {recursive: true});
-    writeFileSync(join(root, FILES[id]), text);
+    mkdirSync(join(root, fileOf(id).split('/').slice(0, -1).join('/')), {recursive: true});
+    writeFileSync(join(root, fileOf(id)), text);
     const result = runSetup(root, PLUGIN_ROOT, {harness: harnesses[id as keyof typeof harnesses]});
     return {root, entry: result.files.find(f => f.path === FILES[id])?.action};
   }
@@ -437,7 +440,7 @@ describe('setup and the earlier hook line', () => {
   test('setup replaces the earlier hook line and keeps a project\'s own line', () => {
     for (const id of Object.keys(FILES)) {
       const {root, entry} = setup(id, earlier(id));
-      const text = readFileSync(join(root, FILES[id]), 'utf-8');
+      const text = readFileSync(join(root, fileOf(id)), 'utf-8');
       expect(entry).toBe('written');
       expect(text).toContain('forger hook could not run');
       expect(harnesses[id as keyof typeof harnesses].hooks!.failsClosed(text)).toBe(true);
@@ -448,14 +451,31 @@ describe('setup and the earlier hook line', () => {
     const own = JSON.stringify({hooks: {PreToolUse: [{matcher: 'Bash', hooks: [{type: 'command', command: 'bun "$CLAUDE_PROJECT_DIR"/x/work.ts hook'}]}]}}, null, 2) + '\n';
     const kept = setup('claude', own);
     expect(kept.entry).toBe('kept');
-    expect(readFileSync(join(kept.root, FILES.claude), 'utf-8')).toBe(own);
+    expect(readFileSync(join(kept.root, fileOf('claude')), 'utf-8')).toBe(own);
     expect(claudeHarness.hooks!.failsClosed(own)).toBe(false);
+  });
+
+  test('setup replaces a hook line that names the bare variable, in both forms, and keeps any other line', () => {
+    for (const bare of [EARLIER_HOOK_LINE, hookCommandLine(EARLIER_HOOK_LINE)]) {
+      for (const id of ['claude', 'codex', 'copilot']) {
+        const text = id === 'copilot' ? JSON.stringify({version: 1, hooks: {preToolUse: [{type: 'command', bash: bare, timeoutSec: 30}]}}) : JSON.stringify({hooks: {PreToolUse: [{matcher: 'Bash', hooks: [{type: 'command', command: bare}]}]}});
+        const {root, entry} = setup(id, text);
+        const written = readFileSync(join(root, FILES[id] ?? ''), 'utf-8');
+        expect(entry).toBe('written');
+        expect(written).toContain('${FORGER_PLUGIN_ROOT:-$HOME/.forger/engine/plugins/forger}');
+        expect(written).not.toContain('"$FORGER_PLUGIN_ROOT/bin');
+      }
+    }
+    const own = JSON.stringify({hooks: {PreToolUse: [{matcher: 'Bash', hooks: [{type: 'command', command: 'bun "$FORGER_PLUGIN_ROOT/bin/work.ts" hook --extra'}]}]}}, null, 2) + '\n';
+    const kept = setup('claude', own);
+    expect(kept.entry).toBe('kept');
+    expect(readFileSync(join(kept.root, FILES.claude ?? ''), 'utf-8')).toBe(own);
   });
 
   test('a fresh install writes the line that fails closed', () => {
     const root = emptyProject();
     runSetup(root, PLUGIN_ROOT, {harness: claudeHarness});
-    expect(JSON.parse(readFileSync(join(root, FILES.claude), 'utf-8')).hooks.PreToolUse[0].hooks[0].command).toBe(HOOK_COMMAND_LINE);
+    expect(JSON.parse(readFileSync(join(root, fileOf('claude')), 'utf-8')).hooks.PreToolUse[0].hooks[0].command).toBe(HOOK_COMMAND_LINE);
   });
 });
 

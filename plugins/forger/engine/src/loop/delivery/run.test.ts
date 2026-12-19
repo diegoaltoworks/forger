@@ -129,7 +129,7 @@ describe('runDelivery', () => {
   test('a command past its limit is reported as a timeout', () => {
     const s = scene({exits: {smoke: 124}});
     runDelivery(s.deps);
-    expect(s.events[0].reason).toContain('ran past its');
+    expect(s.events[0]?.reason).toContain('ran past its');
   });
 
   test('without the delivery pack a merge runs no command and records no delivery event', () => {

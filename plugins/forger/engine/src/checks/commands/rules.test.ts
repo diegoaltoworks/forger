@@ -28,10 +28,10 @@ describe('commandsProblems', () => {
       ['b/SKILL.md', 'command-ignored'],
       ['c/SKILL.md', 'command-untracked']
     ]);
-    expect(problems[0].detail).toContain('work.ts setup');
-    expect(problems[1].detail).toContain('ignore rules');
-    expect(problems[1].detail).toContain('git add b/SKILL.md');
-    expect(problems[2].detail).toContain('git add c/SKILL.md');
+    expect(problems[0]?.detail).toContain('work.ts setup');
+    expect(problems[1]?.detail).toContain('ignore rules');
+    expect(problems[1]?.detail).toContain('git add b/SKILL.md');
+    expect(problems[2]?.detail).toContain('git add c/SKILL.md');
   });
 
   test('a harness with no command files has no problem', () => {
@@ -88,7 +88,7 @@ describe('runCommandsCheck', () => {
     const paths = commandFilePaths(pluginRoot, codexHarness);
     expect(paths.length).toBeGreaterThan(3);
     const root = repo(paths.slice(0, 3));
-    const facts = commandFileFacts(root, paths, gitSays([paths[0]], [paths[1]]));
+    const facts = commandFileFacts(root, paths, gitSays(paths.slice(0, 1), paths.slice(1, 2)));
     expect(facts.slice(0, 4).map(f => f.state)).toEqual(['tracked', 'ignored', 'untracked', 'missing']);
   });
 });

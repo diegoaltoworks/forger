@@ -52,7 +52,7 @@ describe('the hook for a worker', () => {
     const env = {...workerEnv('issue-7', 3), GH_TOKEN: 'fixture-gh-value-1', JIRA_API_TOKEN: 'fixture-jira-value-2'};
     runHook(bash(root, 'gh pr merge 7 --squash # fixture-gh-value-1 fixture-jira-value-2'), env, spy, now);
     expect(appended).toHaveLength(1);
-    expect(appended[0].reason).toBe('merge: gh pr merge 7 --squash # [redacted] [redacted]');
+    expect(appended[0]?.reason).toBe('merge: gh pr merge 7 --squash # [redacted] [redacted]');
   });
 
   test('a refusal is recorded as worker_denied, and events --json lists it', async () => {

@@ -28,16 +28,18 @@ export function hostCopyCommand(run: CommandRunner): CopyCommand {
 }
 
 export interface SandboxCopyOptions {
-  /** The ref of origin the copy is, which a sandbox that leaves the host checks out itself. */
-  ref: string;
+  /** The ref of origin the copy is, which a sandbox that leaves the host checks out itself; absent for a worker's worktree. */
+  ref?: string | undefined;
+  /** False for a command that writes to its folder, such as an install in a worker's worktree; true when absent. */
+  readOnly?: boolean | undefined;
   timeoutMs: number;
   graceMs: number;
 }
 
-/** Through the sandbox port, read-only, at the pull request's ref. */
-export function sandboxCopyCommand(sandbox: Sandbox, options: SandboxCopyOptions): CopyCommand {
+/** Through the sandbox port, read-only unless asked otherwise, at the pull request's ref when one is given. */
+export function sandboxCopyCommand(sandbox: Pick<Sandbox, 'start'>, options: SandboxCopyOptions): CopyCommand {
   return async (command, dir) => {
-    const done = await sandbox.start({command: 'sh', args: ['-c', command], cwd: dir, input: '', timeoutMs: options.timeoutMs, graceMs: options.graceMs, readOnly: true, ref: options.ref}).result;
+    const done = await sandbox.start({command: 'sh', args: ['-c', command], cwd: dir, input: '', timeoutMs: options.timeoutMs, graceMs: options.graceMs, readOnly: options.readOnly ?? true, ...(options.ref === undefined ? {} : {ref: options.ref})}).result;
     const ok = done.exitCode === 0 && !done.timedOut;
     return {ok, output: ok ? done.output : `Command failed: ${command}${done.timedOut ? ' (timed out)' : ''}\n${done.output}`};
   };

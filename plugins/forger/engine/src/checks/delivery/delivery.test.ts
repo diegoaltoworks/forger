@@ -77,8 +77,8 @@ describe('runDeliveryCheck', () => {
     expect(findings).toEqual([]);
     expect(gaps).toHaveLength(1);
     expect(gaps[0]).toMatchObject({file: '.forger/deliver.json', opinion: 'delivery.checked-after-merge', modality: 'SHOULD'});
-    expect(gaps[0].detail).toContain('not configured');
-    expect(gaps[0].detail).toContain('exits 0 when the delivered build works');
+    expect(gaps[0]?.detail).toContain('not configured');
+    expect(gaps[0]?.detail).toContain('exits 0 when the delivered build works');
   });
 
   test("a project's own check is no gap", () => {

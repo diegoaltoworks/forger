@@ -15,15 +15,15 @@ export function fakeGithub(repoLabels: string[], issueLabels: string[]) {
     if (cmd.startsWith('gh label list')) return [...repo].join('\n');
     const create = /^gh label create '([^']+)'/.exec(cmd);
     if (create) {
-      repo.add(create[1]);
+      repo.add(create[1]!);
       return '';
     }
     if (cmd.startsWith('gh issue view')) return [...issue].join('\n');
     const edit = /^gh issue edit \d+ --add-label '([^']+)' --remove-label '([^']+)'/.exec(cmd);
     if (edit) {
-      if (!repo.has(edit[1])) throw new Error(`'${edit[1]}' not found`);
-      issue.delete(edit[2]);
-      issue.add(edit[1]);
+      if (!repo.has(edit[1]!)) throw new Error(`'${edit[1]}' not found`);
+      issue.delete(edit[2]!);
+      issue.add(edit[1]!);
     }
     return '';
   };

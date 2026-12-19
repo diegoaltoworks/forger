@@ -81,7 +81,8 @@ describe('checkFixHasTest', () => {
     expect(checkFixHasTest(['fix(x): b'], ['tests/case.ts'], config)).toEqual([]);
   });
   test('fails a fix with no test and quotes the commit', () => {
-    const [f] = checkFixHasTest(['fix: b'], ['src/a.ts'], config);
+    const f = checkFixHasTest(['fix: b'], ['src/a.ts'], config)[0];
+    if (!f) throw new Error('no finding');
     expect(f).toMatchObject({file: '.', rule: 'fix-without-test', opinion: 'testing.fix-with-test'});
     expect(f.detail).toContain('fix: b');
   });
@@ -212,8 +213,8 @@ describe('coverage', () => {
   }
 
   test('a drop reports both numbers', () => {
-    expect(checkCoverage({lines: 8000, functions: null}, {line_coverage: 87.31}, 'b.json')[0].detail).toContain('80.00%');
-    expect(checkCoverage({lines: 8000, functions: null}, {line_coverage: 87.31}, 'b.json')[0].detail).toContain('87.31%');
+    expect(checkCoverage({lines: 8000, functions: null}, {line_coverage: 87.31}, 'b.json')[0]?.detail).toContain('80.00%');
+    expect(checkCoverage({lines: 8000, functions: null}, {line_coverage: 87.31}, 'b.json')[0]?.detail).toContain('87.31%');
   });
 
   const next: Array<[string, number, number | null, number | null]> = [
@@ -261,8 +262,8 @@ describe('coverage by file and function', () => {
     const cfg = {...config, coverage_floor: {lines: 90, functions: 90}};
     const found = checkFloor(files(), cfg);
     expect(found.map(f => f.file)).toEqual(['src/a.ts']);
-    expect(found[0].detail).toContain('lines 8/10');
-    expect(found[0].detail).toContain('functions 2/4');
+    expect(found[0]?.detail).toContain('lines 8/10');
+    expect(found[0]?.detail).toContain('functions 2/4');
     expect(checkFloor(files(), config)).toEqual([]);
     const excluded = {...cfg, coverage_exclude: [{path: 'src/a.ts', reason: 'entry point'}]};
     expect(checkFloor(files(), excluded)).toEqual([]);

@@ -123,8 +123,8 @@ describe('desk', () => {
     const found = await items({issues: [{number: 3, title: 'a report', labels: []}, {number: 5, title: 'queued', labels: ['ready-for-agent']}]});
     const untriaged = found.filter(i => i.kind === 'untriaged');
     expect(untriaged.map(i => i.number)).toEqual([3]);
-    expect(untriaged[0].answer).toEqual([]);
-    expect(untriaged[0].recommendation).toStartWith('triage it');
+    expect(untriaged[0]?.answer).toEqual([]);
+    expect(untriaged[0]?.recommendation).toStartWith('triage it');
   });
 
   test('desk does not move the last-report marker', async () => {

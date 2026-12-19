@@ -69,7 +69,7 @@ describe('catalogue update', () => {
   test('every issue must be closed by a merged PR', () => {
     const text = doc([`| A | hangs | ${I(5)}, ${I(6)} |`], []);
     expect(parseCatalogue(updateCatalogue(text, facts({5: 9, 6: 'closed'}))).open).toHaveLength(1);
-    expect(parseCatalogue(updateCatalogue(text, facts({5: 9, 6: 10}))).fixed[0].prs).toEqual([9, 10]);
+    expect(parseCatalogue(updateCatalogue(text, facts({5: 9, 6: 10}))).fixed[0]?.prs).toEqual([9, 10]);
   });
   test('an issue the tracker does not know leaves the row alone', () => {
     const text = doc([openRow('A', 5)], []);
@@ -175,8 +175,8 @@ describe('an Open row on its own ticket branch', () => {
   test('an Open row whose only open issue is the branch\'s ticket fails the docs check once the branch has an open PR', () => {
     const found = checkCatalogue(own, facts({6: 'open'}), 6, 12);
     expect(found.map(p => p.rule)).toEqual(['catalogue-open-own-ticket']);
-    expect(found[0].detail).toContain('catalogue --update');
-    expect(found[0].detail).toContain('"A"');
+    expect(found[0]?.detail).toContain('catalogue --update');
+    expect(found[0]?.detail).toContain('"A"');
   });
   test('an Open row whose only open issue is the branch\'s ticket passes the docs check before the branch has a PR', () => {
     expect(checkCatalogue(own, facts({6: 'open'}), 6, null)).toEqual([]);

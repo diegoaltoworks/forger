@@ -69,15 +69,15 @@ describe('evaluating assertions', () => {
     const p = page({'.list': el({visible: false}), '.banner': el(), '.gone': el({found: false, visible: false, box: null})});
     const out = evaluateAssertions(parse({visible: ['.list', '.nope'], hidden: ['.banner', '.gone']}), p);
     expect(out.map(f => f.assertion)).toEqual(['visible ".list"', 'visible ".nope"', 'hidden ".banner"']);
-    expect(out[1].detail).toBe('no element matches');
+    expect(out[1]?.detail).toBe('no element matches');
   });
 
   test('a canvas cropped at the bottom is outside the viewport and the failure says by how much', () => {
     const p = page({'canvas': el({box: {x: 0, y: 100, width: 400, height: 260}})});
     const [f] = evaluateAssertions(parse({in_viewport: 'canvas'}), p);
-    expect(f.assertion).toBe('in_viewport "canvas"');
-    expect(f.detail).toContain('60px past the bottom edge');
-    expect(f.detail).toContain('400x300 viewport');
+    expect(f?.assertion).toBe('in_viewport "canvas"');
+    expect(f?.detail).toContain('60px past the bottom edge');
+    expect(f?.detail).toContain('400x300 viewport');
   });
 
   test('an element that is missing, or has no box, cannot be in the viewport', () => {
@@ -99,17 +99,17 @@ describe('evaluating assertions', () => {
     const flat = page({canvas: el({pixels: fill([20, 20, 20])})});
     const varied = page({canvas: el({pixels: [...fill([20, 20, 20]), ...fill([200, 90, 30], 3)]})});
     const a = parse({not_blank: 'canvas'});
-    expect(evaluateAssertions(a, flat)[0].detail).toContain('one flat colour');
+    expect(evaluateAssertions(a, flat)[0]?.detail).toContain('one flat colour');
     expect(evaluateAssertions(a, varied)).toEqual([]);
-    expect(evaluateAssertions(a, page({canvas: el({visible: false})}))[0].detail).toBe('no shown element matches');
+    expect(evaluateAssertions(a, page({canvas: el({visible: false})}))[0]?.detail).toBe('no shown element matches');
   });
 
   test('a desert region rendered green is off-hue; sand is on-hue', () => {
     const a = parse({colour: {selector: '#world', hue: 'orange', tolerance: 10}});
     const green = evaluateAssertions(a, page({'#world': el({pixels: fill([60, 160, 70])})}));
     expect(green).toHaveLength(1);
-    expect(green[0].assertion).toBe('colour "#world"');
-    expect(green[0].detail).toContain('expected orange');
+    expect(green[0]?.assertion).toBe('colour "#world"');
+    expect(green[0]?.detail).toContain('expected orange');
     expect(evaluateAssertions(a, page({'#world': el({pixels: fill([214, 160, 90])})}))).toEqual([]);
   });
 
@@ -126,6 +126,6 @@ describe('evaluating assertions', () => {
   test('a grey region has no dominant hue', () => {
     expect(dominantHue(fill([128, 128, 128]))).toBeNull();
     const [f] = evaluateAssertions(only({colour: [{selector: '#g', label: 'blue', arc: [200, 260], tolerance: 0}]}), page({'#g': el({pixels: fill([128, 128, 128])})}));
-    expect(f.detail).toContain('no dominant hue');
+    expect(f?.detail).toContain('no dominant hue');
   });
 });

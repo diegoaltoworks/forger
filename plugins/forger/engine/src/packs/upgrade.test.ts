@@ -183,7 +183,7 @@ describe('runUpgrade gates', () => {
     writeFileSync(config, '{ "gates": "make test && bun /opt/x/p/bin/work.ts check", "base_branch": "main" }\n');
     const result = runUpgrade(project, plugin('1.0.0', {}));
     expect(result.gates).toBe('rewritten');
-    expect(readFileSync(config, 'utf-8')).toBe('{ "gates": "make test && bun \\"$FORGER_PLUGIN_ROOT/bin/work.ts\\" check", "base_branch": "main" }\n');
+    expect(readFileSync(config, 'utf-8')).toBe('{ "gates": "make test && bun \\"${FORGER_PLUGIN_ROOT:-$HOME/.forger/engine/plugins/forger}/bin/work.ts\\" check", "base_branch": "main" }\n');
     expect(runUpgrade(project, plugin('1.0.0', {})).gates).toBeUndefined();
   });
 });
