@@ -98,6 +98,16 @@ describe('Gates green is decided by the engine', () => {
     expect(b.entries.find(x => x.criterion === 'c1')!.verdict).toBe('met');
   });
 
+  test('Gates green including a named job finds it among commit statuses named "<ci>: <job>"', async () => {
+    const status = (context: string, state: string) => ({__typename: 'StatusContext', context, state});
+    const f = setup('Gates green, including the test job', [[status('ci/circleci: test', 'SUCCESS'), status('ci/circleci: unit-1', 'SUCCESS')]]);
+    const r = await verifyPr(f.run, f.agent, f.opts);
+    expect(r.entries.find(x => x.criterion === 'c1')!.verdict).toBe('met');
+    const other = setup('Gates green, including the test job', [[status('ci/circleci: contest', 'SUCCESS')]]);
+    const o = await verifyPr(other.run, other.agent, other.opts);
+    expect(o.entries.find(x => x.criterion === 'c1')!.verdict).toBe('not_met');
+  });
+
   test('Gates green with no CI runs the gates command and decides from its exit code', async () => {
     const pass = setup('Gates green', [[]]);
     const a = await verifyPr(pass.run, pass.agent, {...pass.opts, gates: 'run-the-gates'});
