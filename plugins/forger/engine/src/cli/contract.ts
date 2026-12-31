@@ -2,7 +2,8 @@ import {existsSync, readFileSync} from 'fs';
 import {join} from 'path';
 
 import {parseCriteria, appendEvent, checkVerdict, terminalEvent, validatePrBody, type Evidence, type VerdictEntry} from '../loop';
-import {attemptReason, CONTRACT_FOR_SLOT, contractForSlot, CONTRACT_NAMES, NO_FACTS, onContractFailure, TEST_FILE, validateContract, type ContractFacts, type ContractName} from '../pipeline';
+import {forgerPath} from '../config';
+import {attemptReason, CONTRACT_FOR_SLOT, contractForSlot, CONTRACT_NAMES, loadDefinition, loadOverlay, mergeOverlay, NO_FACTS, onContractFailure, TEST_FILE, validateContract, type ContractFacts, type ContractName} from '../pipeline';
 import type {Command, CommandContext} from './command';
 
 function lines(out: string): string[] {
@@ -34,6 +35,16 @@ function parseJson(raw: string): {value: unknown} | {problem: string} {
   } catch (e) {
     return {problem: `the result is not valid JSON: ${(e as Error).message}`};
   }
+}
+
+/** The contract the merged pipeline gives the slot, else the slot's own, else a contract named directly. */
+function contractFor(ctx: CommandContext, slot: string): {name: ContractName} | {problem: string} {
+  const merged = mergeOverlay(loadDefinition(ctx.pluginRoot), loadOverlay(forgerPath(ctx.projectRoot, '.forger')));
+  const staged = merged.definition.stages.flatMap(s => s.slots).find(s => s.slot === slot)?.contract;
+  const name = CONTRACT_NAMES.find(c => c === staged) ?? contractForSlot(slot) ?? CONTRACT_NAMES.find(c => c === slot);
+  if (name) return {name};
+  const known = [...new Set([...Object.keys(CONTRACT_FOR_SLOT), ...merged.definition.stages.flatMap(s => s.slots.map(x => x.slot))])];
+  return {problem: [`no contract for slot "${slot}"; slots with one: ${known.join(', ')}`, ...merged.problems].join('\n')};
 }
 
 /** The three contracts the loop already validates; the rest are pure functions of `pipeline`. */
@@ -73,8 +84,14 @@ export const contract: Command = {
       process.exitCode = 1;
     };
     if (!slot || !file) return fail('--slot and --file are required');
-    const name = contractForSlot(slot) ?? (CONTRACT_NAMES.find(c => c === slot) as ContractName | undefined);
-    if (!name) return fail(`no contract for slot "${slot}"; slots with one: ${Object.keys(CONTRACT_FOR_SLOT).join(', ')}`);
+    let found: ReturnType<typeof contractFor>;
+    try {
+      found = contractFor(ctx, slot);
+    } catch (e) {
+      return fail((e as Error).message);
+    }
+    if ('problem' in found) return fail(found.problem);
+    const {name} = found;
     const issueArg = values.issue as string | undefined;
     const issue = issueArg === undefined ? null : Number(issueArg);
     if (issue !== null && !Number.isInteger(issue)) return fail(`--issue must be an issue number, got "${issueArg}"`);

@@ -1,0 +1,18 @@
+{
+  "id": "ci",
+  "version": "1.0.0",
+  "description": "The CI faults a command can decide: runtime versions that disagree and caches that never refresh, with rules for the checks a pull request runs.",
+  "detect": ["dir:.github/workflows", "dir:.circleci"],
+  "files": [
+    {"source": "files/ci.md", "target": ".forger/opinions/ci.md"},
+    {"source": "files/ci.json", "target": ".forger/ci.json"}
+  ],
+  "opinions": [
+    {"id": "ci.one-runtime-version", "rung": "check", "summary": "The version file, the workflows, the install scripts and the images name the same runtime version, and none uses a floating tag.", "check": "ci"},
+    {"id": "ci.cache-refreshes", "rung": "check", "summary": "A cache key that changes only with a lockfile has a restore prefix and a changing part, so the saved cache is replaced.", "check": "ci"},
+    {"id": "ci.one-provider", "rung": "rule", "summary": "One provider runs the pull request checks; a second copy that is always red teaches people to ignore red.", "check": null},
+    {"id": "ci.no-cut-checks", "rung": "rule", "summary": "Never weaken or remove a required check to save money.", "check": null}
+  ],
+  "checks": ["ci"],
+  "slots": []
+}

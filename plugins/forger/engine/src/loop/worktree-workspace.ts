@@ -1,8 +1,20 @@
 /** The workspace half of a sandbox, as a git worktree: what the `host` sandbox does and the runner defaults to. */
 
+import {dirname} from 'path';
+
 import type {CapturingRunner, Sandbox} from '../ports';
 import {finishWorktree, keepUncommittedWork} from './parallel';
-import {createWorktree, worktreePath} from './worktree';
+import {createWorktree, failure, gcBranches, ticketBranch, worktreePath, type WorktreeOptions} from './worktree';
+
+/** A worker's merge leaves its branch, which is checked out until its worktree is gone. */
+function removeMergedBranch(git: CapturingRunner, o: Pick<WorktreeOptions, 'ticket' | 'stateDir'>): void {
+  const run = (cmd: string): string => {
+    const r = git(cmd);
+    if (r.exitCode !== 0) throw new Error(failure(r));
+    return r.stdout;
+  };
+  gcBranches(run, {root: o.stateDir, worktreesDir: dirname(worktreePath(o.stateDir, o.ticket))}, {branch: ticketBranch(o.ticket)});
+}
 
 export type WorkspaceSandbox = Pick<Sandbox, 'prepare' | 'cleanup' | 'keep'> & Partial<Pick<Sandbox, 'start'>>;
 
@@ -17,7 +29,9 @@ export function worktreeWorkspace(git: CapturingRunner): WorkspaceSandbox {
       return keepUncommittedWork(git, request);
     },
     cleanup(request, dropBranch) {
-      return finishWorktree(git, request, dropBranch);
+      const failed = finishWorktree(git, request, dropBranch);
+      if (failed === null && !dropBranch) removeMergedBranch(git, request);
+      return failed;
     },
   };
 }

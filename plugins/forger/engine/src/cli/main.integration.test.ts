@@ -956,6 +956,31 @@ describe('supervisor commands', () => {
     expect(await mergeOf(workerEnv('a', 1))).toEqual({merged: true, events: []});
   });
 
+  test("a worker's merge keeps the worktree the worker runs in", async () => {
+    const root = projectWith({a: {status: 'not_started'}});
+    const verdicts = join(root, mergeConfig({}).paths.verdicts);
+    mkdirSync(verdicts, {recursive: true});
+    writeFileSync(join(verdicts, 'pr-9-abc.json'), JSON.stringify({pr: 9, head: 'abc', decision: 'pass', entries: []}));
+    process.chdir(root);
+    const worktree = join(root, '.forger', 'worktrees', 'a');
+    const calls: string[] = [];
+    let state = 'OPEN';
+    const run: CommandRunner = cmd => {
+      calls.push(cmd);
+      if (cmd.startsWith('gh pr merge')) state = 'MERGED';
+      if (cmd.includes('--jq .headRefName')) return 'feat/a\n';
+      if (cmd.includes('--jq .baseRefName')) return 'main\n';
+      if (cmd.includes('--json headRefName,closingIssuesReferences')) return JSON.stringify({headRefName: 'feat/a', closingIssuesReferences: []});
+      if (cmd.includes('worktree list')) return `worktree ${worktree}\nHEAD x\nbranch refs/heads/feat/a\n`;
+      if (cmd.includes('for-each-ref')) return 'feat/a';
+      if (cmd.includes('rev-parse') && cmd.includes('refs/heads/feat/a')) return 'abc';
+      return cmd.startsWith('gh pr view 9 --json number') ? JSON.stringify({number: 9, state, headRefOid: 'abc', statusCheckRollup: []}) : '';
+    };
+    await capture(['merge', '--pr', '9', '--json'], run, undefined, undefined, workerEnv('a', 1, undefined, undefined, worktree));
+    expect(calls.some(c => c.includes('for-each-ref'))).toBe(true);
+    expect(calls.some(c => c.includes('worktree remove') || c.includes('branch -D'))).toBe(false);
+  });
+
   test('merge of a pull request merged before the call records no owner_merged event', async () => {
     expect(await mergeOf({}, 'MERGED')).toEqual({merged: true, events: []});
   });
