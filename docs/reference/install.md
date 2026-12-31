@@ -300,7 +300,9 @@ confirms them.
 
 Already-onboarded repos keep working with their files in `.claude/` (the legacy
 layout): every command prints one warning naming `migrate`, which moves them to
-`.forger/`. An old config without a `tracker` section gets the GitHub default on
+`.forger/`. `migrate` also rewrites the moved paths in the moved Markdown and in
+the root `AGENTS.md`, `CLAUDE.md` and `README.md`. It lists other tracked lines
+that still name an old path, and ends with the command to run next. An old config without a `tracker` section gets the GitHub default on
 merge. Set `tracker.kind` to `local` or `none` in repos that should stay off
 GitHub Issues. A repo that opts in gets the loop labels from `setup`.
 

@@ -9,10 +9,11 @@
 import {existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync} from 'fs';
 import {join} from 'path';
 
-import {FORGER_DIR, LEGACY_DIR, OWNED, rewriteReferences, toLogical} from '../config';
+import {CONFIG_FILE, DEFAULT_CONFIG, FORGER_DIR, LEGACY_DIR, OWNED, rewriteReferences, toLogical} from '../config';
 import {RunnerLock} from '../loop';
 import type {CommandRunner} from '../ports';
-import {gitignoreLines, mergeGitignore} from '../packs';
+import {gitignoreLines, LOCK_PATH, mergeGitignore} from '../packs';
+import {findStale, rewriteDocs, type StaleReference} from './docs';
 
 export interface Move {
   name: string;
@@ -47,6 +48,23 @@ export interface MigrateResult {
   /** Names left in the legacy folder because `.forger/` already holds them. */
   skipped: string[];
   gitignoreAdded: string[];
+  /** Markdown files whose references now name the new paths. */
+  rewritten: string[];
+  /** Lines of tracked files that still name an old path, left as they are. */
+  stale: StaleReference[];
+  /** Set when `worker_command` is not one of forger's. */
+  workerCommand: {current: string; use: string} | null;
+  /** The command to run next, when something was migrated. */
+  next: string | null;
+}
+
+const nothing = (skipped: string[]): MigrateResult => ({status: 'nothing', moved: [], skipped, gitignoreAdded: [], rewritten: [], stale: [], workerCommand: null, next: null});
+
+/** Pure: the warning for a `worker_command` that runs something other than forger's own. */
+export function foreignWorkerCommand(config: string): MigrateResult['workerCommand'] {
+  const current = (JSON.parse(config) as {worker_command?: unknown}).worker_command;
+  if (typeof current !== 'string' || /^\/?forger[:-]/.test(current)) return null;
+  return {current, use: DEFAULT_CONFIG.worker_command};
 }
 
 export class MigrateRefused extends Error {
@@ -72,7 +90,7 @@ export function runMigrate(projectRoot: string, run: CommandRunner, lockFile: st
   const forgerDir = join(projectRoot, FORGER_DIR);
   const tracked = trackedNames(run(`git ls-files -- ${LEGACY_DIR}`));
   const {moves, skipped} = planMoves(listing(legacyDir), listing(forgerDir), tracked);
-  if (moves.length === 0) return {status: 'nothing', moved: [], skipped, gitignoreAdded: []};
+  if (moves.length === 0) return nothing(skipped);
 
   const holder = new RunnerLock(join(projectRoot, lockFile)).liveHolder();
   if (holder !== null) throw new MigrateRefused(`An engine (pid ${holder}) holds the lock; stop it before migrating`);
@@ -85,7 +103,7 @@ export function runMigrate(projectRoot: string, run: CommandRunner, lockFile: st
     if (!existsSync(to)) renameSync(from, to);
   }
 
-  for (const file of ['workloop.config.json', 'testing.json']) {
+  for (const file of [CONFIG_FILE, 'testing.json']) {
     const path = join(forgerDir, file);
     if (existsSync(path)) rewriteFile(path);
   }
@@ -100,7 +118,21 @@ export function runMigrate(projectRoot: string, run: CommandRunner, lockFile: st
   const merged = mergeGitignore(existsSync(ignorePath) ? readFileSync(ignorePath, 'utf-8') : '', gitignoreLines(FORGER_DIR));
   if (merged.added.length > 0) writeFileSync(ignorePath, merged.text);
 
-  return {status: 'migrated', moved: moves.map(m => m.name), skipped, gitignoreAdded: merged.added};
+  const moved = new Set(moves.map(m => m.name));
+  const rewritten = rewriteDocs(projectRoot, moved);
+  const configPath = join(forgerDir, CONFIG_FILE);
+
+  return {
+    status: 'migrated',
+    moved: [...moved],
+    skipped,
+    gitignoreAdded: merged.added,
+    rewritten,
+    stale: findStale(run, moved),
+    workerCommand: existsSync(configPath) ? foreignWorkerCommand(readFileSync(configPath, 'utf-8')) : null,
+    // `setup --upgrade` needs the lock that only `setup` writes.
+    next: existsSync(join(projectRoot, LOCK_PATH)) ? 'forger setup --upgrade' : 'forger setup',
+  };
 }
 
 export function formatMigrate(r: MigrateResult): string {
@@ -108,5 +140,9 @@ export function formatMigrate(r: MigrateResult): string {
   const lines = r.moved.map(n => `moved   ${LEGACY_DIR}/${n} -> ${FORGER_DIR}/${n}`);
   lines.push(...r.skipped.map(n => `kept    ${LEGACY_DIR}/${n} (${FORGER_DIR}/${n} already exists)`));
   lines.push(...r.gitignoreAdded.map(l => `ignored ${l}`));
+  lines.push(...r.rewritten.map(f => `updated ${f}`));
+  lines.push(...r.stale.map(s => `stale   ${s.path}:${s.line} (names a path in ${LEGACY_DIR}/; not changed)`));
+  if (r.workerCommand) lines.push(`warning: worker_command "${r.workerCommand.current}" is not forger's; set it to "${r.workerCommand.use}" in ${FORGER_DIR}/${CONFIG_FILE}`);
+  if (r.next) lines.push(`next: ${r.next}`);
   return lines.join('\n');
 }
