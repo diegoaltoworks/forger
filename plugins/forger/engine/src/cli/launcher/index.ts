@@ -2,10 +2,13 @@ import {homedir} from 'os';
 import {join, resolve} from 'path';
 
 import type {Command, CommandContext} from '../command';
+import {install as installOnce} from './install';
 import {inspect, onPath, pathLine, planLink, planUnlink, removeLink, writeLink} from './link';
 
 export {launcherOnPath} from './link';
-export {install, installArgs} from './install';
+export {installArgs} from './install';
+import {restartInstall} from './restart';
+
 export {recordProject} from './projects';
 
 function target(ctx: CommandContext): {dir: string; link: string; launcher: string} {
@@ -17,6 +20,20 @@ function refuse(message: string): void {
   console.error(message);
   process.exitCode = 1;
 }
+
+export const install: Command = {
+  ...installOnce,
+  flags: [...installOnce.flags, 'restart', 'dry-run', 'timeout', 'run-update'],
+  help: `${installOnce.help}
+  install --restart [--dry-run] [--version V] [--timeout S] [--json]
+                   Bring this machine to the version under running loops: pause each loop whose engine or supervisor runs, as halt pause --wait does,
+                   stop the supervisors, do what install --repos does, start the supervisors and engines again and clear only the pauses it made.
+                   It runs in a process of its own, so it goes on when the caller ends; this command prints its pid and log and follows the log.
+                   A record under ~/.forger lets the next run finish an unfinished update. --dry-run prints the steps and changes nothing`,
+  run(ctx) {
+    return ctx.values.restart ? restartInstall(ctx) : installOnce.run(ctx);
+  },
+};
 
 export const link: Command = {
   name: 'link',

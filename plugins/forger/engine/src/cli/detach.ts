@@ -119,8 +119,8 @@ export interface Detached {
   why: string;
 }
 
-/** Starts the engine or the supervisor where ending the caller leaves it running. */
-export function startDetached(ctx: CommandContext, role: 'engine' | 'supervisor', argv: string[], cwd: string): Detached {
+/** Starts the engine, the supervisor or an update where ending the caller leaves it running. */
+export function startDetached(ctx: CommandContext, role: 'engine' | 'supervisor' | 'update', argv: string[], cwd: string): Detached {
   const spawnSession = ctx.deps.spawnSession ?? spawnInOwnSession;
   const plan = planSpawn(spawnFacts(ctx));
   if (plan.kind === 'session') return {pid: spawnSession(argv, cwd), unit: null, how: 'in its own session', why: ` (no systemd scope: ${plan.reason})`};
