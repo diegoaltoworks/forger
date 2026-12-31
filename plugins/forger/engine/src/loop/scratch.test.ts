@@ -3,7 +3,7 @@ import {existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
 
-import {dropCheckout, gcVerifyCheckouts, markCheckout, formatBytes, freeBytes, isOutOfSpace, makeScratch, outOfSpaceMessage, removeScratch} from './scratch';
+import {dropCheckout, gcVerifyCheckouts, makeOwnedCheckout, markCheckout, formatBytes, freeBytes, isOutOfSpace, makeScratch, outOfSpaceMessage, removeScratch} from './scratch';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -91,6 +91,12 @@ describe('verify checkouts', () => {
     } finally {
       rmSync(t, {recursive: true, force: true});
     }
+  });
+  test('a new owned checkout is kept by a sweep while its owner is alive', () => {
+    const t = tmp();
+    const dir = makeOwnedCheckout(t, 'verify-5-', 333);
+    expect(gcVerifyCheckouts(() => '', t, {isAlive: pid => pid === 333}).kept).toHaveLength(1);
+    expect(existsSync(dir)).toBe(true);
   });
   test('a checkout git does not know is removed as a folder with no error', () => {
     const t = tmp();

@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'bun:test';
 
-import {describeStart, engineName, parseEngineStart, planDetach} from './detach-plan';
+import {describeStart, engineName, parseEngineStart, planDetach, planSpawn} from './detach-plan';
 
 const base = {sandbox: 'docker', dockerUp: true, origin: 'https://github.com/acme/widgets.git', baseBranch: 'main', image: 'registry.example/engine:1', passthrough: ['ANTHROPIC_API_KEY']};
 
@@ -53,5 +53,36 @@ describe('engine start record', () => {
   test('an absent or unreadable record is not started with --detach', () => {
     expect(describeStart(parseEngineStart(null))).toBe('not started with --detach');
     expect(parseEngineStart('nope')).toBeNull();
+  });
+});
+
+describe('planSpawn', () => {
+  const manager = (uid: number): string => `0::/user.slice/user-${uid}.slice/user@${uid}.service`;
+  const facts = {platform: 'linux', uid: 1000, cgroup: `${manager(1000)}/app.slice/app-x.scope\n`, lingering: false, scopeProbe: true};
+  const login = '0::/user.slice/user-1000.slice/session-3.scope\n';
+
+  test('on Linux a caller inside the user manager detaches into a scope of its own', () => {
+    expect(planSpawn(facts)).toEqual({kind: 'scope'});
+    expect(planSpawn({...facts, cgroup: login, lingering: true})).toEqual({kind: 'scope'});
+  });
+
+  test('a login session with lingering off stays a session and names enable-linger', () => {
+    for (const cgroup of [login, null, `${manager(1001)}/a.scope`]) {
+      const plan = planSpawn({...facts, cgroup});
+      expect(plan.kind === 'session' && plan.reason).toContain('loginctl enable-linger');
+    }
+  });
+
+  test('without a user manager, or off Linux, the start is a session', () => {
+    for (const change of [{scopeProbe: false}, {platform: 'darwin'}]) {
+      const plan = planSpawn({...facts, lingering: true, ...change});
+      expect(plan.kind).toBe('session');
+      expect(plan.kind === 'session' && plan.reason).not.toContain('enable-linger');
+    }
+  });
+
+  test('an engine start record written as a session still reads', () => {
+    expect(parseEngineStart('{"mode":"session","pid":7}\n')).toEqual({mode: 'session', pid: 7});
+    expect(describeStart(parseEngineStart('{"mode":"scope","pid":7,"unit":"forger-engine-ab.scope"}'))).toContain('forger-engine-ab.scope');
   });
 });

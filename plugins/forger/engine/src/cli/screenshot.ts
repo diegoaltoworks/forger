@@ -3,7 +3,7 @@ import {tmpdir} from 'os';
 import {dirname, join} from 'path';
 
 import {execCapture, ffmpegGifEncoder, playwrightRecorder, playwrightScreenshotter, shellAppServer, staticAppServer} from '../adapters';
-import {UiInfrastructureError} from '../ports';
+import {UiInfrastructureError, type CapturingRunner} from '../ports';
 import {BEFORE_SCRATCH, UI_PATH, UiConfigError, WireframeError, formatFailures, parseUiConfig, runBefore, runRecording, runScreenshots, wireframePlan} from '../ui';
 import type {Command} from './command';
 import {forgerPath} from '../config';
@@ -15,25 +15,37 @@ async function freePort(): Promise<number> {
   return port;
 }
 
-/** Captures the base branch from a detached worktree, which is removed again whatever happens. */
+/** Runs `use` on a detached worktree of `ref`; the worktree and the temp folder made for it are removed whatever happens. */
+export async function withBaseCheckout<T>(git: CapturingRunner, ref: string, use: (tree: string) => Promise<T>): Promise<T> {
+  const scratch = mkdtempSync(join(tmpdir(), 'forger-before-'));
+  const tree = join(scratch, 'base');
+  try {
+    const added = git(`git worktree add --detach "${tree}" ${ref}`);
+    if (added.exitCode !== 0) throw new UiConfigError(`cannot check out ${ref} to capture the before images: ${added.stderr.trim()}`);
+    return await use(tree);
+  } finally {
+    git(`git worktree remove --force "${tree}"`);
+    rmSync(scratch, {recursive: true, force: true});
+  }
+}
+
+/** Captures the base branch from a worktree of its own. */
 async function beforeAndAfter(config: ReturnType<typeof parseUiConfig>, projectRoot: string, base: string, shooter: ReturnType<typeof playwrightScreenshotter>) {
   const git = execCapture(projectRoot);
   const remote = git(`git rev-parse --verify --quiet origin/${base}`);
   const ref = remote.exitCode === 0 ? `origin/${base}` : base;
-  const tree = join(mkdtempSync(join(tmpdir(), 'forger-before-')), 'base');
-  const added = git(`git worktree add --detach "${tree}" ${ref}`);
-  if (added.exitCode !== 0) throw new UiConfigError(`cannot check out ${ref} to capture the before images: ${added.stderr.trim()}`);
   try {
-    const files = {
-      read: (p: string) => (existsSync(join(projectRoot, p)) ? readFileSync(join(projectRoot, p)) : undefined),
-      write: (p: string, bytes: Uint8Array) => {
-        mkdirSync(dirname(join(projectRoot, p)), {recursive: true});
-        writeFileSync(join(projectRoot, p), bytes);
-      },
-    };
-    return await runBefore(config, projectRoot, shellAppServer(tree), shellAppServer(projectRoot), shooter, files);
+    return await withBaseCheckout(git, ref, async tree => {
+      const files = {
+        read: (p: string) => (existsSync(join(projectRoot, p)) ? readFileSync(join(projectRoot, p)) : undefined),
+        write: (p: string, bytes: Uint8Array) => {
+          mkdirSync(dirname(join(projectRoot, p)), {recursive: true});
+          writeFileSync(join(projectRoot, p), bytes);
+        },
+      };
+      return await runBefore(config, projectRoot, shellAppServer(tree), shellAppServer(projectRoot), shooter, files);
+    });
   } finally {
-    git(`git worktree remove --force "${tree}"`);
     rmSync(join(projectRoot, BEFORE_SCRATCH), {recursive: true, force: true});
   }
 }

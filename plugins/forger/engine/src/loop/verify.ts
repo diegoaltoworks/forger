@@ -23,7 +23,7 @@ import {parseCommandLog} from './run-logged';
 import {EVIDENCE_DEMOTION, parseCriteria, parseUiStates, reduceVerdict, type CheckedEntry, type Criterion} from './verdict';
 import {buildVerifierInput, recordVerdict, type VerdictRecord} from './verify-input';
 import {WORKER_WORKTREE_VAR} from './worker-env';
-import {dropCheckout, freeBytes, isOutOfSpace, makeScratch, markCheckout, outOfSpaceMessage, unmarkCheckout} from './scratch';
+import {dropCheckout, freeBytes, isOutOfSpace, makeOwnedCheckout, outOfSpaceMessage, unmarkCheckout} from './scratch';
 import {resolveSubject} from './verify-subject';
 import {dropKept, judgementsFile, readKept, VERIFY_RUN_VAR, type VerifyRun} from './verify-progress';
 import {verifierDiff} from './verify-diff';
@@ -334,8 +334,7 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
   };
   let dir = '';
   try {
-    dir = makeScratch(opts.tmpDir, `verify-${opts.pr}-`);
-    markCheckout(dir);
+    dir = makeOwnedCheckout(opts.tmpDir, `verify-${opts.pr}-`);
   } catch (e) {
     outOfSpace(e);
   }

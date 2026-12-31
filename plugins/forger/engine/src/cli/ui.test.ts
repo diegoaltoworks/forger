@@ -1,9 +1,11 @@
 import {afterEach, describe, expect, spyOn, test} from 'bun:test';
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {dirname, join} from 'node:path';
 
+import {execCapture} from '../adapters';
 import type {CommandContext} from './command';
+import {withBaseCheckout} from './screenshot';
 import {ui} from './ui';
 
 const dirs: string[] = [];
@@ -55,5 +57,27 @@ describe('ui approve', () => {
     expect(err.mock.calls.map(c => String(c[0])).join('\n')).toContain('no state or route named "nope"');
     err.mockRestore();
     expect(existsSync(join(root, '.forger/ui-baselines'))).toBe(false);
+  });
+});
+
+describe('screenshot --before', () => {
+  test('the before capture leaves no folder in the temp folder', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'forger-before-test-'));
+    dirs.push(root);
+    const git = execCapture(root);
+    for (const c of ['git init -q -b main', 'git -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m first']) expect(git(c).exitCode).toBe(0);
+    const trees: string[] = [];
+    const seen = (cmd: string) => {
+      const tree = /worktree add --detach "([^"]+)"/.exec(cmd)?.[1];
+      if (tree) trees.push(tree);
+      return git(cmd);
+    };
+
+    await withBaseCheckout(seen, 'main', async tree => expect(existsSync(tree)).toBe(true));
+    await expect(withBaseCheckout(seen, 'main', () => Promise.reject(new Error('the capture failed')))).rejects.toThrow('the capture failed');
+    await expect(withBaseCheckout(seen, 'no-such-ref', async () => {})).rejects.toThrow('cannot check out no-such-ref');
+
+    expect(trees).toHaveLength(3);
+    for (const tree of trees) expect(existsSync(dirname(tree))).toBe(false);
   });
 });

@@ -33,6 +33,8 @@ import {inWorktree} from './worktree';
 import {sandboxCopyCommand} from './copy-command';
 import {worktreeWorkspace, type WorkspaceSandbox} from './worktree-workspace';
 import {pidAlive, RunnerLock} from './lock';
+import {gcVerifyCheckouts} from './scratch';
+import {loopRootOf} from './verdict-store';
 import {draftAcceptanceRule} from './criteria';
 import {criterionOptions, refuseUncheckable} from './ticket-check';
 import {repoTree} from './ticket-size';
@@ -577,6 +579,7 @@ export class AutomationRunner {
     }
     this.continuous = continuous;
     this.recordEngineHash();
+    this.sweepVerifyCheckouts();
     try {
       await this.refreshBacklog();
       this.closeOrphan();
@@ -596,6 +599,16 @@ export class AutomationRunner {
       throw e;
     } finally {
       this.releaseHeld();
+    }
+  }
+
+  /** A killed verify never drops its own checkout. Best effort: a sweep that fails never stops the run. */
+  private sweepVerifyCheckouts(): void {
+    try {
+      const tmpDir = join(loopRootOf(this.gitRunner, this.projectRoot), this.config.paths.tmp);
+      for (const line of gcVerifyCheckouts(this.gitRunner, tmpDir, {isAlive: this.isAliveFn}).removed) this.logger.log('INFO', `removed ${line.what}`);
+    } catch (e) {
+      this.logger.log('WARN', `The dead verify checkouts were not swept: ${(e as Error).message}`);
     }
   }
 
