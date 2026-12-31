@@ -5,6 +5,7 @@ import {join} from 'path';
 
 import {execCapture} from '../adapters';
 import type {CapturingRunner, CommandResult, CommandRunner} from '../ports';
+import {worktreeWorkspace} from './worktree-workspace';
 import {gcBranches, keepReason, parseWorktrees, renderGc, worktreesDirOf, createWorktree, worktreeAt, rebaseOnBase, removeWorktree, ticketBranch, validTicket, worktreePath} from './worktree';
 
 const O = {ticket: 'issue-9', baseBranch: 'main', stateDir: '/r/.forger'};
@@ -293,6 +294,25 @@ describe('gcBranches', () => {
   test('the worktrees folder sits beside the state file', () => {
     expect(worktreesDirOf('/r', '.forger/state.json')).toBe('/r/.forger/worktrees');
     expect(parseWorktrees('worktree /a\nbranch refs/heads/x\n\nworktree /b\ndetached\n')).toEqual([{path: '/a', branch: 'x'}, {path: '/b', branch: null}]);
+  });
+});
+
+describe('the worktree workspace\'s cleanup', () => {
+  const cleanup = (state: 'MERGED' | 'OPEN') => {
+    const {run, calls} = gcWorld({branches: {'feat/issue-9': {tip: 'h1', prs: [{state, headRefOid: 'h1'}]}}});
+    const workspace = worktreeWorkspace(cmd => ok(run(cmd)));
+    expect(workspace.cleanup({ticket: 'issue-9', baseBranch: 'main', stateDir: '/r/.forger'}, false)).toBeNull();
+    return calls;
+  };
+
+  test('removes the branch of a merged ticket once its worktree is gone', () => {
+    const calls = cleanup('MERGED');
+    const removed = calls.findIndex(c => c.startsWith('git worktree remove'));
+    expect(calls.findIndex(c => c.endsWith("branch -D 'feat/issue-9'"))).toBeGreaterThan(removed);
+  });
+
+  test('keeps the branch of a ticket whose pull request is open', () => {
+    expect(cleanup('OPEN').some(c => c.includes('branch -D'))).toBe(false);
   });
 });
 
