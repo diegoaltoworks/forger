@@ -21,6 +21,7 @@ import {runSafetyCheckOutput} from './safety';
 import {runSpecDecision} from './spec';
 import {runStructureCheck} from './structure';
 import {runCoverageCheck, runTestsCheck} from './testing';
+import {runCiCheck} from './workflows';
 import {runA11yCheckOutput, runUiCheckOutput, type A11yPorts} from './ui';
 import {commandFilePaths, listOpinions, LOCK_PATH, loadPacks, parseLock, type Lock, type LoadedPack, type Opinion} from '../packs';
 import {applyWaivers, parseWaivers, staleWaivers, WAIVERS_PATH, type Finding, type WaivedFinding, type Waiver} from './waivers';
@@ -95,6 +96,7 @@ export function ticketLookup(tracker: Tracker | undefined): ((tickets: number[])
 
 /** Every check forger can run; a pack's manifest names these by id. */
 export const CHECKS: Record<string, (ctx: CheckContext) => Finding[] | CheckOutput | Promise<CheckOutput>> = {
+  ci: ctx => runCiCheck(ctx.projectRoot, ctx.run, ctx.tracker),
   docs: ctx => runDocsCheck(ctx.projectRoot, ctx.run, undefined, ticketLookup(ctx.tracker), ctx.help),
   arch: ctx => runArchCheckOutput(ctx.projectRoot, ctx.run),
   decisions: ctx => runDecisionsCheck(ctx.projectRoot, ctx.run),

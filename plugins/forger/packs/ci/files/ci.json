@@ -1,0 +1,4 @@
+{
+  "provider": "auto",
+  "ignore": ["**/node_modules/**", "**/vendor/**", "**/dist/**", "**/build/**", "**/fixtures/**"]
+}

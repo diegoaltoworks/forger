@@ -156,7 +156,7 @@ Getting started:
 
 ## Checks
 
-`check` runs every check the installed packs declare, with waivers applied. Name one to run it alone: `arch`, `structure`, `decisions`, `guards`, `docs`, `safety`, `delivery`, `journeys`, `budgets`, `tests`, `coverage`, `ui`, `a11y`, `spec`, `ticket`, `drafts`, `hooks`, `commands`, `models`, `tracker` or `sandbox`. `--json` reports per check, with the gaps and the stale waivers. Which opinion each check enforces is in [Opinion packs](../08-opinion-packs.md).
+`check` runs every check the installed packs declare, with waivers applied. Name one to run it alone: `arch`, `structure`, `ci`, `decisions`, `guards`, `docs`, `safety`, `delivery`, `journeys`, `budgets`, `tests`, `coverage`, `ui`, `a11y`, `spec`, `ticket`, `drafts`, `hooks`, `commands`, `models`, `tracker` or `sandbox`. `--json` reports per check, with the gaps and the stale waivers. Which opinion each check enforces is in [Opinion packs](../08-opinion-packs.md).
 
 ### check arch and check decisions
 
@@ -165,6 +165,10 @@ Getting started:
 ### check structure
 
 Fails on a new folder over the size limit, a new prefix cluster, a file named after its folder, a new file in a frozen folder or a file that only re-exports. Findings recorded in `.forger/structure-baseline.json` warn; `--baseline` writes that record once and `--update` only removes entries that no longer hold.
+
+### check ci
+
+Reports runtime versions that disagree or use a floating tag, across version files, GitHub workflows, install scripts and Dockerfiles. It also reports a cache key that changes only with a lockfile and has no `restore-keys`. With no `.forger/ci-baseline.json` each finding warns. `--baseline` writes that record once; after that a new finding fails, and a record that grows on a branch fails too. `--update` only removes entries that no longer hold. `.forger/ci.json` names the `provider` and the `ignore` globs. A provider it cannot read is a gap, not a pass.
 
 ### check guards
 

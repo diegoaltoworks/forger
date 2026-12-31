@@ -169,6 +169,19 @@ Files: [`plugins/forger/packs/journeys/`](../plugins/forger/packs/journeys/files
 
 The app is stopped afterwards even when a journey fails. The baseline is a guard file, so `check guards` fails a diff that raises a recorded time. An entry missing its name, command or paths is a config error that names the entry. `facts --guards <path>...` lists the journeys whose paths match, so the planner names them under Guards.
 
+## The ci pack
+
+Files: [`plugins/forger/packs/ci/`](../plugins/forger/packs/ci/files/ci.md). The pack holds the CI faults that a command can decide. A repository with `.github/workflows` or `.circleci` is offered it. [`check ci`](reference/commands.md#check-ci) enforces the first two opinions.
+
+| Opinion | What it holds |
+|---|---|
+| `ci.one-runtime-version` | the version file, the workflows, the install scripts and the images name the same runtime version, and none uses a floating tag |
+| `ci.cache-refreshes` | a cache key changes with more than the lockfile, or has a restore prefix |
+| `ci.one-provider` | one provider runs the pull request checks (a rule, kept by judgement) |
+| `ci.no-cut-checks` | no required check is weakened or removed to save money (a rule) |
+
+`setup` writes no baseline for this pack, so a finding warns until `check ci --baseline` records today's. The check reads GitHub workflows only. A project whose provider it cannot read gets the rules and a gap.
+
 ## The delivery pack
 
 Files: [`plugins/forger/packs/delivery/`](../plugins/forger/packs/delivery/files/delivery.md), with the `deliver.json` sample and a worked smoke check. The pack is opt-in (nothing detects it). A merge says the code is green, not that the delivered build works, so `.forger/deliver.json` names the project's own commands: a required `check` that exits 0 when the delivered build works, an optional `deploy` and an optional `rollback`, and `timeout_seconds`, an object keyed by step of positive numbers. Forger holds no deploy logic and no credentials, and nothing here runs before the merge (ADR 0022). [`check delivery`](reference/commands.md#check-delivery) validates the file and runs none of the commands.
