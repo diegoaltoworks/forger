@@ -1,7 +1,7 @@
-import {resolve} from 'path';
+import {join, resolve} from 'path';
 
 import {jiraSettingsOf} from '../../config';
-import {processTitle, eventLine, mergedPrOf, parseAllEvents, setAsideReasons, standingHalt, terminalEvent, waitingOnOwner} from '../../loop';
+import {hourlyVerifySweep, Logger, loopRootOf, processAlive, processTitle, eventLine, mergedPrOf, parseAllEvents, setAsideReasons, standingHalt, terminalEvent, waitingOnOwner} from '../../loop';
 import {failedStepItem, formatTick, limitRestarts, planTick, repoNames, setAsideItems, tickSucceeded, waitingItems, type EngineStepName, type TickFacts, type LoopTick, type QueuedItem, type ReviewPr} from '../../supervisor';
 import {jiraTicketLabel} from '../../tracker';
 import type {Command, CommandContext} from '../command';
@@ -69,6 +69,20 @@ function readFacts(ctx: CommandContext): {facts: TickFacts; error: string | null
   return {facts: {plan, engineDied: status.runner.pid !== null && !status.runner.alive, halt, waiting, green: green ?? [], inFlight}, error};
 }
 
+/** Best effort, logged to stderr so `--json` output stays one document. */
+function sweepVerifyCheckouts(ctx: CommandContext, repo: string): void {
+  try {
+    const run = ctx.run();
+    const root = loopRootOf(run, ctx.projectRoot);
+    const {removed} = hourlyVerifySweep(run, join(root, ctx.config.paths.tmp), {isAlive: processAlive, now: ctx.deps.now ?? Date.now});
+    if (removed.length === 0) return;
+    const logger = new Logger(join(root, ctx.config.paths.log), line => console.error(line));
+    for (const line of removed) logger.log('INFO', `supervise [${repo}] removed ${line.what}`);
+  } catch (err) {
+    console.error(`supervise [${repo}] the dead verify checkouts were not swept: ${(err as Error).message}`);
+  }
+}
+
 /** `guarded` counts each engine start in the loop's events and stops starting past `supervise.max_restarts`. */
 function tick(ctx: CommandContext, repo: string, guarded = false): LoopTick {
   const out: LoopTick = {repo, done: [], queued: [], error: null};
@@ -110,6 +124,7 @@ function tick(ctx: CommandContext, repo: string, guarded = false): LoopTick {
   } catch (err) {
     out.error = (err as Error).message;
   }
+  sweepVerifyCheckouts(ctx, repo);
   tell(ctx, repo, out.queued);
   return out;
 }
@@ -123,8 +138,8 @@ export const supervise: Command = {
                    arrives for it and every \`supervise.interval_seconds\`. One per loop, held by a lease; after
                    \`supervise.max_restarts\` engine starts with no merge between them it queues restart_limit instead
   supervise --repos PATH,PATH --detach [--json]
-                   Start that process in its own session so it outlives this one, and print its pid once it holds every
-                   loop. Refused while a supervisor holds any of them, naming the holder
+                   Start that process so it outlives this one (a systemd scope of its own on Linux where a user scope
+                   can start, else a new session), and print which and its pid once it holds every loop. Refused while a supervisor holds any of them, naming the holder
   supervise --unit --repos PATH,PATH [--json]
                    Print what keeps the supervisor running on this host: a systemd user unit or a launchd agent that
                    restarts it when it fails, or under the docker sandbox a container command with a restart policy. Its
@@ -139,7 +154,8 @@ export const supervise: Command = {
   supervise --once [--repos PATH,PATH] [--json]
                    One tick of the supervisor, with no AI: for each loop, start or restart its engine or run \`recover\`
                    as the approval table allows, and queue the rest for the owner. Each new queued item is told on the loop's status issue
-                   and to \`supervise.notify_command\`: a halt or a failed start at once, the rest as a digest. Exits 1 when a step failed or a loop could not be read`,
+                   and to \`supervise.notify_command\`: a halt or a failed start at once, the rest as a digest. Exits 1 when a step failed or a loop could not be read.
+                   A tick also removes the checkouts of dead verifies, as \`gc\` does, at most once an hour`,
   run(ctx) {
     process.title = processTitle('supervise', ctx.values.repos === undefined ? [ctx.projectRoot] : reposOf(ctx));
     if (ctx.values.detach) return detachSupervisor(ctx);

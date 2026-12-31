@@ -65,7 +65,8 @@ Pure:
   reads the reply into a verdict record. Invalid output is recorded
   `cannot_tell` for every criterion.
 - `scratch.ts` - the disposable checkout folders of `verify` and `critique`.
-  They sit under `paths.tmp`, never in the system temp folder. It tells an
+  They sit under `paths.tmp`, never in the system temp folder. It sweeps the
+  checkouts of dead verifies, hourly at most for the supervisor. It tells an
   out-of-space failure (`ENOSPC`, `EDQUOT`) apart and names the folder's free
   space.
 - `verdict-store.ts` - reads verdict records and owns their one home. That home

@@ -393,7 +393,9 @@ bun "$FORGER_ROOT/bin/work.ts" run --continuous --detach
 
 A background job of a shell or agent session is not enough: it is signalled when
 the session ends, and the loop stands idle. `--detach` starts an engine that no
-session owns.
+session owns, in a systemd scope of its own on Linux where the host allows one.
+The command says which way it started; [managing the loop](../04-managing-the-loop.md#who-starts-it)
+has the rule.
 
 </details>
 

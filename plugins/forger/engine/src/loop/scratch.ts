@@ -7,6 +7,7 @@
 
 import {existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statfsSync, statSync, writeFileSync} from 'fs';
 import {join} from 'path';
+import {randomBytes} from 'crypto';
 
 import type {CommandRunner} from '../ports';
 import {quote, type GcReport} from './worktree';
@@ -54,6 +55,24 @@ export function freeBytes(dir: string): number | null {
 export function makeScratch(root: string, prefix: string): string {
   mkdirSync(root, {recursive: true});
   return mkdtempSync(join(root, prefix));
+}
+
+/**
+ * A fresh checkout folder under `root` that already names its owner. The marker
+ * is written before the folder, so a sweep in another process never finds the
+ * folder of a live verify with no owner.
+ */
+export function makeOwnedCheckout(root: string, prefix: string, pid: number = process.pid): string {
+  mkdirSync(root, {recursive: true});
+  const dir = join(root, `${prefix}${randomBytes(6).toString('hex')}`);
+  markCheckout(dir, pid);
+  try {
+    mkdirSync(dir);
+  } catch (e) {
+    unmarkCheckout(dir);
+    throw e;
+  }
+  return dir;
 }
 
 /** Removes a scratch folder and whatever an aborted run left in it. */
@@ -127,7 +146,8 @@ export function gcVerifyCheckouts(run: CommandRunner, tmpDir: string, io: Verify
   if (!existsSync(tmpDir)) return report;
   for (const name of readdirSync(tmpDir)) {
     const dir = join(tmpDir, name);
-    if (!/^verify-\d+-[^.]+$/.test(name) || !statSync(dir).isDirectory()) continue;
+    // Another sweep may remove an entry after it was listed.
+    if (!/^verify-\d+-[^.]+$/.test(name) || !statSync(dir, {throwIfNoEntry: false})?.isDirectory()) continue;
     const owner = checkoutOwner(dir);
     if (owner !== null && io.isAlive(owner)) {
       report.kept.push({action: 'kept', what: `verify checkout ${dir}`, why: `its verify is running (process ${owner})`});
@@ -138,6 +158,22 @@ export function gcVerifyCheckouts(run: CommandRunner, tmpDir: string, io: Verify
     report.removed.push({action: 'removed', what: `verify checkout ${dir}`, why: null});
   }
   return report;
+}
+
+const SWEEP_EVERY_MS = 60 * 60 * 1000;
+
+/**
+ * `gcVerifyCheckouts`, skipped when it ran less than an hour ago. The time of
+ * the last sweep is kept in `tmpDir`, so it holds across processes.
+ */
+export function hourlyVerifySweep(run: CommandRunner, tmpDir: string, io: VerifyGcIo & {now: () => number}): GcReport {
+  if (!existsSync(tmpDir)) return {removed: [], kept: []};
+  const stamp = join(tmpDir, 'verify-sweep.at');
+  const last = existsSync(stamp) ? Number(readFileSync(stamp, 'utf8')) : NaN;
+  const now = io.now();
+  if (now >= last && now - last < SWEEP_EVERY_MS) return {removed: [], kept: []};
+  writeFileSync(stamp, String(now));
+  return gcVerifyCheckouts(run, tmpDir, io);
 }
 
 /** The process exists; a permission error means it exists under another user. */
