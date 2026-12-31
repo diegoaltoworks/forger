@@ -27,7 +27,8 @@ export interface ReadmeFinding extends Finding {
   severity: 'fail' | 'warn';
 }
 
-const LIMITS = {procedural: 20, descriptive: 25, paragraph: 6, purpose: 2} as const;
+export const SENTENCE_LIMITS = {procedural: 20, descriptive: 25} as const;
+const LIMITS = {...SENTENCE_LIMITS, paragraph: 6, purpose: 2} as const;
 
 /** Whether a path is a README the rule holds to the standard. */
 export function isCheckedReadme(file: string): boolean {
@@ -77,7 +78,7 @@ export function splitSentences(text: string): string[] {
     .filter(s => s !== '');
 }
 
-function wordCount(sentence: string): number {
+export function wordCount(sentence: string): number {
   return sentence.split(/\s+/).filter(w => /[A-Za-z0-9]/.test(w)).length;
 }
 
@@ -96,7 +97,7 @@ function at(file: string, line: number, rule: ReadmeRule, opinion: string, detai
   return {file, line, rule, opinion, detail, severity};
 }
 
-const quote = (s: string) => (s.length > 60 ? s.slice(0, 57) + '...' : s);
+export const quote = (s: string) => (s.length > 60 ? s.slice(0, 57) + '...' : s);
 
 /** Every finding for one README, in line order. */
 export function checkReadme(file: string, text: string): ReadmeFinding[] {

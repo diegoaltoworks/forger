@@ -1,5 +1,5 @@
 import {forgerPath, type SkillMapping} from '../config';
-import {flavourMapping, loadFlavour, NO_TICKET} from '../pipeline';
+import {flavourMapping, loadDefinition, loadFlavour, loadOverlay, mergeOverlay, NO_TICKET} from '../pipeline';
 import {formatSkills, loadPresets, offerPresets, resolveSkills} from '../packs';
 import type {Command} from './command';
 
@@ -14,7 +14,7 @@ export const skills: Command = {
   run({values, config, pluginRoot, projectRoot, installedSkills, collectionRoots}) {
     const installed = installedSkills();
     const presets = loadPresets(pluginRoot);
-    const env = {roots: [...collectionRoots(), pluginRoot], pluginRoot, presets};
+    const env = {projectRoot, roots: [...collectionRoots(), pluginRoot], pluginRoot, presets};
     const flavourSkills = (): Record<string, SkillMapping> => {
       try {
         return flavourMapping(loadFlavour(pluginRoot, forgerPath(projectRoot, '.forger'), config.flavour), NO_TICKET, installed, env);
@@ -23,7 +23,19 @@ export const skills: Command = {
         return {};
       }
     };
-    const out = values.presets ? offerPresets(presets, installed) : resolveSkills({...flavourSkills(), ...config.skills}, installed, {...env, presets});
+    const stageSlots = () => {
+      try {
+        const merged = mergeOverlay(loadDefinition(pluginRoot), loadOverlay(forgerPath(projectRoot, '.forger')));
+        return {
+          added: merged.added.map(a => ({slot: a.slot, usedBy: a.command, builtin: ''})),
+          staged: merged.definition.stages.flatMap(s => s.slots.map(x => x.slot)),
+        };
+      } catch (e) {
+        console.error(`skills: ${(e as Error).message}; listing forger's own slots only`);
+        return {};
+      }
+    };
+    const out = values.presets ? offerPresets(presets, installed) : resolveSkills({...flavourSkills(), ...config.skills}, installed, {...env, ...stageSlots()});
     if (values.json) console.log(JSON.stringify(out));
     else if (values.presets) console.log((out as ReturnType<typeof offerPresets>).map(p => `${p.name}: ${p.description}`).join('\n') || 'no preset matches an installed skill collection');
     else console.log(formatSkills(out as ReturnType<typeof resolveSkills>));

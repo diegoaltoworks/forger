@@ -82,7 +82,7 @@ Getting started:
 | `reset` | Resets the state to start fresh. |
 | `recover` | Recovers the standing halt when its recovery is known and checkable, and says the one action otherwise. The recovery comes from a table in the engine keyed by the halt's event kind. An `unverified` halt runs `verify` on the merged head: a pass resumes the loop and writes a `recovered` event; a block or unclear keeps the HALT and files a ticket for the revert, citing the verdict. A halt on set-asides is cleared once every ticket it names has been edited, relabelled or closed, or its pull request has merged. A HALT written by hand is never cleared. Every other kind keeps the HALT, and the report gives the one recommended action for it. `--json` prints the result as data. |
 | `worktree` | Creates a ticket's own worktree and branch from the remote base branch. |
-| `gc` | Removes what merged tickets and dead verifies leave behind: the worktree and local branch of a ticket whose pull request merged and whose branch tip is that pull request's head, and the checkout of a verify whose process is gone, and each per-folder forger entry in the harness's plugin record whose folder no longer exists (the record is copied to a backup beside it first, other plugins' entries and entries whose folder exists are kept, and the count removed is printed). Prints one line per thing removed and one per thing kept with why. `merge` does the same for its own ticket. A branch with commits beyond the merged head, a worktree with uncommitted changes and a checkout of a running verify are never removed. The verify checkout part also runs on its own: when `run` starts, and on the supervisor's tick at most once an hour, each removal logged as one line. |
+| `gc` | Removes what merged tickets and dead verifies leave behind: the worktree and local branch of a ticket whose pull request merged and whose branch tip is that pull request's head, and the checkout of a verify whose process is gone, and each per-folder forger entry in the harness's plugin record whose folder no longer exists (the record is copied to a backup beside it first, other plugins' entries and entries whose folder exists are kept, and the count removed is printed). Prints one line per thing removed and one per thing kept with why. `merge` does the same for its own ticket. A worker's `merge` leaves both in place, and the engine removes them after the worker's run. A branch with commits beyond the merged head, a worktree with uncommitted changes and a checkout of a running verify are never removed. The verify checkout part also runs on its own: when `run` starts, and on the supervisor's tick at most once an hour, each removal logged as one line. |
 | `rebase` | Rebases a ticket's branch on the current remote base branch and reports clean, conflict or error. |
 
 ### Watch and report
@@ -113,7 +113,7 @@ Getting started:
 | `split` | `split <n>` files one draft issue for each part the latest decline of issue n named, with no intake label, and prints their numbers. A part already filed is not filed again; with no parts recorded it exits 1. |
 | `slice` | Prints the spec slice of each requirement a ticket's `Satisfies:` line names. |
 | `intent` | Classifies a planning request as product or creative. |
-| `pr-body` | Checks a PR body keeps its closing line and the ticket's review sections. |
+| `pr-body` | Checks a PR body keeps its closing line and the ticket's review sections. It warns, without failing, when the first line is a heading or a placeholder, or a sentence is over its limit; `check ticket` warns the same way. |
 | `facts` | Reads the branch, the issue, its closing PR and a PR's CI conclusion, changing nothing. `--guards <path>...` lists the guard files and the test files that name any of the paths. `--product` prints the parsed product brief (`docs/product.md`: who it is for, the journeys, how success shows, what is out, and the `problems` where a section is missing or empty), or `{"present": false}` when there is none. It reports the loop checkout's branch and whether it is clean, the base head on `origin`, and an issue's closing PR (or a PR alone): whether it merged and its CI conclusion, `success`, `failure`, `pending`, or `none` when the repo has no CI, read without touching the working tree. With the delivery pack, an issue also carries `delivery` for the PR that closed it: `delivered`, `failed`, `rolled_back` or `null`. |
 | `verify` | Runs a fresh-context verifier on a PR's head and records its verdict per criterion; "Gates green" is decided from the head's CI checks, not by the model. |
 | `verify-note` | For the verifier of a running `verify` only: keeps one criterion's judgement and evidence for the head, so a second attempt judges only the rest. |
@@ -156,7 +156,7 @@ Getting started:
 
 ## Checks
 
-`check` runs every check the installed packs declare, with waivers applied. Name one to run it alone: `arch`, `structure`, `decisions`, `guards`, `docs`, `safety`, `delivery`, `journeys`, `budgets`, `tests`, `coverage`, `ui`, `a11y`, `spec`, `ticket`, `drafts`, `hooks`, `commands`, `models`, `tracker` or `sandbox`. `--json` reports per check, with the gaps and the stale waivers. Which opinion each check enforces is in [Opinion packs](../08-opinion-packs.md).
+`check` runs every check the installed packs declare, with waivers applied. Name one to run it alone: `arch`, `structure`, `ci`, `decisions`, `guards`, `docs`, `safety`, `delivery`, `journeys`, `budgets`, `tests`, `coverage`, `ui`, `a11y`, `spec`, `ticket`, `drafts`, `hooks`, `commands`, `models`, `tracker` or `sandbox`. `--json` reports per check, with the gaps and the stale waivers. Which opinion each check enforces is in [Opinion packs](../08-opinion-packs.md).
 
 ### check arch and check decisions
 
@@ -165,6 +165,10 @@ Getting started:
 ### check structure
 
 Fails on a new folder over the size limit, a new prefix cluster, a file named after its folder, a new file in a frozen folder or a file that only re-exports. Findings recorded in `.forger/structure-baseline.json` warn; `--baseline` writes that record once and `--update` only removes entries that no longer hold.
+
+### check ci
+
+Reports runtime versions that disagree or use a floating tag, across version files, GitHub workflows, install scripts and Dockerfiles. It also reports a cache key that changes only with a lockfile and has no `restore-keys`. With no `.forger/ci-baseline.json` each finding warns. `--baseline` writes that record once; after that a new finding fails, and a record that grows on a branch fails too. `--update` only removes entries that no longer hold. `.forger/ci.json` names the `provider` and the `ignore` globs. A provider it cannot read is a gap, not a pass.
 
 ### check guards
 

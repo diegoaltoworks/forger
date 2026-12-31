@@ -128,8 +128,9 @@ stage, add a slot to a stage or replace a stage's gate:
 }
 ```
 
-An overlay key that names no stage, or any other key, is reported under
-`problems` and the command exits 1.
+An overlay key that names no stage, any other key, a slot with a contract that
+does not exist, or an [added slot](skill-slots.md#adding-a-slot) with no
+installed skill is reported under `problems` and the command exits 1.
 
 ## Output contracts
 

@@ -257,20 +257,23 @@ export interface TicketGcOptions {
   root: string;
   /** The folder holding the ticket worktrees. */
   worktreesDir: string;
+  /** The branch of a worktree a worker is running in: the engine reads that run's facts there, and removes both after it. */
+  inUse?: string | undefined;
 }
 
 /**
  * Removes the worktree and the local branch of every `feat/` branch whose pull
  * request merged and whose tip is that pull request's head. `only` limits it
  * to one branch, and `mergedHead` stands for the pull request a merge has just
- * made, which the code host may not list yet.
+ * made, which the code host may not list yet. Without it the code host's list
+ * decides.
  */
-export function gcBranches(run: CommandRunner, o: TicketGcOptions, only?: {branch: string; mergedHead: string}): GcReport {
+export function gcBranches(run: CommandRunner, o: TicketGcOptions, only?: {branch: string; mergedHead?: string}): GcReport {
   const report: GcReport = {removed: [], kept: []};
   const git = `git -C ${quote(o.root)}`;
   const listed = tryRun(run, `${git} worktree list --porcelain`);
   const entries = listed === null ? [] : parseWorktrees(listed);
-  const refs = tryRun(run, `${git} for-each-ref --format=%(refname:short) refs/heads/feat/`);
+  const refs = tryRun(run, `${git} for-each-ref --format=${quote('%(refname:short)')} refs/heads/feat/`);
   if (refs === null) return {removed: [], kept: [{action: 'kept', what: 'branches', why: 'git could not list them'}]};
   const branches = refs.split('\n').map(b => b.trim()).filter(Boolean).filter(b => !only || b === only.branch);
   for (const branch of branches) {
@@ -282,8 +285,12 @@ export function gcBranches(run: CommandRunner, o: TicketGcOptions, only?: {branc
       keep('its tip could not be read');
       continue;
     }
+    if (branch === o.inUse) {
+      keep('a worker is running in its worktree');
+      continue;
+    }
     let prs = prsOf(run, branch);
-    if (only && branch === only.branch) prs = [...(prs ?? []).filter(p => p.state !== 'OPEN'), {state: 'MERGED', head: only.mergedHead}];
+    if (only?.mergedHead && branch === only.branch) prs = [...(prs ?? []).filter(p => p.state !== 'OPEN'), {state: 'MERGED', head: only.mergedHead}];
     if (prs === null) {
       keep('its pull requests could not be read');
       continue;

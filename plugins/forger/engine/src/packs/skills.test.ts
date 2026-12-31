@@ -34,6 +34,35 @@ describe('the slots that name their output', () => {
   });
 });
 
+describe('a project adds a slot and keeps its skill', () => {
+  const added = [{slot: 'ci_review', usedBy: 'auto-ticket', builtin: ''}];
+  const only = (...paths: string[]) => (p: string): boolean => paths.includes(p);
+  const file = (f: string, have: string[]) =>
+    resolveSkills({review: {file: f}}, [], {projectRoot: '/proj', roots: ['/installs/plugin'], exists: only(...have)}).slots.find(s => s.slot === 'review');
+
+  test('an added slot is not reported as unknown', () => {
+    const r = resolveSkills({ci_review: 'sec:audit', verify: 'a:b', typo: 'a:b'}, ['sec:audit'], {added, staged: ['verify']});
+    expect(r.unknown).toEqual(['typo']);
+    expect(r.slots.find(s => s.slot === 'ci_review')).toMatchObject({invoke: 'skill', skill: 'sec:audit'});
+  });
+
+  test('a slot added to two stages is listed once', () => {
+    const r = resolveSkills({}, [], {added: [...added, ...added]});
+    expect(r.slots.filter(s => s.slot === 'ci_review')).toHaveLength(1);
+  });
+
+  test('a relative skill file is found in the project before the plugins', () => {
+    expect(file('mine/SKILL.md', ['/proj/mine/SKILL.md', '/installs/plugin/mine/SKILL.md'])).toMatchObject({invoke: 'file', path: '/proj/mine/SKILL.md'});
+    expect(file('mine/SKILL.md', ['/installs/plugin/mine/SKILL.md'])).toMatchObject({invoke: 'file', path: '/installs/plugin/mine/SKILL.md'});
+  });
+
+  test('a relative skill file that leaves the project is not taken from it', () => {
+    expect(file('../out/SKILL.md', ['/out/SKILL.md'])).toMatchObject({invoke: 'builtin', installed: false});
+    expect(file('mine/../../out/SKILL.md', ['/out/SKILL.md'])).toMatchObject({invoke: 'builtin', installed: false});
+    expect(file('..mine/SKILL.md', ['/proj/..mine/SKILL.md'])).toMatchObject({invoke: 'file'});
+  });
+});
+
 describe('resolveSkills', () => {
   test('reports every slot, unmapped ones on the built-in step', () => {
     const r = resolveSkills({}, []);

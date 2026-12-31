@@ -9,7 +9,7 @@
 import {globToRegExp} from '../checks';
 import type {Journey} from '../checks';
 import {BASELINE_MANIFEST} from '../ui';
-import {STRUCTURE_BASELINE_PATH} from '../checks';
+import {CI_BASELINE_PATH, STRUCTURE_BASELINE_PATH} from '../checks';
 
 const HEADING = /^#{1,6}\s+(.*?)\s*$/;
 
@@ -57,6 +57,8 @@ export interface GuardSources {
   uiInstalled: boolean;
   /** True when `structure.json` exists, so the structure baseline is a guard. */
   structureInstalled: boolean;
+  /** True when `ci.json` exists, so the ci baseline is a guard. */
+  ciInstalled: boolean;
 }
 
 /** The guard globs a project has when it configures none; pure. */
@@ -65,6 +67,7 @@ export function defaultGuards(sources: GuardSources): string[] {
   if (sources.coverageBaseline) out.push(sources.coverageBaseline);
   if (sources.uiInstalled) out.push(BASELINE_MANIFEST);
   if (sources.structureInstalled) out.push(STRUCTURE_BASELINE_PATH);
+  if (sources.ciInstalled) out.push(CI_BASELINE_PATH);
   return out;
 }
 

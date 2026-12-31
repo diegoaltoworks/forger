@@ -30,6 +30,14 @@ ticket is written to be implemented without guessing and without asking.
 - **Knock-on named.** The tests, fixtures, shared screens and documents the
   change reaches, found before coding, not one CI run at a time.
 
+## The answer first
+
+A ticket and a PR body start with the answer, then give the reasons, then the
+detail. The [writing guide](../plugins/forger/packs/base/files/writing.md) has
+the order and the sentence rules. `check ticket` and `pr-body` warn when a body
+does not start with the answer or a sentence is too long. A warning never fails
+either command.
+
 ## Criteria that can be checked
 
 A criterion nobody can check gets disputed by the verifier or blocks correct
@@ -196,9 +204,9 @@ chain.
 ## The PR
 
 - Title: what the user gets, in plain words.
-- Body: what changed and why, `Closes #<n>`, and review sections matching the
-  ticket's ("Design to review", "Languages to review"), so the owner reviews
-  exactly what changed.
+- Body: `Closes #<n>`, then what is true after the merge, then the reasons, and
+  review sections matching the ticket's ("Design to review", "Languages to
+  review"), so the owner reviews exactly what changed.
 - One PR per ticket: code, tests and docs together. Squash-merge.
 - Push the branch the moment the gates are green, before anything slow, so work
   cannot be lost to a timeout.

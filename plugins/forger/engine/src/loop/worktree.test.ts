@@ -1,6 +1,11 @@
 import {describe, expect, test} from 'bun:test';
+import {mkdtempSync, realpathSync, rmSync} from 'fs';
+import {tmpdir} from 'os';
+import {join} from 'path';
 
+import {execCapture} from '../adapters';
 import type {CapturingRunner, CommandResult, CommandRunner} from '../ports';
+import {worktreeWorkspace} from './worktree-workspace';
 import {gcBranches, keepReason, parseWorktrees, renderGc, worktreesDirOf, createWorktree, worktreeAt, rebaseOnBase, removeWorktree, ticketBranch, validTicket, worktreePath} from './worktree';
 
 const O = {ticket: 'issue-9', baseBranch: 'main', stateDir: '/r/.forger'};
@@ -243,6 +248,13 @@ describe('keepReason', () => {
 });
 
 describe('gcBranches', () => {
+  test('keeps the worktree a running worker stands in', () => {
+    const {run, calls} = gcWorld({branches: {'feat/issue-9': {tip: 'h1', prs: mergedPr('h1'), path: `${WT}/issue-9`}}});
+    const r = gcBranches(run, {...GO, inUse: 'feat/issue-9'}, {branch: 'feat/issue-9', mergedHead: 'h1'});
+    expect(r.kept.map(l => l.why)).toEqual(['a worker is running in its worktree']);
+    expect(calls.some(c => c.includes('worktree remove') || c.includes('branch -D'))).toBe(false);
+  });
+
   test("merge removes the ticket's worktree and its local branch when the tip equals the merged head", () => {
     const {run, calls} = gcWorld({branches: {'feat/issue-9': {tip: 'h1', prs: [], path: `${WT}/issue-9`}}});
     const r = gcBranches(run, GO, {branch: 'feat/issue-9', mergedHead: 'h1'});
@@ -283,4 +295,47 @@ describe('gcBranches', () => {
     expect(worktreesDirOf('/r', '.forger/state.json')).toBe('/r/.forger/worktrees');
     expect(parseWorktrees('worktree /a\nbranch refs/heads/x\n\nworktree /b\ndetached\n')).toEqual([{path: '/a', branch: 'x'}, {path: '/b', branch: null}]);
   });
+});
+
+describe('the worktree workspace\'s cleanup', () => {
+  const cleanup = (state: 'MERGED' | 'OPEN') => {
+    const {run, calls} = gcWorld({branches: {'feat/issue-9': {tip: 'h1', prs: [{state, headRefOid: 'h1'}]}}});
+    const workspace = worktreeWorkspace(cmd => ok(run(cmd)));
+    expect(workspace.cleanup({ticket: 'issue-9', baseBranch: 'main', stateDir: '/r/.forger'}, false)).toBeNull();
+    return calls;
+  };
+
+  test('removes the branch of a merged ticket once its worktree is gone', () => {
+    const calls = cleanup('MERGED');
+    const removed = calls.findIndex(c => c.startsWith('git worktree remove'));
+    expect(calls.findIndex(c => c.endsWith("branch -D 'feat/issue-9'"))).toBeGreaterThan(removed);
+  });
+
+  test('keeps the branch of a ticket whose pull request is open', () => {
+    expect(cleanup('OPEN').some(c => c.includes('branch -D'))).toBe(false);
+  });
+});
+
+test('gcBranches lists and removes a merged branch through a real shell', () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'gc-shell-')));
+  try {
+    const sh = (cmd: string) => {
+      const r = execCapture(root)(cmd);
+      if (r.exitCode !== 0) throw new Error(`${cmd}: ${r.stderr}`);
+      return r.stdout;
+    };
+    sh('git init -q -b main');
+    sh('git -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false commit -q --allow-empty --no-verify -m one');
+    const worktreesDir = join(root, 'worktrees');
+    sh(`git worktree add -q -b feat/issue-9 '${worktreesDir}/issue-9'`);
+    const head = sh('git rev-parse HEAD').trim();
+    const run: CommandRunner = cmd => (cmd.startsWith('gh ') ? JSON.stringify(mergedPr(head)) : sh(cmd));
+
+    const report = gcBranches(run, {root, worktreesDir});
+
+    expect(report.removed.map(l => l.what)).toEqual([`worktree ${worktreesDir}/issue-9`, 'branch feat/issue-9']);
+    expect(sh('git branch --list feat/issue-9')).toBe('');
+  } finally {
+    rmSync(root, {recursive: true, force: true});
+  }
 });

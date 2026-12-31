@@ -27,6 +27,9 @@ import {
   runSafetyCheckOutput,
   runSpecDecision,
   runStructureCheck,
+  runCiCheck,
+  updateCiBaseline,
+  writeCiBaseline,
   updateStructureBaseline,
   writeStructureBaseline,
   loadUiConfig,
@@ -44,7 +47,7 @@ import {resolve} from 'path';
 
 import {jiraSettingsOf, loadConfig} from '../config';
 import {checkSequencing} from '../backlog';
-import {WORKER_ITERATION_VAR, WORKER_ROLE_VAR, WORKER_TICKET_VAR, checkTicketCriteria, criterionOptions, hasNotSplit, placementProblems, reachFindings, repoTree, sizeProblems, draftAcceptanceRule, openTickets} from '../loop';
+import {WORKER_ITERATION_VAR, WORKER_ROLE_VAR, WORKER_TICKET_VAR, checkTicketText, criterionOptions, hasNotSplit, placementProblems, reachFindings, repoTree, sizeProblems, draftAcceptanceRule, openTickets} from '../loop';
 import {placementContext} from './placement-context';
 import type {CommandRunner, Harness, Tracker} from '../ports';
 import {UiInfrastructureError} from '../ports';
@@ -98,6 +101,7 @@ export const check: Command = {
   check ticket N [--json] Fail when an acceptance criterion of issue N is not a named test, a command with its result, a sourced number or a named UI state, or uses a subjective word, or when it shares a footprint with another open ticket and neither is ordered against the other
   check sandbox [--json] Start the configured docker image with the image contract probes (git, bun, the harness CLI, a non-root user) and print one line per item; exit 0 only when every item passes, and 0 with nothing to check under the host sandbox
   check structure [--json] [--baseline | --update] Fail on a new folder over the size limit, prefix cluster, name that repeats its folder, file in a frozen folder, re-export shim, server file without its guard import, client file importing a server module, import across a declared boundary or import cycle; recorded ones in .forger/structure-baseline.json warn; --baseline writes the record once, --update drops entries that no longer hold
+  check ci [--json] [--baseline | --update] Report runtime versions that disagree or float across version files, workflows, install scripts and Dockerfiles, and a cache key that changes only with a lockfile and has no restore-keys; each warns until .forger/ci-baseline.json exists, then a new one fails; a provider it cannot read is a gap; --baseline writes the record once, --update drops entries that no longer hold
   check tracker [--json] On a Jira tracker, say per line whether the credential variables are set, the site accepts the credential, the project exists and each configured status is one the project has; one passing line for the other kinds; never prints a credential
   check arch [--json] Fail on an import that crosses a forbidden edge of .forger/architecture.json
   check docs [--json] Fail on non-ASCII punctuation, emails, home paths, denylist terms and, with the docs pack, README writing rules, commands, flags and config keys a page names that the code lacks, closed roadmap issues, and pack opinions, command files and skills the reference pages leave out; passive voice warns on stderr`,
@@ -182,7 +186,7 @@ export const check: Command = {
         return;
       }
       const config = loadConfig(projectRoot);
-      const result = checkTicketCriteria(body, criterionOptions(projectRoot, config));
+      const result = checkTicketText(body, criterionOptions(projectRoot, config));
       let native: number[] = [];
       try {
         const open = ctx.tracker().openTickets(config.tracker.label);
@@ -271,8 +275,34 @@ export const check: Command = {
       }
       return;
     }
+    if (positionals[1] === 'ci') {
+      try {
+        const run = ctx.run();
+        if (values.baseline || values.update) {
+          const n = values.baseline ? writeCiBaseline(projectRoot, run) : updateCiBaseline(projectRoot, run);
+          const out = values.baseline ? {baseline: 'written', entries: n} : {baseline: 'updated', removed: n};
+          console.log(values.json ? JSON.stringify(out) : values.baseline ? `ci baseline: ${n} entries recorded` : `ci baseline: ${n} entries removed`);
+          return;
+        }
+        const {findings, warnings, gaps} = runCiCheck(projectRoot, run, ctx.tracker());
+        const waivers = loadWaivers(projectRoot);
+        const {violations} = applyWaivers(findings, waivers);
+        const soft = applyWaivers(warnings, waivers).violations;
+        const open = classifyGaps(gaps, waivers).filter(g => !g.waiver);
+        if (values.json) console.log(JSON.stringify({findings: violations, warnings: soft, gaps: open}));
+        else {
+          console.log([formatViolations(violations, 'ci'), ...open.map(g => `gap (${g.severity}) ${g.file}: ${g.opinion}: ${g.detail}`)].join('\n'));
+          for (const w of soft) console.error(`warning: ${w.file}:${w.line}: ${w.opinion}: ${w.detail}`);
+        }
+        if (violations.length > 0) process.exitCode = 1;
+      } catch (e) {
+        console.error((e as Error).message);
+        process.exitCode = 1;
+      }
+      return;
+    }
     if (!(positionals[1] in SINGLE) && !['commands', 'models', 'delivery', 'safety', 'journeys'].includes(positionals[1])) {
-      console.error('Usage: check [--json | --summary] | check drafts|docs|arch|structure|decisions|guards|hooks|commands|models|safety|delivery|journeys|budgets|tests|coverage|ui|spec|a11y|sandbox [--json] | check coverage --update');
+      console.error('Usage: check [--json | --summary] | check drafts|docs|arch|structure|ci|decisions|guards|hooks|commands|models|safety|delivery|journeys|budgets|tests|coverage|ui|spec|a11y|sandbox [--json] | check coverage --update');
       process.exitCode = 1;
       return;
     }
