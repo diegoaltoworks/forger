@@ -47,7 +47,7 @@ import {resolve} from 'path';
 
 import {jiraSettingsOf, loadConfig} from '../config';
 import {checkSequencing} from '../backlog';
-import {WORKER_ITERATION_VAR, WORKER_ROLE_VAR, WORKER_TICKET_VAR, checkTicketCriteria, criterionOptions, hasNotSplit, placementProblems, reachFindings, repoTree, sizeProblems, draftAcceptanceRule, openTickets} from '../loop';
+import {WORKER_ITERATION_VAR, WORKER_ROLE_VAR, WORKER_TICKET_VAR, checkTicketText, criterionOptions, hasNotSplit, placementProblems, reachFindings, repoTree, sizeProblems, draftAcceptanceRule, openTickets} from '../loop';
 import {placementContext} from './placement-context';
 import type {CommandRunner, Harness, Tracker} from '../ports';
 import {UiInfrastructureError} from '../ports';
@@ -186,7 +186,7 @@ export const check: Command = {
         return;
       }
       const config = loadConfig(projectRoot);
-      const result = checkTicketCriteria(body, criterionOptions(projectRoot, config));
+      const result = checkTicketText(body, criterionOptions(projectRoot, config));
       let native: number[] = [];
       try {
         const open = ctx.tracker().openTickets(config.tracker.label);

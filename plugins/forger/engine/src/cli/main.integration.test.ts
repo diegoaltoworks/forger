@@ -1639,7 +1639,7 @@ describe('pr-body', () => {
     const file = join(root, 'body.md');
     writeFileSync(file, 'Summary\n');
     const ok = JSON.parse(await capture(['pr-body', '--file', file, '--issue', '9', '--fix', '--json']));
-    expect(ok).toEqual({ok: true, problems: []});
+    expect(ok).toEqual({ok: true, problems: [], warnings: []});
     expect(readFileSync(file, 'utf-8')).toContain('Closes #9');
     const bad = JSON.parse(await capture(['pr-body', '--file', file, '--issue', '9', '--section', 'Design to review', '--json']));
     expect(bad.ok).toBe(false);

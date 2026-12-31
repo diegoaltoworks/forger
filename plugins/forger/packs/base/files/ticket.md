@@ -1,4 +1,7 @@
 <!-- Issue body for one ticket. Every section is present; one that does not apply says so in one line. -->
+<!-- Replace the first line with the answer. How to write it: [writing guide](writing.md). -->
+
+Write the answer here: what must change, and what goes wrong until it does.
 
 ## Owner request
 
@@ -26,7 +29,7 @@ Each criterion takes one of four forms, or the ticket is refused before a worker
 
 Words such as "better", "nice", "fast" and "looks right" fail the check; say what is measured instead.
 
-A criterion is also refused when it names a path in backticks that is not in the tree and that "What to build" or "Placement" does not name, or when it can only be read after the merge. A ticket labelled `effort:large` is refused unless "Decisions" has an entry that begins `Not split:`.
+A criterion is also refused when it names a path in backticks that is not in the tree. Name that path under "What to build" or "Placement". A criterion that can only be read after the merge is refused too. A ticket labelled `effort:large` is refused unless "Decisions" has an entry that begins `Not split:`.
 
 ## UI states
 

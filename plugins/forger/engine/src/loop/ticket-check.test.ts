@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
 import {githubTracker} from '../tracker';
-import {refuseUncheckable, uiStatesOf} from './ticket-check';
+import {checkTicketText, refuseUncheckable, uiStatesOf} from './ticket-check';
 
 const target = {intakeLabel: 'ready-for-agent', backlogFile: '/none'};
 
@@ -86,5 +86,23 @@ describe('refuseUncheckable on a guard that reaches further than its ticket', ()
     const out = refuseUncheckable(githubTracker(t.run), target, [{id: 'issue-5', body}], {search: () => ({stdout: 'src/b.ts', stderr: '', exitCode: 0})});
     expect(out.refused.map(r => r.ticket)).toEqual(['issue-5']);
     expect(t.commands.find(c => c.includes('gh issue comment 5'))).toContain('src/b.ts');
+  });
+});
+
+describe('checkTicketText', () => {
+  const criteria = '## Acceptance\n\n- [ ] `a.test.ts` covers a blank line\n\n## Guards\n\nnone\n\n## Placement\n\nnone\n';
+  const forty = `${Array.from({length: 40}, () => 'word').join(' ')}.`;
+
+  test('a ticket that starts with a placeholder warns and still passes', () => {
+    const r = checkTicketText(`<what must change>\n\n${criteria}`);
+    expect(r.ok).toBe(true);
+    expect(r.warnings).toEqual(['the first line is a placeholder; start with the answer: "<what must change>"']);
+  });
+
+  test('a ticket with a 40-word sentence warns and still passes', () => {
+    const r = checkTicketText(`${forty}\n\n${criteria}`);
+    expect(r.ok).toBe(true);
+    expect(r.warnings).toHaveLength(1);
+    expect(r.warnings[0]).toContain('40 words (limit 25)');
   });
 });
