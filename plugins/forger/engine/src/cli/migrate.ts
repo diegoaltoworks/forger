@@ -9,7 +9,8 @@ export const migrate: Command = {
   needs: 'root',
   flags: ['json', 'state'],
   help: `  migrate [--json] Move forger's files from the legacy layout to .forger/
-                   (git mv where tracked; refuses while an engine holds the lock; safe to repeat)
+                   (git mv where tracked; refuses while an engine holds the lock; safe to repeat).
+                   Rewrites the old paths in moved Markdown and root AGENTS.md, CLAUDE.md, README.md
   migrate --state [--json]
                    Move the state record and events to the state branch, split by day, and set
                    state.home (refuses while an engine lock or live lease exists; local files stay)`,
