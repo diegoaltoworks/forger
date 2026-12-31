@@ -9,7 +9,8 @@ export const prBody: Command = {
   flags: ['json', 'file', 'issue', 'section', 'fix'],
   help: `  pr-body --file PATH [--issue N] [--section TITLE ...] [--fix] [--json]
                    Check a PR body, such as one a pr_body skill wrote, keeps "Closes #N" and the
-                   ticket's review sections; --fix appends a missing closing line. Exit 1 on problems`,
+                   ticket's review sections; --fix appends a missing closing line. Exit 1 on problems; writing findings
+                   (no answer on the first line, a long sentence) are warnings only`,
   run({values}) {
     const file = values.file as string | undefined;
     if (!file) {
@@ -31,7 +32,8 @@ export const prBody: Command = {
       body = fixed;
     }
     const result = validatePrBody(body, {issue, sections: (values.section as string[] | undefined) ?? []});
-    console.log(values.json ? JSON.stringify(result) : result.ok ? 'pr body ok' : result.problems.join('\n'));
+    const text = [...(result.ok ? ['pr body ok'] : result.problems), ...result.warnings.map(w => `warning: ${w}`)].join('\n');
+    console.log(values.json ? JSON.stringify(result) : text);
     if (!result.ok) process.exitCode = 1;
   },
 };

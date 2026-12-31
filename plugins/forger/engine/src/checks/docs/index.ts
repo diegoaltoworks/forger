@@ -6,3 +6,4 @@ export * from './docs-readme';
 export * from './examples';
 export * from './reference';
 export * from './tables';
+export * from './writing';

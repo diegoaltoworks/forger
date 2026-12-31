@@ -1,8 +1,12 @@
 <!-- PR body. Title: what the user gets, in plain words. -->
 
+<!-- Replace the line after the closing reference with the answer. How to write it: [writing guide](writing.md). -->
+
 Closes #<n>
 
-<What changed and why, in a few lines. Narrative belongs here, not in code comments.>
+Write the answer here: what is true after the merge.
+
+<Two to four reasons, the most important first, then the detail. Narrative belongs here, not in code comments.>
 
 ## Design to review
 

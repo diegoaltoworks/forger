@@ -7,6 +7,7 @@
 
 import {existsSync, readFileSync} from 'fs';
 
+import {writingWarnings} from '../checks';
 import type {WorkloopConfig} from '../config';
 import {forgerPath} from '../config';
 import type {CapturingRunner, Tracker} from '../ports';
@@ -30,6 +31,12 @@ export function uiStatesOf(projectRoot: string): string[] {
 
 export function criterionOptions(projectRoot: string, config: WorkloopConfig): CriterionOptions {
   return {subjectiveWords: config.criteria.subjective_words, uiStates: uiStatesOf(projectRoot), maxCount: config.criteria.max_count};
+}
+
+/** What `check ticket` reads from the text alone: the criteria, and the writing as warnings. */
+export function checkTicketText(body: string, options: CriterionOptions = {}): TicketCheck {
+  const check = checkTicketCriteria(body, options);
+  return {...check, warnings: [...check.warnings, ...writingWarnings(body)]};
 }
 
 /** The comment detail for a refused ticket; pure. */

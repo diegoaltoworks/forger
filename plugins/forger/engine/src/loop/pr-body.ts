@@ -4,6 +4,8 @@
  * and the review sections the ticket asked for.
  */
 
+import {writingWarnings} from '../checks';
+
 export interface PrBodyExpect {
   /** The tracker issue the PR closes; null when the backlog is not GitHub. */
   issue: number | null;
@@ -14,6 +16,8 @@ export interface PrBodyExpect {
 export interface PrBodyCheck {
   ok: boolean;
   problems: string[];
+  /** Writing findings; they never change `ok`. */
+  warnings: string[];
 }
 
 function escapeRe(s: string): string {
@@ -36,7 +40,7 @@ export function validatePrBody(body: string, expect: PrBodyExpect): PrBodyCheck 
   for (const title of expect.sections) {
     if (title.trim() !== '' && !hasSection(body, title)) problems.push(`the body has no "${title.trim()}" section heading`);
   }
-  return {ok: problems.length === 0, problems};
+  return {ok: problems.length === 0, problems, warnings: writingWarnings(body)};
 }
 
 /** Appends the closing line when a skill's body left it out. Sections cannot be invented, so they stay problems. */
