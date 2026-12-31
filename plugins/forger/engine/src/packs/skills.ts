@@ -6,7 +6,7 @@
  */
 
 import {existsSync, readdirSync, readFileSync} from 'fs';
-import {basename, dirname, isAbsolute, join} from 'path';
+import {basename, dirname, isAbsolute, join, relative, sep} from 'path';
 
 import type {SkillMapping} from '../config';
 
@@ -76,6 +76,12 @@ export interface SkillsReport {
 }
 
 export interface ResolveEnv {
+  /** The project's root: a relative `{file}` that stays inside it is looked up there first. */
+  projectRoot?: string;
+  /** Slots the project adds to the pipeline, listed after forger's own. */
+  added?: readonly SlotDefinition[];
+  /** Further slot names a stage has, which a mapping may name without being unknown. */
+  staged?: readonly string[];
   /** Absolute roots a relative `{file}` is looked up under, in order. */
   roots?: readonly string[];
   /** The plugin's root, where a slot's `builtinFile` lives. */
@@ -106,9 +112,17 @@ function isBareRoot(root: string): boolean {
   return parent === '.claude' && leaf === 'skills';
 }
 
+/** The file under the project's root, or nothing when the path leaves the project. */
+function inProject(file: string, root: string | undefined): string[] {
+  if (root === undefined) return [];
+  const path = join(root, file);
+  return relative(root, path).split(sep)[0] === '..' ? [] : [path];
+}
+
 function resolveFile(file: string, env: ResolveEnv): {path: string | null; exists: boolean} {
   const exists = env.exists ?? existsSync;
-  const candidates = isAbsolute(file) ? [file] : (env.roots ?? []).map(r => (isBareRoot(r) ? join(r, basename(dirname(file)), 'SKILL.md') : join(r, file)));
+  const installed = (env.roots ?? []).map(r => (isBareRoot(r) ? join(r, basename(dirname(file)), 'SKILL.md') : join(r, file)));
+  const candidates = isAbsolute(file) ? [file] : [...inProject(file, env.projectRoot), ...installed];
   const found = candidates.find(exists);
   return {path: found ?? candidates[0] ?? null, exists: found !== undefined};
 }
@@ -140,8 +154,11 @@ export function resolveSlot(def: SlotDefinition, mapping: Record<string, SkillMa
 export function resolveSkills(mapping: Record<string, SkillMapping>, installed: readonly string[], env: ResolveEnv = {}): SkillsReport {
   const have = new Set(installed);
   const presets = env.presets ?? [];
-  const slots = SLOTS.map(def => withBuiltinFile(resolveSlot(def, mapping, have, env), env));
-  const known = new Set(SLOTS.map(s => s.slot));
+  const builtin = new Set(SLOTS.map(s => s.slot));
+  const added = new Map((env.added ?? []).filter(d => !builtin.has(d.slot)).map(d => [d.slot, d]));
+  const defs = [...SLOTS, ...added.values()];
+  const slots = defs.map(def => withBuiltinFile(resolveSlot(def, mapping, have, env), env));
+  const known = new Set([...defs.map(s => s.slot), ...(env.staged ?? [])]);
   const forbid = [...new Set(presets.filter(p => collectionInstalled(p, installed)).flatMap(p => p.forbid ?? []))].sort();
   return {slots, forbid, preamble: UNATTENDED_PREAMBLE, unknown: Object.keys(mapping).filter(k => !known.has(k))};
 }

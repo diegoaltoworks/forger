@@ -79,6 +79,15 @@ describe('resolvePipeline', () => {
     expect(slotOf(bare, 'review_security')).toMatchObject({invoke: 'builtin', target: null});
   });
 
+  test('an added slot with no installed skill is a problem', () => {
+    const overlay = {add: [{stage: 'build', slot: {slot: 'ci_review', contract: 'review_findings'}}]};
+    const none = resolvePipeline(DEF, overlay, NONE, {}, [], NO_TICKET);
+    expect(none.problems).toEqual(['overlay slot "ci_review" has no installed skill and no built-in step: builtin: flavour default']);
+    const missing = resolvePipeline(DEF, overlay, NONE, {ci_review: 'sec:audit'}, [], NO_TICKET);
+    expect(missing.problems).toEqual(['overlay slot "ci_review" has no installed skill and no built-in step: builtin: skills map names sec:audit, not installed']);
+    expect(resolvePipeline(DEF, overlay, NONE, {ci_review: 'sec:audit'}, ['sec:audit'], NO_TICKET).problems).toEqual([]);
+  });
+
   test('overlay problems and disabled stages travel with the plan', () => {
     const plan = resolvePipeline(DEF, {disable: ['build', 'nope']}, NONE, {}, [], NO_TICKET);
     expect(plan.stages).toEqual([]);

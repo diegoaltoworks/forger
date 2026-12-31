@@ -9,7 +9,7 @@ what a given ticket gets for each slot and why.
   reads. Types only.
 - `overlay.ts` - `mergeOverlay`: the shipped definition with a project overlay
   applied. An overlay may disable a stage, add a slot to a stage, or replace a
-  gate. Anything else is a reported problem. Pure.
+  gate. It also lists the added slots. Anything else is a reported problem. Pure.
 - `flavour.ts` - parses a flavour file. It picks the winning candidate of a
   slot for a ticket, with the reason each earlier one lost. It also gives the
   flavour as a plain skill mapping for a ticket with nothing. Pure.
