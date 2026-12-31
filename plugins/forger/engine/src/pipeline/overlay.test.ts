@@ -13,6 +13,18 @@ const DEF: Definition = {
 
 const ids = (d: Definition): string[] => d.stages.map(s => s.id);
 
+test('an overlay naming a contract that does not exist is a problem', () => {
+  const m = mergeOverlay(DEF, {add: [{stage: 'review', slot: {slot: 'ci_review', contract: 'nope'}}]});
+  expect(m.problems).toEqual(['overlay.add[0]: unknown contract "nope"']);
+  expect(m.definition).toEqual(DEF);
+  expect(m.added).toEqual([]);
+});
+
+test('an added slot is listed even when its stage is disabled', () => {
+  const m = mergeOverlay(DEF, {disable: ['review'], add: [{stage: 'review', slot: {slot: 'ci_review', contract: 'review_findings'}}]});
+  expect(m.added).toEqual([{slot: 'ci_review', command: 'auto-ticket'}]);
+});
+
 describe('mergeOverlay', () => {
   test('no overlay is the definition untouched', () => {
     const m = mergeOverlay(DEF, undefined);

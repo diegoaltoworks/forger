@@ -162,3 +162,36 @@ describe('contract, bad input', () => {
     expect(errors[2]).toContain('--slot and --file are required');
   });
 });
+
+describe('contract on an overlay slot', () => {
+  const overlay = (contractName: string) => JSON.stringify({add: [{stage: 'review', slot: {slot: 'ci_review', contract: contractName}}]});
+
+  test('an added slot is validated by the contract its overlay names', async () => {
+    const root = project();
+    process.chdir(root);
+    writeFileSync(join(root, '.forger', 'pipeline.json'), overlay('review_findings'));
+    writeFileSync(join(root, 'out.json'), JSON.stringify([{severity: 'medium', file: 'src/a.ts', line: 1, summary: 'odd'}]));
+    const bad = await contract(['--slot', 'ci_review', '--file', 'out.json']);
+    expect(bad.out.problems).toEqual(['review_findings[0] is medium and has no disposition']);
+    writeFileSync(join(root, 'out.json'), '[]');
+    const good = await contract(['--slot', 'ci_review', '--file', 'out.json']);
+    expect(good.out).toEqual({ok: true, problems: []});
+    expect(good.code).toBe(0);
+  });
+
+  test('a slot whose contract does not exist says why it has none', async () => {
+    const root = project();
+    process.chdir(root);
+    writeFileSync(join(root, '.forger', 'pipeline.json'), overlay('nope'));
+    writeFileSync(join(root, 'out.json'), '[]');
+    const lines: string[] = [];
+    const spy = spyOn(console, 'error').mockImplementation((...a: unknown[]) => void lines.push(a.join(' ')));
+    try {
+      await main(['contract', '--slot', 'ci_review', '--file', 'out.json'], {run});
+    } finally {
+      spy.mockRestore();
+    }
+    expect(Number(process.exitCode)).toBe(1);
+    expect(lines.join('\n')).toContain('unknown contract "nope"');
+  });
+});
