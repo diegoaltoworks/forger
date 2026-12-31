@@ -153,6 +153,11 @@ review agent, run that as well.
 Address anything at medium severity or above, or say explicitly why you are not.
 Also grep your diff for any of the hazard patterns `process.md` forbids.
 
+The plan lists `ci_review` in the `review` stage when the ticket changes CI and the
+project has the `ci` pack. Run it beside `review`. Built-in: read the output of
+`check ci` first, judge only what that check cannot, and never weaken or remove a
+required check.
+
 Then the `risk` slot. Built-in: list what the change touches beyond the diff
 (callers, consumers, docs, config) and run the tests for it. When the diff
 touches a sensitive path, the slot also writes the `## Threat note` section,

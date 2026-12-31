@@ -20,7 +20,10 @@
      ],
      "gate": "gates"},
     {"id": "review", "command": "auto-ticket", "inputs": ["diff", "ticket"],
-     "slots": [{"slot": "review", "contract": "review_findings"}],
+     "slots": [
+       {"slot": "review", "contract": "review_findings"},
+       {"slot": "ci_review", "contract": "review_findings", "when": {"packs_all": ["ci"], "paths_any": [".github/workflows", ".github/workflows/**", ".circleci", ".circleci/**"]}}
+     ],
      "gate": "contract review_findings"},
     {"id": "risk", "command": "auto-ticket", "inputs": ["diff", "ticket"],
      "slots": [{"slot": "risk", "contract": "risk_report"}],

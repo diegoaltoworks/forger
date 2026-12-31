@@ -17,6 +17,7 @@ judgement work are named **skill slots**, and each has a built-in forger step:
 | `triage` | `plan` | the manager is given a report that is not yet a ticket: confirm it in the code, decide fix, already fixed, not a defect or needs more, draft tickets under `## Drafted tickets` and a reply to the reporter; nothing is filed, labelled, posted or closed |
 | `test_first` | `auto-ticket` | failing test, then pass, then refactor |
 | `review` | `auto-ticket` | the diff against the base, on standards and spec |
+| `ci_review` | `auto-ticket` | beside `review`, when the `ci` pack is installed and the ticket changes CI: read the output of `check ci`, judge only what it cannot, never weaken or remove a required check (input to the worker, never a verdict) |
 | `diagnose` | `auto-ticket` | reproduce the red gate, one hypothesis, test it |
 | `merge_conflicts` | `auto-ticket` | resolve by hand, re-run the gates |
 | `risk` | `auto-ticket` | list what the change touches beyond the diff, run the tests for it, and write the `## Threat note` for the pull request when the diff is on a sensitive path (input to the worker, never a verdict) |
@@ -33,7 +34,7 @@ critique feeds the backlog. The `triage` slot reads the report as data, and its 
 person, employer or other project; `contract --slot triage` validates the result, and filing,
 labelling, posting and closing stay with the manager and the owner.
 
-`test_first`, `review`, `diagnose`, `risk`, `triage`, `prototype`, `style-frame` and `critique` ship as full skills under
+`test_first`, `review`, `ci_review`, `diagnose`, `risk`, `triage`, `prototype`, `style-frame` and `critique` ship as full skills under
 `skills/<slot>/SKILL.md`, with steps, red flags, exit criteria and the slot's
 output contract, written for unattended runs. With nothing mapped, `skills --json`
 and `pipeline --json` report them as `invoke: file`; if the file is missing the
@@ -63,6 +64,25 @@ which reports for every slot how it is invoked (`invoke`: `skill`, `file` or
 `builtin`), the resolved `path` of a file slot, and whether it is present. It
 also reports the `preamble` and the `forbid` list.
 
+## A CI skill
+
+`ci_review` works with every flavour, because it is its own slot: the general
+`review` still runs. It runs when the `ci` pack is installed and the ticket names
+a path under `.github/workflows` or `.circleci` in its `## Knock-on` section. Map
+a CI skill onto it in the `skills` map or in a flavour of your own. Examples of
+public skills are `ci-cd-and-automation` from agent-skills and `config` from the
+CircleCI plugin:
+
+```json
+{ "skills": { "ci_review": "agent-skills:ci-cd-and-automation" } }
+```
+
+```json
+{ "skills": { "ci_review": "circleci:config" } }
+```
+
+No command, template or shipped flavour requires one.
+
 ## Adding a slot
 
 A project can add a judgement step of its own. Add the slot to a stage in
@@ -70,18 +90,19 @@ A project can add a judgement step of its own. Add the slot to a stage in
 its result must meet:
 
 ```json
-{ "add": [{"stage": "review", "slot": {"slot": "ci_review", "contract": "review_findings"}}] }
+{ "add": [{"stage": "review", "slot": {"slot": "a11y_review", "contract": "review_findings"}}] }
 ```
 
 Then map a skill to it, for example one kept in the repository:
 
 ```json
-{ "skills": { "ci_review": { "file": "skills/ci-review/SKILL.md" } } }
+{ "skills": { "a11y_review": { "file": "skills/a11y-review/SKILL.md" } } }
 ```
 
-`skills --json` lists the slot, and `contract --slot ci_review` checks its result
-against that contract. An added slot has no built-in step, so `pipeline` reports
-a problem when its skill is not installed or its file is missing.
+`skills --json` lists the slot, and `contract --slot a11y_review` checks its result
+against that contract. An added slot whose name forger ships in the same stage
+takes the place of the shipped one. A new slot name has no built-in step, so
+`pipeline` reports a problem when its skill is not installed or its file is missing.
 
 ## Comparing skills
 

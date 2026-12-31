@@ -6,7 +6,9 @@ import {loadDefinition, resolvePipeline, NO_TICKET, loadFlavour, CONTRACT_FOR_SL
 import {resolveSkills, SLOTS} from './skills';
 
 const PLUGIN_ROOT = resolve(import.meta.dir, '../../..');
-const SHIPPED = ['test_first', 'review', 'diagnose', 'prototype', 'critique', 'triage', 'risk'];
+const SHIPPED = ['test_first', 'review', 'diagnose', 'prototype', 'critique', 'triage', 'risk', 'ci_review'];
+// resolve.test.ts covers the slot that needs a pack and a path
+const UNCONDITIONAL = SHIPPED.filter(s => s !== 'ci_review');
 
 function plan(env: {exists?: (p: string) => boolean}) {
   return resolvePipeline(loadDefinition(PLUGIN_ROOT), undefined, loadFlavour(PLUGIN_ROOT, '/nonexistent', 'default'), {}, [], NO_TICKET, {pluginRoot: PLUGIN_ROOT, roots: [PLUGIN_ROOT], ...env});
@@ -37,13 +39,13 @@ describe('forger own skill files', () => {
 
   test('the pipeline reports the file, and the line when it is missing', () => {
     const slots = plan({}).stages.flatMap(s => s.slots);
-    for (const slot of SHIPPED) {
+    for (const slot of UNCONDITIONAL) {
       const p = slots.find(s => s.slot === slot);
       expect(p).toMatchObject({invoke: 'file', target: join(PLUGIN_ROOT, `skills/${slot}/SKILL.md`)});
       expect(existsSync(p!.target!)).toBe(true);
     }
     const gone = plan({exists: () => false}).stages.flatMap(s => s.slots);
-    for (const slot of SHIPPED) expect(gone.find(s => s.slot === slot)).toMatchObject({invoke: 'builtin', target: SLOTS.find(d => d.slot === slot)!.builtin});
+    for (const slot of UNCONDITIONAL) expect(gone.find(s => s.slot === slot)).toMatchObject({invoke: 'builtin', target: SLOTS.find(d => d.slot === slot)!.builtin});
   });
 
   test('a project mapping still wins over the file', () => {
