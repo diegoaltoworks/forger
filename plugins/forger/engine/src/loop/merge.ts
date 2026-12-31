@@ -94,11 +94,12 @@ function baseOf(run: CommandRunner, pr: number): string | null {
   }
 }
 
-function bodyOf(run: CommandRunner, pr: number): string {
+function bodyAndUrlOf(run: CommandRunner, pr: number): {body: string; url?: string} {
   try {
-    return run(`gh pr view ${pr} --json body --jq .body`);
+    const view = JSON.parse(run(`gh pr view ${pr} --json body,url`)) as {body?: string; url?: string};
+    return {...view, body: view.body ?? ''};
   } catch {
-    return '';
+    return {body: ''};
   }
 }
 
@@ -183,7 +184,8 @@ export async function mergePr(run: CommandRunner, opts: MergeOptions): Promise<M
     }
   }
   if (opts.ticketNaming === 'key-in-title') {
-    const refused = closingReferenceRefusal(opts.ticketNaming, bodyOf(run, opts.pr));
+    const view = bodyAndUrlOf(run, opts.pr);
+    const refused = closingReferenceRefusal(opts.ticketNaming, view.body, view.url);
     if (refused) return result(opts.pr, null, refused);
   }
   const ci = ciConfigured(run, opts.baseBranch);

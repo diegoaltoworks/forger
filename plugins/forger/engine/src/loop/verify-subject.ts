@@ -10,6 +10,8 @@ export type VerifySubject = {kind: 'ticket'; ticket: string} | {kind: 'body'; cr
 export interface SubjectInput {
   branch: string;
   body: string;
+  /** The pull request's URL, which says what repository it is in. */
+  prUrl?: string | undefined;
   ticketNaming: 'closing-reference' | 'backlog-id' | 'key-in-title';
   /** The pull request's title; read first when tickets are named by a key in the title. */
   title?: string | undefined;
@@ -19,15 +21,36 @@ export interface SubjectInput {
   inBacklog: (ticket: string) => boolean;
 }
 
-const CLOSING = /^\s*(?:closes?|fixes|fixed|resolves?|resolved)\s*:?\s+#(\d+)\b/im;
+const KEYWORD = '(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)\\s*:?\\s+';
 
-const ANY_CLOSING = /\b(?:closes?|closed|fix(?:es|ed)?|resolves?|resolved)\s*:?\s+#\d+\b/i;
+/** `#n`, `owner/repo#n` or an issue's full URL; the named groups hold whichever form matched. */
+const REFERENCE = '(?:(?<slug>[\\w.-]+/[\\w.-]+)?#(?<number>\\d+)|https?://(?<host>[^/\\s]+)/(?<urlSlug>[\\w.-]+/[\\w.-]+)/issues/(?<urlNumber>\\d+))\\b';
+
+/** A closing keyword that starts a line: the pull request's own ticket. */
+const CLOSING = new RegExp(`^\\s*${KEYWORD}${REFERENCE}`, 'gim');
+
+const ANY_CLOSING = new RegExp(`\\b${KEYWORD}${REFERENCE}`, 'gi');
+
+/** Whether a matched reference is to the pull request's own repository; `unknown` answers for a qualified one when the pull request's URL cannot be read. */
+function ownRepository(groups: Record<string, string | undefined>, prUrl: string | undefined, unknown: boolean): boolean {
+  const slug = groups.urlSlug ?? groups.slug;
+  if (slug === undefined) return true;
+  const [, host, own] = /^https?:\/\/([^/]+)\/([^/]+\/[^/]+)\/pull\/\d+/.exec(prUrl ?? '') ?? [];
+  if (host === undefined || own === undefined) return unknown;
+  return slug.toLowerCase() === own.toLowerCase() && (groups.host ?? host).toLowerCase() === host.toLowerCase();
+}
 
 /** Why a body may not hold a closing reference, or null: where tickets are named by a key in the title, `Closes #n` would close the code host's issue of that number. */
-export function closingReferenceRefusal(ticketNaming: SubjectInput['ticketNaming'], body: string): string | null {
+export function closingReferenceRefusal(ticketNaming: SubjectInput['ticketNaming'], body: string, prUrl?: string): string | null {
   if (ticketNaming !== 'key-in-title') return null;
-  const found = ANY_CLOSING.exec(body)?.[0];
+  const found = [...body.matchAll(ANY_CLOSING)].find(m => ownRepository(m.groups ?? {}, prUrl, true))?.[0];
   return found ? `the pull request's body holds a closing reference ("${found}"), which would close the code host's issue of that number, not the ticket; remove it and name the ticket by its key at the start of the title` : null;
+}
+
+/** The issue of this repository the first closing line names. */
+function closedIssue(body: string, prUrl: string | undefined): string | undefined {
+  const own = [...body.matchAll(CLOSING)].find(m => ownRepository(m.groups ?? {}, prUrl, false));
+  return own?.groups?.number ?? own?.groups?.urlNumber;
 }
 
 /** The checkbox items under an explicit Acceptance heading; none when the heading is missing. */
@@ -44,11 +67,11 @@ function noSubjectMessage(branch: string): string {
 export function resolveSubject(input: SubjectInput): VerifySubject {
   const {branch, body, ticketNaming} = input;
   if (ticketNaming === 'closing-reference' || ticketNaming === 'key-in-title') {
-    const refused = closingReferenceRefusal(ticketNaming, body);
+    const refused = closingReferenceRefusal(ticketNaming, body, input.prUrl);
     if (refused) throw new Error(refused);
     const keyed = ticketNaming === 'key-in-title' && input.title !== undefined ? input.ticketOfTitle?.(input.title) : null;
     if (keyed) return {kind: 'ticket', ticket: `issue-${keyed}`};
-    const closes = ticketNaming === 'closing-reference' ? CLOSING.exec(body)?.[1] : undefined;
+    const closes = ticketNaming === 'closing-reference' ? closedIssue(body, input.prUrl) : undefined;
     if (closes) return {kind: 'ticket', ticket: `issue-${closes}`};
     const issue = /^feat\/(issue-\d+)$/.exec(branch)?.[1];
     if (issue) return {kind: 'ticket', ticket: issue};
