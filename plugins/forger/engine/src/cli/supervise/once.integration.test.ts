@@ -42,6 +42,49 @@ async function supervise(args: string[], engine: NonNullable<CliDeps['engine']>)
 }
 
 describe('supervise --once', () => {
+  test('a sweep that fails is reported and the tick still succeeds', async () => {
+    const root = loop({});
+    writeFileSync(join(root, '.forger', 'tmp'), 'a file where the folder belongs');
+    const errors: string[] = [];
+    const spy = spyOn(console, 'error').mockImplementation((...a: unknown[]) => void errors.push(a.join(' ')));
+    try {
+      const {code} = await supervise(['--repos', root], () => ({exitCode: 0, stdout: '', stderr: ''}));
+      expect(code).toBe(0);
+      expect(errors.join('\n')).toContain('were not swept');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  test('the supervisor sweeps dead verify checkouts at most once an hour', async () => {
+    const root = loop({});
+    const tmp = join(root, '.forger', 'tmp');
+    const dead = (name: string): string => {
+      const dir = join(tmp, name);
+      mkdirSync(dir, {recursive: true});
+      return dir;
+    };
+    const errors: string[] = [];
+    const spy = spyOn(console, 'error').mockImplementation((...a: unknown[]) => void errors.push(a.join(' ')));
+    const out = spyOn(console, 'log').mockImplementation(() => {});
+    const tickAt = (ms: number) => main(['supervise', '--once', '--repos', root], {now: () => ms, engine: () => ({exitCode: 0, stdout: '', stderr: ''})});
+    const hour = 60 * 60 * 1000;
+    try {
+      const first = dead('verify-1-aaaa');
+      await tickAt(hour);
+      expect(existsSync(first)).toBe(false);
+      const second = dead('verify-2-bbbb');
+      await tickAt(2 * hour - 1);
+      expect(existsSync(second)).toBe(true);
+      await tickAt(2 * hour);
+      expect(existsSync(second)).toBe(false);
+      expect(errors.filter(l => l.includes('removed verify checkout'))).toHaveLength(2);
+    } finally {
+      spy.mockRestore();
+      out.mockRestore();
+    }
+  });
+
   test('supervise --once prints for each repository what it did and what it queued', async () => {
     const ready = loop(READY);
     const stalled = loop(READY, {event: 'stalled', reason: 'nothing changed'});

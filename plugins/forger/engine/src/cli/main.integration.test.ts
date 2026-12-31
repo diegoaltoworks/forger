@@ -2228,3 +2228,35 @@ describe('setup while the repository is held', () => {
     expect(existsSync(join(root, '.forger', 'workloop.config.json'))).toBe(true);
   });
 });
+
+describe('screenshot --before and gc', () => {
+  const repo = (): string => {
+    const root = projectWith({});
+    for (const c of [['init', '-q', '-b', 'main'], ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '--allow-empty', '-m', 'first']]) {
+      expect(Bun.spawnSync(['git', ...c], {cwd: root}).exitCode).toBe(0);
+    }
+    process.chdir(root);
+    return root;
+  };
+
+  test('an app that cannot start fails the capture and leaves no base worktree', async () => {
+    const root = repo();
+    writeFileSync(join(root, '.forger', 'ui.json'), JSON.stringify({paths: ['a'], start: 'exit 1', url: 'http://127.0.0.1:1', routes: ['/']}));
+    const err = spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await capture(['screenshot', '--json', '--before']);
+      expect(JSON.parse(err.mock.calls[0]?.[0])).toMatchObject({ok: false, infrastructure: true});
+      expect(process.exitCode).toBe(2);
+      expect(Bun.spawnSync(['git', 'worktree', 'list'], {cwd: root}).stdout.toString()).not.toContain('forger-before-');
+    } finally {
+      err.mockRestore();
+      process.exitCode = 0;
+    }
+  });
+
+  test('gc --json says the verify sweep also runs on its own', async () => {
+    repo();
+    const report = JSON.parse(await capture(['gc', '--json'], cmd => (cmd.startsWith('gh ') ? '[]' : '')));
+    expect(report.verifySweepAlsoRuns).toEqual(['run start', 'supervise tick, at most hourly']);
+  });
+});
