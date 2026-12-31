@@ -1,19 +1,34 @@
 ---
-description: Carry a set-up repository through an update of forger - upgrade the install, settle conflicts, land it by pull request
+description: Update forger - move the machine under running loops, or upgrade one repository's install, settle conflicts and land it by pull request
 disable-model-invocation: true
 allowed-tools: Bash(*), Read, Grep, Glob
 ---
 
 # Update a set-up repository
 
-This brings the repository's install to the plugin this session runs. It does
-not update the plugin, nor pull the clone the engine runs from: do that first,
-as `docs/reference/install.md` describes, and restart the session. It never
-stops an engine, never waives a check, never edits a rule, and never starts the
-loop.
+This brings the machine, or one repository, up to date. It never waives a check
+and never edits a rule. It does not start a loop that was not running.
 
 Every engine call below runs from the repo root as
 `bun "${FORGER_PLUGIN_ROOT:-$([ -d "$HOME/.forger/engine/plugins/forger" ] && echo "$HOME/.forger/engine/plugins/forger" || echo "${CLAUDE_PLUGIN_ROOT}")}/bin/work.ts" <command>`; call it `work` here.
+
+## 0. Is the machine behind
+
+`work install --restart --dry-run --json`. Read `behind` and `unfinished`.
+
+- `behind` is `nothing`: say everything is up to date and stop.
+- `behind` is `packs` and `unfinished` is null: only packs are behind. Go to step 1.
+- Otherwise: show the owner `steps` and `loops`, and any `unfinished` update.
+  Ask once whether to run it. On yes, run `work install --restart`. It can take as
+  long as the tickets in progress, so run it in the background. If the call ends,
+  the update goes on; the same command follows it again.
+  - On failure, report the step it names and stop.
+  - When no row of its table says a repository holds files to settle, go to step 8.
+  - In a repository that does, its loop runs again. Unless it was halted before,
+    run `work halt pause --wait` there. The branch `chore/forger-update` already
+    holds the upgrade: settle each path as step 4 says (run its command again if
+    you need the list), then do steps 6 and 7. After the merge,
+    run `work resume --not-a-defect "paused to settle an update"` for your pause.
 
 ## 1. Is it set up
 
@@ -73,4 +88,4 @@ pushed to. When `verify` does not pass, stop and report its verdict.
 ## 8. Report
 
 In plain words: what was written, kept and decided, the pull request, the result
-of `check`, and that `/forger:work` starts the loop.
+of `check`. When no loop runs, say that `/forger:work` starts one.

@@ -72,7 +72,10 @@ Install and update are the same command, `forger install`, and the install skill
 
 ```
 forger install [--version V] [--repos]
+forger install --restart [--dry-run] [--version V] [--timeout S]
 ```
+
+With a loop running, use `forger install --restart`, or `/forger:update`, which shows the dry run, asks once and then runs it. See [Update under a running loop](#update-under-a-running-loop).
 
 It brings every part to one version, in order, and ends with one table of each part, the version before, the version after and what is still to do:
 
@@ -82,6 +85,19 @@ It brings every part to one version, in order, and ends with one table of each p
 4. The engine-location variable: it says whether the variable is set for the harness's sessions and to what, and prints the line to set when it is not. It edits no profile and no settings file.
 5. Each repository set up on this machine (setup records its folder in `~/.forger/projects.json`): it says whether the packs are behind. With `--repos` it also upgrades each one that has no live engine, on a branch, landed by pull request, as `/forger:update` does.
 6. Each loop whose supervisor or engine runs another version, with the command that restarts it on the new one.
+
+### Update under a running loop
+
+`forger install --restart` brings the machine to one version and leaves each loop running:
+
+1. It reads the target version. When everything is at it already, it says so and changes nothing.
+2. It names each loop whose engine or supervisor runs from the engine folder. The folder is shared, so all of them pause.
+3. It pauses each loop, so that its ticket in progress ends first, and then stops each supervisor.
+4. It does what `forger install --repos` does.
+5. It clears only the pauses it made. A halt that stood before stays.
+6. It starts the supervisors again, an installed service through its service manager, and the engine of each loop that had no supervisor.
+
+The steps run in a process of their own. The command prints its pid and its log, and follows the log. If the session ends, the update goes on. Run the command again to follow it, or to finish an update whose process died. If a pause times out (`--timeout`) or the engine cannot move, it starts again what it stopped, names the failed step and exits 1. `--dry-run` prints the steps and names an unfinished update, and changes nothing.
 
 The plugin steps run only where the harness has plugin commands (Claude Code). To do the plugin step by hand, run the install commands in the block for your harness below.
 
@@ -106,7 +122,7 @@ claude plugin marketplace update forger
 claude plugin update forger@forger
 ```
 
-Then, in each repository that is set up, with no engine alive there, run `/forger:update`. It upgrades the install on a branch and lands it by pull request.
+Or run `/forger:update` in a repository that is set up. It updates the machine under the running loops and upgrades each repository by pull request.
 
 Commands are named `/forger:<step>`, for example `/forger:work`.
 
