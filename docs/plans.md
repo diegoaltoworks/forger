@@ -10,5 +10,6 @@ Plans that are still open in part. Each is the outcome of a spike and holds no c
 - [Serving the loop](plan-serving-the-loop.md): how forger serves what it knows to any interface. Open: the contract of the read commands and events, `serve`, the supervisor starting it, the OpenTelemetry export and the Model Context Protocol adapter.
 - [Input from an interface](plan-input-from-an-interface.md): how an interface takes the owner's answers without a second path of authority. Shipped: the desk lists what waits and `/forger:desk` records each answer. Open: versioned answer shapes, the tracker as an interface, the page's answers and the adapter.
 - [Outliving the session](plan-outliving-the-session.md): how a detached supervisor or engine survives the end of the session that started it, and how one command updates a running loop. Open: all of it.
+- [One change across many repositories](plan-many-repositories.md): how a campaign carries one change across repositories, one child ticket each. Open: all of it, and the owner chooses the shape.
 
 The [decision records](adr/README.md) hold the decisions the plans lean on.
