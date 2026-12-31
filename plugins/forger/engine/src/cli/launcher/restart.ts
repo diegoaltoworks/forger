@@ -193,6 +193,7 @@ const clock = (ctx: CommandContext) => ({
 /** Pauses the loops and stops the supervisors; the text of what did not end in time, else null. */
 async function stopAll(ctx: CommandContext, m: Machine, plan: Plan, say: (line: string) => void): Promise<string | null> {
   const timeout = parseInt(ctx.values.timeout as string, 10) * 1000;
+  say(`loops: ${plan.loops.join(', ') || 'none'}`);
   for (const repo of plan.pause) {
     say(`pause ${repo}`);
     ctx.at(repo).runner.halt(PAUSE_REASON);
@@ -244,7 +245,7 @@ function startAll(ctx: CommandContext, m: Machine, plan: Plan, say: (line: strin
     }
   }
   for (const repo of plan.engines) {
-    if (new RunnerLock(join(repo, ctx.at(repo).config.paths.lock)).liveHolder() !== null) continue;
+    if (new RunnerLock(join(repo, ctx.at(repo).config.paths.lock)).liveHolder() !== null || haltOf(ctx, repo).halted) continue;
     const argv = ['bun', work, 'run', '--continuous', '--detach'];
     attempt(`start the engine in ${repo}`, argv, () => sh(argv, repo));
   }

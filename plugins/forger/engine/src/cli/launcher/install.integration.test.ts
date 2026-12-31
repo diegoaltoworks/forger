@@ -350,9 +350,9 @@ describe('install --restart', () => {
     const [a, b] = [setUp(u.home), setUp(u.home)];
     writeFileSync(join(a, '.forger', 'HALT'), 'the owner stopped it');
     u.world.watched = [a, b];
-    u.world.engines = [engineIn(b, u.engineRoot)];
-    supervisorIn([a]);
+    u.world.engines = [engineIn(a, u.engineRoot), engineIn(b, u.engineRoot)];
     await u.run(['install', '--restart']);
+    expect(u.world.events.filter(e => e.includes('run --continuous --detach'))).toHaveLength(1);
     expect(halted(a)).toBe(true);
     expect(readFileSync(join(a, '.forger', 'HALT'), 'utf-8')).toContain('the owner stopped it');
     expect(halted(b)).toBe(false);
