@@ -5,7 +5,7 @@
  */
 
 import type {Finding} from '../waivers';
-import {CACHE_OPINION, RUNTIME_OPINION, type Observation} from './rules';
+import {CI_OPINIONS, type Observation} from './rules';
 
 export const CI_BASELINE_PATH = '.forger/ci-baseline.json';
 
@@ -37,7 +37,7 @@ export function parseCiBaseline(text: string): CiBaseline {
   return {
     entries: list.map((e, i): Entry => {
       const {rule, path, key} = (e ?? {}) as Partial<Entry>;
-      if ((rule !== RUNTIME_OPINION && rule !== CACHE_OPINION) || typeof path !== 'string' || typeof key !== 'string') throw new CiBaselineError(`entries[${i}] needs a known "rule", a "path" and a "key"`);
+      if (typeof rule !== 'string' || !CI_OPINIONS.includes(rule) || typeof path !== 'string' || typeof key !== 'string') throw new CiBaselineError(`entries[${i}] needs a known "rule", a "path" and a "key"`);
       return {rule, path, key};
     }),
   };
