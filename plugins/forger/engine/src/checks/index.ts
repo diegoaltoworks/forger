@@ -18,5 +18,6 @@ export * from './models';
 export * from './hooks';
 export * from './files';
 export * from './structure';
+export * from './workflows';
 export * from './record';
 export * from './drafts';

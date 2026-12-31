@@ -18,7 +18,7 @@ reads the tree and hands it to them.
 - `record/` - the per-opinion records of a `check` run inside a worker, appended
   to `paths.checks`. The records are pure; the append is the only I/O.
 - `budgets/`, `delivery/`, `commands/`, `models/`, `docs/`, `arch/`, `decisions/` - one check each.
-- `guards/`, `hooks/`, `journeys/`, `safety/`, `spec/`, `structure/`, `testing/`, `ui/` - one check each.
+- `guards/`, `hooks/`, `journeys/`, `safety/`, `spec/`, `structure/`, `testing/`, `ui/`, `workflows/` (`check ci`) - one check each.
   Each folder's README says more.
 
 ## Entry point

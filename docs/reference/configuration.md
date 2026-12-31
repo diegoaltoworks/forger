@@ -48,7 +48,7 @@ Every field of `.forger/workloop.config.json`.
 
 ## Structure
 
-`.forger/structure.json` comes with the structure pack, and an unknown key or a wrong type is refused by name.
+`.forger/structure.json` comes with the structure pack, and an unknown key or a wrong type is refused by name. `.forger/ci.json` comes with the ci pack and follows the same rule: `provider` (`auto` or the name of the provider that runs the pull request checks) and `ignore` (globs of files the ci check skips).
 What each rule is for is in the pack's `structure.md`; see also [structure](../09-structure.md).
 
 | Key | What it sets |
