@@ -7,5 +7,6 @@ Plans that are still open in part. Each is the outcome of a spike and holds no c
 - [Seeing the loop](plan-seeing-the-loop.md): what a person should see of forger before using it and while it runs. Shipped: the README diagram, the worked example and `pipeline --mermaid`. Open: the page written to a file, the published contract, the live page and answers from it.
 - [Serving the loop](plan-serving-the-loop.md): how forger serves what it knows to any interface. Open: the contract of the read commands and events, `serve`, the supervisor starting it, the OpenTelemetry export and the Model Context Protocol adapter.
 - [Input from an interface](plan-input-from-an-interface.md): how an interface takes the owner's answers without a second path of authority. Shipped: the desk lists what waits and `/forger:desk` records each answer. Open: versioned answer shapes, the tracker as an interface, the page's answers and the adapter.
+- [Outliving the session](plan-outliving-the-session.md): how a detached supervisor or engine survives the end of the session that started it, and how one command updates a running loop. Open: all of it.
 
 The [decision records](adr/README.md) hold the decisions the plans lean on.
