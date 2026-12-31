@@ -85,6 +85,10 @@ cause is dealt with.
 `status` lists as an anomaly a supervisor whose engine is not the checkout's,
 naming both versions; restart the supervisor to run the checkout's engine.
 
+`status` and `orient` also list a supervisor on this host that shares the scope
+of the session that asks: it stops when the host ends that scope. Stop it, then
+run `supervise --detach` again. A `forger-` scope or a service is no anomaly.
+
 `send-back --pr N "<why>"` returns an owner-review pull request to a worker. It
 records a `sent_back` event, which wakes the supervisor, and withdraws an
 approval given ahead of time. A pull request sent back goes to a worker before

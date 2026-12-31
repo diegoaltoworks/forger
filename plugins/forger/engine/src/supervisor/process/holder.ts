@@ -36,3 +36,17 @@ export function supervisorEngineAnomaly(holder: SupervisorHolder | null, recorde
   if (recorded.pid !== holder.pid || recorded.version === checkout) return null;
   return `the supervisor (pid ${holder.pid}) runs engine ${recorded.version}, the checkout is at ${checkout}: restart the supervisor (stop it, then \`supervise --detach\`) to run the checkout's engine`;
 }
+
+const unifiedPath = (cgroupFile: string | null): string | null => cgroupFile?.split('\n').find(line => line.startsWith('0::'))?.slice('0::'.length) ?? null;
+
+/**
+ * Says so when the supervisor sits in the caller's own scope, from each one's `/proc/<pid>/cgroup`.
+ * A `forger-` scope was made to outlive its caller, and a service ends with no session.
+ */
+export function supervisorScopeAnomaly(supervisor: string | null, caller: string | null): string | null {
+  const path = unifiedPath(supervisor);
+  if (path === null || path !== unifiedPath(caller)) return null;
+  const scope = path.slice(path.lastIndexOf('/') + 1);
+  if (!scope.endsWith('.scope') || scope.startsWith('forger-')) return null;
+  return `the supervisor shares the scope ${scope} with this session and stops when the host ends that scope: stop the supervisor, then run \`supervise --detach\` again`;
+}

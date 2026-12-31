@@ -170,6 +170,25 @@ describe('supervise --detach', () => {
     expect(spawns).toBe(0);
   });
 
+  test('orient and status warn about a supervisor in the caller\'s scope', async () => {
+    const root = loop();
+    hold(root, process.pid);
+    process.chdir(root);
+    let readable = true;
+    const deps: CliDeps = {service: argv => ({exitCode: readable || argv[1] === '/proc/self/cgroup' ? 0 : 1, stdout: argv[0] === 'cat' ? '0::/user.slice/agent-session.scope\n' : '', stderr: ''})};
+    const oriented = async () => JSON.parse((await cli(['orient', '--json'], deps)).out) as {action: string; anomalies: string[]};
+    const warned = await oriented();
+    expect(warned.anomalies.join('\n')).toContain('agent-session.scope');
+    expect((await cli(['orient'], deps)).out).toContain('! the supervisor shares the scope agent-session.scope');
+    expect((await cli(['status'], deps)).out).toContain('! the supervisor shares the scope agent-session.scope');
+    expect((JSON.parse((await cli(['status', '--json'], deps)).out) as {anomalies: string[]}).anomalies.join('\n')).toContain('agent-session.scope');
+
+    readable = false;
+    const unread = await oriented();
+    expect(unread.anomalies.join('\n')).not.toContain('agent-session.scope');
+    expect(unread.action).toBe(warned.action);
+  });
+
   test('orient names no start_supervisor step while a supervisor holds the loop', async () => {
     const root = loop();
     hold(root, process.pid);
