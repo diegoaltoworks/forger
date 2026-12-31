@@ -120,6 +120,25 @@ describe('parallelism 2', () => {
     expect(t.captured.some(c => c.includes('worktree'))).toBe(false);
   });
 
+  test('removes the branch of a merged ticket once its worktree is gone', async () => {
+    const commands: string[] = [];
+    const git = (cmd: string): string => {
+      commands.push(cmd);
+      if (cmd.includes('for-each-ref')) return 'feat/tk_a';
+      if (cmd.includes("rev-parse 'refs/heads/feat/tk_a'")) return 'h1';
+      if (cmd.startsWith("gh pr list --state all --head 'feat/tk_a'")) return JSON.stringify([{state: 'MERGED', headRefOid: 'h1'}]);
+      return '';
+    };
+    const fake: WorkspaceSandbox = {
+      prepare: r => ({ok: true, ticket: r.ticket, path: `/sandbox/${r.ticket}`}),
+      cleanup: () => (commands.push('cleanup'), null),
+    };
+    const t = setup(2, only('tk_a'), slow, git, () => ok(), fake);
+    await t.runner.run(1);
+    const deleted = commands.findIndex(c => c.endsWith("branch -D 'feat/tk_a'"));
+    expect(deleted).toBeGreaterThan(commands.indexOf('cleanup'));
+  });
+
   test('starts two compatible tickets together, each in its own worktree', async () => {
     const t = setup(2, only('tk_a', 'tk_b'), slow);
     await t.runner.run(2);

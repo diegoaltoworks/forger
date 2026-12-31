@@ -29,7 +29,7 @@ import {RateLimitError, TrackerUnreachableError, backoffMs, rateLimitWaitMs, unr
 import type {StoredPlan} from '../pipeline';
 import {type IterationContext, type Placement, closeOrphan, runIteration} from './iteration';
 import {conflictAfterAttempt, folderMapFrom} from './parallel';
-import {inWorktree} from './worktree';
+import {gcBranches, inWorktree, ticketBranch, worktreesDirOf} from './worktree';
 import {sandboxCopyCommand} from './copy-command';
 import {worktreeWorkspace, type WorkspaceSandbox} from './worktree-workspace';
 import {pidAlive, RunnerLock} from './lock';
@@ -809,8 +809,16 @@ export class AutomationRunner {
         if (keepFailed && !conflicted) return;
         const failed = this.sandbox.cleanup(o, conflicted);
         if (failed) this.logger.log('WARN', `Could not remove the worktree for ${ticket}: ${failed}`);
+        else this.removeMergedBranch(ticket);
       },
     };
+  }
+
+  /** A worker's merge leaves its branch, which is checked out until its worktree is gone. */
+  private removeMergedBranch(ticket: string): void {
+    const worktreesDir = worktreesDirOf(this.projectRoot, this.config.paths.state);
+    const report = gcBranches(this.gitRunner, {root: this.projectRoot, worktreesDir}, {branch: ticketBranch(ticket)});
+    for (const l of report.removed) this.logger.log('INFO', `Removed the merged ${l.what}`);
   }
 
   /** The engine's own failure, not the ticket's: no count, one named halt. */
