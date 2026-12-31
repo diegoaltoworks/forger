@@ -55,7 +55,7 @@ A worker's container drops every Linux capability and cannot gain privileges. It
 forger run
 ```
 
-That runs one iteration in this terminal. For an unattended engine add `--continuous --detach`: a background job of a shell or agent session is not enough, because it is signalled when the session ends.
+That runs one iteration in this terminal. For an unattended engine add `--continuous --detach`: a background job of a shell or agent session is not enough, because it is signalled when the session ends. The command says whether the engine got a systemd scope of its own or a new session.
 
 To start the engine itself in a container, set `sandbox_engine_image` to an image built from `examples/sandbox/engine/Dockerfile`, then run:
 

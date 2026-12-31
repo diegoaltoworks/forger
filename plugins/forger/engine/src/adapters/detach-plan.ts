@@ -1,13 +1,46 @@
 /**
- * How a detached engine is started, as pure plans over facts a tool gathered:
- * a container with a restart policy under the docker sandbox, a new session
- * otherwise. The command runs the plan and records how the engine was started.
+ * How a detached engine or supervisor is started, as pure plans over facts a
+ * tool gathered: a container with a restart policy for the engine under the
+ * docker sandbox, else a systemd scope of its own where the host allows one,
+ * else a new session. The command runs the plan and records how the engine was
+ * started.
  */
 
 import {CACHES, PLUGIN_COPY, cacheVolume, cloneUrl, repoKey} from './docker-plan';
 import {NO_ENGINE_IMAGE} from './sandbox-image';
 
-export type EngineStart = {mode: 'container'; name: string; image: string} | {mode: 'session'; pid: number};
+export type EngineStart = {mode: 'container'; name: string; image: string} | {mode: 'scope'; pid: number; unit: string} | {mode: 'session'; pid: number};
+
+export interface SpawnFacts {
+  platform: string;
+  uid: number;
+  /** The caller's `/proc/self/cgroup`; null when it cannot be read. */
+  cgroup: string | null;
+  lingering: boolean;
+  /** Whether a throwaway user scope could be started. */
+  scopeProbe: boolean;
+}
+
+export type SpawnPlan = {kind: 'scope'} | {kind: 'session'; reason: string};
+
+/**
+ * A new session stays in the caller's cgroup, so stopping the caller's scope
+ * ends it. A user scope does not, but it stops with the user manager: a caller
+ * outside that manager needs lingering, or the scope would end at the last
+ * logout where a plain session could have lived on.
+ */
+export function planSpawn(f: SpawnFacts): SpawnPlan {
+  if (f.platform !== 'linux') return {kind: 'session', reason: 'the host is not Linux'};
+  if (!f.scopeProbe) return {kind: 'session', reason: 'systemd-run cannot start a user scope here'};
+  const path = f.cgroup?.split('\n').find(line => line.startsWith('0::')) ?? '';
+  if (f.lingering || path.includes(`/user@${f.uid}.service/`)) return {kind: 'scope'};
+  return {kind: 'session', reason: 'lingering is off, so a user scope would stop at the last logout; `loginctl enable-linger` turns it on'};
+}
+
+/** `systemd-run --scope` replaces itself with the command, so the spawned pid is the command's. */
+export function scopeArgv(name: string, argv: string[]): string[] {
+  return ['systemd-run', '--user', '--scope', '--collect', '--quiet', `--unit=${name}`, '--', ...argv];
+}
 
 export interface DetachInputs {
   sandbox: string;
@@ -43,7 +76,7 @@ const ENGINE_SCRIPT = [
 ].join('\n');
 
 /**
- * The host sandbox detaches into a new session. The docker sandbox needs a
+ * The host sandbox detaches without a container. The docker sandbox needs a
  * reachable Docker API: without it the engine could not start a worker, so the
  * start is refused rather than quietly run on the host.
  */
@@ -83,8 +116,9 @@ export function planDetach(i: DetachInputs): DetachPlan {
 export function parseEngineStart(text: string | null): EngineStart | null {
   if (text === null) return null;
   try {
-    const v = JSON.parse(text) as Partial<{mode: string; name: string; image: string; pid: number}>;
+    const v = JSON.parse(text) as Partial<{mode: string; name: string; image: string; pid: number; unit: string}>;
     if (v.mode === 'container' && typeof v.name === 'string' && typeof v.image === 'string') return {mode: 'container', name: v.name, image: v.image};
+    if (v.mode === 'scope' && typeof v.pid === 'number' && typeof v.unit === 'string') return {mode: 'scope', pid: v.pid, unit: v.unit};
     if (v.mode === 'session' && typeof v.pid === 'number') return {mode: 'session', pid: v.pid};
   } catch {
     // An unreadable record means the start is not known.
@@ -94,5 +128,6 @@ export function parseEngineStart(text: string | null): EngineStart | null {
 
 export function describeStart(s: EngineStart | null): string {
   if (!s) return 'not started with --detach';
-  return s.mode === 'container' ? `detached in container ${s.name} (restarts unless stopped)` : `detached in its own session, pid ${s.pid}`;
+  if (s.mode === 'container') return `detached in container ${s.name} (restarts unless stopped)`;
+  return s.mode === 'scope' ? `detached in its own systemd scope ${s.unit}, pid ${s.pid}` : `detached in its own session, pid ${s.pid}`;
 }

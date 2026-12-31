@@ -24,9 +24,26 @@ The loop writes each step to an append-only event log. The supervisor and the ma
 
 When `orient --json` answers `manager_step: start_supervisor`, no supervisor
 holds the loop, and the manager starts one: `supervise --repos PATH,PATH
---detach`, one for every loop it manages. The process starts in its own session
-and outlives the manager's. The command prints its pid once it holds every loop,
+--detach`, one for every loop it manages. The process outlives the manager's
+session. The command prints how it started and its pid once it holds every loop,
 and refuses while a supervisor holds any of them, naming the holder.
+
+<details>
+<summary><b>What <code>--detach</code> starts</b></summary>
+
+`supervise --detach` and `run --continuous --detach` share one rule.
+
+- On Linux, the process gets a systemd scope of its own, so stopping the scope of
+  the terminal or agent host that started it leaves it running. This needs
+  `systemd-run --user --scope` to work, and a caller already inside the user
+  manager or lingering turned on.
+- Otherwise it gets a new session and process group. The command says why. A new
+  session stays in the caller's cgroup, so stopping the caller's scope ends it.
+- Without lingering, the user manager and its scopes stop at the last logout. A
+  caller outside the user manager therefore keeps a plain session, and the output
+  names `loginctl enable-linger`. Forger does not run it.
+
+</details>
 
 ### What it does alone
 
@@ -274,8 +291,9 @@ one's sections, then label it.
   environment. It starts each loop's engine, with `run --continuous --detach`. Under the docker sandbox the engine is a
   container with a restart policy, named for the repository; it starts worker
   containers through the Docker API socket it is given and mounts no host home
-  folder. Under the host sandbox it starts in a new session and process group.
-  `orient` and `status` show which.
+  folder. Under the host sandbox it starts in a systemd scope of its own, or else
+  a new session and process group. `orient` and `status` show which, with the
+  scope's unit.
 - A background job of a session is not enough: it is signalled when the session
   ends, and the loop stands idle. An engine ended by a termination signal records
   a `stopped` event with the signal. It is no halt: the supervisor starts the

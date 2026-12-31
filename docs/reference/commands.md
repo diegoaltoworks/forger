@@ -71,7 +71,7 @@ Getting started:
 
 | Command | What it does |
 |---|---|
-| `run` | Runs the loop for N iterations, or until the backlog is done with `--continuous`; `--detach` keeps it alive after the session ends. |
+| `run` | Runs the loop for N iterations, or until the backlog is done with `--continuous`; `--detach` keeps it alive after the session ends, in a systemd scope of its own where the host allows one. |
 | `status` | Shows the engine's pid and liveness, any halt, the counters, the current ticket and the next pick, and flags an open release pull request whose latest checks were cancelled. With `--json`, each in-flight run reports its ticket, worker pid and whether that pid is alive, and `current_ticket` names the oldest. The counters are global across runs, and a merge by any run resets the stall counter. It also names the engine version and folder this command runs from, the folder the running engine runs from when that differs, the engine the project's hook line resolves to and the version of the harness's forger plugin, a warning line when those versions are not one, and the forger version the project's packs were installed from, with `run setup --upgrade` when that is older than the engine; `--json` adds these as `engine`. |
 | `version` | Prints the engine's version and the plugin folder it runs from, one per line; `--json` gives them as data. `--version` and `-V` with no value do the same, and `release --write --version V` still takes a value. |
 | `halt` | Halts the loop by hand, with an optional reason. With `--wait [--timeout S]` it then blocks until the Engine named in the lock has exited and prints the ticket it was on and how that run ended; exit 1 if the Engine is still alive at the timeout, and it returns at once when none is alive. |
@@ -90,7 +90,7 @@ Getting started:
 | Command | What it does |
 |---|---|
 | `orient` | Says what the manager should do on arrival: surface a halt, attach, start or nothing; and to start the supervisor when none holds the loop. `--json` adds the anomalies and `manager_step` when no supervisor holds the loop. |
-| `supervise` | The supervisor, with no AI: starts, restarts or recovers as the approval table allows, and queues the rest for the owner. `--repos PATH,PATH` keeps it running over those loops until `SIGTERM` or `SIGINT`; `--detach` starts it in its own session; `--once` takes one tick; `--unit` prints the service definition or container command that keeps it alive, and installs nothing. |
+| `supervise` | The supervisor, with no AI: starts, restarts or recovers as the approval table allows, and queues the rest for the owner. `--repos PATH,PATH` keeps it running over those loops until `SIGTERM` or `SIGINT`; `--detach` starts it so it outlives the session, in a systemd scope of its own where the host allows one; `--once` takes one tick; `--unit` prints the service definition or container command that keeps it alive, and installs nothing. |
 | `watch` | Shows live status, or follows the events of several loops. `watch --repos PATH,PATH` prints each new event, terminal or mid-run, as one JSON line tagged with its repository: it prints at once, reports a repository it cannot read, and exits 2 at its timeout. It reads event files, so it has no command line to match itself. |
 | `events` | Lists the terminal and mid-run events so far. Reads the terminal-event file as data. |
 | `await-event` | Blocks until an event past the first N arrives. |
