@@ -14,7 +14,7 @@ import {quote} from '../tracker';
 import {buildReport, formatReport, formatWaiting, mergedInPeriod, orient as orientPlan, failedDeliveryItems, proposedAdrs, reportPeriod, uncausedClearItems, deskIssues, deskItem, deskReviewPrs, ownerItem, planWaiting, OWNER_LABELS, lastComparedCommit, supervisorLine, managerStep, processChangeItems, processChangesFromLog, readComparisons, type ProcessChangesRead, type RemoteFailure, type AdrText, type OwnerReviewPr, type MergedPrFact, type DeskItem, type WaitingIssue} from '../supervisor';
 import {hooksGateProblems, hooksGateRefusal} from '../checks';
 import type {Command, CommandContext} from './command';
-import {readSupervisor} from './supervise/lease';
+import {readSupervisor, supervisorAnomalies} from './supervise/lease';
 import {harnessOfRoot} from './harness-of';
 import {gatherCycleTime, gatherMeasures} from './measure';
 import {reportRepos} from './multi';
@@ -281,7 +281,8 @@ function supervise(which: 'orient' | 'report') {
     const processChanges = which === 'report' ? readProcessChanges(ctx) : ({kind: 'unread'} as ProcessChangesRead);
     const supervisor = which === 'orient' ? readSupervisor(ctx) : null;
     const greenPrList = which === 'orient' && ctx.tracker().queue === 'tracker' ? readGreenPrs(ctx) : null;
-    const out = which === 'orient' ? {...plan, green_prs: greenPrList ?? [], cleared, engine_start: readEngineStart(ctx), supervisor, manager_step: managerStep(supervisor)} : buildReport({
+    const anomalies = which === 'orient' ? [...plan.anomalies, ...supervisorAnomalies(ctx, supervisor)] : plan.anomalies;
+    const out = which === 'orient' ? {...plan, anomalies, green_prs: greenPrList ?? [], cleared, engine_start: readEngineStart(ctx), supervisor, manager_step: managerStep(supervisor)} : buildReport({
           ...waitingInputs(ctx, oriented, processChanges),
           processChanges: processChanges.kind === 'changes' ? processChanges.value : null,
           merged,
@@ -298,7 +299,7 @@ function supervise(which: 'orient' | 'report') {
     }
     if (values.json) console.log(JSON.stringify(out));
     else if (which === 'report') console.log(formatReport(out as ReturnType<typeof buildReport>));
-    else console.log([...cleared.map(c => `cleared ${c}`), `${plan.action}: ${plan.reason}`, ...(greenPrList ?? []).map(g => greenPrLine(g)), engineStartLine(ctx), supervisor ? supervisorLine(supervisor) : `manager step: ${managerStep(supervisor)} - no supervisor holds this loop; run \`supervise --repos ${projectRoot} --detach\``, ...plan.anomalies.map(a => `! ${a}`)].join('\n'));
+    else console.log([...cleared.map(c => `cleared ${c}`), `${plan.action}: ${plan.reason}`, ...(greenPrList ?? []).map(g => greenPrLine(g)), engineStartLine(ctx), supervisor ? supervisorLine(supervisor) : `manager step: ${managerStep(supervisor)} - no supervisor holds this loop; run \`supervise --repos ${projectRoot} --detach\``, ...anomalies.map(a => `! ${a}`)].join('\n'));
   };
 }
 

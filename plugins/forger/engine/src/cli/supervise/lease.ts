@@ -5,8 +5,9 @@ import {join} from 'path';
 import {gitStateStore, localStateStore} from '../../adapters';
 import {pidAlive, viewLease} from '../../loop';
 import type {StateStore} from '../../ports';
-import {supervisorEngineAnomaly, supervisorHolder, type SupervisorEngine, type SupervisorHolder} from '../../supervisor';
+import {supervisorEngineAnomaly, supervisorHolder, supervisorScopeAnomaly, type SupervisorEngine, type SupervisorHolder} from '../../supervisor';
 import type {CommandContext} from '../command';
+import {realService} from '../detach';
 
 const LEASE_FILE = 'supervisor-lease.json';
 
@@ -49,6 +50,18 @@ export function readSupervisorEngine(ctx: CommandContext): SupervisorEngine | nu
   }
 }
 
-export function supervisorEngineLine(ctx: CommandContext, holder: SupervisorHolder | null): string | null {
-  return supervisorEngineAnomaly(holder, readSupervisorEngine(ctx), checkoutEngine(ctx));
+/** The warnings `orient` and `status` print about the supervisor that holds this loop. */
+export function supervisorAnomalies(ctx: CommandContext, holder: SupervisorHolder | null): string[] {
+  return [supervisorEngineAnomaly(holder, readSupervisorEngine(ctx), checkoutEngine(ctx)), sharedScope(ctx, holder)].filter(a => a !== null);
+}
+
+/** A pid means nothing on another host, so only a supervisor on this one is looked up. */
+function sharedScope(ctx: CommandContext, holder: SupervisorHolder | null): string | null {
+  if (holder === null || holder.pid === null || holder.host !== hostname()) return null;
+  const service = ctx.deps.service ?? realService;
+  const cgroup = (who: number | 'self'): string | null => {
+    const r = service(['cat', `/proc/${who}/cgroup`]);
+    return r.exitCode === 0 ? r.stdout : null;
+  };
+  return supervisorScopeAnomaly(cgroup(holder.pid), cgroup('self'));
 }

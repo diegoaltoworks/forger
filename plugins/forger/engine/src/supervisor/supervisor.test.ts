@@ -5,6 +5,7 @@ import {describe, expect, test} from 'bun:test';
 import type {Measures} from './measure';
 import {jiraClosingTicket, jiraTicketLabel} from '../tracker';
 import {picksToPrs} from './rework';
+import {supervisorScopeAnomaly} from './process';
 import {APPROVAL_POLICY, APPROVAL_ROLES, approvalFor, buildReport, formatReport, orient} from './supervisor';
 import {buildStatus, conflictHalt, signalStop, terminalEvent} from '../loop';
 import {defaultState} from '../loop';
@@ -338,5 +339,23 @@ describe('an owner-review label with no pull request', () => {
     expect(named).toHaveLength(1);
     expect(named[0]).toContain('#12');
     expect(named[0]).toContain('the engine skips it');
+  });
+});
+
+describe('a supervisor in the scope of the session that asks', () => {
+  const cgroup = (unit: string) => `0::/user.slice/app.slice/${unit}\n`;
+
+  test('a supervisor in the caller\'s session scope is an anomaly that names the scope', () => {
+    const line = supervisorScopeAnomaly(cgroup('agent-session.scope'), cgroup('agent-session.scope'));
+    expect(line).toContain('agent-session.scope');
+    expect(line).toContain('stop the supervisor, then run `supervise --detach` again');
+  });
+
+  test('a supervisor in a forger scope, a service or another scope is no anomaly', () => {
+    for (const unit of ['forger-supervisor-ab12.scope', 'forger-supervisor.service']) expect(supervisorScopeAnomaly(cgroup(unit), cgroup(unit))).toBeNull();
+    expect(supervisorScopeAnomaly(cgroup('other.scope'), cgroup('agent-session.scope'))).toBeNull();
+    expect(supervisorScopeAnomaly(null, cgroup('agent-session.scope'))).toBeNull();
+    expect(supervisorScopeAnomaly(null, null)).toBeNull();
+    expect(supervisorScopeAnomaly('1:name=systemd:/a.scope\n', '1:name=systemd:/a.scope\n')).toBeNull();
   });
 });
