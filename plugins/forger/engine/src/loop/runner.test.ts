@@ -11,6 +11,7 @@ import type {StoredPlan} from '../pipeline';
 import {parseIterationLog} from '../supervisor';
 import {RATE_LIMIT_MARGIN_MS, RateLimitError, TrackerUnreachableError, UNREACHABLE_CAP_MS} from './infra';
 import {AutomationRunner, WATCH_BACKLOG_EVERY} from './runner';
+import {markCheckout} from './scratch';
 import {defaultState} from './state';
 
 const dirs: string[] = [];
@@ -121,6 +122,25 @@ const done: BacklogData = {
 function iterationLog(root: string, n: number): string {
   return readFileSync(join(root, '.forger', 'output', `iteration-${n}.log`), 'utf-8');
 }
+
+describe('AutomationRunner start', () => {
+  test('a run sweeps dead verify checkouts when it starts and keeps a live one', async () => {
+    const {runner, root} = runnerWith({exitCode: 0, signal: null, output: '', timedOut: false}, {}, done);
+    const tmp = join(root, '.forger', 'tmp');
+    const dead = join(tmp, 'verify-1-dead');
+    const live = join(tmp, 'verify-2-live');
+    for (const d of [dead, live]) mkdirSync(d, {recursive: true});
+    writeFileSync(`${dead}.commands.jsonl`, '');
+    markCheckout(live, process.pid);
+
+    await runner.run(1);
+
+    expect(existsSync(dead)).toBe(false);
+    expect(existsSync(`${dead}.commands.jsonl`)).toBe(false);
+    expect(existsSync(live)).toBe(true);
+    expect(readFileSync(join(root, mergeConfig({}).paths.log), 'utf-8')).toContain(`removed verify checkout ${dead}`);
+  });
+});
 
 describe('AutomationRunner worker environment', () => {
   test('the worker, whose gates run the check, gets the plugin root', async () => {
@@ -1602,5 +1622,15 @@ describe('AutomationRunner stopped by a signal', () => {
     await runner.run(1);
     expect(seen).toEqual({workerAlive: false, childAlive: false, lockHeld: false, code: 143});
     expect(readState(root).in_flight.every((r: {pid: number | null}) => r.pid !== null)).toBe(true);
+  });
+});
+
+describe('AutomationRunner start with an unreadable scratch folder', () => {
+  test('a sweep that fails is logged and the run goes on', async () => {
+    const {runner, root} = runnerWith({exitCode: 0, signal: null, output: '', timedOut: false}, {}, done);
+    writeFileSync(join(root, '.forger', 'tmp'), 'a file where the folder belongs');
+
+    expect(await runner.run(1)).toBe(true);
+    expect(readFileSync(join(root, mergeConfig({}).paths.log), 'utf-8')).toContain('were not swept');
   });
 });
