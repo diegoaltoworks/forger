@@ -4,7 +4,7 @@ import {join} from 'path';
 import {pidAlive} from '../../loop';
 import {repoNames} from '../../supervisor';
 import type {CommandContext} from '../command';
-import {spawnInOwnSession} from '../detach';
+import {startDetached} from '../detach';
 import {reposOf} from '../multi';
 import {readSupervisor} from './lease';
 
@@ -33,8 +33,8 @@ export async function detachSupervisor(ctx: CommandContext): Promise<void> {
     if (held) return refuse(`not starting: a supervisor already holds ${names[i]}, pid ${held.pid ?? 'unknown'} on ${held.host}`);
   }
 
-  const spawn = ctx.deps.spawnSession ?? spawnInOwnSession;
-  const pid = spawn([process.argv[0]!, join(ctx.pluginRoot, 'bin', 'work.ts'), 'supervise', '--repos', paths.join(',')], paths[0]!);
+  const started = startDetached(ctx, 'supervisor', [process.argv[0]!, join(ctx.pluginRoot, 'bin', 'work.ts'), 'supervise', '--repos', paths.join(',')], paths[0]!);
+  const {pid, unit} = started;
   const now = ctx.deps.now ?? Date.now;
   const sleep = ctx.deps.sleep ?? ((ms: number) => new Promise<void>(r => setTimeout(r, ms)));
   const holds = (path: string): boolean => {
@@ -58,5 +58,6 @@ export async function detachSupervisor(ctx: CommandContext): Promise<void> {
     const logs = missing.map(p => join(p, ctx.at(p).config.paths.log)).join(', ');
     return refuse(`the process started (pid ${pid}) does not hold ${missing.map(p => names[paths.indexOf(p)]).join(', ')}; see ${logs}`);
   }
-  console.log(ctx.values.json ? JSON.stringify({pid, repos: names}) : `supervisor started in its own session, pid ${pid}, holding ${names.join(', ')}`);
+  const data = {pid, repos: names, mode: unit === null ? 'session' : 'scope', ...(unit === null ? {} : {unit})};
+  console.log(ctx.values.json ? JSON.stringify(data) : `supervisor started ${started.how}, pid ${pid}, holding ${names.join(', ')}${started.why}`);
 }

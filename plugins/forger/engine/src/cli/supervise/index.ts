@@ -123,8 +123,8 @@ export const supervise: Command = {
                    arrives for it and every \`supervise.interval_seconds\`. One per loop, held by a lease; after
                    \`supervise.max_restarts\` engine starts with no merge between them it queues restart_limit instead
   supervise --repos PATH,PATH --detach [--json]
-                   Start that process in its own session so it outlives this one, and print its pid once it holds every
-                   loop. Refused while a supervisor holds any of them, naming the holder
+                   Start that process so it outlives this one (a systemd scope of its own on Linux where a user scope
+                   can start, else a new session), and print which and its pid once it holds every loop. Refused while a supervisor holds any of them, naming the holder
   supervise --unit --repos PATH,PATH [--json]
                    Print what keeps the supervisor running on this host: a systemd user unit or a launchd agent that
                    restarts it when it fails, or under the docker sandbox a container command with a restart policy. Its
