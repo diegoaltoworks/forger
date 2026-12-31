@@ -105,6 +105,7 @@ export function resolvePipeline(
 ): PipelinePlan {
   const merged = mergeOverlay(definition, overlay);
   const have = new Set(installed);
+  const added = new Set(merged.added.map(a => a.slot).filter(name => !SLOTS.some(d => d.slot === name)));
   const stages = merged.definition.stages.map((stage): PlannedStage => {
     const slots: PlannedSlot[] = [];
     const skipped: PlannedStage['skipped'] = [];
@@ -115,5 +116,9 @@ export function resolvePipeline(
     }
     return {id: stage.id, command: stage.command, inputs: stage.inputs, gate: stage.gate, slots, skipped};
   });
-  return {ticket: ticket.id, flavour: flavourRef(flavour), stages, disabled: merged.disabled, problems: merged.problems};
+  const idle = stages
+    .flatMap(s => s.slots)
+    .filter(s => added.has(s.slot) && s.invoke === 'builtin')
+    .map(s => `overlay slot "${s.slot}" has no installed skill and no built-in step: ${s.reason}`);
+  return {ticket: ticket.id, flavour: flavourRef(flavour), stages, disabled: merged.disabled, problems: [...merged.problems, ...idle]};
 }

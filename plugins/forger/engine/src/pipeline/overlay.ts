@@ -1,9 +1,12 @@
+import {CONTRACT_NAMES} from './contracts';
 import type {Definition, Stage, StageSlot} from './types';
 
 export interface Merged {
   definition: Definition;
   /** Stages the overlay disabled, so a plan can say they are off rather than missing. */
   disabled: string[];
+  /** The slots the overlay added, with the command of their stage, whether or not the stage is disabled. */
+  added: Array<{slot: string; command: string}>;
   /** Overlay content that names nothing or is malformed; reported, never silently dropped. */
   problems: string[];
 }
@@ -21,8 +24,8 @@ function text(v: unknown): v is string {
 /** The default definition with the project's overlay applied. Pure; never reorders stages. */
 export function mergeOverlay(definition: Definition, overlay: unknown): Merged {
   const problems: string[] = [];
-  if (overlay === undefined || overlay === null) return {definition, disabled: [], problems};
-  if (!isObject(overlay)) return {definition, disabled: [], problems: ['overlay: must be an object']};
+  if (overlay === undefined || overlay === null) return {definition, disabled: [], added: [], problems};
+  if (!isObject(overlay)) return {definition, disabled: [], added: [], problems: ['overlay: must be an object']};
   for (const key of Object.keys(overlay)) if (!OVERLAY_KEYS.includes(key)) problems.push(`overlay: unknown key "${key}"`);
 
   const known = new Set(definition.stages.map(s => s.id));
@@ -50,6 +53,7 @@ export function mergeOverlay(definition: Definition, overlay: unknown): Merged {
         if (!known.has(entry.stage)) { problems.push(`${where}: unknown stage "${entry.stage}"`); continue; }
         const slot = entry.slot;
         if (!text(slot.slot) || !text(slot.contract)) { problems.push(`${where}: the slot needs a slot name and a contract`); continue; }
+        if (!(CONTRACT_NAMES as readonly string[]).includes(slot.contract)) { problems.push(`${where}: unknown contract "${slot.contract}"`); continue; }
         added.set(entry.stage, [...(added.get(entry.stage) ?? []), slot as unknown as StageSlot]);
       }
   }
@@ -68,7 +72,8 @@ export function mergeOverlay(definition: Definition, overlay: unknown): Merged {
   const stages = definition.stages
     .filter(s => !disabled.has(s.id))
     .map((s): Stage => ({...s, slots: [...s.slots, ...(added.get(s.id) ?? [])], gate: gates.get(s.id) ?? s.gate}));
-  return {definition: {...definition, stages}, disabled: [...disabled], problems};
+  const listed = definition.stages.flatMap(s => (added.get(s.id) ?? []).map(a => ({slot: a.slot, command: s.command})));
+  return {definition: {...definition, stages}, disabled: [...disabled], added: listed, problems};
 }
 
 ;

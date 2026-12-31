@@ -52,15 +52,36 @@ A slot can also point at a file, for a skill the harness will not invoke by name
 { "skills": { "review": { "file": "skills/code-review/SKILL.md" } } }
 ```
 
-A relative path is looked up under each installed plugin's root, then under the
-forger plugin root; an absolute path is used as it is. The worker reads the file
-and follows it.
+A relative path is looked up in the project first, then under each installed
+plugin's root, then under the forger plugin root. A path that leaves the project
+through `..` is not taken from the project. An absolute path is used as it is.
+The worker reads the file and follows it.
 
 An unmapped slot, a skill that is not installed, or a file that is missing uses
 the built-in step. The commands never name a skill: they run `skills --json`,
 which reports for every slot how it is invoked (`invoke`: `skill`, `file` or
 `builtin`), the resolved `path` of a file slot, and whether it is present. It
 also reports the `preamble` and the `forbid` list.
+
+## Adding a slot
+
+A project can add a judgement step of its own. Add the slot to a stage in
+`.forger/pipeline.json`, and name the [contract](pipeline.md#output-contracts)
+its result must meet:
+
+```json
+{ "add": [{"stage": "review", "slot": {"slot": "ci_review", "contract": "review_findings"}}] }
+```
+
+Then map a skill to it, for example one kept in the repository:
+
+```json
+{ "skills": { "ci_review": { "file": "skills/ci-review/SKILL.md" } } }
+```
+
+`skills --json` lists the slot, and `contract --slot ci_review` checks its result
+against that contract. An added slot has no built-in step, so `pipeline` reports
+a problem when its skill is not installed or its file is missing.
 
 ## Comparing skills
 
