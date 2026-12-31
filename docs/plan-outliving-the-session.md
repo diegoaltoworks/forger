@@ -8,7 +8,7 @@ A detached supervisor or engine keeps running when the session that started it e
 
 - `supervise --detach` and `run --continuous --detach` start in a systemd scope of their own where the user manager allows it, and in a new session elsewhere ([#950](https://github.com/diegoaltoworks/forger/issues/950)).
 - `orient` and `status` warn when the supervisor shares the scope of the session that asks ([#951](https://github.com/diegoaltoworks/forger/issues/951)).
-- `forger install --restart` pauses the loops, updates forger and starts them again, and `/forger:update` runs it ([#952](https://github.com/diegoaltoworks/forger/issues/952)).
+- `forger install --restart` pauses the loops, updates forger and starts them again. It outlives the session that asked for it and can be resumed, and `/forger:update` runs it ([#952](https://github.com/diegoaltoworks/forger/issues/952)).
 
 The reasons for each choice are under Decisions on its issue.
 
@@ -25,4 +25,4 @@ The reasons for each choice are under Decisions on its issue.
 
 ## Open questions and blockers
 
-- #952 waits for the owner to label it `ready-for-agent`.
+None.
