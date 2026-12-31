@@ -344,8 +344,9 @@ repeated on one ticket mean the ticket or the process tells the worker to do
 something it may not. `measure` counts them by rule and by ticket (`worker_denials`).
 `verify` and `merge` refuse a changed engine checkout (an `engine_changed` event that halts the loop) and a worker running them from another engine (a `worker_denied` event under `other-engine`); `measure` counts the denials. The rules are in [`reference/engine.md`](reference/engine.md#verifying-a-pr).
 `verify` finds a PR's ticket from a `Closes #n` line in its body, then from a
-`feat/issue-<n>` branch (on a local tracker, `feat/<ticket-id>`). A PR the
-manager opens for itself carries `Closes #n` or an `## Acceptance` section of
+`feat/issue-<n>` branch (on a local tracker, `feat/<ticket-id>`). The line may
+also name the issue as `<owner>/<repo>#n` or by its full URL, if the repository
+is the PR's own. A PR the manager opens for itself carries `Closes #n` or an `## Acceptance` section of
 checkbox criteria in its body; one with neither is refused and cannot merge.
 A ticket whose verification ran out of rounds carries `needs-human`; The report's
 **Handed over** section (and `handover --list`) names it with the criteria at fault.

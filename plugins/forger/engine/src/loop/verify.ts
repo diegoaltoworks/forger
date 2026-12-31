@@ -315,11 +315,11 @@ async function gatesCommandEntry(run: CommandRunner, opts: VerifyOptions, c: Cri
 }
 
 export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: VerifyOptions): Promise<VerifyResult> {
-  const view = JSON.parse(run(`gh pr view ${opts.pr} --json ${PR_FIELDS},headRefName,baseRefName,body,title`)) as {headRefOid?: string; title?: string; headRefName?: string; baseRefName?: string; body?: string; statusCheckRollup?: unknown};
+  const view = JSON.parse(run(`gh pr view ${opts.pr} --json ${PR_FIELDS},headRefName,baseRefName,body,title,url`)) as {headRefOid?: string; title?: string; url?: string; headRefName?: string; baseRefName?: string; body?: string; statusCheckRollup?: unknown};
   const pr = parsePr(JSON.stringify({...view, statusCheckRollup: withoutVerifyStatus(view.statusCheckRollup)}));
   if (!pr || !view.headRefOid) throw new Error(`cannot read PR #${opts.pr}`);
   const head = view.headRefOid;
-  const found = resolveSubject({branch: view.headRefName ?? '', body: view.body ?? '', title: view.title, ticketOfTitle: opts.ticketOfTitle, ticketNaming: opts.ticketNaming, inBacklog: id => inBacklog(opts.backlogFile, id)});
+  const found = resolveSubject({branch: view.headRefName ?? '', body: view.body ?? '', prUrl: view.url, title: view.title, ticketOfTitle: opts.ticketOfTitle, ticketNaming: opts.ticketNaming, inBacklog: id => inBacklog(opts.backlogFile, id)});
   const ticket = found.kind === 'ticket' ? found.ticket : `pr-${opts.pr}`;
 
   const {criteria: acceptance, uiStates} = found.kind === 'ticket' ? criteriaFor(opts, ticket) : {criteria: found.criteria, uiStates: []};
