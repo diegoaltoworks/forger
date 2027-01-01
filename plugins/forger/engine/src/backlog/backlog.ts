@@ -261,14 +261,27 @@ export interface Backlog {
   blocked(): BlockedTicket[];
   /** Read the tickets now, replacing what was read before. */
   refresh(): void;
+  /** The tickets named read completed whatever was loaded, until named otherwise; an empty list clears it. */
+  markCompleted(tickets: string[]): void;
   /** The `tickets` named, and any that share a footprint with one of `footprints`, are not workable until cleared; empty lists clear it. */
   avoid(footprints: Footprint[], tickets?: string[]): void;
+}
+
+function withCompleted(data: BacklogData | null, completed: string[]): BacklogData | null {
+  if (data === null || completed.length === 0) return data;
+  const features = {...tickets(data)};
+  for (const id of completed) {
+    const ticket = features[id];
+    if (isTicket(ticket)) features[id] = {...ticket, status: 'completed'};
+  }
+  return {...data, features};
 }
 
 /** A Backlog over any loader; implementations differ only in where the tickets come from. */
 export function backlogFrom(load: () => BacklogData | null, config: WorkloopConfig): Backlog {
   let read: {data: BacklogData | null} | null = null;
-  const data = (): BacklogData | null => (read ??= {data: load()}).data;
+  let completed: string[] = [];
+  const data = (): BacklogData | null => withCompleted((read ??= {data: load()}).data, completed);
   let avoided: Footprint[] = [];
   let skipped: string[] = [];
   return {
@@ -297,6 +310,9 @@ export function backlogFrom(load: () => BacklogData | null, config: WorkloopConf
     blocked: () => blockedTickets(data(), config),
     refresh: () => {
       read = {data: load()};
+    },
+    markCompleted: tickets => {
+      completed = tickets;
     },
     avoid: (footprints, tickets = []) => {
       avoided = footprints;

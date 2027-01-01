@@ -18,6 +18,8 @@ import {waitingForVerify, type Finish, type FixRound} from './open-pr';
 export interface RunFacts {
   /** The run's own work is on the base branch: its PR merged, or its commits are there. */
   merged: boolean;
+  /** The merge seen was already on the base branch when the run started, so it is not this run's. */
+  mergedBefore?: boolean;
   /** The branch the worker took exists on the remote. */
   pushed: boolean;
   /** The branch the worker took, from git; null if it never left base. */
@@ -164,6 +166,12 @@ function awaitsOwner(pr: PrFact | null, verdict: Decision | null): pr is PrFact 
 }
 
 export function decideOutcome(f: RunFacts): Outcome {
+  // Nothing of this run's merged: not progress, so the stall limit ends a pick that keeps coming back.
+  if (f.merged && f.mergedBefore) {
+    const warning = `"${f.ticket}" was already merged into ${f.baseBranch} before this run started`;
+    return {status: 'already-merged', result: 'neutral', merged: false, error: null, warning, halt: null};
+  }
+
   const red = f.merged ? redMerge(f.pr, f.baseBranch) : null;
   if (red) {
     return {status: 'merged-red', result: 'failure', merged: true, error: red, warning: null, halt: red, haltKind: 'merged_red'};
