@@ -12,5 +12,6 @@ Plans that are still open in part. Each is the outcome of a spike and holds no c
 - [Outliving the session](plan-outliving-the-session.md): how a detached supervisor or engine survives the end of the session that started it, and how one command updates a running loop. Open: all of it.
 - [Designs that are reliable, accessible and beautiful](plan-design.md): which parts of a design a command, the owner and a comparison decide, and which community skills fit the design slots. Open: all of it, and the owner has four choices to make.
 - [One change across many repositories](plan-many-repositories.md): how a campaign carries one change across repositories, one child ticket each. Open: all of it, and the owner chooses the shape.
+- [One loop that runs anywhere](plan-one-loop-anywhere.md): the order of trust, isolation, CI, many machines and many repositories, and what each needs. Open: all of it, and the owner has the decisions at its top to make.
 
 The [decision records](adr/README.md) hold the decisions the plans lean on.
