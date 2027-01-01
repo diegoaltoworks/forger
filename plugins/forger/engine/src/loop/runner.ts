@@ -23,7 +23,7 @@ import {fileAccessReview} from './reviews/access-review-io';
 import {ACCESS_REVIEW} from './reviews/access-review';
 import {readReviewTemplate} from './reviews/schedule';
 import {STRUCTURE_REVIEW} from './reviews/structure-review';
-import {fileStructureReview} from './reviews/structure-review-io';
+import {fileStructureReview, structureReviewDocument} from './reviews/structure-review-io';
 import {fileStructureTickets} from './reviews/file-drafts';
 import {RateLimitError, TrackerUnreachableError, backoffMs, rateLimitWaitMs, unreachableWaitMs} from './infra';
 import type {StoredPlan} from '../pipeline';
@@ -352,11 +352,12 @@ export class AutomationRunner {
         base: this.config.base_branch,
         intakeLabel: this.config.tracker.label,
         acceptance: draftAcceptanceRule(criterionOptions(this.projectRoot, this.config)),
+        document: () => structureReviewDocument(this.projectRoot),
       };
       const done = fileStructureTickets(deps, ticket, parseAllEvents(this.stateStore.readEvents()));
       if (done === null) return;
       this.logger.log('INFO', done.reason);
-      this.emit('structure_tickets_filed', iteration, ticket, done.reason, {filed: done.filed});
+      this.emit('structure_tickets_filed', iteration, ticket, done.reason, {filed: done.filed, ...(done.unfiled ? {unfiled: true} : {})});
     } catch (e) {
       this.logger.log('WARN', `Could not file the drafted tickets of ${ticket}: ${(e as Error).message}`);
     }

@@ -1,5 +1,5 @@
 import {afterEach, describe, expect, test} from 'bun:test';
-import {mkdirSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
@@ -47,6 +47,7 @@ const deps = (tracker: Tracker, doc: string, exitCode = 0): FileDraftsDeps => ({
   base: 'main',
   intakeLabel: 'ready-for-agent',
   acceptance: draftAcceptanceRule({}),
+  document: () => 'docs/review-code-structure.md',
 });
 
 describe('filing the drafts of a merged structure review', () => {
@@ -90,8 +91,21 @@ describe('filing the drafts of a merged structure review', () => {
   test('drafts that cannot be filed or read are said in the reason', () => {
     const {tracker, tickets} = fakeTracker();
     expect(fileStructureTickets(deps(tracker, '## Drafted tickets\n\nfile some\n'), 'issue-7', [])?.reason).toStartWith('filed nothing from #7:');
-    expect(fileStructureTickets(deps(tracker, '', 128), 'issue-7', [])?.reason).toContain('could not read docs/review-code-structure.md');
+    expect(fileStructureTickets(deps(tracker, '', 128), 'issue-7', [])).toMatchObject({unfiled: true, reason: expect.stringContaining('could not read docs/review-code-structure.md')});
     expect(tickets.size).toBe(0);
+  });
+
+  test('drafts are read from the configured document path', () => {
+    const {tracker, tickets} = fakeTracker();
+    const calls: string[] = [];
+    const configured: FileDraftsDeps = {
+      ...deps(tracker, REVIEW_DOC),
+      run: cmd => { calls.push(cmd); return {stdout: REVIEW_DOC, stderr: '', exitCode: 0}; },
+      document: () => 'docs/process/review-code-structure.md',
+    };
+    expect(fileStructureTickets(configured, 'issue-7', [])?.unfiled).toBe(false);
+    expect(calls).toContain("git show 'origin/''main'':docs/process/review-code-structure.md'");
+    expect(tickets.get(101)?.body).toContain('(`docs/process/review-code-structure.md`)');
   });
 
   test('a ticket whose blockers could not be linked is left out of the queue', () => {
@@ -112,14 +126,16 @@ describe('the runner after a merge', () => {
   const roots: string[] = [];
   afterEach(() => { for (const r of roots.splice(0)) rmSync(r, {recursive: true, force: true}); });
 
-  function eventsAfterMerge(doc: string) {
+  function eventsAfterMerge(doc: string, structure?: string, calls: string[] = []) {
     const root = mkdtempSync(join(tmpdir(), 'drafts-'));
     roots.push(root);
     mkdirSync(join(root, '.forger'));
+    if (structure !== undefined) writeFileSync(join(root, '.forger', 'structure.json'), structure);
     const config = mergeConfig({tracker: {kind: 'github', label: 'ready-for-agent'}});
     const gitRunner = (cmd: string): string => (cmd.includes('--json labels') ? 'structure-review\n' : '');
     let filed = 100;
     const gitCapture = (cmd: string) => {
+      calls.push(cmd);
       const stdout = cmd.startsWith('git show') ? doc : cmd.includes('issue create') ? `https://example.invalid/issues/${++filed}` : '';
       return {stdout, stderr: '', exitCode: 0};
     };
@@ -132,6 +148,21 @@ describe('the runner after a merge', () => {
     expect(eventsAfterMerge(`## Drafted tickets\n\n${draft('Add the rules', 'enforcement')}`)).toMatchObject([
       {event: 'structure_tickets_filed', ticket: 'issue-7', iteration: 3, filed: [101], reason: 'filed #101 from #7'},
     ]);
+  });
+
+  test('the default document path is unchanged', () => {
+    for (const structure of [undefined, '{}', '{"review": {"every_merged": 5}}']) {
+      const calls: string[] = [];
+      eventsAfterMerge('## Drafted tickets\n\nnone\n', structure, calls);
+      expect(calls).toContain("git show 'origin/''main'':docs/review-code-structure.md'");
+    }
+  });
+
+  test('a configured document path is read by the runner, and a bad one is recorded as unfiled', () => {
+    const calls: string[] = [];
+    eventsAfterMerge('## Drafted tickets\n\nnone\n', '{"review": {"document": "docs/process/review.md"}}', calls);
+    expect(calls).toContain("git show 'origin/''main'':docs/process/review.md'");
+    expect(eventsAfterMerge('', '{"review": {"document": "../x.md"}}')).toMatchObject([{event: 'structure_tickets_filed', filed: [], unfiled: true}]);
   });
 
   test('a review with no drafts files nothing and records the event with no tickets', () => {

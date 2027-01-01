@@ -1,7 +1,7 @@
 import {describe, expect, test} from 'bun:test';
 
 import {terminalEvent, type EventKind, type GreenPr} from '../../loop';
-import {failedStepItem, planTick, setAsideItems, waitingItems, type TickFacts} from './tick';
+import {failedStepItem, planTick, setAsideItems, unfiledDraftItems, waitingItems, type TickFacts} from './tick';
 
 const quiet: TickFacts = {plan: {action: 'attach', reason: 'a runner is alive'}, engineDied: false, halt: null, waiting: []};
 const ready: TickFacts = {...quiet, plan: {action: 'start', reason: '2 ticket(s) remain'}};
@@ -106,5 +106,21 @@ describe('the green ticket pull requests in a tick', () => {
     expect(planTick({...quiet, green: [greenPr({verdict: 'block'}), greenPr({pr: 8, verdict: 'unclear'})]})).toEqual([]);
     expect(planTick({...quiet, green: [greenPr()], inFlight: ['issue-7']})).toEqual([]);
     expect(planTick({...quiet, green: [greenPr()]}, () => 'owner')).toEqual([]);
+  });
+});
+
+describe('the drafts of a merged structure review', () => {
+  const stopped = terminalEvent('structure_tickets_filed', 4, 'issue-7', 'filing the drafts of #7 stopped: could not read docs/review.md', new Date(), {filed: [], unfiled: true});
+
+  test('filing that stopped is queued for the owner', () => {
+    const items = unfiledDraftItems([stopped, terminalEvent('merged', 5, 'issue-8', null)]);
+    expect(items).toMatchObject([{kind: 'drafts_not_filed', ticket: 'issue-7'}]);
+    expect(items[0]?.text).toContain('could not read docs/review.md');
+    expect(planTick({...quiet, waiting: items})).toEqual([{step: 'queue', item: items[0]!}]);
+  });
+
+  test('drafts that were filed, or replaced by a later review, queue nothing', () => {
+    expect(unfiledDraftItems([terminalEvent('structure_tickets_filed', 4, 'issue-7', 'filed #9 from #7', new Date(), {filed: [9]})])).toEqual([]);
+    expect(unfiledDraftItems([stopped, terminalEvent('structure_review_filed', 9, null, 'due')])).toEqual([]);
   });
 });

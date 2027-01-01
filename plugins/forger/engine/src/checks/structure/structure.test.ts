@@ -88,6 +88,9 @@ describe('structure rules', () => {
 
 describe('structure config', () => {
   test('an unknown key in structure.json is an error naming the key', () => {
+    expect(config().review.document).toBe('docs/review-code-structure.md');
+    expect(config({review: {document: 'docs/process/review.md'}}).review.document).toBe('docs/process/review.md');
+    for (const document of ['', '/etc/x.md', '../x.md', "a'b.md", 'a b.md', 3]) expect(() => config({review: {document}})).toThrow('review.document');
     expect(() => parseStructureConfig('{"folder_limt": 3}')).toThrow('folder_limt');
   });
 

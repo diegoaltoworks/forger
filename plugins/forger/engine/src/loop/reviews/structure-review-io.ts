@@ -5,7 +5,7 @@
 
 import {existsSync, readFileSync} from 'fs';
 
-import {parseStructureBaseline, parseStructureConfig, STRUCTURE_BASELINE_PATH, STRUCTURE_PATH} from '../../checks';
+import {DEFAULT_REVIEW_DOCUMENT, parseStructureBaseline, parseStructureConfig, STRUCTURE_BASELINE_PATH, STRUCTURE_PATH} from '../../checks';
 import {forgerPath} from '../../config';
 import type {Tracker} from '../../ports';
 import {parseAllEvents, type TerminalEvent} from '../events';
@@ -15,6 +15,11 @@ import {holdRecorded, lastReviewTickets, mergesSinceReview, reviewBody, reviewDu
 function read(projectRoot: string, rel: string): string | null {
   const file = forgerPath(projectRoot, rel);
   return existsSync(file) ? readFileSync(file, 'utf-8') : null;
+}
+
+export function structureReviewDocument(projectRoot: string): string {
+  const text = read(projectRoot, STRUCTURE_PATH);
+  return text === null ? DEFAULT_REVIEW_DOCUMENT : parseStructureConfig(text).review.document;
 }
 
 /**
@@ -39,6 +44,6 @@ export function fileStructureReview(projectRoot: string, tracker: Tracker, intak
     if (why !== null && !holdRecorded(events)) held(why);
     return null;
   }
-  createReviewIssue(tracker, STRUCTURE_REVIEW, intakeLabel, reviewBody(template, open));
+  createReviewIssue(tracker, STRUCTURE_REVIEW, intakeLabel, reviewBody(template, open, config.review.document));
   return reason;
 }

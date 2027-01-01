@@ -112,7 +112,9 @@ than GitHub no approval can be proved, so the owner merges.
 ### What it tells the owner, and when
 
 Both forms tell the owner what they leave for them. A `halt`, a `timeout`, a
-`start_failed` and a `restart_limit` are told at once. The rest go together as a
+`start_failed`, a `restart_limit` and a `drafts_not_filed` are told at once.
+`drafts_not_filed` means the drafted tickets of a merged structure review did
+not all get filed. The rest go together as a
 digest, at most once per `supervise.digest_minutes`, and the digest is the
 **Waiting on you** section of `report`. Telling is a comment on the loop's
 status issue and, when `supervise.notify_command` is set, that command with the

@@ -74,11 +74,13 @@ export interface TerminalEvent {
   item?: string;
   /** On `structure_tickets_filed` and `deps_filed`: the numbers of the tickets filed. */
   filed?: number[];
+  /** On `structure_tickets_filed`: drafts may be left in the review document. */
+  unfiled?: boolean;
   /** On `sent_back`: the pull request's head when it was returned. On `waiting_for_verify`: the head that waits. */
   head?: string | undefined;
 }
 
-export type EventExtra = Pick<TerminalEvent, 'cause' | 'not_a_defect' | 'decision' | 'commands' | 'parts' | 'item' | 'filed' | 'head'>;
+export type EventExtra = Pick<TerminalEvent, 'cause' | 'not_a_defect' | 'decision' | 'commands' | 'parts' | 'item' | 'filed' | 'unfiled' | 'head'>;
 
 export function terminalEvent(
   event: EventKind,
