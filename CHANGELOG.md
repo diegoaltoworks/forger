@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.9.1
+
+### Added
+
+- #1046 feat: one command shows that forger refuses each bad merge (PR #1067)
+- #1047 feat: only a trusted account can start work from an issue (PR #1073)
+- #1050 feat: a loop stops starting work at its daily spending limit (PR #1075)
+- #1071 feat: a release says what changes for the reader (PR #1076)
+- #1074 feat: a ticket that does not say what it touches gets a warning (PR #1079)
+- #1048 feat: forger answers a new issue with questions or a draft ticket (PR #1078)
+
+### Fixed
+
+- #1064 feat: a merged ticket is never picked again (PR #1066)
+- #1068 feat: the loop's issue shows what the loop does now (PR #1081)
+- #1069 feat: a slow CI machine does not fail a good commit (PR #1082)
+- #1070 feat: the state branch holds no host name and no home folder (PR #1083)
+
+### Documentation
+
+- #1072 feat: the mission and the plan for running anywhere are up to date (PR #1077)
+
 ## 0.9.0
 
 ### What is new
