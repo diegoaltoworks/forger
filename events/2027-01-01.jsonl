@@ -346,3 +346,4 @@
 {"event":"blocked_on_owner","at":"2027-01-01T21:41:48.969Z","iteration":604,"ticket":null,"reason":"issue-1087 blocked by issue-1089 (owner_review); issue-1088 blocked by issue-1089 (owner_review)"}
 {"event":"owner_told","at":"2027-01-01T21:42:03.001Z","iteration":0,"ticket":"issue-1089","reason":"PR #1090 feat: a verdict from a container keeps its proof: https://github.com/diegoaltoworks/forger/pull/1090","item":"owner_review"}
 {"event":"approved","at":"2027-01-01T21:55:05.333Z","iteration":0,"ticket":"issue-1089","reason":"by diegoaltoworks"}
+{"event":"owner_merged","at":"2027-01-01T21:55:24.026Z","iteration":0,"ticket":"issue-1089","reason":"PR #1090"}
