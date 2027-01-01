@@ -183,6 +183,15 @@ at that limit is `cannot_tell` with `missing: pending`, so the verdict is no
 pass. The verdict is for the head `verify` started on. Once the PR has moved to
 another head, the new head's checks decide nothing in it.
 
+The engine also runs a criterion's own `forger check`. This applies when the
+criterion is only that command in backticks followed by "exits 0", "passes" or
+"succeeds". `verify` first fetches the base branch, then runs the command in the
+copy. Exit 0 is `met`, and a failing check is `not_met` with its exit code. If
+the command cannot run, the criterion is `cannot_tell` with `missing: infra`,
+and the verdict names the command and the reason. The verifier model does not
+judge these criteria. A command that a successful check of `verify.ci_proves`
+already proves is not run again.
+
 The criterion "Gates green" is not put to the model. The engine decides it from
 the CI checks on the head, leaving out `forger/verify`, the verdict's own
 status: every check successful is `met` with `ci` evidence naming the checks,

@@ -8,7 +8,15 @@ import type {CommandRunner} from '../ports';
 import {quote} from '../tracker';
 
 export function mergeBase(run: CommandRunner, base: string): string {
-  const found = [base, `origin/${base}`].map(ref => run(`git merge-base ${quote(ref)} HEAD`).trim()).filter(sha => sha !== '');
+  // a clone may hold only one of the two refs, and a runner may throw on the other
+  const pointOf = (ref: string): string => {
+    try {
+      return run(`git merge-base ${quote(ref)} HEAD`).trim();
+    } catch {
+      return '';
+    }
+  };
+  const found = [base, `origin/${base}`].map(pointOf).filter(sha => sha !== '');
   const [first] = found;
   if (first === undefined) throw new Error(`Cannot find a merge-base with ${base}; fetch the base branch first`);
   if (new Set(found).size < 2) return first;

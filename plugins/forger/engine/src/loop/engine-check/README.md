@@ -1,8 +1,8 @@
 # engine-check
 
-A criterion that only says a `forger check` command passes is decided by
-`verify` from its own run of it in the pull request's copy. The verifier model
-is not asked.
+When a criterion only says a `forger check` command passes, `verify` runs that
+command in the pull request's copy. The exit code decides the criterion, and the
+verifier model does not judge it.
 
 ## Files
 

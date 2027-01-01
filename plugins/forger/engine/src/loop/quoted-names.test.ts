@@ -37,7 +37,7 @@ describe('a name with a semicolon reaches the shell as one word', () => {
   test('decisions check: the merge-base ref', () => {
     const {run, seen} = recorder(() => 'abc');
     mergeBase(run, NAME);
-    expect(seen).toEqual([`git merge-base ${QUOTED} HEAD`]);
+    expect(seen).toEqual([`git merge-base ${QUOTED} HEAD`, "git merge-base 'origin/a;b c' HEAD"]);
   });
 
   test('guards check: the paths of a changed file', () => {
