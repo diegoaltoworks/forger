@@ -352,3 +352,4 @@
 {"event":"picked","at":"2027-01-01T21:56:01.385Z","iteration":605,"ticket":"issue-1087","reason":null,"commands":"engine"}
 {"event":"lease_held","at":"2027-01-01T21:56:02.768Z","iteration":605,"ticket":null,"reason":"the loop lease is held by m-dc24eb52c2447747:1699400:84875ee5 until 2027-01-01T22:10:47.742Z"}
 {"event":"waiting_for_verify","at":"2027-01-01T22:14:37.152Z","iteration":605,"ticket":"issue-1087","reason":"PR #1092","head":"25e6075211c44398298f19ba120d64e4bfb697a3"}
+{"event":"picked","at":"2027-01-01T22:15:09.828Z","iteration":606,"ticket":"issue-1087","reason":null,"commands":"engine"}
