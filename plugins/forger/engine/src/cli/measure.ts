@@ -102,18 +102,23 @@ export function gatherCycleTime(ctx: CommandContext, period: Period): CycleTime 
   return computeCycleTime({iterations, commands, period, repeatedMinSeconds: ctx.config.measures.repeated_min_seconds});
 }
 
+export const CI_RUN_LIMIT = 500;
+
+/** Null with no CI, no gh or offline. */
+export function readCiRuns(ctx: CommandContext): CiRun[] | null {
+  try {
+    return JSON.parse(ctx.run()(`gh run list --limit ${CI_RUN_LIMIT} --json headBranch,event,headSha,createdAt`)) as CiRun[];
+  } catch {
+    return null;
+  }
+}
+
 /** Reads the logs, the transcripts and the tracker into the measures; the arithmetic is in `computeMeasures`. */
-export function gatherMeasures(ctx: CommandContext): Measures {
+export function gatherMeasures(ctx: CommandContext, ciRuns: CiRun[] | null = readCiRuns(ctx)): Measures {
   const {values, projectRoot, config} = ctx;
   const outDir = join(projectRoot, config.paths.output);
   const iterations = readIterations(outDir);
   const workLog = join(projectRoot, config.paths.log);
-  let ciRuns: CiRun[] = [];
-  try {
-    ciRuns = JSON.parse(ctx.run()('gh run list --limit 500 --json headBranch,event')) as CiRun[];
-  } catch {
-    // No CI, no gh or offline: CI rounds are reported as unknown.
-  }
   const budgets = existsSync(workLog) ? parseBudgets(readFileSync(workLog, 'utf-8')) : [];
   const prices = readPrices(projectRoot);
   const sessionCosts: Record<string, number | null> = {};
@@ -141,7 +146,8 @@ export function gatherMeasures(ctx: CommandContext): Measures {
     clears: allEvents.filter(e => e.event === 'halt_cleared'),
     denials: allEvents.filter(e => e.event === 'worker_denied'),
     picks: picked,
-    ciRuns,
+    // Unread runs leave CI rounds unknown.
+    ciRuns: ciRuns ?? [],
     last: values.last === undefined ? null : parseInt(values.last, 10),
   });
 return {...measures, not_on_this_machine: notHere};

@@ -9,6 +9,7 @@ import type {Measures} from './measure';
 import {processChangeLine, type Period, type ProcessChanges} from './waiting';
 import {buildReportMeasures, formatReportMeasures, type ReportMeasures} from './report-measures';
 import {formatCycleTime, type CycleTime} from './cycle';
+import {formatCiUse, type CiUse} from './ci-use';
 
 export type OrientAction = 'surface_halt' | 'attach' | 'start' | 'nothing_to_do';
 
@@ -200,6 +201,8 @@ export interface ReportInputs {
   measures?: Measures;
   /** Absent leaves the cycle-time section out. */
   cycleTime?: CycleTime;
+  /** Pushes and CI runs per ticket; absent leaves the section out, null when they could not be read. */
+  ciUse?: CiUse | null;
   status: StatusReport;
   plan: OrientPlan;
   branch: string;
@@ -237,6 +240,8 @@ export interface Report {
   waiting_on_owner: OwnerItem[];
   measures: ReportMeasures | null;
   cycle_time: CycleTime | null;
+  /** Null when the CI runs could not be read. */
+  ci_use?: CiUse | null;
   /** Null when the repository does not hold the engine, has no record, or the read failed. */
   process_changes: ProcessChanges | null;
 }
@@ -299,6 +304,7 @@ export function buildReport(i: ReportInputs): Report {
     waiting_on_owner: waiting,
     measures: i.measures === undefined ? null : buildReportMeasures(i.measures),
     cycle_time: i.cycleTime ?? null,
+    ...(i.ciUse === undefined ? {} : {ci_use: i.ciUse && {...i.ciUse, tickets: i.ciUse.tickets.map(t => ({...t, ticket: label(t.ticket)}))}}),
     process_changes: i.processChanges ?? null,
   };
 }
@@ -337,5 +343,6 @@ export function formatReport(r: Report): string {
     ...(r.process_changes === null ? [] : ['', '**Process changes since the last comparison**', ...list(r.process_changes.changes.map(processChangeLine))]),
     ...(r.measures === null ? [] : ['', '**Measures**', ...formatReportMeasures(r.measures)]),
     ...(r.cycle_time === null ? [] : ['', '**Cycle time**', ...formatCycleTime(r.cycle_time)]),
+    ...(r.ci_use === undefined ? [] : ['', '**Pushes and CI runs (GitHub Actions)**', ...formatCiUse(r.ci_use)]),
   ].join('\n');
 }

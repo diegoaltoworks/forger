@@ -40,6 +40,8 @@ export interface BudgetRecord {
 export interface CiRun {
   headBranch: string;
   event: string;
+  headSha?: string;
+  createdAt?: string;
 }
 
 interface TicketMeasure {
