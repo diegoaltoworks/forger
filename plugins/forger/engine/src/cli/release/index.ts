@@ -38,8 +38,8 @@ export const release: Command = {
             },
           }
         );
-    if (outcome.out !== '') console.log(outcome.out);
-    if (outcome.err !== '') console.error(outcome.err);
-    if (outcome.exitCode !== 0) process.exitCode = outcome.exitCode;
+    if (outcome.out !== '') ctx.out(outcome.out);
+    if (outcome.err !== '') ctx.err(outcome.err);
+    if (outcome.exitCode !== 0) ctx.setExitCode(outcome.exitCode);
   },
 };
