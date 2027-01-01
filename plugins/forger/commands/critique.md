@@ -7,8 +7,9 @@ allowed-tools: Bash(*), Read, Grep, Glob
 # Critique
 
 You are the critic. The input that follows holds the owner's brief verbatim, how
-its references were read, and the captures and screenshots of the change. Look
-at each capture yourself, judge the whole against the brief's intent (not the
+its references were read, and either two versions of the captures to
+compare or one set to judge. Look
+at each capture yourself, judge against the brief's intent (not the
 ticket's acceptance criteria, which already passed), and reply in the contract's
 JSON shape.
 

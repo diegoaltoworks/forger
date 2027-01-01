@@ -242,11 +242,11 @@ function retroProposals(value: unknown): string[] {
   return problems;
 }
 
-/** The dimensions a critique scores, in the order they are reported. */
+/** The dimensions a critique compares, in the order they are reported. */
 const CRITIQUE_DIMENSIONS = ['feel', 'readability', 'feedback', 'fidelity'] as const;
 /** Finding severities, most severe first; a critique lists its findings in this order. */
 export const CRITIQUE_SEVERITIES = ['high', 'medium', 'low'] as const;
-const CRITIQUE_SCORE_MAX = 5;
+const CRITIQUE_CLOSER = ['a', 'b', 'neither'];
 const CAPTURE_FILE = /\.(png|jpe?g|gif|webp|webm|mp4)$/i;
 
 function critique(value: unknown, f: ContractFacts): string[] {
@@ -260,10 +260,11 @@ function critique(value: unknown, f: ContractFacts): string[] {
     if (!CRITIQUE_DIMENSIONS.includes(name)) problems.push(`${at} name must be one of ${CRITIQUE_DIMENSIONS.join(', ')}`);
     else if (seen.has(name)) problems.push(`${at} repeats the dimension ${name}`);
     else seen.add(name);
-    if (!int(d.score) || d.score < 1 || d.score > CRITIQUE_SCORE_MAX) problems.push(`${at} score must be a whole number from 1 to ${CRITIQUE_SCORE_MAX}`);
+    if (!CRITIQUE_CLOSER.includes(d.closer as string)) problems.push(`${at} closer must be one of ${CRITIQUE_CLOSER.join(', ')}`);
     if (!text(d.reason)) problems.push(`${at} has no reason`);
   });
-  if (dims) for (const name of CRITIQUE_DIMENSIONS) if (!seen.has(name)) problems.push(`critique.dimensions has no ${name} dimension`);
+  // No dimension at all is the answer of a critic that was given one version.
+  if (dims && dims.length > 0) for (const name of CRITIQUE_DIMENSIONS) if (!seen.has(name)) problems.push(`critique.dimensions has no ${name} dimension`);
   const findings = entries(value.findings, 'critique.findings', problems);
   let rank = 0;
   findings?.forEach((e, i) => {
