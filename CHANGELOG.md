@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.9.2
+
+### What is new
+
+- `forger run --ticket <n>` builds, verifies and merges one named ticket, and then ends.
+- A worker container can now start on a private repository with the sample images.
+- You can set the author of the commits that a container worker makes with `worker.author`.
+
+### To update
+
+- Run `/forger:update` or `forger install --restart` in each project that is set up.
+- If your project does not use the `docker` sandbox, you need to do nothing more.
+- If your project uses the `docker` sandbox with its own image, run `forger check sandbox` and repair what it names.
+- If you copied a sample image before this release, copy it again or add the folders that `forger check sandbox` names.
+
+### What behaves differently
+
+- The loop now merges the pull requests of its own GitHub App, with no entry in `tracker.loop_logins`.
+- `verify` now accepts the proof of a verifier that ran in a container.
+- If `verify` cannot read the log of that container, it records no verdict and the loop tries again later.
+- An open pull request from a container worker now counts as waiting, not as a failed run.
+- `check sandbox` now fails an image that has no `gh` or that does not prepare the work and cache folders.
+
+### Added
+
+- #1052 feat: one job builds one named ticket and ends (PR #1086)
+
+### Fixed
+
+- #1089 feat: a verdict from a container keeps its proof (PR #1090)
+- #1087 feat: a worker container starts on a private repository with the sample images (PR #1092)
+- #1088 feat: the loop merges the pull requests of its own GitHub App (PR #1094)
+
 ## 0.9.1
 
 ### Added
