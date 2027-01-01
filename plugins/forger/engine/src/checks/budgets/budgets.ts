@@ -103,7 +103,7 @@ export function directionFor(directions: Record<string, BudgetDirection>, record
 }
 
 /** The name a set's total is recorded under. */
-export function totalName(set: string): string {
+function totalName(set: string): string {
   return `${set}/${TOTAL}`;
 }
 
