@@ -395,6 +395,11 @@ spent beyond the first time. The command log of a run holds what went through
 worker or a commit hook runs directly is not in it. `measures.repeated_min_seconds`
 leaves out short commands. The log stays on the engine's machine.
 
+**Pushes and CI runs** lists each ticket with a run in the period, most runs
+first: the pushes to its branch and the GitHub Actions runs they started. A
+push that started no run is not counted. The section says when the run list was
+cut at its limit.
+
 To clear what waits, the owner types `/forger:desk` in a session at the
 repository. It walks the list of `desk --json` one item at a time, with the
 evidence and a recommendation, and records each answer with the command the item
