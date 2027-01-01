@@ -110,6 +110,10 @@ PR merges can mislead the engine (see the failure catalogue).
 
 `run` brings the base branch up to date itself. On the base branch, with no other engine holding the lock and no uncommitted change besides the engine's runtime files, it fast-forwards to the remote and, when that changed the plugin it runs from, starts itself again once on the new code. A failed fast-forward stops the start with git's reason; nothing is stashed, reset or discarded, and any other checkout is left as it is.
 
+A running loop follows the base too, because anyone can merge: the engine, a worker or a person. Before a pick it fetches and fast-forwards the checkout, so a ticket that is merged is not picked again. If the checkout cannot move forward (another branch, local commits, or uncommitted work in the way), the engine changes nothing in it and warns. With a backlog file, it reads which tickets are completed from `origin/<base>` and does not pick them.
+
+A run whose pull request was merged before the run started merged nothing. It ends as `already-merged`, counts toward the stall limit, and is not judged as a merge of its own.
+
 ## One engine iteration
 
 The engine does not take the worker's word. It gathers facts about the

@@ -22,6 +22,8 @@ Pure:
 - `ticket-size/` - what a ticket's text and the tree show before a worker is
   spent on it. See its README.
 - `split/` - the draft tickets of the parts a decline named. See its README.
+- `base-follow/` - brings the checkout up to the remote base before a pick,
+  and tells a merge that predates a run. See its README.
 - `delivery/` - runs the delivery pack's commands after a merge. See its README.
 - `approval/` - what proves the owner's approval of an `owner reviews` ticket:
   who wrote it, as the tracker reports. Pure.

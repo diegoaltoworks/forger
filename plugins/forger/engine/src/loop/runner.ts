@@ -9,7 +9,8 @@
 import {existsSync, mkdirSync, readdirSync, readFileSync} from 'fs';
 import {join} from 'path';
 
-import {forgerPath, resolveModel, type WorkloopConfig} from '../config';
+import {backlogReader, forgerPath, resolveModel, type WorkloopConfig} from '../config';
+import {followBase} from './base-follow';
 import {describeBlocked, pick, schedule, startDecision, type Backlog, type FolderMap, type Schedulable} from '../backlog';
 import {capturing, type AgentRunner, type CapturingRunner, type CommandRunner, type ProbeRunner, type StateStore, type Tracker} from '../ports';
 import {openTracker} from '../tracker';
@@ -760,6 +761,7 @@ export class AutomationRunner {
         break;
       }
 
+      await this.followBase();
       await this.releaseAnswered();
       if (this.waitsForCi()) await this.releaseCiRuns();
       await this.refuseUncheckable();
@@ -798,6 +800,14 @@ export class AutomationRunner {
 
     this.logger.log('INFO', `Completed ${completed} iterations`);
     this.showStatus();
+  }
+
+  /** Before a pick: a ticket merged by anyone since the last one must not be picked. */
+  private async followBase(): Promise<void> {
+    const file = backlogReader(this.config) === 'file';
+    const followed = followBase(this.gitRunner, this.config.base_branch, file ? this.config.paths.backlog : null, message => this.logger.log('WARN', message));
+    this.backlog.markCompleted(followed.kind === 'stuck' ? followed.landed : []);
+    if (followed.kind === 'moved' && file) await this.refreshBacklog();
   }
 
   private waiting(): SetAsideEntry[] {
@@ -995,6 +1005,7 @@ export class AutomationRunner {
           killTimer = setTimeout(() => abort.abort(), killGraceSeconds * 1000);
         }
       } else {
+        if (running.size === 0) await this.followBase();
         await this.releaseAnswered();
         if (this.waitsForCi()) await this.releaseCiRuns();
         await this.refuseUncheckable();
@@ -1010,10 +1021,18 @@ export class AutomationRunner {
           continue;
         }
         if (gaveUp === null && (continuous || started < iterations)) {
-          const candidates = this.backlog.candidates().filter(c => !running.has(c.id));
           const together = [...running.values()].map(r => r.scheduled);
-          this.recordVerdicts(candidates, together, map, judged);
-          const chosen = pick(candidates, together, parallelism, map, {graph: this.backlog.graph()});
+          const choose = (): Schedulable[] => {
+            const candidates = this.backlog.candidates().filter(c => !running.has(c.id));
+            this.recordVerdicts(candidates, together, map, judged);
+            return pick(candidates, together, parallelism, map, {graph: this.backlog.graph()});
+          };
+          let chosen = choose();
+          // Beside running workers the base is looked at only when a start is due, not on every poll.
+          if (chosen.length > 0 && together.length > 0) {
+            await this.followBase();
+            chosen = choose();
+          }
           for (const c of chosen.slice(0, continuous ? chosen.length : iterations - started)) {
             if (this.store.isHalted()) break;
             start(c);

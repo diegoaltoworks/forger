@@ -8,6 +8,7 @@
 
 import {basename, join} from 'path';
 import {quote} from '../tracker';
+import {mergedBeforeStart} from './base-follow';
 import {existsSync, writeFileSync} from 'fs';
 import {LOCKFILE_INSTALLS} from './verify';
 import {changedInstalls, fileHash, inWorktree, installLine, installRecordFile, projectLockfiles, readInstalled, ticketBranch, validTicket, worktreePath, writeInstalled} from './worktree';
@@ -226,7 +227,8 @@ export async function runIteration(
   const base = ctx.config.base_branch;
   // An empty base SHA marks a run in a worktree, which the close-out of a dead
   // runner reads from the ticket's own branch.
-  const snapshot = placement ? {...takeSnapshot(git, base), baseSha: ''} : takeSnapshot(git, base);
+  const atStart = takeSnapshot(git, base);
+  const snapshot = placement ? {...atStart, baseSha: ''} : atStart;
   updateRun(state, sessionId, {snapshot});
   ctx.store.save(state);
   // A record left by an earlier run must not speak for this one.
@@ -265,6 +267,7 @@ export async function runIteration(
 
   const gather = (): GitRunFacts => gatherFacts(git, base, snapshot, undefined, closingPrOf(ctx.tracker), pickOf(ctx, attemptedTask), ctx.config.required_checks);
   let gitFacts = gather();
+  const mergedBefore = gitFacts.merged && gitFacts.pr !== null && mergedBeforeStart(git, gitFacts.pr.number, atStart.baseSha);
   // A branch that names no backlog ticket (a typo fix, a recovery branch)
   // leaves the run held to the engine's pick.
   const branchTicket = ticketFromBranch(gitFacts.branch);
@@ -294,7 +297,7 @@ export async function runIteration(
   if (finish.kind === 'merged') {
     await ctx.refreshBacklog();
     gitFacts = {...gitFacts, merged: true};
-    if (!placement) followBase(ctx, base);
+    if (!placement) followAfterMerge(ctx, base);
   }
   const finished = finish.kind === 'none' || ciNotStarted !== null ? null : engineFinish(ctx, iteration, ticket, finish, true);
   const endTime = clock.now();
@@ -330,6 +333,7 @@ export async function runIteration(
   const engineChanged = engineChangedHalt(ctx.events?.() ?? [], iteration, attemptedTask);
   const outcome = finished ?? decideOutcome({
     ...gitFacts,
+    mergedBefore,
     handedOver,
     infraError: exit.kind === 'infrastructure' ? exit.reason : null,
     conflict,
@@ -468,10 +472,10 @@ function recordFixRound(ctx: IterationContext, iteration: number, ticket: string
 }
 
 /** A worker without a worktree of its own ran in this checkout, which the merge left behind its remote. Best effort. */
-function followBase(ctx: IterationContext, base: string): void {
+function followAfterMerge(ctx: IterationContext, base: string): void {
   try {
     ctx.gitRunner(`git fetch --quiet origin ${quote(base)}`);
-    if (ctx.gitRunner('git branch --show-current').trim() === base) ctx.gitRunner(`git merge --ff-only ${quote(`origin/${base}`)}`);
+    if (ctx.gitRunner('git branch --show-current').trim() === base) ctx.gitRunner(`git merge --ff-only --no-autostash ${quote(`origin/${base}`)}`);
   } catch (e) {
     ctx.logger.log('WARN', `${base} was not brought up to date after the merge: ${(e as Error).message}`);
   }
@@ -480,6 +484,7 @@ function followBase(ctx: IterationContext, base: string): void {
 /** Records a merge the engine made before any worker: the ticket is completed and no session was spent on it. */
 async function settleEarlyMerge(ctx: IterationContext, sessionId: string, iteration: number, ticket: string | null, pr: number, approved: boolean, countStall: boolean, placement?: Placement): Promise<boolean> {
   ctx.logger.log('INFO', `PR #${pr} for ${ticket} was open and green; the engine verified and merged it, no worker started`);
+  followAfterMerge(ctx, ctx.config.base_branch);
   await ctx.refreshBacklog();
   const backlogCompleted = ticket !== null && ctx.backlog.isCompleted(ticket);
   const outcome: Outcome = {status: 'completed', result: 'success', merged: true, error: null, warning: null, halt: null, ...(approved ? {approvedPr: pr} : {})};
@@ -664,7 +669,7 @@ function settle(
     if (ticket && !state.owner_review_tasks.includes(ticket)) state.owner_review_tasks.push(ticket);
   } else if (outcome.status === 'waiting-verify' || outcome.status === 'fix-round') {
     ctx.logger.log('INFO', `Iteration ${iteration}: ${outcome.warning}`);
-  } else if (outcome.setAside === undefined) {
+  } else if (outcome.setAside === undefined && outcome.status !== 'already-merged') {
     ctx.logger.log('WARN', `Iteration ${iteration} signaled STOP`);
   }
   if (outcome.warning && outcome.status !== 'waiting-verify' && outcome.status !== 'fix-round') ctx.logger.log('WARN', `Iteration ${iteration}: ${outcome.warning}`);
