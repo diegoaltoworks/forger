@@ -19,6 +19,7 @@ The engine never merges it, and a verdict for the head sent back does not count.
 
 - `decide.ts` - finish the pull request, update it first, or tell the worker about it.
   An owner's ticket and another account's pull request are left alone, and what a send-back changes. Pure.
+  It also names the pull request that waits for the owner.
   A ticket the owner approved ahead of time is not an owner's ticket here.
   It also cuts a log to its last lines.
   It also folds `gh pr list` into the green, unmerged ticket pull requests that `status`, `orient` and the supervisor's tick act on.

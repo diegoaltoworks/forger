@@ -30,15 +30,15 @@ import type {Logger} from './logger';
 import {verifyMerged} from './merged';
 import {guardFilesOfPr} from './held';
 import {approvedAhead, approvedMergeReason, effectiveMergeMode, issueOfTicket, ownerReviewLabelCommands, settleOwnerMerges, textNow} from './owner-review';
-import {decideOutcome, type Outcome} from './outcome';
-import type {PrFact} from './pr-checks';
+import {decideOutcome, type Outcome, type RunFacts} from './outcome';
+import {ciConfigured, viewPr, type PrFact} from './pr-checks';
 import type {Decision} from './verdict';
 import {readVerdicts, recordedDecision} from './verdict-store';
 import {actualOf, failedProbe, parseProbes, probeFailureComment, probePromptSection, runProbes, type ProbeRun} from './probe';
 import {probeHandBack} from './probe-io';
 import {buildPrompt} from './prompt';
 import {clearMarks, SYSTEM_CLOCK, watchPhases, type PhaseClock} from './phases';
-import {beforeWorker, sentBackOf, verdictSinceSendBack, type OpenPrPorts} from './open-pr';
+import {beforeWorker, handedOverPr, sentBackOf, verdictSinceSendBack, type OpenPrPorts} from './open-pr';
 import {workerEnv} from './worker-env';
 import {closingPrOf, gatherFacts, takeSnapshot, ticketFromBranch, type GitRunFacts, type RunSnapshot} from './run-facts';
 import {type InFlightRun, endRun, type LoopStore, stallUpdate, startRun, updateRun} from './state';
@@ -280,8 +280,10 @@ export async function runIteration(
   const exit = classifyExit(result.exitCode, result.output, result.timedOut, result.inputError ?? null);
   const engineChanged = engineChangedHalt(ctx.events?.() ?? [], iteration, attemptedTask);
   const ticketText = ticket === null ? null : textNow(ctx.tracker, ticket, ctx.backlog.body(ticket));
+  const handedOver = handedOverOf(ctx, git, ticket, gitFacts, root);
   const outcome = decideOutcome({
     ...gitFacts,
+    handedOver,
     infraError: exit.kind === 'infrastructure' ? exit.reason : null,
     conflict,
     ticket,
@@ -299,7 +301,7 @@ export async function runIteration(
     backlogCompleted,
     unclean: gitFacts.merged && !placement ? verify(ctx) : null,
     verdict: verdictSinceSendBack(verdictOf(ctx, gitFacts.pr, root), gitFacts.pr?.head, ticket === attemptedTask ? sentBack : null),
-    ownerReviews: effectiveMergeMode(ticketText) === 'owner reviews' || touchesGuard(ctx, gitFacts.pr?.number),
+    ownerReviews: effectiveMergeMode(ticketText) === 'owner reviews' || touchesGuard(ctx, gitFacts.pr?.number ?? handedOver?.pr.number),
     conflictStop,
     engineChanged,
   });
@@ -316,6 +318,8 @@ export async function runIteration(
   const kind = outcome.setAside === undefined ? undefined : asideKind(outcome.setAside, {conflict: outcome.conflictStop !== undefined, verdict: verdictOf(ctx, gitFacts.pr, root)});
   const settled = settle(ctx, sessionId, iteration, ticket, backlogCompleted, outcome, countStall && !engineChanged && kind !== 'ticket', declined, ticket === null ? null : ctx.backlog.footprint(ticket, body), kind);
   placement?.finish(outcome.status === 'conflict');
+  // The hand-over writes the label that takes the ticket out of the queue after the read above.
+  if (outcome.ownerReviewPr !== undefined) await ctx.refreshBacklog();
   return settled;
 }
 
@@ -461,8 +465,19 @@ function rememberTicket(ctx: IterationContext, ticket: string): void {
   }
 }
 
-/** Marks the PR and its issue, records the event and remembers the ticket; label failures are logged, not fatal. */
-function handToOwner(ctx: IterationContext, iteration: number, ticket: string | null, pr: number): void {
+/**
+ * The PR of a ticket already handed to the owner, for a run that left none of
+ * its own: a worker that finds the work done never leaves the base branch.
+ */
+function handedOverOf(ctx: IterationContext, git: CommandRunner, ticket: string | null, run: GitRunFacts, root: string): NonNullable<RunFacts['handedOver']> | null {
+  if (ticket === null || run.merged || run.pr !== null) return null;
+  const number = handedOverPr(ctx.events?.() ?? [], ticket);
+  const pr = number === null ? null : viewPr(git, number, ciConfigured(git, ctx.config.base_branch));
+  return pr && {pr, verdict: verdictOf(ctx, pr, root)};
+}
+
+/** Marks the PR and its issue, and records the event unless the owner already has the PR; label failures are logged, not fatal. */
+function handToOwner(ctx: IterationContext, iteration: number, ticket: string | null, pr: number, already: boolean): void {
   const marks = ownerReviewLabelCommands(pr, issueOfTicket(ticket));
   const attempts: Array<[string, () => void]> = [[marks.pullRequest, () => void ctx.gitRunner(marks.pullRequest)]];
   if (marks.issue) {
@@ -476,7 +491,7 @@ function handToOwner(ctx: IterationContext, iteration: number, ticket: string | 
       ctx.logger.log('WARN', `Could not run \`${what}\`: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
-  ctx.emit('owner_review', iteration, ticket, `PR #${pr}`);
+  if (!already) ctx.emit('owner_review', iteration, ticket, `PR #${pr}`);
 }
 
 /**
@@ -531,8 +546,9 @@ function settle(
 
   // The first iteration after a start has no earlier run in this session to
   // have stalled behind, so it is never counted.
+  const handedOver = outcome.status === 'owner-review' && !outcome.alreadyWithOwner;
   const stall = countStall
-    ? stallUpdate(state.stall_count, outcome.merged || outcome.status === 'owner-review', maxStallIterations)
+    ? stallUpdate(state.stall_count, outcome.merged || handedOver, maxStallIterations)
     : {stall_count: state.stall_count, stalled: false};
   state.stall_count = stall.stall_count;
   const declines = declineUpdate(state.declined_tasks, state.consecutive_declines, declined, maxConsecutiveDeclines);
@@ -556,7 +572,7 @@ function settle(
     rememberTicket(ctx, aside.ticket);
   }
 
-  if (outcome.ownerReviewPr !== undefined) handToOwner(ctx, iteration, ticket, outcome.ownerReviewPr);
+  if (outcome.ownerReviewPr !== undefined) handToOwner(ctx, iteration, ticket, outcome.ownerReviewPr, outcome.alreadyWithOwner === true);
 
   if (outcome.status === 'timeout') {
     ctx.emit('timed_out', iteration, ticket, outcome.error);
@@ -574,7 +590,7 @@ function settle(
     const reason = `Stalled: nothing merged in ${maxStallIterations} iterations`;
     ctx.logger.log('ERROR', reason);
     ctx.halt(reason, 'stalled');
-  } else if (!outcome.merged && outcome.status !== 'owner-review' && countStall) {
+  } else if (!outcome.merged && !handedOver && countStall) {
     ctx.logger.log('WARN', `Nothing merged (stall ${stall.stall_count}/${maxStallIterations})`);
   }
 
