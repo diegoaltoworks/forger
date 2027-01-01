@@ -87,6 +87,7 @@ export const FLAGS = {
   'enforced-by': {type: 'string'},
   title: {type: 'string'},
   file: {type: 'string'},
+  refusals: {type: 'boolean', default: false},
   'file-ticket': {type: 'boolean', default: false},
   plan: {type: 'boolean', default: false},
   'close-superseded': {type: 'boolean', default: false},

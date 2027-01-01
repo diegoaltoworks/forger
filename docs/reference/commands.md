@@ -179,7 +179,9 @@ Getting started:
 | `handover` | After a failed verify, says the next move or hands the ticket to the owner. |
 | `critique` | Runs a critic on a visual change and files its findings as tickets. |
 | `approval` | Says who may do an action: alone, alone and report, the owner or never. |
-| `replay` | Files stored owner requests as issues in a sample repository. |
+| `replay` | Files stored owner requests as issues in a sample repository, or proves that each bad merge is refused. |
+
+**`replay`.** `replay --refusals [--json]` builds each bad merge as data and asks the decision `merge` makes for its answer: a red gate, a failed acceptance criterion, a head that changed after its verdict, a verdict or a status that a worker wrote, a change to a guard file, and an owner-review ticket with no word from the owner. It needs no pull request and changes nothing in the repository. It exits 1 when one is accepted, when one is refused for another reason, or when the sound pull request it compares them with is refused.
 
 **`backlog`.** `--json` also lists `held` tickets and anomalies.
 

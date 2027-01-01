@@ -81,3 +81,18 @@ describe('replay', () => {
     }
   });
 });
+
+describe('replay --refusals', () => {
+  test('prints one line for each bad merge and leaves the exit code alone', async () => {
+    const {ctx, out, codes} = context({refusals: true});
+    await replay.run(ctx);
+    expect(out.join('\n')).toContain('refused: a pull request with a red gate');
+    expect(codes).toEqual([]);
+  });
+
+  test('--json prints the report', async () => {
+    const {ctx, out} = context({refusals: true, json: true});
+    await replay.run(ctx);
+    expect(JSON.parse(out.join('')).ok).toBe(true);
+  });
+});
