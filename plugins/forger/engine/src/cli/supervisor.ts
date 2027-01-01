@@ -128,7 +128,7 @@ export function readGreenPrs(ctx: CommandContext): GreenPr[] | null {
     const prs = JSON.parse(run('gh pr list --state open --limit 100 --json number,headRefName,headRefOid,author,labels,statusCheckRollup')) as ListedPr[];
     const accounts = loopAccounts(run(VIEWER_COMMAND).trim(), ctx.config.tracker.loop_logins);
     const dir = verdictsHome(run, ctx.projectRoot, ctx.config.paths.verdicts);
-    return greenPrs(prs, Date.now(), accounts, OWNER_REVIEW_LABEL, (pr, head, passed) => recordedDecision(readVerdicts(dir, pr), head, passed));
+    return greenPrs(prs, Date.now(), accounts, OWNER_REVIEW_LABEL, (pr, head, passed) => recordedDecision(readVerdicts(dir, pr), head, passed), ctx.config.required_checks);
   } catch {
     return null;
   }

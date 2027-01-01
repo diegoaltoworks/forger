@@ -163,21 +163,21 @@ function branchesOfRun(run: CommandRunner, baseBranch: string, before: RunSnapsh
 }
 
 /** The PR the tracker says merged and closed the ticket; its word on the merge stands over a view that is late. */
-function closingFact(run: CommandRunner, ticket: string, ci: boolean, closingPr: ClosingPr): PrFact | null {
+function closingFact(run: CommandRunner, ticket: string, ci: boolean, closingPr: ClosingPr, required: readonly string[]): PrFact | null {
   const number = closingPr(ticket);
   if (number === null) return null;
-  const seen = viewPr(run, number, ci) ?? {number, checks: 'pending', checks_ok: false, failing_checks: [], head: null};
+  const seen = viewPr(run, number, ci, required) ?? {number, checks: 'pending', checks_ok: false, failing_checks: [], head: null};
   return {...seen, state: 'MERGED', merged: true};
 }
 
 /** What the remote and the code host hold for a branch. */
-function branchFacts(run: CommandRunner, baseBranch: string, branch: string | null, closingPr?: ClosingPr): Omit<GitRunFacts, 'merged'> {
+function branchFacts(run: CommandRunner, baseBranch: string, branch: string | null, required: readonly string[], closingPr?: ClosingPr): Omit<GitRunFacts, 'merged'> {
   if (branch === null) return {branch, pushed: false, pr: null};
   const pushed = run(`git ls-remote --heads origin ${quote(branch)}`) !== '';
   const ci = ciConfigured(run, baseBranch);
-  let pr = viewPr(run, branch, ci);
+  let pr = viewPr(run, branch, ci, required);
   const ticket = ticketFromBranch(branch);
-  if (pr === null && ticket !== null && closingPr) pr = closingFact(run, ticket, ci, closingPr);
+  if (pr === null && ticket !== null && closingPr) pr = closingFact(run, ticket, ci, closingPr, required);
   return {branch, pushed, pr};
 }
 
@@ -188,13 +188,14 @@ export function gatherFacts(
   before: RunSnapshot,
   knownBranch?: string,
   closingPr?: ClosingPr,
-  pick?: Pick
+  pick?: Pick,
+  requiredChecks: readonly string[] = []
 ): GitRunFacts {
   const after = remoteBase(run, baseBranch);
   const {own: picked, other} = knownBranch === undefined ? branchesOfRun(run, baseBranch, before, pick) : {own: null, other: knownBranch};
 
-  let seen = branchFacts(run, baseBranch, picked ?? other, closingPr);
-  if (picked !== null && other !== null && other !== picked && !seen.pushed && seen.pr === null) seen = branchFacts(run, baseBranch, other, closingPr);
+  let seen = branchFacts(run, baseBranch, picked ?? other, requiredChecks, closingPr);
+  if (picked !== null && other !== null && other !== picked && !seen.pushed && seen.pr === null) seen = branchFacts(run, baseBranch, other, requiredChecks, closingPr);
   const {branch, pushed, pr} = seen;
   // A known branch means the reflog at hand is not the run's, so its commits are not either.
   const own = knownBranch === undefined && ownCommitOnBase(run, after, before);
@@ -207,10 +208,10 @@ export function gatherFacts(
  * the merge landed. `gather` fetches and reads them again; then the tracker is asked what closed the ticket, even when
  * the branch's PR still reads open.
  */
-export function lookAgain(run: CommandRunner, baseBranch: string, ticket: string, closingPr: ClosingPr, gather: () => GitRunFacts): GitRunFacts {
+export function lookAgain(run: CommandRunner, baseBranch: string, ticket: string, closingPr: ClosingPr, gather: () => GitRunFacts, requiredChecks: readonly string[] = []): GitRunFacts {
   const facts = gather();
   if (facts.merged) return facts;
-  const pr = closingFact(run, ticket, ciConfigured(run, baseBranch), closingPr);
+  const pr = closingFact(run, ticket, ciConfigured(run, baseBranch), closingPr, requiredChecks);
   return pr === null ? facts : {...facts, merged: true, pr};
 }
 

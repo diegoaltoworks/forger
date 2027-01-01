@@ -38,7 +38,7 @@ export function closingPrNumber(closedBy: number[]): number | null {
 
 export function gatherLoopFacts(
   run: CommandRunner,
-  opts: {tracker: Tracker; baseBranch: string; ignore: string[]; issue?: number | undefined; pr?: number | undefined; events?: TerminalEvent[] | undefined}
+  opts: {tracker: Tracker; baseBranch: string; requiredChecks?: readonly string[]; ignore: string[]; issue?: number | undefined; pr?: number | undefined; events?: TerminalEvent[] | undefined}
 ): LoopFacts {
   const branch = run('git branch --show-current');
   run(`git fetch --quiet origin ${opts.baseBranch}`);
@@ -51,7 +51,7 @@ export function gatherLoopFacts(
   };
   if (opts.issue === undefined && opts.pr === undefined) return facts;
   const ci = hasCi(run, opts.baseBranch);
-  const viewPr = (n: number) => readPr(run, n, ci);
+  const viewPr = (n: number) => readPr(run, n, ci, opts.requiredChecks);
   if (opts.issue !== undefined) {
     const {state, closedBy} = opts.tracker.state(opts.issue);
     const prNumber = closingPrNumber(closedBy);

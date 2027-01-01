@@ -20,6 +20,7 @@ Every field of `.forger/workloop.config.json`.
 | `worker_command` | Slash command the engine invokes per iteration. Default `forger:auto-ticket`. |
 | `gates` | The quality-gate command; surfaced to the worker. |
 | `base_branch` | Branch an iteration must land on. Merge verification checks HEAD against it. |
+| `required_checks` | Check names, as the pull request lists them, that a merge needs. While one is not posted on the head or not finished, the checks read as pending. Name the CI's last job when it reports commit statuses job by job (see [engine](engine.md#required-checks)). Default none: only the posted checks count. |
 | `models` | Role -> model id the agent adapter is given. Default `fast`, `standard` and `deep`. A project remaps a role here, and tickets, logs and docs keep naming the role. |
 | `model_by_priority` | Role + USD budget per priority (`P0`, `default`, and any others). A tier naming something that is not a role is taken as a literal model id, so an older config keeps working. |
 | `model_prices` | Model id -> `{input, output, cached_input}` in USD per million tokens (`cached_input` defaults to `input`). Lets the engine enforce the budget in a harness that reports tokens and not cost; a model with no price runs with no spend limit there (see [adapters](adapters.md)). Default none. |

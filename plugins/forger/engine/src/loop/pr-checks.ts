@@ -26,6 +26,8 @@ export interface PrFact {
   failing_checks: string[];
   /** The head commit the PR stands at; null when gh did not report it. */
   head: string | null;
+  /** The required checks the head's rollup does not list yet; absent when none is missing. */
+  missing_checks?: string[];
   /** True when the head carries a `forger/verify` status of success, which only a passing `verify` sets. */
   verify_passed?: boolean;
 }
@@ -91,25 +93,36 @@ function latestRuns(rollup: unknown): RollupEntry[] {
   });
 }
 
-/** Any failure wins over pending, and pending over success. */
-export function checksConclusion(rollup: unknown, ciConfigured: boolean): ChecksConclusion {
+const checkName = (e: RollupEntry): string => e.name ?? e.context ?? 'unnamed check';
+
+function missingChecks(rollup: unknown, required: readonly string[]): string[] {
+  const posted = new Set(latestRuns(rollup).map(checkName));
+  return required.filter(name => !posted.has(name));
+}
+
+/**
+ * Any failure wins over pending, and pending over success. A CI that posts a
+ * job's status only when the job starts leaves gaps where every posted check
+ * passed, so a `required` check not posted yet reads as pending.
+ */
+export function checksConclusion(rollup: unknown, ciConfigured: boolean, required: readonly string[] = []): ChecksConclusion {
   const all = latestRuns(rollup);
-  if (all.length === 0) return ciConfigured ? 'pending' : 'none';
+  if (all.length === 0) return ciConfigured || required.length > 0 ? 'pending' : 'none';
   const results = all.map(entryResult);
   if (results.includes('failed')) return 'failure';
-  return results.includes('pending') ? 'pending' : 'success';
+  return results.includes('pending') || missingChecks(rollup, required).length > 0 ? 'pending' : 'success';
 }
 
 /** Every check on the rollup with its outcome, by name. */
 export function namedChecks(rollup: unknown): {name: string; result: EntryResult}[] {
-  return latestRuns(rollup).map(e => ({name: e.name ?? e.context ?? 'unnamed check', result: entryResult(e)}));
+  return latestRuns(rollup).map(e => ({name: checkName(e), result: entryResult(e)}));
 }
 
 /** The names whose every run concluded in success: a skipped or neutral check passes a merge but ran nothing. */
 export function successfulChecks(rollup: unknown): Set<string> {
   const names = new Map<string, boolean>();
   for (const e of latestRuns(rollup)) {
-    const name = e.name ?? e.context ?? 'unnamed check';
+    const name = checkName(e);
     const succeeded = entryResult(e) === 'passed' && (e.conclusion ?? e.state ?? '').toUpperCase() === 'SUCCESS';
     names.set(name, succeeded && (names.get(name) ?? true));
   }
@@ -119,7 +132,7 @@ export function successfulChecks(rollup: unknown): Set<string> {
 export function failingChecks(rollup: unknown): string[] {
   return latestRuns(rollup)
     .filter(e => entryResult(e) === 'failed')
-    .map(e => e.name ?? e.context ?? 'unnamed check');
+    .map(checkName);
 }
 
 /** The failing checks with the Actions run and job of each; null for another CI. */
@@ -128,7 +141,7 @@ export function failingJobs(rollup: unknown): {name: string; run: string | null;
     .filter(e => entryResult(e) === 'failed')
     .map(e => {
       const ids = /\/actions\/runs\/(\d+)\/job\/(\d+)/.exec(e.detailsUrl ?? '');
-      return {name: e.name ?? e.context ?? 'unnamed check', run: ids?.[1] ?? null, job: ids?.[2] ?? null};
+      return {name: checkName(e), run: ids?.[1] ?? null, job: ids?.[2] ?? null};
     });
 }
 
@@ -136,7 +149,7 @@ export function failingJobs(rollup: unknown): {name: string; run: string | null;
 export function cancelledChecks(rollup: unknown): {name: string; run: string | null}[] {
   return latestRuns(rollup)
     .filter(e => (e.conclusion ?? '').toUpperCase() === 'CANCELLED')
-    .map(e => ({name: e.name ?? e.context ?? 'unnamed check', run: /\/actions\/runs\/(\d+)/.exec(e.detailsUrl ?? '')?.[1] ?? null}));
+    .map(e => ({name: checkName(e), run: /\/actions\/runs\/(\d+)/.exec(e.detailsUrl ?? '')?.[1] ?? null}));
 }
 
 /** When the last check finished, in ms; null when none carries a time. A status context has no end, so its start stands for it. */
@@ -158,10 +171,11 @@ function parseJson(text: string): unknown {
   }
 }
 
-export function parsePr(prJson: string, ciConfigured = false): PrFact | null {
+export function parsePr(prJson: string, ciConfigured = false, required: readonly string[] = []): PrFact | null {
   const p = parseJson(prJson) as {number?: number; state?: string; mergedAt?: string | null; statusCheckRollup?: unknown; headRefOid?: string} | null;
   if (!p || typeof p.number !== 'number' || typeof p.state !== 'string') return null;
-  const checks = checksConclusion(p.statusCheckRollup, ciConfigured);
+  const checks = checksConclusion(p.statusCheckRollup, ciConfigured, required);
+  const missing = missingChecks(p.statusCheckRollup, required);
   return {
     number: p.number,
     state: p.state,
@@ -170,6 +184,7 @@ export function parsePr(prJson: string, ciConfigured = false): PrFact | null {
     checks_ok: checks === 'success' || checks === 'none',
     failing_checks: failingChecks(p.statusCheckRollup),
     head: typeof p.headRefOid === 'string' && p.headRefOid !== '' ? p.headRefOid : null,
+    ...(missing.length > 0 ? {missing_checks: missing} : {}),
     ...(verifyStatusPassed(p.statusCheckRollup) ? {verify_passed: true} : {}),
   };
 }
@@ -182,6 +197,6 @@ export function ciConfigured(run: CommandRunner, baseBranch: string): boolean {
 }
 
 /** A PR by number or branch name; null when gh cannot read it. */
-export function viewPr(run: CommandRunner, ref: number | string, ci: boolean): PrFact | null {
-  return parsePr(run(`gh pr view ${ref} --json ${PR_FIELDS}`), ci);
+export function viewPr(run: CommandRunner, ref: number | string, ci: boolean, required: readonly string[] = []): PrFact | null {
+  return parsePr(run(`gh pr view ${ref} --json ${PR_FIELDS}`), ci, required);
 }

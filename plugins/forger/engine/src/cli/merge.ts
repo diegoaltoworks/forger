@@ -109,6 +109,7 @@ export const merge: Command = {
       verdictsDir: verdictsHome(ctx.run(), ctx.projectRoot, config.paths.verdicts),
       timeoutMs: parseInt(values.timeout as string, 10) * 1000,
       ticketNaming: ticketNaming(ctx.config),
+      requiredChecks: config.required_checks,
       mode: prMergeMode(ctx, pr),
       delivered: {tracker: () => ctx.tracker(), intakeLabel: config.tracker.label},
       guardFiles: () => guardFilesOfPr(ctx.run(), ctx.projectRoot, pr),
