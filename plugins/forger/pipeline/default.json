@@ -46,6 +46,9 @@
      "gate": "contract critique"},
     {"id": "retro", "command": "retro", "inputs": ["measure", "events"],
      "slots": [{"slot": "retro", "contract": "retro_proposals"}],
-     "gate": "check"}
+     "gate": "check"},
+    {"id": "desk", "command": "desk", "inputs": ["desk"],
+     "slots": [{"slot": "decision_view", "contract": "decision_view"}],
+     "gate": "contract decision_view"}
   ]
 }

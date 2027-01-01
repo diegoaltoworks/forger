@@ -243,6 +243,7 @@ cases.push(...critiqueCases);
 
 const triaged = (over: Record<string, unknown> = {}) => ({issue: 41, outcome: 'fix', confirmed: [{file: 'src/total.ts', line: 3}], drafts: 'drafts.md', reply: 'Thanks, the fault is confirmed.', ...over});
 
+cases.push({name: 'decision view good', contract: 'decision_view', value: {table: 't', items: [{item: 1, severity: 'low', agreement: 'easy', recommendation: 'r', fact: 'f', link: 'l'}]}, problems: []}, {name: 'decision view not an object', contract: 'decision_view', value: 'x', problems: ['decision_view must be an object with items and a file or a table']});
 cases.push({name: 'triage good', contract: 'triage', value: triaged(), problems: []}, {name: 'triage not an object', contract: 'triage', value: 'x', problems: ['triage must be an object with an issue, an outcome and a reply']});
 
 describe('triage contract', () => {
@@ -317,5 +318,26 @@ describe('contractForSlot and NO_FACTS', () => {
     expect(NO_FACTS.fileExists('a.ts')).toBe(false);
     expect(NO_FACTS.fileContains('a.ts', 'x')).toBe(false);
     expect(NO_FACTS.isTestFile('a.test.ts')).toBe(false);
+  });
+});
+
+describe('decision_view contract', () => {
+  const item = (over: Record<string, unknown> = {}) => ({item: 1, severity: 'low', agreement: 'easy', recommendation: 'r', fact: 'f', link: 'l', ...over});
+  const check = (value: unknown) => validateContract('decision_view', value, {...facts, fileExists: p => p === 'view.html'}).problems;
+
+  test('accepts a file or a table', () => {
+    expect(check({file: 'view.html', items: [item(), item({item: 2, agreement: 'thought', why: 'irreversible'})]})).toEqual([]);
+    expect(check({table: 'text', items: [item()]})).toEqual([]);
+  });
+
+  test('refuses a view that does not hold every fact', () => {
+    expect(check({items: []})).toEqual(['decision_view has neither a file nor a table', 'decision_view.items is empty']);
+    expect(check({file: 'gone.svg', items: [item({agreement: 'thought'}), item({why: 'irreversible', link: ''})]})).toEqual([
+      'decision_view file gone.svg does not exist',
+      'decision_view.items[0] needs thought, so why must be one of sets_direction, irreversible, spends_money, widens_agent, evidence_both_ways',
+      'decision_view.items[1] repeats item 1',
+      'decision_view.items[1] names why it needs thought, so its agreement must be "thought"',
+      'decision_view.items[1] has no link',
+    ]);
   });
 });

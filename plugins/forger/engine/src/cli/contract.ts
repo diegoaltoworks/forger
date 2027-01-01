@@ -1,5 +1,5 @@
 import {existsSync, readFileSync} from 'fs';
-import {join} from 'path';
+import {join, resolve} from 'path';
 
 import {parseCriteria, appendEvent, checkVerdict, terminalEvent, validatePrBody, type Evidence, type VerdictEntry} from '../loop';
 import {forgerPath} from '../config';
@@ -23,7 +23,7 @@ function factsFor(ctx: CommandContext, issue: number | null): ContractFacts {
     diffPaths: diff,
     criteria: criteriaFor(ctx, issue),
     gateCommand: ctx.config.gates || null,
-    fileExists: p => existsSync(join(root, p)),
+    fileExists: p => existsSync(resolve(root, p)),
     fileContains: (p, term) => existsSync(join(root, p)) && readFileSync(join(root, p), 'utf-8').includes(term),
     isTestFile: p => TEST_FILE.test(p),
   };

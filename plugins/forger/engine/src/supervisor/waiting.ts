@@ -6,6 +6,7 @@
 
 import type {TerminalEvent} from '../loop';
 import {failedDeliveries, issueOfTicket, reasonSummary, ticketFromBranch, uncausedClears} from '../loop';
+import {severityOf, type Severity} from './severity';
 import type {OwnerItem} from './supervisor';
 
 /** Issue labels that park a ticket until the owner decides. */
@@ -18,12 +19,23 @@ export interface DeskItem extends OwnerItem {
   kind: DeskKind;
   /** The issue or pull request the item is about. */
   number: number | null;
+  /** The issue whose labels and dependents set the severity. */
+  ticket: number | null;
+  severity: Severity;
   evidence: string[];
   answer: string[];
 }
 
-export function deskItem(kind: DeskKind, item: OwnerItem, more: Partial<Pick<DeskItem, 'number' | 'evidence' | 'answer'>> = {}): DeskItem {
-  return {kind, number: null, evidence: [], answer: [], ...item, ...more};
+export function deskItem(kind: DeskKind, item: OwnerItem, more: Partial<Pick<DeskItem, 'number' | 'ticket' | 'evidence' | 'answer'>> = {}): DeskItem {
+  return {kind, number: null, ticket: null, severity: severityOf({kind, labels: [], awaited: false}), evidence: [], answer: [], ...item, ...more};
+}
+
+/** Each item's severity from its kind, the labels of its issue and whether other tickets wait for that issue. */
+export function withSeverity(items: DeskItem[], labels: ReadonlyMap<number, readonly string[]>, awaited: ReadonlySet<number>): DeskItem[] {
+  return items.map(i => ({
+    ...i,
+    severity: severityOf({kind: i.kind, labels: (i.ticket === null ? undefined : labels.get(i.ticket)) ?? [], awaited: i.ticket !== null && awaited.has(i.ticket)}),
+  }));
 }
 
 /** The three fields the report and the digest print. */
@@ -136,7 +148,7 @@ export function ownerReviewPrs(prs: OwnerReviewPr[]): OwnerItem[] {
 export function deskIssues(issues: WaitingIssue[], setAside: ReadonlyMap<number, string>, link: (issue: number) => string[], answerable: boolean): DeskItem[] {
   return [...issues]
     .sort((a, b) => a.number - b.number)
-    .flatMap(i => waitingIssues([i], setAside).map(item => deskItem('question', item, {number: i.number, evidence: link(i.number), answer: answerable ? [`decide ${i.number} "<text>"`] : []})));
+    .flatMap(i => waitingIssues([i], setAside).map(item => deskItem('question', item, {number: i.number, ticket: i.number, evidence: link(i.number), answer: answerable ? [`decide ${i.number} "<text>"`] : []})));
 }
 
 export function deskReviewPrs(prs: Array<OwnerReviewPr & {headRefName?: string; verdict?: string | null}>, answerable: boolean): DeskItem[] {
@@ -146,7 +158,7 @@ export function deskReviewPrs(prs: Array<OwnerReviewPr & {headRefName?: string; 
       const issue = issueOfTicket(ticketFromBranch(p.headRefName ?? null));
       const answer = answerable && issue !== null ? [`approve ${issue}`, `send-back --pr ${p.number} "<why>"`] : [];
       const evidence = [p.url, `${p.url}/checks`, ...(p.verdict ? [p.verdict] : [])];
-      return ownerReviewPrs([p]).map(item => deskItem('review', item, {number: p.number, evidence, answer}));
+      return ownerReviewPrs([p]).map(item => deskItem('review', item, {number: p.number, ticket: issue, evidence, answer}));
     });
 }
 
@@ -158,7 +170,7 @@ export function untriagedIssues(issues: Array<{number: number; title: string; la
       deskItem(
         'untriaged',
         {question: `#${i.number} ${i.title} is untriaged`, recommendation: 'triage it: label it for the loop or for your decision, or close it', because: 'it has no label at all, so neither the loop nor any other list picks it up'},
-        {number: i.number, evidence: link(i.number)}
+        {number: i.number, ticket: i.number, evidence: link(i.number)}
       )
     );
 }
@@ -206,7 +218,7 @@ export function formatDesk(items: DeskItem[]): string {
   return items
     .map((i, n) =>
       [
-        `${n + 1}. [${i.kind}] ${i.question}`,
+        `${n + 1}. [${i.kind}, ${i.severity} severity] ${i.question}`,
         `   I recommend ${i.recommendation}, because ${i.because}.`,
         ...i.evidence.map(e => `   evidence: ${e}`),
         ...i.answer.map(a => `   answer: ${a}`),

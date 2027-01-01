@@ -117,6 +117,12 @@ flowchart TD
   s9 --> s9_k0
   s9_g{{"gate: check"}}
   s9_k0 --> s9_g
+  s10["desk (desk)"]
+  s9_g --> s10
+  s10_k0("decision_view: SKILL.md")
+  s10 --> s10_k0
+  s10_g{{"gate: contract decision_view"}}
+  s10_k0 --> s10_g
 ```
 
 A project may add `.forger/pipeline.json`, an overlay that can only disable a
@@ -146,7 +152,8 @@ bun ${FORGER_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}/bin/work.ts contract --slot rev
 It prints `{ok, problems}` (plus `next` when not ok) and exits 1 unless the
 result is ok. The contracts are `decisions`, `glossary_entries`, `wireframe`, `concepts`,
 `tests_written`, `diagnosis`, `review_findings`, `risk_report`, `pr_body`,
-`rebase_clean`, `verdict`, `retro_proposals`, `critique` and `triage`. Each validator is a pure
+`rebase_clean`, `verdict`, `retro_proposals`, `critique`, `triage` and
+`decision_view`. Each validator is a pure
 function over the parsed result and facts the command gathers: the diff's paths,
 the ticket's acceptance criteria, the gates command. `verdict`, `pr_body` and
 `rebase_clean` go through the loop's own validators.

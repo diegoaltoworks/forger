@@ -3,7 +3,7 @@
   "packs": [
     {
       "id": "base",
-      "version": "1.13.0",
+      "version": "1.14.0",
       "files": [
         {
           "path": ".forger/templates/pr.md",
@@ -39,7 +39,7 @@
         },
         {
           "path": ".forger/templates/writing.md",
-          "sha256": "778790eeaa396f3040adc79d8094f3c9b09682cef0971f45f65dfeeedb3d3726"
+          "sha256": "2cd235c8b57f8685762607ecd6e0261d3f9500a90a99dbd49e3c13e7692db248"
         }
       ]
     },

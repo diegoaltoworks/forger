@@ -15,6 +15,9 @@
     "branch": "forger-state"
   },
   "parallelism": 2,
+  "skills": {
+    "decision_view": "diagram-design"
+  },
   "release": {
     "files": [
       {

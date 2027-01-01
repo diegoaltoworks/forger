@@ -85,6 +85,15 @@ export const SHAPES: Readonly<Record<ContractName, Shape>> = {
       'Judge against the verbatim brief, not against taste; an empty findings list is a valid answer.',
     ],
   },
+  decision_view: {
+    format: 'json',
+    example: {file: 'path.html', items: [{item: 1, severity: 'high|medium|low', agreement: 'easy|thought', why: 'sets_direction|irreversible|spends_money|widens_agent|evidence_both_ways', recommendation: 'text', fact: 'text', link: 'url or path'}]},
+    rules: [
+      'Give every decision once, with the number and severity it came with.',
+      'An item that needs thought names why; an easy item has no why.',
+      'Where you cannot write a file the owner can open, leave file out and give the text table as "table".',
+    ],
+  },
   triage: {
     format: 'json',
     example: {issue: 1, outcome: 'fix|already_fixed|not_a_defect|needs_more', confirmed: [{file: 'path', line: 1}], drafts: 'path.md', reply: 'text'},

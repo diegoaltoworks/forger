@@ -35,6 +35,7 @@ An empty cell means the collection has no genuine fit and forger's own step runs
 | pr | merge_conflicts | - | - | - |
 | critique | critique | - | - | - |
 | retro | retro | - | `retro` (file) | `reflect` (file) |
+| desk | decision_view | - | - | - |
 
 A skill that refuses model invocation, or that a human invokes by name, runs as a
 file slot: forger reads its `SKILL.md` and follows it.

@@ -8,6 +8,7 @@ export * from './cost';
 export * from './rework';
 export * from './report-measures';
 export * from './waiting';
+export * from './severity';
 export * from './multi';
 export * from './follow';
 export * from './journey-share';

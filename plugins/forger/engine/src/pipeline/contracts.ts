@@ -19,7 +19,8 @@ export type ContractName =
   | 'verdict'
   | 'retro_proposals'
   | 'critique'
-  | 'triage';
+  | 'triage'
+  | 'decision_view';
 
 /** The contract each built-in slot leaves. A slot an overlay adds names its own contract in the definition. */
 export const CONTRACT_FOR_SLOT: Readonly<Record<string, ContractName>> = {
@@ -39,6 +40,7 @@ export const CONTRACT_FOR_SLOT: Readonly<Record<string, ContractName>> = {
   retro: 'retro_proposals',
   critique: 'critique',
   triage: 'triage',
+  decision_view: 'decision_view',
 };
 
 export const CONTRACT_NAMES = [...new Set(Object.values(CONTRACT_FOR_SLOT))] as ContractName[];
@@ -308,6 +310,35 @@ function triage(value: unknown, f: ContractFacts): string[] {
   return problems;
 }
 
+const AGREEMENTS = ['easy', 'thought'];
+/** What makes a decision need thought rather than a group answer. */
+const THOUGHT_REASONS = ['sets_direction', 'irreversible', 'spends_money', 'widens_agent', 'evidence_both_ways'] as const;
+const VIEW_FILE = /\.(html|svg)$/i;
+
+function decisionView(value: unknown, f: ContractFacts): string[] {
+  if (!isObj(value)) return ['decision_view must be an object with items and a file or a table'];
+  const problems: string[] = [];
+  if (text(value.file)) {
+    if (!VIEW_FILE.test(value.file)) problems.push(`decision_view file ${value.file} is not a .html or .svg file`);
+    else if (!f.fileExists(value.file)) problems.push(`decision_view file ${value.file} does not exist`);
+  } else if (!text(value.table)) problems.push('decision_view has neither a file nor a table');
+  const items = entries(value.items, 'decision_view.items', problems);
+  if (items?.length === 0) problems.push('decision_view.items is empty');
+  const seen = new Set<number>();
+  items?.forEach((e, i) => {
+    const at = `decision_view.items[${i}]`;
+    if (!int(e.item) || e.item < 1) problems.push(`${at} has no item number`);
+    else if (seen.has(e.item)) problems.push(`${at} repeats item ${e.item}`);
+    else seen.add(e.item);
+    if (!['high', 'medium', 'low'].includes(e.severity as string)) problems.push(`${at} severity must be one of high, medium, low`);
+    if (!AGREEMENTS.includes(e.agreement as string)) problems.push(`${at} agreement must be one of ${AGREEMENTS.join(', ')}`);
+    else if (e.agreement === 'thought' && !THOUGHT_REASONS.includes(e.why as (typeof THOUGHT_REASONS)[number])) problems.push(`${at} needs thought, so why must be one of ${THOUGHT_REASONS.join(', ')}`);
+    else if (e.agreement === 'easy' && e.why !== undefined) problems.push(`${at} names why it needs thought, so its agreement must be "thought"`);
+    for (const key of ['recommendation', 'fact', 'link']) if (!text(e[key])) problems.push(`${at} has no ${key}`);
+  });
+  return problems;
+}
+
 /** The contracts forger validates itself, as pure functions. The others are validated by the loop's validators. */
 const VALIDATORS: Partial<Record<ContractName, (value: unknown, facts: ContractFacts) => string[]>> = {
   decisions: v => decisions(v),
@@ -321,6 +352,7 @@ const VALIDATORS: Partial<Record<ContractName, (value: unknown, facts: ContractF
   retro_proposals: v => retroProposals(v),
   critique,
   triage,
+  decision_view: decisionView,
 };
 
 export interface ContractResult {
