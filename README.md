@@ -54,6 +54,8 @@ You need [Bun](https://bun.sh), `gh` and one supported harness.
 
 3. Set up each project, in a session in that project. It prints what `setup` wrote.
 
+   Switch to a branch first (`git switch -c forger-setup`): setup refuses on the base branch. Then run setup, review what it wrote, commit it, open a pull request and merge the pull request. Workers build from the remote base branch.
+
    ```
    /forger-setup
    ```
@@ -117,7 +119,7 @@ Forger: starts the supervisor, or attaches to the one running,
 
 </details>
 
-Your session is the manager. `/forger:work` starts the supervisor, a process with no AI. It starts the engines and keeps the loops running after the session closes. To have it survive a restart of the machine, run `supervise --install --repos PATH,PATH`, which writes and enables the service.
+Your session is the manager. `/forger:work` starts the supervisor, a process with no AI. It starts the engines and keeps the loops running after the session closes. To have it survive a restart of the machine, run `forger supervise --install --repos PATH,PATH`, which writes and enables the service.
 
 When something waits for you, such as a halt, a pull request to review or a question, type `/forger:desk`. It shows an overview, takes one answer for the easy items, asks the rest one at a time and records what you say.
 

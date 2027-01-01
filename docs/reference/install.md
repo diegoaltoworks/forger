@@ -40,6 +40,8 @@ Install, update and onboard in detail. The short path is in
 
 3. Set up each project, in a session in that project. It prints what `setup` wrote.
 
+   Switch to a branch first (`git switch -c forger-setup`): setup refuses on the base branch. Then run setup, review what it wrote, commit it, open a pull request and merge the pull request. Workers build from the remote base branch.
+
    ```
    /forger-setup
    ```
