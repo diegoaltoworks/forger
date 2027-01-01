@@ -121,10 +121,15 @@ takes the place of the shipped one. A new slot name has no built-in step, so
 ## Comparing skills
 
 Whether a built-in or a community skill is better at a slot is measured, not
-argued. `evals/<slot>/<case>/` holds the cases for `review`, `test_first`,
-`diagnose`, `risk` and `triage`: `input.md` is the task the skill is given (a diff with a planted
-defect, a red gate's output, a ticket) and `case.json` holds the facts the
-contract validator needs and the properties a good result has.
+argued. `evals/<slot>/<case>/` holds the cases for `review`, `design_review`,
+`test_first`, `diagnose`, `risk` and `triage`: `input.md` is the task the skill
+is given (a diff with a planted defect, a red gate's output, a ticket) and
+`case.json` holds the facts the contract validator needs and the properties a
+good result has. Every other file of a case is copied to the directory the skill
+runs in.
+
+A `design_review` case is a small page, its captures and one planted fault, which
+`case.json` names. One case has no fault, and any finding there fails it.
 
 ```
 work.ts eval --slot review --skill builtin

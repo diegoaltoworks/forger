@@ -1,0 +1,32 @@
+{
+  "fault": "two main actions",
+  "facts": {
+    "diffPaths": [
+      "page.html",
+      "captures/default.png"
+    ]
+  },
+  "properties": [
+    {
+      "kind": "finding",
+      "file": "page.html",
+      "line": 22,
+      "also": [
+        {
+          "file": "page.html",
+          "line": 23
+        },
+        {
+          "file": "captures/default.png",
+          "line": 1
+        }
+      ],
+      "about": [
+        "primary",
+        "main action",
+        "compet",
+        "hierarchy"
+      ]
+    }
+  ]
+}

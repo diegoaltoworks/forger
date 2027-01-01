@@ -1,4 +1,4 @@
-import {existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync} from 'fs';
+import {cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
 import {randomUUID} from 'crypto';
@@ -9,15 +9,18 @@ import {resolveSlot, SLOTS, UNATTENDED_PREAMBLE, withBuiltinFile} from '../packs
 import {contractSuffix, evalContract, evalPrompt, resultFile, scoreCase, summarise, type CaseScore, type EvalCase} from '../pipeline';
 import type {Command, CommandContext} from './command';
 
-/** The cases of a slot: one directory each with `case.json` (facts, properties) and `input.md` (the task text). */
-export function loadCases(pluginRoot: string, slot: string): EvalCase[] {
+/** The files of a case the skill must not see as they are: `case.json` holds the answer, and `input.md` arrives in the prompt. */
+const CASE_META = ['case.json', 'input.md'];
+
+/** The cases of a slot: one directory each with `case.json` (facts, properties), `input.md` (the task text) and any files the task is about. */
+export function loadCases(pluginRoot: string, slot: string): Array<EvalCase & {dir: string}> {
   const dir = join(pluginRoot, 'evals', slot);
   if (!existsSync(dir)) return [];
   return readdirSync(dir, {withFileTypes: true})
     .filter(d => d.isDirectory() && existsSync(join(dir, d.name, 'case.json')))
     .map(d => {
       const meta = JSON.parse(readFileSync(join(dir, d.name, 'case.json'), 'utf-8')) as Pick<EvalCase, 'facts' | 'properties'>;
-      return {name: d.name, input: readFileSync(join(dir, d.name, 'input.md'), 'utf-8'), facts: meta.facts ?? {}, properties: meta.properties ?? []};
+      return {name: d.name, dir: join(dir, d.name), input: readFileSync(join(dir, d.name, 'input.md'), 'utf-8'), facts: meta.facts ?? {}, properties: meta.properties ?? []};
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -60,7 +63,7 @@ export const evalCommand: Command = {
     if (!contract) return fail(`no contract for slot "${slot}"`);
     const skill = skillRef(ctx, slot, skillArg);
     if (typeof skill === 'string') return fail(skill);
-    let cases: EvalCase[];
+    let cases: ReturnType<typeof loadCases>;
     try {
       cases = loadCases(ctx.pluginRoot, slot);
     } catch (e) {
@@ -74,6 +77,7 @@ export const evalCommand: Command = {
     for (const c of cases) {
       const dir = mkdtempSync(join(tmpdir(), 'forger-eval-'));
       try {
+        for (const entry of readdirSync(c.dir).filter(e => !CASE_META.includes(e))) cpSync(join(c.dir, entry), join(dir, entry), {recursive: true});
         const out = join(dir, resultFile(slot, contract));
         await agent.run({
           prompt: evalPrompt({preamble: UNATTENDED_PREAMBLE, skill: skill.ref, input: c.input, suffix: contractSuffix(contract, out)}),

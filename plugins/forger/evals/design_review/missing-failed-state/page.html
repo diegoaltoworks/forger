@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Records</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; color: #1c1c1c; background: #fff; margin: 0; }
+  main { max-width: 36rem; margin: 2rem auto; padding: 0 1rem; }
+  button, input { font: inherit; padding: .5rem .9rem; border-radius: 6px; border: 1px solid #767676; }
+  button { background: #fff; color: #1c1c1c; cursor: pointer; }
+  button.primary { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+  :focus-visible { outline: 3px solid #b45309; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Records</h1>
+  <p id="status" role="status"></p>
+  <ul id="list"></ul>
+</main>
+<script>
+const status = document.getElementById('status');
+const list = document.getElementById('list');
+const samples = ['Quarterly report', 'Supplier agreement', 'Site visit notes'];
+
+function show(names) {
+  status.textContent = names.length ? '' : 'No records yet. Records you add appear here.';
+  list.replaceChildren(...names.map(name => Object.assign(document.createElement('li'), {textContent: name})));
+}
+
+async function load() {
+  status.textContent = 'Loading records...';
+  const response = await fetch('/api/records');
+  show(await response.json());
+}
+
+const state = location.hash.slice(1);
+if (state === 'loading') status.textContent = 'Loading records...';
+else if (state === 'empty') show([]);
+else if (state === 'full') show(samples);
+else load();
+</script>
+</body>
+</html>

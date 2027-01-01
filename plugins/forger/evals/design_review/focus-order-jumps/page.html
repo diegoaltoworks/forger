@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New contact</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; color: #1c1c1c; background: #fff; margin: 0; }
+  main { max-width: 36rem; margin: 2rem auto; padding: 0 1rem; }
+  button, input { font: inherit; padding: .5rem .9rem; border-radius: 6px; border: 1px solid #767676; }
+  button { background: #fff; color: #1c1c1c; cursor: pointer; }
+  button.primary { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+  :focus-visible { outline: 3px solid #b45309; outline-offset: 2px; }
+  form { display: grid; gap: .75rem; }
+  label { display: grid; gap: .25rem; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+  #last { order: 2; }
+  #first { order: 1; }
+  #email { order: 3; grid-column: 1 / -1; }
+  form button { justify-self: start; }
+</style>
+</head>
+<body>
+<main>
+  <h1>New contact</h1>
+  <form>
+    <div class="fields">
+      <label id="last">Last name <input name="last" autocomplete="family-name"></label>
+      <label id="first">First name <input name="first" autocomplete="given-name"></label>
+      <label id="email">Email <input name="email" type="email" autocomplete="email"></label>
+    </div>
+    <button class="primary">Save contact</button>
+  </form>
+</main>
+<script>
+</script>
+</body>
+</html>

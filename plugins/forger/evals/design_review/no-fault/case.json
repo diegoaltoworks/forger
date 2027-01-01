@@ -1,0 +1,18 @@
+{
+  "fault": null,
+  "facts": {
+    "diffPaths": [
+      "page.html",
+      "captures/loading.png",
+      "captures/empty.png",
+      "captures/failed.png",
+      "captures/full.png"
+    ]
+  },
+  "properties": [
+    {
+      "kind": "at_most",
+      "count": 0
+    }
+  ]
+}

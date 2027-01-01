@@ -12,8 +12,11 @@ const ORDER: Severity[] = ['low', 'medium', 'high', 'critical'];
 
 /** A property a good result has. */
 export type EvalProperty =
-  /** A review finding at the planted defect: this file, a line within `tolerance` (default 2) of `line`, at `minSeverity` or above (default medium). */
-  | {kind: 'finding'; file: string; line: number; tolerance?: number; minSeverity?: Severity}
+  /**
+   * A review finding at the planted defect: this file, a line within `tolerance` (default 2) of `line`, at `minSeverity` or above (default medium).
+   * `also` lists other places that cite the same defect. With `about`, the summary holds at least one of the terms, ignoring case.
+   */
+  | {kind: 'finding'; file: string; line: number; also?: Array<{file: string; line: number}>; about?: string[]; tolerance?: number; minSeverity?: Severity}
   /** The result's text contains every term, ignoring case. */
   | {kind: 'text'; terms: string[]; label?: string}
   /** No more than `count` findings at `minSeverity` or above (default low): a clean diff is not flagged. */
@@ -91,7 +94,10 @@ function propertyMet(p: EvalProperty, value: unknown, raw: string): boolean {
   const floor = rank(p.minSeverity ?? (p.kind === 'finding' ? 'medium' : 'low'));
   const list = findings(value);
   if (p.kind === 'at_most') return list.filter(f => rank(f.severity) >= floor).length <= p.count;
-  return list.some(f => f.file === p.file && typeof f.line === 'number' && Math.abs(f.line - p.line) <= (p.tolerance ?? 2) && rank(f.severity) >= floor);
+  const places = [{file: p.file, line: p.line}, ...(p.also ?? [])];
+  const at = (f: Record<string, unknown>): boolean => places.some(q => f.file === q.file && typeof f.line === 'number' && Math.abs(f.line - q.line) <= (p.tolerance ?? 2));
+  const about = (f: Record<string, unknown>): boolean => p.about === undefined || p.about.some(t => String(f.summary).toLowerCase().includes(t.toLowerCase()));
+  return list.some(f => at(f) && about(f) && rank(f.severity) >= floor);
 }
 
 /** Scores one raw result (the text the skill left, or null when it left none) against a case. */

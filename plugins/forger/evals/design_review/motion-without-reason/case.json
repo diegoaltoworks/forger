@@ -1,0 +1,31 @@
+{
+  "fault": "motion with no reason",
+  "facts": {
+    "diffPaths": [
+      "page.html",
+      "captures/default.png"
+    ]
+  },
+  "properties": [
+    {
+      "kind": "finding",
+      "file": "page.html",
+      "line": 15,
+      "also": [
+        {
+          "file": "page.html",
+          "line": 16
+        },
+        {
+          "file": "captures/default.png",
+          "line": 1
+        }
+      ],
+      "about": [
+        "motion",
+        "animat",
+        "wobble"
+      ]
+    }
+  ]
+}

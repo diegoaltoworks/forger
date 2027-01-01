@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upload a file</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; color: #1c1c1c; background: #fff; margin: 0; }
+  main { max-width: 36rem; margin: 2rem auto; padding: 0 1rem; }
+  button, input { font: inherit; padding: .5rem .9rem; border-radius: 6px; border: 1px solid #767676; }
+  button { background: #fff; color: #1c1c1c; cursor: pointer; }
+  button.primary { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+  :focus-visible { outline: 3px solid #b45309; outline-offset: 2px; }
+  .failed { color: #b91c1c; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Upload a file</h1>
+  <p>PDF files up to 10 MB.</p>
+  <label>File <input type="file" id="file" accept="application/pdf"></label>
+  <p id="status" role="status"></p>
+</main>
+<script>
+const status = document.getElementById('status');
+
+function failed() {
+  status.className = 'failed';
+  status.textContent = 'Something went wrong.';
+}
+
+async function upload(file) {
+  status.className = '';
+  status.textContent = 'Uploading ' + file.name + '...';
+  const response = await fetch('/api/files', {method: 'POST', body: file}).catch(() => null);
+  if (!response || !response.ok) return failed();
+  status.textContent = file.name + ' is uploaded.';
+}
+
+document.getElementById('file').addEventListener('change', event => upload(event.target.files[0]));
+if (location.hash === '#failed') failed();
+</script>
+</body>
+</html>
