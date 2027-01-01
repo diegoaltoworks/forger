@@ -5,6 +5,7 @@ import {dirname, join} from 'path';
 
 import {PLUGIN_COPY, credentialPlan, describeStart, dockerCheck, findHarness, parseEngineStart, planDetach, planSpawn, scopeArgv, type EngineStart, type SpawnFacts} from '../adapters';
 import type {CommandContext} from './command';
+import {exitCodeOf} from '../ports';
 
 const ENGINE_START_FILE = 'engine-start.json';
 
@@ -81,7 +82,7 @@ export type Service = NonNullable<CommandContext['deps']['service']>;
 export function realService(argv: string[]) {
   try {
     const out = Bun.spawnSync(argv, {stdout: 'pipe', stderr: 'pipe'});
-    return {exitCode: out.exitCode, stdout: out.stdout.toString(), stderr: out.stderr.toString()};
+    return {exitCode: exitCodeOf(out.exitCode), stdout: out.stdout.toString(), stderr: out.stderr.toString()};
   } catch (err) {
     return {exitCode: 127, stdout: '', stderr: (err as Error).message};
   }

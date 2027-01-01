@@ -8,6 +8,7 @@ them, and the folder `cli/` hands the implementations in.
 
 - `command.ts` - `CommandRunner`, `CapturingRunner`, `CommandResult`, and
   `capturing` to see one as the other. Pure.
+  Its `exitCodeOf` counts a process with no exit code as failed.
   Its `isNetworkGit` tells a git call that talks to a remote.
 - `ui.ts` - `AppServer`, `Screenshotter`, `Recorder`, `GifEncoder` and
   `AccessibilityAuditor`. `screenshot` and `check a11y` are written against

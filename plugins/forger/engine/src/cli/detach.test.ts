@@ -5,6 +5,7 @@ import {join} from 'path';
 
 import type {CliDeps} from './command';
 import {realService} from './detach';
+import {realShell} from './launcher/install';
 import {main} from './main';
 import type {CommandRunner} from '../ports';
 
@@ -134,4 +135,10 @@ describe('run --detach', () => {
 
 test('a host command that does not exist answers as a failure, so a probe for it reads as no scope', () => {
   expect(realService(['forger-no-such-program']).exitCode).toBe(127);
+});
+
+test('a process that ends with no exit code counts as failed', () => {
+  const killed = ['sh', '-c', 'kill -9 $$'];
+  expect(realService(killed).exitCode).toBe(1);
+  expect(realShell(killed).exitCode).toBe(1);
 });

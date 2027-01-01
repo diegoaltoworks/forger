@@ -13,6 +13,11 @@ export interface CommandResult {
   exitCode: number;
 }
 
+/** A process that ended with no exit code, as one ended by a signal does, counts as failed. */
+export function exitCodeOf(code: number | null): number {
+  return code ?? 1;
+}
+
 /** Runs a probe command in a directory with a time limit; a command that outlives it comes back as exit 124. */
 export type ProbeRunner = (command: string, cwd: string, timeoutMs: number) => CommandResult;
 
