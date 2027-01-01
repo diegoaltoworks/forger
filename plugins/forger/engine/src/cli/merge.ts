@@ -1,43 +1,9 @@
-import {ticketNaming} from '../config';
-import {gcBranches, worktreesDirOf, loopRootOf, approvalProved, engineRecorded, eventLine, guardFilesOfPr, issueOfTicket, mergeMode, mergePr, parseAllEvents, standingSendBack, terminalEvent, ticketFromBranch, verdictsHome, type MergeMode} from '../loop';
+import {gcBranches, worktreesDirOf, loopRootOf, eventLine, mergeGates, mergePr, terminalEvent, ticketFromBranch, type MergeGateInputs} from '../loop';
 import type {Command, CommandContext} from './command';
 import {refuseChangedEngine, refuseWorker} from './verify';
 
-interface PrTicketView {
-  headRefName: string;
-  closingIssuesReferences?: Array<{number: number}>;
-}
-
-/**
- * Who merges the pull request, from the pull request itself: every issue its head branch or a closing
- * reference names, as the tracker reads it now. Any one of them that says owner reviews holds the pull
- * request unless the owner's approval of it is proved; one whose text cannot be read holds it too.
- */
-export function prMergeMode(ctx: Pick<CommandContext, 'run' | 'tracker' | 'config'>, pr: number): MergeMode {
-  let view: PrTicketView;
-  try {
-    view = JSON.parse(ctx.run()(`gh pr view ${pr} --json headRefName,closingIssuesReferences`)) as PrTicketView;
-  } catch {
-    return 'owner reviews';
-  }
-  const issues = new Set<number>();
-  const fromBranch = issueOfTicket(ticketFromBranch(view.headRefName));
-  if (fromBranch !== null) issues.add(fromBranch);
-  for (const ref of view.closingIssuesReferences ?? []) issues.add(ref.number);
-  for (const issue of issues) {
-    let body: string;
-    try {
-      const read = ctx.tracker().text(issue, {whole: true});
-      if (read.exitCode !== 0) return 'owner reviews';
-      body = read.stdout;
-    } catch {
-      return 'owner reviews';
-    }
-    if (mergeMode(body) !== 'owner reviews') continue;
-    const proof = ctx.tracker().approvalProof(issue, ctx.config.owners);
-    if (proof === null || !approvalProved(proof)) return 'owner reviews';
-  }
-  return 'when green';
+export function mergeGateInputs(ctx: CommandContext): MergeGateInputs {
+  return {run: () => ctx.run(), tracker: () => ctx.tracker(), config: ctx.config, projectRoot: ctx.projectRoot, events: () => ctx.stateStore.readEvents()};
 }
 
 /** A merge by hand is news to a loop that waits on the owner; the engine's own merges do not pass here. */
@@ -81,7 +47,7 @@ export const merge: Command = {
                    or no passing verify verdict for the PR head that the engine recorded, or uncommitted changes in the engine's own source that outlast limits.engineChangedWaitSeconds,
                    or a worker runs it: worker_denied is recorded, and the engine merges after the run)`,
   async run(ctx) {
-    const {values, config} = ctx;
+    const {values} = ctx;
     const pr = parseInt((values.pr as string | undefined) ?? '', 10);
     if (Number.isNaN(pr)) {
       ctx.err('Usage: merge --pr N [--json] [--timeout S]');
@@ -90,17 +56,8 @@ export const merge: Command = {
     }
     if (refuseWorker(ctx, 'merge') || (await refuseChangedEngine(ctx, 'merge'))) return;
     const r = await mergePr(ctx.run(), {
-      pr,
-      baseBranch: config.base_branch,
-      verdictsDir: verdictsHome(ctx.run(), ctx.projectRoot),
-      recorded: r => engineRecorded(r) && r.base === config.base_branch,
+      ...mergeGates(mergeGateInputs(ctx), pr),
       timeoutMs: parseInt(values.timeout as string, 10) * 1000,
-      ticketNaming: ticketNaming(ctx.config),
-      requiredChecks: config.required_checks,
-      sentBack: () => standingSendBack(ctx.run(), parseAllEvents(ctx.stateStore.readEvents()), pr),
-      mode: prMergeMode(ctx, pr),
-      delivered: {tracker: () => ctx.tracker(), intakeLabel: config.tracker.label},
-      guardFiles: () => guardFilesOfPr(ctx.run(), ctx.projectRoot, pr),
       onMerged: head => {
         recordOwnerMerge(ctx, pr);
         removeMergedTicket(ctx, pr, head);

@@ -1,10 +1,10 @@
 import {VIEWER_COMMAND} from '../backlog';
-import {loopAccounts, ticketNaming} from '../config';
+import {loopAccounts} from '../config';
 import {filedLabels} from '../tracker';
-import {ciConfigured, closingPrOf, engineRecorded, engineVerdicts, guardFilesOfPr, issueNumber, mergePr, parseAllEvents, standingSendBack, recover as recoverHalt, standingHalt, ticketBranch, unresolvedTickets, UNREADABLE_PR, verdictsHome, VerifyInfraError, updateBranch, viewPr, waitForNewHead, behindState, failingJobs, logTail, type FailingLog, type OpenPrPorts, type TicketNow, type VerdictRecord, type VerifyAnswer} from '../loop';
+import {ciConfigured, closingPrOf, engineVerdicts, issueNumber, mergeGates, mergePr, parseAllEvents, recover as recoverHalt, standingHalt, ticketBranch, unresolvedTickets, UNREADABLE_PR, verdictsHome, VerifyInfraError, updateBranch, viewPr, waitForNewHead, behindState, failingJobs, logTail, type FailingLog, type OpenPrPorts, type TicketNow, type VerdictRecord, type VerifyAnswer} from '../loop';
 import type {Command, CommandContext} from './command';
 import type {CommandRunner} from '../ports';
-import {prMergeMode} from './merge';
+import {mergeGateInputs} from './merge';
 import {lastingEngineChanges, republish, verifyOne} from './verify';
 
 function answerOf(r: VerdictRecord): VerifyAnswer {
@@ -86,17 +86,8 @@ export function openPrPorts(ctx: CommandContext): OpenPrPorts {
     verify: (pr, runLog) => verifyForLoop(ctx, pr, runLog),
     async merge(pr) {
       const r = await mergePr(ctx.run(), {
-        pr,
-        baseBranch: config.base_branch,
-        verdictsDir: verdictsHome(ctx.run(), ctx.projectRoot),
-        recorded: r => engineRecorded(r) && r.base === config.base_branch,
-        sentBack: () => standingSendBack(ctx.run(), parseAllEvents(ctx.stateStore.readEvents()), pr),
-        mode: prMergeMode(ctx, pr),
+        ...mergeGates(mergeGateInputs(ctx), pr),
         timeoutMs: parseInt(ctx.values.timeout as string, 10) * 1000,
-        ticketNaming: ticketNaming(config),
-        requiredChecks: config.required_checks,
-        guardFiles: () => guardFilesOfPr(ctx.run(), ctx.projectRoot, pr),
-        delivered: {tracker: () => ctx.tracker(), intakeLabel: config.tracker.label},
       });
       if (r.ticket_warning) ctx.err(r.ticket_warning);
       return {merged: r.merged, reason: r.reason ?? null, held: r.held === true, pending: r.checks === 'pending' || r.reason === UNREADABLE_PR};
