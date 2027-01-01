@@ -14,7 +14,8 @@ then timed out is a success; a merge whose PR checks had failed or not finished
 is `merged-red`, never a success, and halts the loop naming the PR and the
 failing check; a run that claimed completion and merged nothing is a failure; a
 ticket the backlog reads `completed` with nothing merged halts the loop for
-recovery. The ticket a run is held to is the one the worker took,
+recovery, after the engine has fetched again and asked the tracker which merged
+pull request closed it, with a short pause between looks. The ticket a run is held to is the one the worker took,
 read from its branch, which the log names when it differs from the engine's
 pick.
 

@@ -1,7 +1,9 @@
 import {describe, expect, test} from 'bun:test';
 
 import {mergedPrOf, recommendationFor, recover, recoveryFor, standingHalt, type RecoveryPorts} from './recovery';
+import {githubTracker} from '../tracker';
 import {terminalEvent, type EventKind} from './events';
+import {closingPrOf} from './run-facts';
 
 const ev = (k: EventKind, reason: string | null = null) => terminalEvent(k, 1, 't', reason, new Date('2026-01-01T00:00:00Z'));
 
@@ -93,6 +95,14 @@ describe('recover a nothing-merged halt', () => {
     expect(merged.recovered).toBe(true);
     expect(merged.detail).toContain('PR #12');
     expect(calls).toEqual([`resume ${merged.detail}`]);
+  });
+  test('recover clears a nothing-merged halt when a squash commit closed the issue', async () => {
+    const closer = {__typename: 'Commit', associatedPullRequests: {nodes: [{number: 12, merged: true, baseRefName: 'main'}]}};
+    const raw = JSON.stringify({data: {repository: {i5: {state: 'CLOSED', timelineItems: {nodes: [{closer}]}}}}});
+    const {p, calls} = ports('pass');
+    const r = await recover(ev('halted', reason), {...p, mergedPrOfTicket: closingPrOf(githubTracker(() => raw))});
+    expect(r.recovered).toBe(true);
+    expect(calls).toEqual([`resume ${r.detail}`]);
   });
   test('only that halt text is recovered', () => {
     expect(recoveryFor('halted', reason)).toEqual({action: 'check_ticket_merged'});

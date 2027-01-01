@@ -205,6 +205,7 @@ export class AutomationRunner {
       tracker: this.tracker,
       agent: this.agent,
       uuid: this.uuid,
+      sleep: ms => this.sleep(ms),
       refreshBacklog: () => this.refreshBacklog(),
       emit: (kind, iteration, ticket, reason, extra) => this.emit(kind, iteration, ticket, reason, extra),
       halt: (reason, kind) => this.halt(reason, kind),

@@ -127,6 +127,14 @@ function branchOfRun(run: CommandRunner, baseBranch: string, before: RunSnapshot
   );
 }
 
+/** The PR the tracker says merged and closed the ticket; its word on the merge stands over a view that is late. */
+function closingFact(run: CommandRunner, ticket: string, ci: boolean, closingPr: ClosingPr): PrFact | null {
+  const number = closingPr(ticket);
+  if (number === null) return null;
+  const seen = viewPr(run, number, ci) ?? {number, checks: 'pending', checks_ok: false, failing_checks: [], head: null};
+  return {...seen, state: 'MERGED', merged: true};
+}
+
 /** `knownBranch` is the run's branch when no reflog can say it: the main checkout's reflog says nothing of a worktree's run. */
 export function gatherFacts(
   run: CommandRunner,
@@ -143,12 +151,34 @@ export function gatherFacts(
   const ci = branch ? ciConfigured(run, baseBranch) : false;
   let pr = branch ? viewPr(run, branch, ci) : null;
   const ticket = ticketFromBranch(branch);
-  if (pr === null && ticket !== null && closingPr) {
-    const number = closingPr(ticket);
-    if (number !== null) pr = viewPr(run, number, ci) ?? {number, state: 'MERGED', merged: true, checks: 'pending', checks_ok: false, failing_checks: [], head: null};
-  }
+  if (pr === null && ticket !== null && closingPr) pr = closingFact(run, ticket, ci, closingPr);
   // A known branch means the reflog at hand is not the run's, so its commits are not either.
   const own = knownBranch === undefined && ownCommitOnBase(run, after, before);
 
   return {merged: mergedFrom(pr?.state ?? '', own), branch, pushed, pr};
+}
+
+/**
+ * One more look at a ticket the backlog reads completed though no merge was seen: the facts may have been read before
+ * the merge landed. `gather` fetches and reads them again; then the tracker is asked what closed the ticket, even when
+ * the branch's PR still reads open.
+ */
+export function lookAgain(run: CommandRunner, baseBranch: string, ticket: string, closingPr: ClosingPr, gather: () => GitRunFacts): GitRunFacts {
+  const facts = gather();
+  if (facts.merged) return facts;
+  const pr = closingFact(run, ticket, ciConfigured(run, baseBranch), closingPr);
+  return pr === null ? facts : {...facts, merged: true, pr};
+}
+
+const MERGE_LOOKS = 3;
+const MERGE_LOOK_PAUSE_MS = 10_000;
+
+/** Repeats `look` until it sees the merge; the code host can close a ticket some seconds before it shows its PR as merged. */
+export async function awaitMerge(look: () => GitRunFacts, sleep: (ms: number) => Promise<void>): Promise<GitRunFacts> {
+  let facts = look();
+  for (let n = 1; n < MERGE_LOOKS && !facts.merged; n++) {
+    await sleep(MERGE_LOOK_PAUSE_MS);
+    facts = look();
+  }
+  return facts;
 }

@@ -172,7 +172,9 @@ one `gh api graphql` query and maps them to tickets:
 
 A squash merge can leave the commit, not the pull request, recorded as what
 closed the issue, so the code host is asked whether that commit is on the base
-branch; a closing reference in a commit elsewhere is not a merge. `backlog`
+branch; a closing reference in a commit elsewhere is not a merge. The pull
+request that merged the ticket is then read from that commit, and counts when it
+merged into `base_branch`. `backlog`
 prints a line for each closed issue that is not `completed` and holds open
 tickets, with how many it holds.
 

@@ -1,5 +1,5 @@
 import {afterEach, describe, expect, test} from 'bun:test';
-import {appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'fs';
+import {appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
 
@@ -9,6 +9,7 @@ import {mergeConfig} from '../config';
 import {eventLine, parseAllEvents, terminalEvent} from './events';
 import {keepsWork} from './iteration';
 import {AutomationRunner} from './runner';
+import {defaultState} from './state';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -275,5 +276,76 @@ describe('a run that waits for verify', () => {
     expect(loop.calls).toEqual({workers: 1, steps: []});
     expect(await loop.runner.runIteration(2)).toBe(true);
     expect(loop.calls).toEqual({workers: 1, steps: ['verify', 'merge']});
+  });
+});
+
+/**
+ * One ticket the tracker reads completed as soon as its worker ends. The branch's PR reads open, and the tracker names
+ * no merged PR, until the engine has paused `after` times; `by` says which of the two shows the merge.
+ */
+function lateMerge(after: number, by: 'pull request' | 'tracker') {
+  const root = mkdtempSync(join(tmpdir(), 'forger-iteration-'));
+  dirs.push(root);
+  const config = mergeConfig({tracker: {kind: 'github', label: 'ready-for-agent'}});
+  const seen = {worked: false, pauses: 0};
+  const landed = (how: typeof by): boolean => by === how && seen.pauses >= after;
+  const git = (cmd: string): string => {
+    if (cmd === "git rev-parse 'origin/main'") return 'aaa';
+    if (cmd === 'git branch --show-current') return seen.worked ? 'feat/issue-5' : 'main';
+    if (cmd.startsWith('git ls-remote --heads origin')) return 'ccc';
+    if (cmd.startsWith('gh api graphql') && cmd.includes('i5: issue(number: 5)')) {
+      const closer = {__typename: 'Commit', associatedPullRequests: {nodes: [{number: 75, merged: landed('tracker'), baseRefName: 'main'}]}};
+      return JSON.stringify({data: {repository: {i5: {state: 'CLOSED', timelineItems: {nodes: [{closer}]}}}}});
+    }
+    if (!/^gh pr view (feat\/issue-5|75) --json number,state/.test(cmd) || !seen.worked) return '';
+    const checks = [
+      {__typename: 'CheckRun', name: 'gates', status: 'COMPLETED', conclusion: 'SUCCESS'},
+      {__typename: 'StatusContext', context: 'forger/verify', state: 'SUCCESS'},
+    ];
+    return JSON.stringify({number: 75, state: landed('pull request') ? 'MERGED' : 'OPEN', headRefOid: 'h1', statusCheckRollup: checks});
+  };
+  const load = (): BacklogData => ({features: {'issue-5': {priority: 'P0', status: seen.worked ? 'completed' : 'not_started'}}});
+  const runner = new AutomationRunner(root, config, backlogFrom(load, config), {
+    stateStore: localStateFor(root, config),
+    gitRunner: git,
+    sleep: async () => void seen.pauses++,
+    agent: {
+      run: async () => {
+        seen.worked = true;
+        return {exitCode: 0, signal: null, output: '<process>complete</process>', timedOut: false};
+      },
+    },
+  });
+  const state = () => JSON.parse(readFileSync(join(root, config.paths.state), 'utf-8'));
+  return {root, runner, state, seen, halted: () => existsSync(join(root, config.paths.halt))};
+}
+
+describe('a ticket that reads completed before its merge shows', () => {
+  test('a pull request that merges after the last fetch is recorded as merged with no halt', async () => {
+    for (const by of ['pull request', 'tracker'] as const) {
+      for (const after of [0, 1, 2]) {
+        const loop = lateMerge(after, by);
+        expect(await loop.runner.runIteration(1)).toBe(true);
+        expect(loop.halted()).toBe(false);
+        expect(loop.state()).toMatchObject({status: 'completed', completed_tasks: ['issue-5'], consecutive_failures: 0});
+        expect(loop.seen.pauses).toBe(after);
+      }
+    }
+  });
+
+  test('a merge that never shows still halts', async () => {
+    const loop = lateMerge(Number.POSITIVE_INFINITY, 'tracker');
+    expect(await loop.runner.runIteration(1)).toBe(false);
+    expect(loop.halted()).toBe(true);
+    expect(loop.state().last_error).toContain('nothing merged');
+  });
+
+  test('a run a dead runner left open looks again too', async () => {
+    const loop = lateMerge(0, 'tracker');
+    loop.seen.worked = true;
+    writeFileSync(join(loop.root, '.forger', 'state.json'), JSON.stringify({...defaultState(), status: 'running', iteration: 1, in_flight: [{ticket: 'issue-5', pid: null, session_id: 's', snapshot: null, started_at: 't'}]}));
+    loop.runner.closeOrphan();
+    expect(loop.halted()).toBe(false);
+    expect(loop.state().completed_tasks).toEqual(['issue-5']);
   });
 });

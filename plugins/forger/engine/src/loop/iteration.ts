@@ -40,7 +40,7 @@ import {buildPrompt} from './prompt';
 import {clearMarks, SYSTEM_CLOCK, watchPhases, type PhaseClock} from './phases';
 import {beforeWorker, handedOverPr, sentBackOf, verdictSinceSendBack, waitedBefore, type OpenPrPorts} from './open-pr';
 import {workerEnv} from './worker-env';
-import {closingPrOf, gatherFacts, takeSnapshot, ticketFromBranch, type GitRunFacts, type RunSnapshot} from './run-facts';
+import {awaitMerge, closingPrOf, gatherFacts, lookAgain, takeSnapshot, ticketFromBranch, type GitRunFacts, type RunSnapshot} from './run-facts';
 import {type InFlightRun, endRun, type LoopStore, stallUpdate, startRun, updateRun} from './state';
 
 /** What an iteration reads and writes, handed in by the runner that owns it. */
@@ -56,6 +56,7 @@ export interface IterationContext {
   tracker: Tracker;
   agent: AgentRunner;
   uuid: () => string;
+  sleep: (ms: number) => Promise<void>;
   refreshBacklog(): Promise<void>;
   emit(kind: EventKind, iteration: number, ticket: string | null, reason: string | null, extra?: EventExtra): void;
   halt(reason: string, kind?: TerminalEventKind): void;
@@ -236,7 +237,8 @@ export async function runIteration(
   // the loop's next remaining-work check.
   await ctx.refreshBacklog();
 
-  const gitFacts = gatherFacts(git, base, snapshot, undefined, closingPrOf(ctx.tracker));
+  const gather = (): GitRunFacts => gatherFacts(git, base, snapshot, undefined, closingPrOf(ctx.tracker));
+  let gitFacts = gather();
   // A branch that names no backlog ticket (a typo fix, a recovery branch)
   // leaves the run held to the engine's pick.
   const branchTicket = ticketFromBranch(gitFacts.branch);
@@ -245,6 +247,8 @@ export async function runIteration(
   if (taken && taken !== attemptedTask) {
     ctx.logger.log('INFO', `Worker took ${taken} (engine picked ${attemptedTask ?? 'none'})`);
   }
+  const backlogCompleted = ticket !== null && ctx.backlog.isCompleted(ticket);
+  if (backlogCompleted && !gitFacts.merged) gitFacts = await awaitMerge(() => lookAgain(git, base, ticket, closingPrOf(ctx.tracker), gather), ctx.sleep);
 
   const logFacts = {
     iteration,
@@ -271,7 +275,6 @@ export async function runIteration(
 
   const claim = parseClaim(result.output);
   const conflictStop = claim.conflictBlock === undefined ? null : await completeConflict(ctx, claim, {prompt, sessionId, tier, model, root, timeoutMinutes, killGraceSeconds, deadline, attemptedTask, iteration});
-  const backlogCompleted = ticket !== null && ctx.backlog.isCompleted(ticket);
   const record = readDeclineRecord(declinedFile);
   clearDeclineRecord(declinedFile);
   // Whatever the run's outcome: the ticket already left the queue, and the record file is gone.
@@ -627,10 +630,12 @@ function closeRun(ctx: IterationContext, iteration: number, run: InFlightRun | u
   // Without a snapshot nothing is known about the run's start, so only the
   // current branch and its PR can speak.
   const snapshot = run?.snapshot ?? {baseSha: '', reflogLength: Number.MAX_SAFE_INTEGER};
-  const gitFacts = factsOfOrphan(ctx, ticket, base, snapshot);
+  const gather = (): GitRunFacts => factsOfOrphan(ctx, ticket, base, snapshot);
+  let gitFacts = gather();
   const taken = ticketFromBranch(gitFacts.branch);
   const held = taken && ctx.backlog.has(taken) ? taken : ticket;
   const backlogCompleted = held !== null && ctx.backlog.isCompleted(held);
+  if (backlogCompleted && !gitFacts.merged) gitFacts = lookAgain(ctx.gitRunner, base, held, closingPrOf(ctx.tracker), gather);
   const outcome = decideOutcome({
     ...gitFacts,
     infraError: null,
