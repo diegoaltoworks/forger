@@ -186,7 +186,7 @@ Files: [`plugins/forger/packs/journeys/`](../plugins/forger/packs/journeys/files
 |---|---|
 | `journeys.named` | no journey is named; a gap, so the check reads `unmeasured`, never a pass |
 | `journeys.pass` | a journey's command exits non-zero or cannot start, or the app cannot start or is not ready; the finding names the journey and the end of its output |
-| `journeys.timed` | a journey took more than `time_tolerance` (a share of its recorded time, one half by default) longer than its record in `.forger/journeys-baseline.json`; the finding gives both numbers. A journey with no recorded time is a gap that says how to record it |
+| `journeys.timed` | a journey took more than `time_tolerance` (a share of its recorded time, one half by default) longer than its record in `.forger/journeys-baseline.json` at each of three measurements; the finding gives each time and the record. A journey over its time is measured again at most twice, so its command must be safe to run again. A journey with no recorded time is a gap that says how to record it |
 
 The app is stopped afterwards even when a journey fails. The baseline is a guard file, so `check guards` fails a diff that raises a recorded time. An entry missing its name, command or paths is a config error that names the entry. `facts --guards <path>...` lists the journeys whose paths match, so the planner names them under Guards.
 

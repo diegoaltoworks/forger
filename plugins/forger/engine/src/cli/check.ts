@@ -90,7 +90,7 @@ export const check: Command = {
   check models [--json] Fail when a model the config can pick is not in the form the harness takes (a harness that says nothing is not checked); reads no catalogue (run does)
   check safety [--json] Fail on an added secret or a stored-shape change with no test; a lockfile change with no reason warns on stderr, and fails when .forger/safety.json sets "lockfile_change": "fail"
   check delivery [--json] Validate .forger/deliver.json (check required, commands non-empty, timeouts positive); runs none of the commands; the pack's placeholder check is not configured: a gap, not a pass (with --json on stderr)
-  check journeys [--json] [--update [--slower]] Start the app, run each journey in .forger/journeys.json and fail on one that exits non-zero or is slower than its record in .forger/journeys-baseline.json by more than time_tolerance; no journey named, or none recorded, is a gap; --json adds each journey's seconds; --update records new and faster times and refuses a slower one unless --slower
+  check journeys [--json] [--update [--slower]] Start the app, run each journey in .forger/journeys.json and fail on one that exits non-zero or is slower than its record in .forger/journeys-baseline.json by more than time_tolerance at each of three measurements; no journey named, or none recorded, is a gap; --json adds each journey's seconds; --update records new and faster times and refuses a slower one unless --slower
   check budgets [--json] [--update] Run each command in .forger/budgets.json and fail on a number worse than its recorded one, an output that is not a number or a failing command; a budget with "members" is a set, one number per member and a total, and a member with no measurement fails; a budget with no record is a gap; --update records new and better numbers, refuses a worse one and drops a member no longer listed; --json adds each number
   check tests [--json] Fail on a fix with no test, or a unit test that imports a network or process module
   check coverage [--json] [--update] Fail when line or function coverage drops below the baseline, or a file misses the coverage_floor of .forger/testing.json; excluded files are listed on stderr; --update raises the baseline
@@ -352,7 +352,7 @@ export const check: Command = {
         const open = classifyGaps(gaps, waivers).filter(g => !g.waiver);
         const lines = open.map(g => `gap (${g.severity}) ${g.file}: ${g.opinion}: ${g.detail}`);
         if (values.json) ctx.out(JSON.stringify({findings: violations, gaps: open, journeys: timings}));
-        else ctx.out([formatViolations(violations, 'journeys'), ...timings.map(t => `journey "${t.name}": ${t.seconds === null ? 'failed' : `${t.seconds}s`}`), ...lines].join('\n'));
+        else ctx.out([formatViolations(violations, 'journeys'), ...timings.map(t => `journey "${t.name}": ${t.seconds === null ? 'failed' : `${t.seconds}s`}${t.slow ? `, measured again after ${t.slow.map(s => `${s}s`).join(', ')}` : ''}`), ...lines].join('\n'));
         if (violations.length > 0) ctx.setExitCode(1);
       } catch (e) {
         ctx.err((e as Error).message);

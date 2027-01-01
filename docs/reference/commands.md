@@ -323,7 +323,7 @@ Validates `.forger/deliver.json` (a `check` command, non-empty commands, positiv
 
 ### check journeys
 
-Starts the app when `.forger/journeys.json` names a `start`, waits for `ready`, runs each journey's command and stops the app, failing on a journey that exits non-zero or takes more than `time_tolerance` longer than its record in `.forger/journeys-baseline.json`. No journey named, or none recorded, is a gap, not a pass. `--json` adds each journey's seconds; `--update` records new and faster times and refuses a slower one unless `--slower` is given.
+Starts the app when `.forger/journeys.json` names a `start`, waits for `ready`, runs each journey's command and stops the app, failing on a journey that exits non-zero or takes more than `time_tolerance` longer than its record in `.forger/journeys-baseline.json` each time it is measured. A journey over its time is measured again, at most twice, and passes when one measurement is within it. No journey named, or none recorded, is a gap, not a pass. `--json` adds each journey's seconds, with the earlier slow measurements under `slow`; `--update` records new and faster times and refuses a slower one unless `--slower` is given.
 
 ### check ui and check a11y
 

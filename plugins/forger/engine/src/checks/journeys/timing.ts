@@ -17,6 +17,8 @@ export interface JourneyTiming {
   name: string;
   /** Seconds the journey's command took; null when it was not run to the end. */
   seconds: number | null;
+  /** The earlier measurements of this run that were over the limit; absent when it was measured once. */
+  slow?: number[];
 }
 
 export class JourneyTimesError extends Error {
@@ -56,17 +58,28 @@ export interface TimeVerdict {
   gaps: Gap[];
 }
 
-/** One journey's time against its record: slower by more than the tolerance is a finding, no record is a gap. */
-export function judgeTime(journey: Journey, seconds: number, record: number | undefined, tolerance: number): TimeVerdict {
+/** One measurement and two more: a busy machine is slow once, a slower journey is slow each time. */
+const MAX_MEASUREMENTS = 3;
+
+const isOver = (seconds: number, record: number, tolerance: number): boolean => seconds > record * (1 + tolerance);
+
+/** Whether a journey is measured again: every time so far is over its limit and a try is left. */
+export function measuresAgain(measured: number[], record: number | undefined, tolerance: number): boolean {
+  return record !== undefined && measured.length < MAX_MEASUREMENTS && measured.every(s => isOver(s, record, tolerance));
+}
+
+/** One journey's times against its record: every one slower by more than the tolerance is a finding, no record is a gap. */
+export function judgeTime(journey: Journey, measured: number[], record: number | undefined, tolerance: number): TimeVerdict {
+  const all = measured.map(s => `${s}s`).join(', ');
   if (record === undefined) {
     return {
       findings: [],
-      gaps: [{file: JOURNEYS_BASELINE_PATH, opinion: TIMED_OPINION, modality: 'SHOULD', detail: `journey "${journey.name}" has no recorded time (it took ${seconds}s); run "check journeys --update"`}],
+      gaps: [{file: JOURNEYS_BASELINE_PATH, opinion: TIMED_OPINION, modality: 'SHOULD', detail: `journey "${journey.name}" has no recorded time (it took ${all}); run "check journeys --update"`}],
     };
   }
-  if (seconds > record * (1 + tolerance)) {
+  if (measured.every(s => isOver(s, record, tolerance))) {
     const share = Math.round(tolerance * 100);
-    return {findings: [finding(`journey "${journey.name}" took ${seconds}s, more than ${share}% over its recorded ${record}s`)], gaps: []};
+    return {findings: [finding(`journey "${journey.name}" took ${all}, each more than ${share}% over its recorded ${record}s`)], gaps: []};
   }
   return {findings: [], gaps: []};
 }

@@ -795,7 +795,7 @@ describe('setup --flavour', () => {
     dirs.push(root);
     mkdirSync(join(root, '.forger'));
     process.chdir(root);
-    const out = JSON.parse(await capture(['setup', '--json', '--preset', 'mattpocock-skills'], undefined, () => ['mattpocock-skills:tdd']));
+    const out = JSON.parse(await capture(['setup', '--json', '--tracker', 'local', '--preset', 'mattpocock-skills'], undefined, () => ['mattpocock-skills:tdd']));
     expect(out.presets).toEqual(['mattpocock-skills']);
     const config = JSON.parse(readFileSync(join(root, '.forger', 'workloop.config.json'), 'utf-8'));
     expect(config.flavour).toBe('mattpocock-skills@2');
@@ -806,7 +806,7 @@ describe('setup --flavour', () => {
     dirs.push(root);
     mkdirSync(join(root, '.forger'));
     process.chdir(root);
-    await capture(['setup', '--json', '--flavour', 'mattpocock-skills'], undefined, () => []);
+    await capture(['setup', '--json', '--tracker', 'local', '--flavour', 'mattpocock-skills'], undefined, () => []);
     expect(JSON.parse(readFileSync(join(root, '.forger', 'workloop.config.json'), 'utf-8')).flavour).toBe('mattpocock-skills@2');
   });
   test('an unknown preset fails without writing', async () => {
