@@ -6,7 +6,7 @@
  * I/O lives in guards-check.ts.
  */
 
-import {isWorse, type BudgetDirection} from '../budgets/budgets';
+import {directionFor, isWorse, totalWithout, type BudgetDirection} from '../budgets/budgets';
 import {globToRegExp, type Finding} from '../waivers';
 
 const GUARDS_OPINION = 'base.guards-hold';
@@ -90,15 +90,21 @@ function budgetNumbers(text: string): Map<string, number> {
 /**
  * Numbers of the budgets baseline that went the loosening way: the direction
  * comes from the budget's own entry, not from the name. A budget with no known
- * direction, or a removed number, counts as loosened.
+ * direction, or a removed number, counts as loosened. `gone` holds the recorded
+ * set members the tree no longer has: dropping one is not loosening, and its
+ * number leaves its set's total.
  */
-export function loosenedBudgets(file: string, before: string, after: string, directions: Record<string, BudgetDirection>): Finding[] {
+export function loosenedBudgets(file: string, before: string, after: string, directions: Record<string, BudgetDirection>, gone: string[] = []): Finding[] {
   const was = budgetNumbers(before);
   const now = budgetNumbers(after);
   const findings: Finding[] = [];
-  for (const [name, old] of was) {
+  const dropped = gone.filter(name => !now.has(name));
+  for (const [name, recorded] of was) {
+    if (dropped.includes(name)) continue;
     const value = now.get(name);
-    const dir = Object.hasOwn(directions, name) ? directions[name] : undefined;
+    const dir = directionFor(directions, name);
+    const inTotal = name.endsWith('/total') ? dropped.filter(d => d.startsWith(name.slice(0, -'total'.length))) : [];
+    const old = totalWithout(recorded, inTotal.map(d => was.get(d) ?? 0));
     if (value === old) continue;
     if (value !== undefined && dir !== undefined && !isWorse(dir, value, old)) continue;
     const to = value === undefined ? 'removed' : String(value);

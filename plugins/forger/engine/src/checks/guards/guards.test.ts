@@ -1,5 +1,6 @@
 import {describe, expect, test} from 'bun:test';
 
+import {directionsOf, parseBudgets} from '../budgets/budgets';
 import {addedLines, decisionsText, directionOf, loosened, loosenedBudgets, skipsIn, withoutDecided, deletedFile} from './guards';
 
 const SKIP = ['sk', 'ip'].join('');
@@ -66,5 +67,28 @@ describe('check guards rules', () => {
     const f = loosened('.forger/coverage-baseline.json', '{"line_coverage": 80}', '{"line_coverage": 79}');
     expect(withoutDecided(f, decisionsText(body))).toEqual([]);
     expect(withoutDecided(f, decisionsText('## What\n.forger/coverage-baseline.json'))).toHaveLength(1);
+  });
+});
+
+describe('budget sets in the guard', () => {
+  const dirs = directionsOf(parseBudgets(JSON.stringify({budgets: [{name: 'trips', members: 'm', command: 'c', direction: 'down'}]})));
+  const at = (o: Record<string, number>) => JSON.stringify(o);
+  const before = at({'trips/a': 5, 'trips/b': 5, 'trips/total': 10});
+
+  test("a member and the total are held by the set's direction", () => {
+    expect(loosenedBudgets('b.json', before, at({'trips/a': 4, 'trips/b': 5, 'trips/total': 9}), dirs)).toEqual([]);
+    expect(loosenedBudgets('b.json', before, at({'trips/a': 6, 'trips/b': 5, 'trips/total': 11}), dirs)).toHaveLength(2);
+  });
+
+  test('dropping a member that is gone passes, dropping one still listed does not', () => {
+    const after = at({'trips/a': 5, 'trips/total': 5});
+    expect(loosenedBudgets('b.json', before, after, dirs, ['trips/b'])).toEqual([]);
+    expect(loosenedBudgets('b.json', before, after, dirs)[0]?.detail).toContain('trips/b changed from 5 to removed');
+  });
+
+  test('a total that drops with a gone member is not loosened when larger is better', () => {
+    const up = {'trips/': 'up'} as const;
+    expect(loosenedBudgets('b.json', before, at({'trips/a': 5, 'trips/total': 5}), up, ['trips/b'])).toEqual([]);
+    expect(loosenedBudgets('b.json', before, at({'trips/a': 5, 'trips/total': 4}), up, ['trips/b'])).toHaveLength(1);
   });
 });

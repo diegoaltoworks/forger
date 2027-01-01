@@ -47,6 +47,17 @@ Every field of `.forger/workloop.config.json`.
 | `release` | `{ files, changelog }`. `files` lists `{ path, key }`, JSON files with the key that holds the version; `pins` lists text files that name the release tag as `v<version>`, which `release --write` rewrites and `release --check` holds to the version; `changelog` is the changelog path, default `CHANGELOG.md`. Absent, releases are not configured; see [releases](release.md). |
 
 
+## Budgets
+
+`.forger/budgets.json` holds `budgets`, a list that `check budgets` reads.
+
+| Key | What it sets |
+|---|---|
+| `name` | The name the number is recorded under in `.forger/budgets-baseline.json`. |
+| `command` | A command that prints one number on its last line. In a set, it prints one `key number` line per member it measured. |
+| `direction` | `down` when smaller is better, `up` when larger is. |
+| `members` | Optional. Makes the budget a set: a command that prints one member key per line, read from the source. The record holds `<name>/<key>` per member and `<name>/total`. See [`check budgets`](commands.md#check-tests-coverage-and-budgets). |
+
 ## Structure
 
 `.forger/structure.json` comes with the structure pack, and an unknown key or a wrong type is refused by name. `.forger/ci.json` comes with the ci pack and follows the same rule: `provider` (`auto` or the name of the provider that runs the pull request checks) and `ignore` (globs of files the ci check skips).
