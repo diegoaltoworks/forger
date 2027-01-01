@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.9.0
+
+### Added
+
+- #936 feat: the report shows pushes and CI runs per ticket (PR #1016)
+- #937 feat: the worker pushes once the gate passes, and one review round goes out in one push (PR #1019)
+- #946 feat: the structure review document path is configurable, and unfiled drafts reach the owner (PR #1021)
+- #982 feat: commands take their output, exit code and adapters through the command context (PR #1022)
+- #983 feat: the check, verify, merge, recover, events and hook commands are covered in full (PR #1023)
+- #984 feat: the commands that run and report on the loop are covered in full (PR #1024)
+- #801 feat: the command folder is covered in full (PR #1025)
+- #985 feat: the engine and the supervisor process are covered in full (PR #1026)
+- #802 feat: the loop and the supervisor are covered in full (PR #1027)
+- #987 feat: check a11y fails small tap targets and reports what axe could not decide (PR #1029)
+- #988 feat: screenshot --wireframe audits the frame before the owner sees it (PR #1030)
+- #990 feat: check a11y warns about motion that never stops under reduced motion (PR #1031)
+- #939 feat: CI fails a pull request with a commit not made as the repository's account (PR #1020)
+- #997 feat: each project runs the forger version it chose (PR #1008)
+- #992 feat: a change that touches a screen gets a design review before the merge (PR #1034)
+- #980 feat: the desk groups decisions and takes one answer for the easy ones (PR #981)
+- #805 feat: every counted file holds full line and function coverage, and the floor is set to 100 (PR #1028)
+- #998 feat: an update started in one project never touches another project (PR #1037)
+- #993 feat: a product flavour draws a finished frame for an ordinary interface (PR #1044)
+- #994 feat: the critique compares versions in place of scoring one (PR #1045)
+- #995 feat: design review skills are scored on the same planted faults (PR #1059)
+
+### Fixed
+
+- #1017 feat: a shutdown leaves no child running, and the shutdown test no longer fails at random (PR #1018)
+- #942 feat: plan how one loop runs anywhere (PR #1007)
+- #1038 feat: a new user can follow the README from install to a working loop (PR #1043)
+- #813 feat: the engine, not the worker, records the verdict and merges (PR #1001)
+- #1033 feat: a sent-back pull request stays with the loop until a worker takes it (PR #1055)
+- #1035 feat: verify leaves a check with no input report to the verifier (PR #1056)
+- #1039 feat: guard every harness's hook file and state the limits of forger's protection (PR #1057)
+- #1040 feat: the guides cover updating, own skills, design, the base pack and ticket labels (PR #1058)
+- #1036 feat: the engine's tests pass inside a session's systemd scope (PR #1060)
+- #1041 feat: events, limits, words and plans are each listed in one correct place (PR #1061)
+- #1042 feat: the docs match what 0.9.0 ships, and the setup steps leave green gates (PR #1062)
+
 ## 0.8.2
 
 ### Added
