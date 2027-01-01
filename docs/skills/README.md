@@ -12,7 +12,7 @@ The collections have a page each: [agent-skills](agent-skills.md),
 The [skill slots reference](../reference/skill-slots.md) covers how a flavour picks a skill per slot. It also covers the unattended preamble and the `forbid` list. `pipeline --json` shows each slot's winner for one ticket:
 
 ```
-bun plugins/forger/bin/work.ts pipeline --json --issue 150
+forger pipeline --json --issue 150
 ```
 
 ## What each collection offers per stage

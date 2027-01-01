@@ -45,8 +45,10 @@ All are in the flavour's `forbid` list.
 
 ## Use it
 
+Run it on a branch, then merge the pull request: setup refuses on the base branch.
+
 ```
-bun plugins/forger/bin/work.ts setup --preset mattpocock-skills
+forger setup --preset mattpocock-skills
 ```
 
 See [automating the skills through the factory](README.md) for the pipeline.

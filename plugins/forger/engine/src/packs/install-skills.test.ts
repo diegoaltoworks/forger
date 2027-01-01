@@ -44,6 +44,26 @@ describe('what npx skills add offers', () => {
     expect(setup).toMatch(/work\.ts setup --harness/);
   });
 
+  test('each setup page names the branch step and the merge step', () => {
+    for (const page of ['README.md', 'docs/getting-started.md', 'skills/forger-setup/SKILL.md']) {
+      const text = readFileSync(join(REPO_ROOT, page), 'utf-8');
+      const branch = text.indexOf('git switch -c forger-setup');
+      expect({page, branch: branch > -1}).toEqual({page, branch: true});
+      const after = text.slice(branch);
+      expect({page, review: /review/i.test(after), merge: /merge the pull request/.test(after)}).toEqual({page, review: true, merge: true});
+    }
+  });
+
+  test('the setup skill passes the gates, the tracker and the packs', () => {
+    const setup = readFileSync(join(REPO_ROOT, 'skills/forger-setup/SKILL.md'), 'utf-8');
+    const asked = setup.indexOf('Ask the owner');
+    const run = setup.match(/work\.ts setup --harness [^\n]+/)?.[0] ?? '';
+    expect(asked).toBeGreaterThan(-1);
+    expect(asked).toBeLessThan(setup.indexOf(run));
+    for (const answer of ['The gates', 'The tracker', 'The packs']) expect(setup.slice(asked, setup.indexOf(run))).toContain(answer);
+    for (const flag of ['--gates', '--tracker', '--packs']) expect(run).toContain(flag);
+  });
+
   test('the setup skill stops and names the install skill when the engine is missing', () => {
     const setup = readFileSync(join(REPO_ROOT, 'skills/forger-setup/SKILL.md'), 'utf-8');
     expect(setup).toMatch(/When it does not, say that forger is not installed on this machine, name the `forger-install` skill, and stop/);

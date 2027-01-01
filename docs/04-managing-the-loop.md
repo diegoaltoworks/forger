@@ -225,7 +225,9 @@ Asked once, written down, refined later (see `05-refining-the-process.md`):
   never changes the URL, the SSH configuration or the agent, and never tries keys itself.
 - The hooks gate. A repository set up before a gate existed fails it on a clean base branch, and a worker would
   spend an iteration to find out. `orient` lists it as an anomaly and `run` refuses to start; both name the fix,
-  `work.ts setup` in the repository, which keeps the config and adds what is missing. Commit what it writes.
+  `setup`, which keeps the config and adds what is missing. Setup refuses on the base branch: switch to a branch
+  (`git switch -c forger-setup`), run `forger setup`, review what it wrote, commit it, open a pull request and merge the pull
+  request. Setup also refuses while a running Engine or a supervisor holds the repository, so stop them first.
 - Who pushes the state branch. When `resume` or `run` cannot write it, the message names the GitHub identity in use;
   the loop's scoped identity must be set in that shell.
 - What merged since the last session; what the checked-out branch really is.

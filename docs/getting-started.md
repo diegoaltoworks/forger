@@ -13,7 +13,14 @@ This page starts after the install. It walks plan, work and what to do on a halt
 
 <p align="center">Open at full size: <a href="../assets/diagrams/forger-install-light.svg">light</a>, <a href="../assets/diagrams/forger-install-dark.svg">dark</a></p>
 
-Setup runs in each project, once, in a session in that project. Then fill in `.forger/process.md`: what the repository is and its gotchas. The worker treats the gotchas as rules. Claude Code can also install forger as a plugin, the route by hand; see the [install reference](reference/install.md#install-and-update).
+Setup runs in each project, once, in a session in that project:
+
+1. Switch to a branch: `git switch -c forger-setup`. Setup refuses on the base branch.
+2. Run setup: `/forger-setup` (`$forger-setup` in Codex).
+3. Review what it wrote. Fill in `.forger/process.md`: what the repository is and its gotchas. The worker treats the gotchas as rules.
+4. Commit the files, open a pull request and merge the pull request. Workers build from the remote base branch, so they see only what is merged.
+
+Claude Code can also install forger as a plugin, the route by hand; see the [install reference](reference/install.md#install-and-update).
 
 Each worker can also run in a container: see [Run sandboxed](reference/run-sandboxed.md).
 
@@ -139,8 +146,8 @@ already running. The supervisor is a process with no AI: it starts the engine an
 keeps the loop running after the session closes.
 
 To have it survive a restart of the machine, run
-`forger supervise --unit --repos <repository>`. It prints a service definition and installs
-nothing; see [How to keep it alive](04-managing-the-loop.md#how-to-keep-it-alive).
+`forger supervise --install --repos <repository>`. It writes and enables the service;
+see [How to keep it alive](04-managing-the-loop.md#how-to-keep-it-alive).
 
 <details>
 <summary><b>What this prints</b></summary>
