@@ -237,8 +237,9 @@ the style pass, then rigour (models, settings, extrapolation), then polish
 A ticket that changes a screen gets its wireframe first, in the `design` slot,
 when `docs/design/wireframe.css` exists (the ui pack is installed). Built-in:
 copy `docs/design/example/` to `docs/design/<ticket>/`, replace the boxes, run
-`screenshot --wireframe <ticket>`, and link the page and the images from the
-ticket's Design review section. Label the build ticket `needs-human` and note
+`screenshot --wireframe <ticket>`, fix what its accessibility audit reports
+(tell the user if it says the frame was not audited), and link the page and the
+images from the ticket's Design review section. Label the build ticket `needs-human` and note
 that it waits for the owner to approve the wireframe; the owner removes the
 label to release it.
 
