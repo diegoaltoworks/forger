@@ -80,8 +80,8 @@ export const contract: Command = {
     const slot = values.slot as string | undefined;
     const file = values.file as string | undefined;
     const fail = (message: string): void => {
-      console.error(`contract: ${message}`);
-      process.exitCode = 1;
+      ctx.err(`contract: ${message}`);
+      ctx.setExitCode(1);
     };
     if (!slot || !file) return fail('--slot and --file are required');
     let found: ReturnType<typeof contractFor>;
@@ -118,11 +118,11 @@ export const contract: Command = {
       try {
         appendEvent(join(projectRoot, config.paths.events), terminalEvent('contract_attempt', 0, ticket, attemptReason(slot, attempt, problems)));
       } catch (e) {
-        console.error(`contract: the attempt was not recorded: ${(e as Error).message}`);
+        ctx.err(`contract: the attempt was not recorded: ${(e as Error).message}`);
       }
     }
-    if (!ok) process.exitCode = 1;
+    if (!ok) ctx.setExitCode(1);
     const result = {ok, problems, ...(next ? {next} : {})};
-    console.log(values.json ? JSON.stringify(result) : ok ? `${slot}: ${name} ok` : [`${slot}: ${name} failed`, ...problems.map(p => `  ${p}`), `next: ${next?.action}`].join('\n'));
+    ctx.out(values.json ? JSON.stringify(result) : ok ? `${slot}: ${name} ok` : [`${slot}: ${name} failed`, ...problems.map(p => `  ${p}`), `next: ${next?.action}`].join('\n'));
   },
 };

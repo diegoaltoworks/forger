@@ -257,7 +257,7 @@ async function runUpdate(ctx: CommandContext, m: Machine): Promise<void> {
   const say = (line: string): void => appendFileSync(m.log, `${line}\n`);
   const fail = (message: string): void => {
     say(`${FAILED}${message}`);
-    process.exitCode = 1;
+    ctx.setExitCode(1);
   };
   mkdirSync(join(m.home, '.forger'), {recursive: true});
   const old = readRecord(m);
@@ -302,20 +302,20 @@ async function runUpdate(ctx: CommandContext, m: Machine): Promise<void> {
 async function follow(ctx: CommandContext, m: Machine, pid: number): Promise<void> {
   const json = ctx.values.json === true;
   const lines: string[] = [];
-  if (!json) console.log(`update running, pid ${pid}, log ${m.log}`);
+  if (!json) ctx.out(`update running, pid ${pid}, log ${m.log}`);
   for (;;) {
     // Looked at before the read, so a process that ends in between has its last lines read.
     const alive = pidAlive(pid);
     const text = existsSync(m.log) ? readFileSync(m.log, 'utf-8') : '';
     const fresh = text.split('\n').slice(0, -1).slice(lines.length);
     lines.push(...fresh);
-    if (!json) for (const line of fresh) console.log(line);
+    if (!json) for (const line of fresh) ctx.out(line);
     const end = lines.find(l => l === DONE || l.startsWith(FAILED));
     if (end !== undefined || !alive) {
       const error = end === DONE ? null : (end?.slice(FAILED.length) ?? 'the update process ended early; run install --restart again to finish it');
-      if (json) console.log(JSON.stringify({pid, log: m.log, ok: error === null, ...(error === null ? {} : {error}), lines}));
-      else if (end === undefined) console.error(error);
-      if (error !== null) process.exitCode = 1;
+      if (json) ctx.out(JSON.stringify({pid, log: m.log, ok: error === null, ...(error === null ? {} : {error}), lines}));
+      else if (end === undefined) ctx.err(String(error));
+      if (error !== null) ctx.setExitCode(1);
       return;
     }
     await clock(ctx).sleep(FOLLOW_MS);
@@ -332,21 +332,21 @@ function dryRun(ctx: CommandContext, m: Machine, tag: string): void {
   const version = old?.version ?? tag.slice(1);
   const steps = unchanged ? [] : stepsOf(old ? merge(old, plan) : plan, version);
   if (ctx.values.json) {
-    console.log(JSON.stringify({version, unchanged, behind: state, loops: plan.loops, supervisors: plan.supervisors, steps, unfinished}));
+    ctx.out(JSON.stringify({version, unchanged, behind: state, loops: plan.loops, supervisors: plan.supervisors, steps, unfinished}));
     return;
   }
   const lines = unchanged ? [`everything is at ${version}; nothing to do`] : [`forger ${version}, loops: ${plan.loops.join(', ') || 'none'}`, ...steps.map((s, i) => `${i + 1}. ${s}`)];
   if (unfinished) lines.push(`unfinished update to ${unfinished.version} (pid ${unfinished.pid}, ${unfinished.running ? 'running' : 'dead'}); still paused: ${unfinished.paused.join(', ') || 'none'}; still stopped: ${unfinished.stopped.join(', ') || 'none'}`);
-  console.log(lines.join('\n'));
+  ctx.out(lines.join('\n'));
 }
 
 export async function restartInstall(ctx: CommandContext): Promise<void> {
   const m = machineOf(ctx);
   if (ctx.values['run-update']) return runUpdate(ctx, m);
   const fail = (message: string): void => {
-    if (ctx.values.json) console.log(JSON.stringify({error: message}));
-    else console.error(message);
-    process.exitCode = 1;
+    if (ctx.values.json) ctx.out(JSON.stringify({error: message}));
+    else ctx.err(message);
+    ctx.setExitCode(1);
   };
   const old = readRecord(m);
   const dry = ctx.values['dry-run'] === true;
@@ -357,7 +357,7 @@ export async function restartInstall(ctx: CommandContext): Promise<void> {
   if (old === null) {
     const projects = readProjects(m.home).filter(p => existsSync(p));
     if (behind(ctx, m, tag, projects, discover(ctx, m, projects).stale) === 'nothing') {
-      console.log(ctx.values.json ? JSON.stringify({version: tag.slice(1), unchanged: true}) : `everything is at ${tag.slice(1)}; nothing to do`);
+      ctx.out(ctx.values.json ? JSON.stringify({version: tag.slice(1), unchanged: true}) : `everything is at ${tag.slice(1)}; nothing to do`);
       return;
     }
   }

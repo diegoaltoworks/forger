@@ -1,9 +1,10 @@
-import {afterEach, describe, expect, spyOn, test} from 'bun:test';
+import {afterEach, describe, expect, test} from 'bun:test';
 import {mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
-import {manifestDependencies} from './intent';
+import {fakeContext} from './fake-context.test';
+import {intent, manifestDependencies} from './intent';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -29,22 +30,26 @@ describe('manifestDependencies', () => {
 });
 
 describe('the intent command', () => {
+  const phaser = () => repo(JSON.stringify({dependencies: {phaser: '1'}}));
+
   test('prints JSON with the signals', async () => {
-    const {intent} = await import('./intent');
-    const log = spyOn(console, 'log').mockImplementation(() => {});
-    const root = repo(JSON.stringify({dependencies: {phaser: '1'}}));
-    intent.run({values: {request: 'A playful demo', json: true}, projectRoot: root} as never);
-    const out = JSON.parse(log.mock.calls[0]![0] as string);
-    log.mockRestore();
+    const fake = fakeContext({values: {request: 'A playful demo', json: true}, projectRoot: phaser()});
+    await intent.run(fake.ctx);
+    const out = JSON.parse(fake.out[0]!);
     expect(out.intent).toBe('creative');
     expect(out.signals.map((s: {id: string}) => s.id)).toEqual(['demo', 'playful', 'dependency']);
   });
+  test('prints the intent, then one line for each signal', async () => {
+    const fake = fakeContext({values: {request: 'A playful demo'}, projectRoot: phaser()});
+    await intent.run(fake.ctx);
+    expect(fake.out[0]).toBe('creative');
+    expect(fake.out[1]).toMatch(/^ {2}\S+: demo \(.+\)$/);
+    expect(fake.out).toHaveLength(4);
+  });
   test('refuses an empty request', async () => {
-    const {intent} = await import('./intent');
-    const err = spyOn(console, 'error').mockImplementation(() => {});
-    intent.run({values: {}, projectRoot: repo()} as never);
-    err.mockRestore();
-    expect(process.exitCode).toBe(1);
-    process.exitCode = 0;
+    const fake = fakeContext({projectRoot: repo()});
+    await intent.run(fake.ctx);
+    expect(fake.err).toEqual(['Usage: intent --request <text> [--json]']);
+    expect(fake.codes).toEqual([1]);
   });
 });

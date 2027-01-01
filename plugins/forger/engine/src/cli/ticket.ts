@@ -11,8 +11,8 @@ export const ticket: Command = {
   run(ctx) {
     const raw = ctx.positionals[1] ?? '';
     if (!/^#?\d+$/.test(raw)) {
-      console.error('ticket: usage: ticket <n> [--json]');
-      process.exitCode = 1;
+      ctx.err('ticket: usage: ticket <n> [--json]');
+      ctx.setExitCode(1);
       return;
     }
     const n = parseInt(raw.replace(/^#/, ''), 10);
@@ -21,10 +21,10 @@ export const ticket: Command = {
       if (!tracker.exists(n)) throw new Error('no such ticket');
       const {labels, body} = tracker.facts(n);
       const view = {ticket: n, title: tracker.title(n), labels, body};
-      console.log(ctx.values.json ? JSON.stringify(view) : ticketMarkdown(view));
+      ctx.out(ctx.values.json ? JSON.stringify(view) : ticketMarkdown(view));
     } catch {
-      console.error(`ticket: ticket ${n} does not exist`);
-      process.exitCode = 1;
+      ctx.err(`ticket: ticket ${n} does not exist`);
+      ctx.setExitCode(1);
     }
   },
 };

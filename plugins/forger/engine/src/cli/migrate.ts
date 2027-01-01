@@ -1,5 +1,4 @@
 import {join} from 'path';
-import {gitStateStore} from '../adapters';
 import {loadConfig} from '../config';
 import {formatMigrate, formatMigrateState, MigrateRefused, runMigrate, runMigrateState} from '../migrate';
 import type {Command} from './command';
@@ -17,17 +16,17 @@ export const migrate: Command = {
   run(ctx) {
     try {
       if (ctx.values.state) {
-        const result = runMigrateState({projectRoot: ctx.projectRoot, branch: gitStateStore({repo: ctx.projectRoot, tmpDir: join(ctx.projectRoot, loadConfig(ctx.projectRoot).paths.tmp)})});
-        console.log(ctx.values.json ? JSON.stringify(result) : formatMigrateState(result));
+        const result = runMigrateState({projectRoot: ctx.projectRoot, branch: ctx.adapters.gitStateStore({repo: ctx.projectRoot, tmpDir: join(ctx.projectRoot, loadConfig(ctx.projectRoot).paths.tmp)})});
+        ctx.out(ctx.values.json ? JSON.stringify(result) : formatMigrateState(result));
         return;
       }
       const lock = loadConfig(ctx.projectRoot).paths.lock;
       const result = runMigrate(ctx.projectRoot, ctx.run(), lock);
-      console.log(ctx.values.json ? JSON.stringify(result) : formatMigrate(result));
+      ctx.out(ctx.values.json ? JSON.stringify(result) : formatMigrate(result));
     } catch (e) {
       if (!(e instanceof MigrateRefused)) throw e;
-      console.error(e.message);
-      process.exitCode = 1;
+      ctx.err(e.message);
+      ctx.setExitCode(1);
     }
   },
 };

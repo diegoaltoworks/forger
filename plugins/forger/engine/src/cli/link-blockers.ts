@@ -8,23 +8,24 @@ export const linkBlockersCommand: Command = {
   help: `  link-blockers --issue N [--json]
                    Link every issue under the issue's "Blocked by" heading as a native
                    blocked-by, so a dependency written in prose is one the engine sees`,
-  run({values, tracker}) {
+  run(ctx) {
+    const {values, tracker} = ctx;
     const issue = Number(values.issue);
     if (!Number.isInteger(issue) || issue <= 0) {
-      console.error('link-blockers: --issue N is required');
-      process.exitCode = 1;
+      ctx.err('link-blockers: --issue N is required');
+      ctx.setExitCode(1);
       return;
     }
     try {
       const result = linkBlockers(tracker(), issue);
-      console.log(
+      ctx.out(
         values.json
           ? JSON.stringify(result)
           : `#${issue}: linked ${result.linked.map(n => `#${n}`).join(', ') || 'nothing'}; already linked ${result.already.map(n => `#${n}`).join(', ') || 'nothing'}${result.missing.length > 0 ? `; missing ${result.missing.map(n => `#${n}`).join(', ')}` : ''}`
       );
     } catch (e) {
-      console.error((e as Error).message);
-      process.exitCode = 1;
+      ctx.err((e as Error).message);
+      ctx.setExitCode(1);
     }
   },
 };
