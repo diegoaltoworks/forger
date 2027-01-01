@@ -35,7 +35,7 @@ export function scrubber(ctx: CommandContext, root: string): (text: string) => s
 export function tell(ctx: CommandContext, repo: string, items: QueuedItem[]): void {
   if (items.length === 0) return;
   const scrub = scrubber(ctx, ctx.projectRoot);
-  const warn = (text: string): void => new Logger(join(ctx.projectRoot, ctx.config.paths.log), line => console.error(line)).log('WARN', scrub(`supervise [${repo}] ${text}`));
+  const warn = (text: string): void => new Logger(join(ctx.projectRoot, ctx.config.paths.log), line => ctx.err(line)).log('WARN', scrub(`supervise [${repo}] ${text}`));
   try {
     const {supervise} = ctx.config;
     const command = supervise.notify_command;

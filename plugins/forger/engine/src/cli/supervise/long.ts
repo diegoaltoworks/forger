@@ -21,15 +21,15 @@ export async function superviseRepos(ctx: CommandContext, tick: (loop: CommandCo
   const now = ctx.deps.now ?? Date.now;
   const self = `${hostname()}:${process.pid}:${crypto.randomUUID().slice(0, 8)}`;
   const loggers = new Map<string, Logger>();
-  const print = ctx.values.json ? () => {} : (line: string) => console.log(line);
+  const print = ctx.values.json ? () => {} : (line: string) => ctx.out(line);
   const note = (repo: string, raw: string): void => {
     const text = scrubber(ctx, paths[names.indexOf(repo)]!)(raw);
     const line = `supervise [${repo}] ${text}`;
     const logger = loggers.get(repo);
     // A repository whose config could not be read has no log to write to.
-    if (!logger) console.error(line);
+    if (!logger) ctx.err(line);
     else logger.log('INFO', line);
-    if (ctx.values.json) console.log(JSON.stringify({repo, note: text}));
+    if (ctx.values.json) ctx.out(JSON.stringify({repo, note: text}));
   };
   const loops = paths.flatMap((path, i): SupervisedLoop[] => {
     const name = names[i]!;
@@ -63,7 +63,7 @@ export async function superviseRepos(ctx: CommandContext, tick: (loop: CommandCo
     for (const line of lines.filter(l => l !== '  did: nothing' && l !== '  queued: nothing')) {
       logger.log(result.error === null && result.done.every(d => d.ok) ? 'INFO' : 'WARN', `supervise [${result.repo}] ${line.trim()}`);
     }
-    if (ctx.values.json) console.log(JSON.stringify(result, (_key, value: unknown) => (typeof value === 'string' ? scrub(value) : value)));
+    if (ctx.values.json) ctx.out(JSON.stringify(result, (_key, value: unknown) => (typeof value === 'string' ? scrub(value) : value)));
   };
   const stopped = await superviseLoops({
     loops,
@@ -75,7 +75,7 @@ export async function superviseRepos(ctx: CommandContext, tick: (loop: CommandCo
     note,
   });
   if (!stopped) {
-    console.error('supervise: no repository is left to supervise');
-    process.exitCode = 1;
+    ctx.err('supervise: no repository is left to supervise');
+    ctx.setExitCode(1);
   }
 }

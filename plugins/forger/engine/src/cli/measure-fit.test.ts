@@ -1,15 +1,15 @@
-import {afterEach, describe, expect, spyOn, test} from 'bun:test';
+import {afterEach, describe, expect, test} from 'bun:test';
 import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
-import type {CommandContext} from './command';
+import {playwrightScreenshotter, shellAppServer} from '../adapters';
+import {fakeContext} from './fake-context.test';
 import {measure} from './measure';
 
 const dirs: string[] = [];
 afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, {recursive: true, force: true});
-  process.exitCode = 0;
 });
 
 function project(ui?: object): string {
@@ -21,13 +21,9 @@ function project(ui?: object): string {
 }
 
 async function run(root: string, positionals: string[], values: Record<string, unknown> = {}): Promise<{err: string; code: number}> {
-  const error = spyOn(console, 'error').mockImplementation(() => {});
-  try {
-    await measure.run({values, positionals: ['measure', ...positionals], projectRoot: root} as unknown as CommandContext);
-    return {err: error.mock.calls.map(a => String(a[0])).join('\n'), code: Number(process.exitCode ?? 0)};
-  } finally {
-    error.mockRestore();
-  }
+  const c = fakeContext({values, positionals: ['measure', ...positionals], projectRoot: root, adapters: {shellAppServer, playwrightScreenshotter}});
+  await measure.run(c.ctx);
+  return {err: c.err.join('\n'), code: c.codes.at(-1) ?? 0};
 }
 
 const ui = {paths: ['a'], start: 's', url: 'http://localhost:9', routes: ['/'], themes: ['light']};

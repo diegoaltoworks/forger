@@ -42,15 +42,15 @@ export function detachEngine(ctx: CommandContext): void {
   const passthrough = [...plan.variables, 'GH_TOKEN'].filter(v => process.env[v] !== undefined);
   const decided = planDetach({sandbox: config.sandbox, dockerUp, origin, baseBranch: config.base_branch, image: config.sandbox_engine_image, passthrough});
   if (decided.kind === 'refused') {
-    console.error(`Not starting: ${decided.reason}.`);
-    process.exitCode = 1;
+    ctx.err(`Not starting: ${decided.reason}.`);
+    ctx.setExitCode(1);
     return;
   }
   if (decided.kind === 'container') {
     const existing = run(`docker inspect -f '{{.State.Running}}' ${shellQuote(decided.name)}`);
     if (existing.exitCode === 0 && existing.stdout.trim() === 'true') {
-      console.error(`Not starting: the engine container ${decided.name} is already running.`);
-      process.exitCode = 1;
+      ctx.err(`Not starting: the engine container ${decided.name} is already running.`);
+      ctx.setExitCode(1);
       return;
     }
     run(`docker rm -f ${shellQuote(decided.name)}`);
@@ -63,18 +63,18 @@ export function detachEngine(ctx: CommandContext): void {
       const done = run(command);
       if (done.exitCode !== 0) {
         run(`docker rm -f ${shellQuote(decided.name)}`);
-        console.error(`Not starting: ${what} failed: ${done.stderr || done.stdout}`);
-        process.exitCode = 1;
+        ctx.err(`Not starting: ${what} failed: ${done.stderr || done.stdout}`);
+        ctx.setExitCode(1);
         return;
       }
     }
     record(ctx, {mode: 'container', name: decided.name, image: decided.image});
-    console.log(`engine started in container ${decided.name}`);
+    ctx.out(`engine started in container ${decided.name}`);
     return;
   }
   const started = startDetached(ctx, 'engine', [process.argv[0] ?? process.execPath, join(pluginRoot, 'bin', 'work.ts'), 'run', '--continuous'], projectRoot);
   record(ctx, started.unit === null ? {mode: 'session', pid: started.pid} : {mode: 'scope', pid: started.pid, unit: started.unit});
-  console.log(`engine started ${started.how}, pid ${started.pid}${started.why}`);
+  ctx.out(`engine started ${started.how}, pid ${started.pid}${started.why}`);
 }
 
 export type Service = NonNullable<CommandContext['deps']['service']>;

@@ -8,8 +8,8 @@ type UnitPlanOk = Extract<UnitPlan, {ok: true}>;
 /** The definition for the repositories named, or null after refusing. */
 export function unitPlanOf(ctx: CommandContext, flag: string): {plan: UnitPlanOk; repos: string[]; variables: string[]} | null {
   const refuse = (reason: string): null => {
-    console.error(`supervise ${flag}: ${reason}`);
-    process.exitCode = 1;
+    ctx.err(`supervise ${flag}: ${reason}`);
+    ctx.setExitCode(1);
     return null;
   };
   if (ctx.values.repos === undefined) return refuse('pass --repos PATH,PATH');
@@ -29,5 +29,5 @@ export function printUnit(ctx: CommandContext): void {
   const found = unitPlanOf(ctx, '--unit');
   if (!found) return;
   const {ok: _ok, ...out} = found.plan;
-  console.log(ctx.values.json ? JSON.stringify(out) : out.text);
+  ctx.out(ctx.values.json ? JSON.stringify(out) : out.text);
 }
