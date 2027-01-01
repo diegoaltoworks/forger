@@ -103,6 +103,7 @@ function runnerWith(
     }},
     gitRunner: sceneRunner(scene, () => calls.length > 0),
     uuid: () => '00000000-0000-0000-0000-000000000000',
+    sleep: async () => {},
     resolvePlan,
   });
   return {runner, root, calls};

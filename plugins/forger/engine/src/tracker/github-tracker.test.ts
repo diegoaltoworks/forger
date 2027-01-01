@@ -1,6 +1,7 @@
 import {describe, expect, test} from 'bun:test';
 
 import {capturing, type CommandRunner, type TrackerWrite} from '../ports';
+import {mergeConfig} from '../config';
 import {githubCommand} from './github-command';
 import {filedLabels} from './filed-labels';
 import {blockCommand, factsCommand, openTicketsCommand, ticketLinksCommand} from './github-graphql';
@@ -170,5 +171,23 @@ describe('what the engine reads and links with a GraphQL query', () => {
       [6, {closed: false, mergedPr: null}],
     ]);
     expect(seen).toHaveLength(1);
+  });
+
+  describe('an issue closed by a commit', () => {
+    const closedBy = (...prs: object[]) =>
+      JSON.stringify({data: {repository: {i5: {state: 'CLOSED', timelineItems: {nodes: [{closer: {__typename: 'Commit', associatedPullRequests: {nodes: prs}}}]}}}}});
+    const factOf = (raw: string) => openTracker(mergeConfig({tracker: {kind: 'github'}, base_branch: 'main'}), fake({[factsCommand([5])]: raw})).ticketFacts([5]).get(5);
+
+    test('an issue closed by a squash commit of a merged pull request reads as merged', () => {
+      expect(factsCommand([5])).toContain('... on Commit { associatedPullRequests(first: 10) { nodes { number merged baseRefName } } }');
+      expect(factOf(closedBy({number: 8, merged: false, baseRefName: 'main'}, {number: 9, merged: true, baseRefName: 'main'}))).toEqual({closed: true, mergedPr: 9});
+    });
+
+    test('an issue closed by a commit with no merged pull request reads as not merged', () => {
+      const none = {closed: true, mergedPr: null};
+      expect(factOf(closedBy())).toEqual(none);
+      expect(factOf(closedBy({number: 9, merged: false, baseRefName: 'main'}))).toEqual(none);
+      expect(factOf(closedBy({number: 9, merged: true, baseRefName: 'other'}))).toEqual(none);
+    });
   });
 });

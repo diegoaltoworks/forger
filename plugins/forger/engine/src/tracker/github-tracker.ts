@@ -52,7 +52,7 @@ function readApprovalProof(run: CommandRunner, issue: number, configOwners: stri
   }
 }
 
-export function githubTracker(run: CommandRunner, capture: CapturingRunner = capturing(run), queue: QueueHome = 'tracker'): Tracker {
+export function githubTracker(run: CommandRunner, capture: CapturingRunner = capturing(run), queue: QueueHome = 'tracker', baseBranch?: string): Tracker {
   /** The plain runner unless the caller asks for the whole result. */
   function call(cmd: string): string;
   function call(cmd: string, how: WholeResult): CommandResult;
@@ -83,7 +83,7 @@ export function githubTracker(run: CommandRunner, capture: CapturingRunner = cap
       return parseOpenTickets(r.stdout);
     },
     links: n => parseTicketLinks(call(ticketLinksCommand(n)), n),
-    ticketFacts: numbers => parseFacts(call(factsCommand(numbers))),
+    ticketFacts: numbers => parseFacts(call(factsCommand(numbers)), baseBranch),
     listCommand: label => githubRead.listing(label),
     approvalProof: (n, owners) => (queue === 'tracker' ? readApprovalProof(run, n, owners) : null),
     repoLabels: () => lines(call(githubRead.repoLabels())),
