@@ -5,7 +5,7 @@ import {dirname, isAbsolute, join, resolve} from 'path';
 import {gitStateStore, localStateFor, redact, REDACTED_VARIABLES} from '../adapters';
 import {isProjectRoot, loadConfig, workerBlockedHosts, type WorkloopConfig} from '../config';
 import {decideSupervisor, decideWorker, DEFAULT_POLICY, NO_PROJECT_RULE, ruleMessage, HOOKS_POLICY_PATH, parseHookPolicy, toolCalls, type HookDecision, type HookPayload, type HookPolicy, type ToolCall} from '../hooks';
-import {eventLine, RunnerLock, terminalEvent, VERIFY_RUN_VAR, workerIdentity, workerWorktree, type TerminalEvent} from '../loop';
+import {ENGINE_HOME_SUFFIX, engineHome, eventLine, RunnerLock, terminalEvent, VERIFY_RUN_VAR, workerIdentity, workerWorktree, type TerminalEvent} from '../loop';
 import type {Command} from './command';
 
 /** What the hook reads of the world, so a test hands in its own. */
@@ -57,7 +57,7 @@ function policyAt(io: HookIo, loopRoot: string): HookPolicy {
 
 export function statePaths(config: WorkloopConfig): string[] {
   const {state, events, halt, lock, verdicts, checks} = config.paths;
-  return [state, events, halt, lock, verdicts, checks, join(dirname(state), 'lease.json'), join(dirname(state), 'events')];
+  return [state, events, halt, lock, verdicts, checks, join(dirname(state), 'lease.json'), join(dirname(state), 'events'), engineHome(), ENGINE_HOME_SUFFIX];
 }
 
 /** A worker outside any project may still `cd` back into one: a call that only changes directory to a project root or below. */

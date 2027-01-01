@@ -5,6 +5,7 @@ import {tmpdir} from 'os';
 import {join} from 'path';
 
 import {loadConfig} from '../config';
+import {sealRecord, verdictsFolder, type VerdictRecord} from '../loop';
 import {capturing, type AgentRunner, type CommandRunner} from '../ports';
 import {githubTracker} from '../tracker';
 import {fakeContext} from './fake-context.test';
@@ -21,6 +22,15 @@ export function project(config: Record<string, unknown> = {}): string {
   mkdirSync(join(root, '.forger'));
   writeFileSync(join(root, '.forger', 'workloop.config.json'), JSON.stringify({tracker: {kind: 'github'}, base_branch: 'main', ...config}));
   return root;
+}
+
+/** Keeps a verdict for pull request 5 where the engine does, sealed as the engine seals it. */
+export function recordVerdict(root: string, change: Partial<VerdictRecord> = {}): void {
+  const folder = verdictsFolder(root);
+  dirs.push(folder);
+  mkdirSync(folder, {recursive: true});
+  const record = sealRecord({pr: 5, head: 'abc1234', base: 'main', ticket: 'issue-9', verifier: 'm', decision: 'pass', entries: [], problems: [], at: '2000-01-01T00:00:00Z', ...change});
+  writeFileSync(join(folder, `pr-${record.pr}-${record.head}.json`), JSON.stringify(record));
 }
 
 /** Writes the verifier's copy log and answers with this verdict for each criterion. */

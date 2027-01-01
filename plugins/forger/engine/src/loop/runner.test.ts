@@ -13,6 +13,17 @@ import {RATE_LIMIT_MARGIN_MS, RateLimitError, TrackerUnreachableError, UNREACHAB
 import {AutomationRunner, WATCH_BACKLOG_EVERY} from './runner';
 import {markCheckout} from './scratch';
 import {defaultState} from './state';
+import {sealRecord, verdictsFolder} from './engine-home/seal';
+import type {Decision} from './verdict';
+
+/** Writes the record as the engine does: sealed, in its own folder for `root`. */
+function engineVerdict(root: string, decision: Decision): void {
+  const dir = verdictsFolder(root);
+  mkdirSync(dir, {recursive: true});
+  const record = {pr: 75, head: 'head75', ticket: 'the_ticket', verifier: 'm', decision, entries: [], problems: [], at: '2026-01-01T00:00:00Z'};
+  writeFileSync(join(dir, 'pr-75-head75.json'), JSON.stringify(sealRecord(record)));
+}
+
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -108,9 +119,7 @@ function runnerWith(
   const root = mkdtempSync(join(tmpdir(), 'forger-runner-'));
   dirs.push(root);
   if (scene.prCheck && scene.verdict !== 'none') {
-    const dir = join(root, '.forger', 'verdicts');
-    mkdirSync(dir, {recursive: true});
-    writeFileSync(join(dir, 'pr-75-head75.json'), JSON.stringify({pr: 75, head: 'head75', decision: scene.verdict ?? 'pass', entries: []}));
+    engineVerdict(root, scene.verdict ?? 'pass');
   }
   const calls: AgentRunOptions[] = [];
   const config = mergeConfig({limits: {timeoutMinutes: 7, killGraceSeconds: 11, maxStallIterations: 2}});
@@ -369,8 +378,7 @@ describe('AutomationRunner and a ticket closed by a commit', () => {
       }},
       gitRunner: sceneRunner({merge: true, branch: 'feat/issue-7', prCheck: 'SUCCESS'}, () => spawned),
     });
-    mkdirSync(join(root, '.forger', 'verdicts'), {recursive: true});
-    writeFileSync(join(root, '.forger', 'verdicts', 'pr-75-head75.json'), JSON.stringify({pr: 75, head: 'head75', decision: 'pass', entries: []}));
+    engineVerdict(root, 'pass');
 
     expect(await runner.runIteration(1)).toBe(true);
     expect(readState(root).completed_tasks).toEqual(['issue-7']);

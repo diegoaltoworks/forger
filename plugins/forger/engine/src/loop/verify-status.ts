@@ -63,15 +63,23 @@ function notFound(r: CommandResult): boolean {
   return r.exitCode !== 0 && /HTTP 404/.test(`${r.stderr}\n${r.stdout}`);
 }
 
-type ChecksRead = {kind: 'checks'; names: string[]} | {kind: 'none'} | {kind: 'unreadable'; error: string};
+interface RequiredCheck {
+  context: string;
+  app_id: number | null;
+}
+
+type ChecksRead = {kind: 'checks'; names: string[]; checks: RequiredCheck[]} | {kind: 'none'} | {kind: 'unreadable'; error: string};
 
 function readRequiredChecks(run: CapturingRunner, branch: string): ChecksRead {
   const r = run(`gh api ${protectionPath(branch)}/required_status_checks`);
   if (notFound(r)) return {kind: 'none'};
   if (r.exitCode !== 0) return {kind: 'unreadable', error: failure(r)};
   try {
-    const checks = JSON.parse(r.stdout) as {contexts?: string[]; checks?: {context?: string}[]};
-    return {kind: 'checks', names: [...(checks.contexts ?? []), ...(checks.checks ?? []).map(c => c.context ?? '')]};
+    const read = JSON.parse(r.stdout) as {contexts?: string[]; checks?: {context?: string; app_id?: number | null}[]};
+    const listed = (read.checks ?? []).map(c => ({context: c.context ?? '', app_id: c.app_id ?? null}));
+    const names = [...(read.contexts ?? []), ...listed.map(c => c.context)];
+    const unlisted = [...new Set(read.contexts ?? [])].filter(n => !listed.some(c => c.context === n)).map(context => ({context, app_id: null}));
+    return {kind: 'checks', names, checks: [...listed, ...unlisted]};
   } catch {
     return {kind: 'unreadable', error: `unreadable answer: ${r.stdout.slice(0, 200)}`};
   }
@@ -101,13 +109,15 @@ export interface RequireOutcome {
  * Adds `forger/verify` to the base branch's required checks, keeping every
  * other rule. A branch with no protection gets one that requires only this
  * check and applies to administrators too: the worker usually holds the
- * owner's token, and an admin bypass would let a hand merge through.
+ * owner's token, and an admin bypass would let a hand merge through. With
+ * `appId` the check counts only when that GitHub App posted it.
  */
-export function requireVerifyStatus(run: CapturingRunner, branch: string): RequireOutcome {
+export function requireVerifyStatus(run: CapturingRunner, branch: string, appId: number | null = null): RequireOutcome {
   const path = protectionPath(branch);
   const refused = (r: CommandResult): RequireOutcome => ({required: false, added: false, error: failure(r)});
   const read = readRequiredChecks(run, branch);
   if (read.kind === 'unreadable') return {required: false, added: false, error: read.error};
+  if (appId !== null) return bindToApp(run, path, read, appId, refused);
   if (read.kind === 'checks') {
     if (read.names.includes(VERIFY_STATUS_CONTEXT)) return {required: true, added: false};
     const r = run(`gh api -X POST ${path}/required_status_checks/contexts -f ${q(`contexts[]=${VERIFY_STATUS_CONTEXT}`)}`);
@@ -119,14 +129,42 @@ export function requireVerifyStatus(run: CapturingRunner, branch: string): Requi
     return r.exitCode === 0 ? {required: true, added: true} : refused(r);
   }
   if (!notFound(existing)) return refused(existing);
-  const body = JSON.stringify({
-    required_status_checks: {strict: false, contexts: [VERIFY_STATUS_CONTEXT]},
-    enforce_admins: true,
-    required_pull_request_reviews: null,
-    restrictions: null,
-  });
-  const r = run(`printf '%s' ${q(body)} | gh api -X PUT ${path} --input -`);
+  const r = protect(run, path);
   return r.exitCode === 0 ? {required: true, added: true} : refused(r);
+}
+
+/** Sends a JSON body to the protection endpoint. */
+function send(run: CapturingRunner, method: 'PATCH' | 'PUT', path: string, body: unknown): CommandResult {
+  return run(`printf '%s' ${q(JSON.stringify(body))} | gh api -X ${method} ${path} --input -`);
+}
+
+/** Protects an unprotected branch with this check alone. */
+function protect(run: CapturingRunner, path: string): CommandResult {
+  return send(run, 'PUT', path, {required_status_checks: {strict: false, contexts: [VERIFY_STATUS_CONTEXT]}, enforce_admins: true, required_pull_request_reviews: null, restrictions: null});
+}
+
+/** Requires the check from the app alone, keeping every other required check as it is bound. */
+function bindToApp(run: CapturingRunner, path: string, read: Exclude<ChecksRead, {kind: 'unreadable'}>, appId: number, refused: (r: CommandResult) => RequireOutcome): RequireOutcome {
+  const own = {context: VERIFY_STATUS_CONTEXT, app_id: appId};
+  const done = (r: CommandResult): RequireOutcome => (r.exitCode === 0 ? {required: true, added: true} : refused(r));
+  if (read.kind === 'checks') {
+    if (read.checks.some(c => c.context === own.context && c.app_id === appId)) return {required: true, added: false};
+    const others = read.checks.filter(c => c.context !== own.context).map(c => (c.app_id === null ? {context: c.context} : c));
+    return done(send(run, 'PATCH', `${path}/required_status_checks`, {checks: [...others, own]}));
+  }
+  const existing = run(`gh api ${path}`);
+  if (existing.exitCode === 0) return done(send(run, 'PATCH', `${path}/required_status_checks`, {strict: false, checks: [own]}));
+  if (!notFound(existing)) return refused(existing);
+  const made = protect(run, path);
+  if (made.exitCode !== 0) return refused(made);
+  return done(send(run, 'PATCH', `${path}/required_status_checks`, {checks: [own]}));
+}
+
+/** Who can make the required check pass, in words the owner reads in `status`. */
+export function verifyStatusPoster(app: boolean): string {
+  return app
+    ? `the ${VERIFY_STATUS_CONTEXT} check is posted as the project's GitHub App`
+    : `the ${VERIFY_STATUS_CONTEXT} check can be posted by any holder of a token that writes commit statuses, a worker's included; configure a GitHub App to bind it`;
 }
 
 export function missingVerifyStatusAnomaly(branch: string): string {

@@ -5,6 +5,7 @@ import {join} from 'path';
 
 import {isProjectRoot} from '../config';
 import type {CommandRunner} from '../ports';
+import {verdictsFolder} from './engine-home/seal';
 import {loopRootOf, recordedDecision, verdictsHome} from './verdict-store';
 import type {VerdictRecord} from './verify-input';
 
@@ -30,17 +31,19 @@ function record(head: string, decision: VerdictRecord['decision']): VerdictRecor
 }
 
 describe('verdictsHome', () => {
-  test('run in a worker worktree, verdicts go to the main checkout the engine reads', () => {
+  test('run in a worker worktree, verdicts go to the one folder the engine keeps for the main checkout, outside both', () => {
     const {main, worktree} = checkoutWithWorktree();
     const run: CommandRunner = cmd => (cmd === COMMON_DIR ? join(main, '.git') : '');
     expect(loopRootOf(run, worktree)).toBe(main);
-    expect(verdictsHome(run, worktree, '.forger/verdicts')).toBe(join(main, '.forger', 'verdicts'));
+    const home = verdictsHome(run, worktree);
+    expect(home).toBe(verdictsFolder(main));
+    expect(home.startsWith(main)).toBe(false);
   });
 
-  test('in the main checkout itself, verdicts stay there', () => {
+  test('in the main checkout itself, verdicts go to the same folder', () => {
     const {main} = checkoutWithWorktree();
     const run: CommandRunner = cmd => (cmd === COMMON_DIR ? join(main, '.git') : '');
-    expect(verdictsHome(run, main, '.forger/verdicts')).toBe(join(main, '.forger', 'verdicts'));
+    expect(verdictsHome(run, main)).toBe(verdictsFolder(main));
   });
 
   test('when git cannot tell, or names a directory that is no project, the checkout it ran in is the home', () => {

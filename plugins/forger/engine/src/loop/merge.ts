@@ -27,13 +27,18 @@ export interface MergeResult {
   failing_checks: string[];
   /** Why the PR was not merged; null when it was. */
   reason: string | null;
+  /** True when the refusal leaves the pull request to the owner: its ticket says so, or it changes a guard file. */
+  held?: boolean;
   /** Set when the PR merged but its ticket could not be closed. */
   ticket_warning?: string;
 }
 
+/** The refusal when the code host gave no readable answer, which says nothing about the pull request. */
+export const UNREADABLE_PR = 'cannot read the PR';
+
 /** What to do with a PR after waiting `waitedMs` of an allowed `timeoutMs`. */
-export function mergeStep(pr: PrFact | null, verdicts: VerdictRecord[], waitedMs: number, timeoutMs: number): MergeStep {
-  if (!pr) return {action: 'refuse', reason: 'cannot read the PR'};
+export function mergeStep(pr: PrFact | null, verdicts: VerdictRecord[], waitedMs: number, timeoutMs: number, recorded?: (r: VerdictRecord) => boolean): MergeStep {
+  if (!pr) return {action: 'refuse', reason: UNREADABLE_PR};
   if (pr.merged) return {action: 'done'};
   if (pr.state !== 'OPEN') return {action: 'refuse', reason: `PR #${pr.number} is ${pr.state.toLowerCase()}`};
   if (pr.checks === 'failure') {
@@ -46,7 +51,7 @@ export function mergeStep(pr: PrFact | null, verdicts: VerdictRecord[], waitedMs
     }
     return {action: 'wait'};
   }
-  const unverified = verdictRefusal(verdicts, pr.head);
+  const unverified = verdictRefusal(verdicts, pr.head, recorded);
   if (unverified) return {action: 'refuse', reason: unverified};
   return {action: 'merge'};
 }
@@ -62,6 +67,8 @@ export interface MergeOptions {
   baseBranch: string;
   /** Directory holding the verdict records `verify` wrote. */
   verdictsDir: string;
+  /** Whether the engine wrote a verdict record as it reads; a passing record it did not write is refused. */
+  recorded?: (r: VerdictRecord) => boolean;
   timeoutMs: number;
   /** Checks, by name, that must be posted and passed on the head. */
   requiredChecks?: readonly string[];
@@ -172,7 +179,7 @@ export async function mergePr(run: CommandRunner, opts: MergeOptions): Promise<M
   const owned = ownerReviewRefusal(opts.mode ?? 'when green', opts.pr);
   if (owned) {
     labelOwnerReview(run, opts);
-    return result(opts.pr, null, owned);
+    return {...result(opts.pr, null, owned), held: true};
   }
   if (opts.guardFiles) {
     let held: string | null;
@@ -183,7 +190,7 @@ export async function mergePr(run: CommandRunner, opts: MergeOptions): Promise<M
     }
     if (held) {
       labelOwnerReview(run, opts);
-      return result(opts.pr, null, held);
+      return {...result(opts.pr, null, held), held: true};
     }
   }
   if (opts.ticketNaming === 'key-in-title') {
@@ -196,7 +203,7 @@ export async function mergePr(run: CommandRunner, opts: MergeOptions): Promise<M
 
   for (let waited = 0; ; waited += pollMs) {
     const pr = read();
-    const step = mergeStep(pr, readVerdicts(opts.verdictsDir, opts.pr), waited, opts.timeoutMs);
+    const step = mergeStep(pr, readVerdicts(opts.verdictsDir, opts.pr), waited, opts.timeoutMs, opts.recorded);
     if (step.action === 'wait') {
       await sleep(pollMs);
       continue;

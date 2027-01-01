@@ -32,15 +32,15 @@ import type {Logger} from './logger';
 import {verifyMerged} from './merged';
 import {guardFilesOfPr} from './held';
 import {approvedAhead, approvedMergeReason, effectiveMergeMode, issueOfTicket, ownerReviewLabelCommands, settleOwnerMerges, textNow} from './owner-review';
-import {decideOutcome, type Outcome, type RunFacts} from './outcome';
+import {decideOutcome, finishedOutcome, type Outcome, type RunFacts} from './outcome';
 import {ciConfigured, viewPr, type PrFact} from './pr-checks';
 import type {Decision} from './verdict';
-import {readVerdicts, recordedDecision} from './verdict-store';
+import {engineVerdicts, recordedDecision, verdictsHome} from './verdict-store';
 import {actualOf, failedProbe, parseProbes, probeFailureComment, probePromptSection, runProbes, type ProbeRun} from './probe';
 import {probeHandBack} from './probe-io';
 import {buildPrompt, directionSection} from './prompt';
-import {clearMarks, SYSTEM_CLOCK, watchPhases, type PhaseClock} from './phases';
-import {beforeWorker, handedOverPr, sentBackOf, verdictSinceSendBack, waitedBefore, type OpenPrPorts} from './open-pr';
+import {appendMark, clearMarks, runCommandsFile, SYSTEM_CLOCK, watchPhases, type PhaseClock} from './phases';
+import {beforeWorker, finishPr, fixRound, handedOverPr, sentBackOf, type Finish, verdictSinceSendBack, waitedBefore, type OpenPrPorts} from './open-pr';
 import {workerEnv} from './worker-env';
 import {awaitMerge, closingPrOf, gatherFacts, lookAgain, takeSnapshot, ticketFromBranch, type GitRunFacts, type Pick, type RunSnapshot} from './run-facts';
 import {type InFlightRun, endRun, type LoopStore, stallUpdate, startRun, updateRun} from './state';
@@ -191,6 +191,16 @@ export async function runIteration(
   const early = attemptedTask && ctx.openPr ? await beforeWorker(attemptedTask, effectiveMergeMode(pickedText) === 'owner reviews', ctx.openPr, pr => ctx.emit('branch_updated', iteration, attemptedTask, `PR #${pr}`), sentBack) : null;
   if (early?.merged) return settleEarlyMerge(ctx, sessionId, iteration, attemptedTask, early.pr, approvedAhead(pickedText), countStall, placement);
   if (early?.detail) ctx.logger.log('WARN', early.detail);
+  // Checks that GitHub never started say nothing about the change: no round is spent, and the run sets the ticket aside.
+  const stopped = early?.finish && !ciRefused(git, early.finish) ? engineFinish(ctx, iteration, attemptedTask, early.finish, false) : null;
+  if (stopped && stopped.status !== 'fix-round') {
+    const settled = settle(ctx, sessionId, iteration, attemptedTask, false, stopped, countStall && stopped.setAside === undefined, null, attemptedTask === null ? null : ctx.backlog.footprint(attemptedTask, ownBody), 'ticket');
+    if (stopped.ownerReviewPr !== undefined) moveTicket(ctx, attemptedTask, 'review');
+    await ctx.refreshBacklog();
+    placement?.finish(false);
+    return settled;
+  }
+  if (stopped?.fixRound) recordFixRound(ctx, iteration, attemptedTask, stopped.fixRound);
   const installFailed = attemptedTask && placement ? await installBeforeWorker(ctx, placement, attemptedTask) : null;
   if (installFailed) {
     ctx.logger.log('ERROR', `The install failed for ${attemptedTask}: ${installFailed}`);
@@ -248,9 +258,7 @@ export async function runIteration(
       pluginRoot: ctx.pluginRoot,
     })
     .finally(() => watch.stop());
-  const endTime = clock.now();
-  const duration = Math.round((endTime - startTime) / 1000);
-  const phases = watch.finish(startTime, endTime);
+  ctx.logger.log('INFO', `The worker finished in ${Math.round((clock.now() - startTime) / 1000)}s (exit: ${result.exitCode})`);
   // The worker changes ticket statuses while it runs; this read also serves
   // the loop's next remaining-work check.
   await ctx.refreshBacklog();
@@ -267,6 +275,31 @@ export async function runIteration(
   }
   const backlogCompleted = ticket !== null && ctx.backlog.isCompleted(ticket);
   if (backlogCompleted && !gitFacts.merged) gitFacts = await awaitMerge(() => lookAgain(git, base, ticket, closingPrOf(ctx.tracker), gather, ctx.config.required_checks), ctx.sleep);
+
+  const claim = parseClaim(result.output);
+  const record = readDeclineRecord(declinedFile);
+  const conflict = placement && !gitFacts.merged && gitFacts.pushed ? placement.conflicts() : null;
+  const exit = classifyExit(result.exitCode, result.output, result.timedOut, result.inputError ?? null);
+  const ticketText = ticket === null ? null : textNow(ctx.tracker, ticket, ctx.backlog.body(ticket) ?? (ticket === attemptedTask ? ownBody : null));
+  const handedOver = handedOverOf(ctx, git, ticket, gitFacts);
+  const ownerReviews = effectiveMergeMode(ticketText) === 'owner reviews' || touchesGuard(ctx, gitFacts.pr?.number ?? handedOver?.pr.number);
+  const finishes =
+    ctx.openPr !== undefined && ticket !== null && ticket === attemptedTask && gitFacts.pr?.state === 'OPEN' && conflict === null &&
+    exit.kind !== 'infrastructure' && record?.ticket !== attemptedTask && (claim.claim !== 'stop' || claim.deadline === true) &&
+    !ctx.store.isHalted() && placement?.abort?.aborted !== true;
+  const reached: Finish = finishes && ctx.openPr && ticket ? await finishPr(ticket, markedPorts(ctx, iteration, ctx.openPr, clock), {ownerReviews, sentBack, leavePending: true, onUpdated: pr => ctx.emit('branch_updated', iteration, ticket, `PR #${pr}`)}) : {kind: 'none'};
+  // The ports may not know the head; the run's own facts do.
+  const finish: Finish = (reached.kind === 'waiting' || reached.kind === 'refused') && reached.head === null ? {...reached, head: gitFacts.pr?.head ?? null} : reached;
+  const ciNotStarted = ciRefused(git, finish) ?? (!gitFacts.merged && gitFacts.pr?.state === 'OPEN' && gitFacts.pr.checks === 'failure' && prNeverStarted(git, gitFacts.pr.number) ? gitFacts.pr.number : null);
+  if (finish.kind === 'merged') {
+    await ctx.refreshBacklog();
+    gitFacts = {...gitFacts, merged: true};
+    if (!placement) followBase(ctx, base);
+  }
+  const finished = finish.kind === 'none' || ciNotStarted !== null ? null : engineFinish(ctx, iteration, ticket, finish, true);
+  const endTime = clock.now();
+  const duration = Math.round((endTime - startTime) / 1000);
+  const phases = watch.finish(startTime, endTime);
 
   const logFacts = {
     iteration,
@@ -289,20 +322,13 @@ export async function runIteration(
   };
   writeFileSync(outputFile, formatIterationLog(logFacts));
   if (result.overSpend) ctx.logger.log('WARN', `Spend limit $${result.overSpend.limitUsd} passed (reported $${result.overSpend.spentUsd}); worker stopped`);
-  ctx.logger.log('INFO', `Claude finished in ${duration}s (exit: ${result.exitCode})`);
 
-  const claim = parseClaim(result.output);
   const conflictStop = claim.conflictBlock === undefined ? null : await completeConflict(ctx, claim, {prompt, sessionId, tier, model, root, timeoutMinutes, killGraceSeconds, deadline, attemptedTask, iteration});
-  const record = readDeclineRecord(declinedFile);
   clearDeclineRecord(declinedFile);
   // Whatever the run's outcome: the ticket already left the queue, and the record file is gone.
   if (record) ctx.emit('declined', iteration, record.ticket, `${record.reason}: ${record.detail}`, record.parts ? {parts: record.parts} : undefined);
-  const conflict = placement && !gitFacts.merged && gitFacts.pushed ? placement.conflicts() : null;
-  const exit = classifyExit(result.exitCode, result.output, result.timedOut, result.inputError ?? null);
   const engineChanged = engineChangedHalt(ctx.events?.() ?? [], iteration, attemptedTask);
-  const ticketText = ticket === null ? null : textNow(ctx.tracker, ticket, ctx.backlog.body(ticket));
-  const handedOver = handedOverOf(ctx, git, ticket, gitFacts, root);
-  const outcome = decideOutcome({
+  const outcome = finished ?? decideOutcome({
     ...gitFacts,
     handedOver,
     infraError: exit.kind === 'infrastructure' ? exit.reason : null,
@@ -322,11 +348,11 @@ export async function runIteration(
     baseBranch: base,
     backlogCompleted,
     unclean: gitFacts.merged && !placement ? verify(ctx) : null,
-    verdict: verdictSinceSendBack(verdictOf(ctx, gitFacts.pr, root), gitFacts.pr?.head, ticket === attemptedTask ? sentBack : null),
-    ownerReviews: effectiveMergeMode(ticketText) === 'owner reviews' || touchesGuard(ctx, gitFacts.pr?.number ?? handedOver?.pr.number),
+    verdict: verdictSinceSendBack(verdictOf(ctx, gitFacts.pr), gitFacts.pr?.head, ticket === attemptedTask ? sentBack : null),
+    ownerReviews,
     conflictStop,
     engineChanged,
-    ciNotStarted: !gitFacts.merged && gitFacts.pr?.state === 'OPEN' && gitFacts.pr.checks === 'failure' && prNeverStarted(git, gitFacts.pr.number) ? gitFacts.pr.number : null,
+    ciNotStarted,
   });
 
   if (outcome.merged && gitFacts.pr && approvedAhead(ticketText)) outcome.approvedPr = gitFacts.pr.number;
@@ -339,8 +365,11 @@ export async function runIteration(
   const body = ticket === attemptedTask ? ownBody : ticket === null ? null : ctx.backlog.body(ticket);
   if (placement && keepsWork(outcome) && placement.keepWork()) outcome.keptWork = true;
   // Every ticket meets a CI that does not start, whatever its own verdict says.
-  const kind = outcome.setAside === undefined ? undefined : outcome.ciNotStartedPr !== undefined ? 'shared' : asideKind(outcome.setAside, {conflict: outcome.conflictStop !== undefined, verdict: verdictOf(ctx, gitFacts.pr, root)});
+  const kind = outcome.setAside === undefined ? undefined : outcome.ciNotStartedPr !== undefined ? 'shared' : finished ? 'ticket' : asideKind(outcome.setAside, {conflict: outcome.conflictStop !== undefined, verdict: verdictOf(ctx, gitFacts.pr)});
+  if (outcome.fixRound) recordFixRound(ctx, iteration, ticket, outcome.fixRound);
   const settled = settle(ctx, sessionId, iteration, ticket, backlogCompleted, outcome, countStall && !engineChanged && kind !== 'ticket' && outcome.ciNotStartedPr === undefined, declined, ticket === null ? null : ctx.backlog.footprint(ticket, body), kind);
+  if (finished?.ownerReviewPr !== undefined) moveTicket(ctx, ticket, 'review');
+  if (finished?.merged && gitFacts.pr) moveTicket(ctx, ticket, 'done', gitFacts.pr.number);
   placement?.finish(outcome.status === 'conflict');
   // The hand-over writes the label that takes the ticket out of the queue after the read above.
   if (outcome.ownerReviewPr !== undefined) await ctx.refreshBacklog();
@@ -377,6 +406,77 @@ async function installBeforeWorker(ctx: IterationContext, placement: Placement, 
   return null;
 }
 
+/** Moves the ticket on a tracker that keeps a status; a move that cannot be made is logged, never a failure. */
+function moveTicket(ctx: IterationContext, ticket: string | null, event: 'review' | 'done', pr?: number): void {
+  const issue = issueOfTicket(ticket);
+  if (issue === null) return;
+  try {
+    const url = pr === undefined ? undefined : ctx.gitRunner(`gh pr view ${pr} --json url --jq .url`).trim() || undefined;
+    for (const line of ctx.tracker.moveStatus(issue, event, url)) ctx.logger.log('WARN', line);
+  } catch (e) {
+    ctx.logger.log('WARN', `${event} move of ${ticket}: ${(e as Error).message}`);
+  }
+}
+
+/** The ports with the time of each `verify` and `merge` noted for the run's phases. */
+function markedPorts(ctx: IterationContext, iteration: number, ports: OpenPrPorts, clock: PhaseClock): OpenPrPorts {
+  return {
+    ...ports,
+    async verify(pr) {
+      const from = clock.now();
+      appendMark(ctx.outputDir, iteration, {step: 'verify-start', at: from});
+      let pass = false;
+      try {
+        const answer = await ports.verify(pr, runCommandsFile(ctx.outputDir, iteration));
+        pass = answer.decision === 'pass';
+        return answer;
+      } finally {
+        appendMark(ctx.outputDir, iteration, {step: 'verify', from, to: clock.now(), pass});
+      }
+    },
+    async merge(pr) {
+      const answer = await ports.merge(pr);
+      if (answer.merged) appendMark(ctx.outputDir, iteration, {step: 'merge', at: clock.now()});
+      return answer;
+    },
+  };
+}
+
+/** The pull request the engine refused when the cause is CI that GitHub never started; else null. */
+function ciRefused(git: CommandRunner, finish: Finish): number | null {
+  return finish.kind === 'refused' && prNeverStarted(git, finish.pr) ? finish.pr : null;
+}
+
+/** What the engine's own verify and merge mean for the run. A refusal for a changed engine is recorded, since the halt names it. */
+function engineFinish(ctx: IterationContext, iteration: number, ticket: string | null, finish: Exclude<Finish, {kind: 'none'}>, afterRun: boolean): Outcome {
+  if (finish.kind === 'engine_changed') {
+    const event = {event: 'engine_changed', iteration, ticket, reason: `verify: ${finish.paths.join(', ')}`};
+    ctx.emit('engine_changed', iteration, ticket, event.reason);
+    const halt = engineChangedHalt([event], iteration, ticket);
+    return {status: 'error', result: 'neutral', merged: false, error: halt, warning: null, halt};
+  }
+  const events = ctx.events?.() ?? [];
+  const sentBack = finish.kind === 'refused' && finish.sentBack && !afterRun;
+  const round = sentBack || finish.kind !== 'refused' ? {round: 0, isNew: false, spent: false} : fixRound(events, ticket ?? '', finish.head, ctx.config.limits.maxVerifyRounds, afterRun, finish.from);
+  const outcome = finishedOutcome(finish, ticket, round, ticket === null ? null : handedOverPr(events, ticket));
+  if (!round.isNew) delete outcome.fixRound;
+  return outcome;
+}
+
+function recordFixRound(ctx: IterationContext, iteration: number, ticket: string | null, round: {reason: string; head: string | null}): void {
+  ctx.emit('fix_round', iteration, ticket, round.reason, round.head === null ? undefined : {head: round.head});
+}
+
+/** A worker without a worktree of its own ran in this checkout, which the merge left behind its remote. Best effort. */
+function followBase(ctx: IterationContext, base: string): void {
+  try {
+    ctx.gitRunner(`git fetch --quiet origin ${quote(base)}`);
+    if (ctx.gitRunner('git branch --show-current').trim() === base) ctx.gitRunner(`git merge --ff-only ${quote(`origin/${base}`)}`);
+  } catch (e) {
+    ctx.logger.log('WARN', `${base} was not brought up to date after the merge: ${(e as Error).message}`);
+  }
+}
+
 /** Records a merge the engine made before any worker: the ticket is completed and no session was spent on it. */
 async function settleEarlyMerge(ctx: IterationContext, sessionId: string, iteration: number, ticket: string | null, pr: number, approved: boolean, countStall: boolean, placement?: Placement): Promise<boolean> {
   ctx.logger.log('INFO', `PR #${pr} for ${ticket} was open and green; the engine verified and merged it, no worker started`);
@@ -384,6 +484,7 @@ async function settleEarlyMerge(ctx: IterationContext, sessionId: string, iterat
   const backlogCompleted = ticket !== null && ctx.backlog.isCompleted(ticket);
   const outcome: Outcome = {status: 'completed', result: 'success', merged: true, error: null, warning: null, halt: null, ...(approved ? {approvedPr: pr} : {})};
   const settled = settle(ctx, sessionId, iteration, ticket, backlogCompleted, outcome, countStall);
+  moveTicket(ctx, ticket, 'done', pr);
   placement?.finish(false);
   return settled;
 }
@@ -493,11 +594,11 @@ function rememberTicket(ctx: IterationContext, ticket: string): void {
  * The PR of a ticket already handed to the owner, for a run that left none of
  * its own: a worker that finds the work done never leaves the base branch.
  */
-function handedOverOf(ctx: IterationContext, git: CommandRunner, ticket: string | null, run: GitRunFacts, root: string): NonNullable<RunFacts['handedOver']> | null {
+function handedOverOf(ctx: IterationContext, git: CommandRunner, ticket: string | null, run: GitRunFacts): NonNullable<RunFacts['handedOver']> | null {
   if (ticket === null || run.merged || run.pr !== null) return null;
   const number = handedOverPr(ctx.events?.() ?? [], ticket);
   const pr = number === null ? null : viewPr(git, number, ciConfigured(git, ctx.config.base_branch), ctx.config.required_checks);
-  return pr && {pr, verdict: verdictOf(ctx, pr, root)};
+  return pr && {pr, verdict: verdictOf(ctx, pr)};
 }
 
 /** Marks the PR and its issue, and records the event unless the owner already has the PR; label failures are logged, not fatal. */
@@ -561,12 +662,12 @@ function settle(
     state.last_error = outcome.error;
   } else if (outcome.status === 'owner-review') {
     if (ticket && !state.owner_review_tasks.includes(ticket)) state.owner_review_tasks.push(ticket);
-  } else if (outcome.status === 'waiting-verify') {
+  } else if (outcome.status === 'waiting-verify' || outcome.status === 'fix-round') {
     ctx.logger.log('INFO', `Iteration ${iteration}: ${outcome.warning}`);
   } else if (outcome.setAside === undefined) {
     ctx.logger.log('WARN', `Iteration ${iteration} signaled STOP`);
   }
-  if (outcome.warning && outcome.status !== 'waiting-verify') ctx.logger.log('WARN', `Iteration ${iteration}: ${outcome.warning}`);
+  if (outcome.warning && outcome.status !== 'waiting-verify' && outcome.status !== 'fix-round') ctx.logger.log('WARN', `Iteration ${iteration}: ${outcome.warning}`);
 
   // The first iteration after a start has no earlier run in this session to
   // have stalled behind, so it is never counted.
@@ -574,7 +675,9 @@ function settle(
   // A head that already waited says the run between added nothing: that one counts,
   // or a pull request `verify` keeps refusing would take workers without end.
   const newlyWaiting = outcome.waitingPr !== undefined && !waitedBefore(ctx.events?.() ?? [], ticket, outcome.waitingPr.head);
-  const stall = countStall && !newlyWaiting
+  // Fix rounds have their own limit, after which the ticket is the owner's.
+  const inFixRound = outcome.status === 'fix-round';
+  const stall = countStall && !newlyWaiting && !inFixRound
     ? stallUpdate(state.stall_count, outcome.merged || handedOver, maxStallIterations)
     : {stall_count: state.stall_count, stalled: false};
   state.stall_count = stall.stall_count;
@@ -621,7 +724,7 @@ function settle(
     const reason = `Stalled: nothing merged in ${maxStallIterations} iterations`;
     ctx.logger.log('ERROR', reason);
     ctx.halt(reason, 'stalled');
-  } else if (!outcome.merged && !handedOver && !newlyWaiting && countStall) {
+  } else if (!outcome.merged && !handedOver && !newlyWaiting && !inFixRound && countStall) {
     ctx.logger.log('WARN', `Nothing merged (stall ${stall.stall_count}/${maxStallIterations})`);
   }
 
@@ -693,15 +796,10 @@ function factsOfOrphan(ctx: IterationContext, ticket: string | null, base: strin
   return gatherFacts(ctx.gitRunner, base, snapshot, undefined, closingPrOf(ctx.tracker), pickOf(ctx, ticket), ctx.config.required_checks);
 }
 
-/**
- * The decision recorded for the head of the run's PR; null when there is no PR
- * or no verdict for its head. `verify` keeps records in the main checkout; a
- * worktree's own directory is read too, for a run that wrote one there.
- */
-function verdictOf(ctx: IterationContext, pr: PrFact | null, root = ctx.projectRoot): Decision | null {
+/** The decision the engine recorded for the head of the run's PR; null when there is no PR or no verdict for its head. */
+function verdictOf(ctx: IterationContext, pr: PrFact | null): Decision | null {
   if (!pr) return null;
-  const dirs = [...new Set([ctx.projectRoot, root])].map(r => join(r, ctx.config.paths.verdicts));
-  return recordedDecision(dirs.flatMap(d => readVerdicts(d, pr.number)), pr.head, pr.verify_passed === true);
+  return recordedDecision(engineVerdicts(verdictsHome(ctx.gitRunner, ctx.projectRoot), pr.number), pr.head, pr.verify_passed === true);
 }
 
 /** Whether a run's uncommitted work is kept: not when it merged, and not when its branch is dropped for a conflict. Pure. */

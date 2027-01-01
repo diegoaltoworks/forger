@@ -128,7 +128,7 @@ export function readGreenPrs(ctx: CommandContext): GreenPr[] | null {
     const run = ctx.run();
     const prs = JSON.parse(run('gh pr list --state open --limit 100 --json number,headRefName,headRefOid,author,labels,statusCheckRollup')) as ListedPr[];
     const accounts = loopAccounts(run(VIEWER_COMMAND).trim(), ctx.config.tracker.loop_logins);
-    const dir = verdictsHome(run, ctx.projectRoot, ctx.config.paths.verdicts);
+    const dir = verdictsHome(run, ctx.projectRoot);
     return greenPrs(prs, Date.now(), accounts, OWNER_REVIEW_LABEL, (pr, head, passed) => recordedDecision(readVerdicts(dir, pr), head, passed), ctx.config.required_checks);
   } catch {
     return null;
@@ -234,7 +234,7 @@ export function evidenceLinks(ctx: CommandContext): EvidenceLinks {
     },
     verdict(pr, head) {
       try {
-        const file = verdictFile(verdictsHome(ctx.run(), ctx.projectRoot, ctx.config.paths.verdicts), pr, head);
+        const file = verdictFile(verdictsHome(ctx.run(), ctx.projectRoot), pr, head);
         return existsSync(file) ? file : null;
       } catch {
         return null;
@@ -295,7 +295,7 @@ function supervise(which: 'orient' | 'report') {
           cycleTime: gatherCycleTime(ctx, period),
           recovered: events.filter(e => e.event === 'recovered').map(e => `${e.ticket ?? 'no ticket'}: ${e.reason ?? 'recovered'} (${e.at})`),
           flakyGates: events.filter(e => e.event === 'flaky_gate').map(e => e.reason ?? 'unnamed gate'),
-          handedOver: handedOver(readAllVerdicts(verdictsHome(ctx.run(), projectRoot, config.paths.verdicts)), config.limits.maxVerifyRounds),
+          handedOver: handedOver(readAllVerdicts(verdictsHome(ctx.run(), projectRoot)), config.limits.maxVerifyRounds),
         });
     if (which === 'report' && values.since === undefined) {
       mkdirSync(join(projectRoot, config.paths.output), {recursive: true});

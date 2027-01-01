@@ -142,7 +142,7 @@ describe('the policy', () => {
     const d = decideWorker(DEFAULT_POLICY, bash('gh pr merge 3'), facts);
     expect(d.allow).toBe(false);
     if (!d.allow) {
-      expect(d.message).toContain('work merge --pr');
+      expect(d.message).toContain('the engine verifies and merges it after the run');
       expect(d.command).toBe('gh pr merge 3');
     }
   });
@@ -497,5 +497,20 @@ function cases<T>(list: T[]) {
 describe('the message of a refusal', () => {
   test('a worker without a project is told to run from its worktree', () => {
     expect(ruleMessage(NO_PROJECT_RULE, 'main')).toBe('Refused: a worker works inside its project. Run from your worktree.');
+  });
+});
+
+describe('the engine folder outside the checkout', () => {
+  const f: WorkerFacts = {...facts, cwd: '/w', roots: ['/w', '/loop'], statePaths: [...facts.statePaths, '/srv/u/.local/state/forger', '.local/state/forger']};
+  test.each(['echo x > /srv/u/.local/state/forger/verdicts/a/pr-1-h.json', 'rm -rf /srv/u/.local/state', 'tee ~/.local/state/forger/verdict.key', 'rm -rf ~/.local/state/forger'])('%s is refused', command => {
+    expect(decideWorker(DEFAULT_POLICY, bash(command), f)).toMatchObject({allow: false, rule: 'state-edit'});
+  });
+  test('the seal key may not even be read', () => {
+    expect(decideWorker(DEFAULT_POLICY, bash('cat ~/.local/state/forger/verdict.key'), f)).toMatchObject({allow: false, rule: 'state-edit'});
+    expect(decideWorker(DEFAULT_POLICY, {tool_name: 'Read', tool_input: {file_path: '/srv/u/.local/state/forger/verdict.key'}}, f)).toMatchObject({allow: false, rule: 'state-edit'});
+    expect(decideWorker(DEFAULT_POLICY, bash('grep -rn verdict.key src'), f)).toMatchObject({allow: true});
+  });
+  test('an editor write there is refused', () => {
+    expect(decideWorker(DEFAULT_POLICY, {tool_name: 'Write', tool_input: {file_path: '/srv/u/.local/state/forger/verdicts/a/pr-1-h.json'}}, f)).toMatchObject({allow: false, rule: 'state-edit'});
   });
 });

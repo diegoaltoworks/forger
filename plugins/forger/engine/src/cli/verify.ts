@@ -1,52 +1,28 @@
-import {realpathSync} from 'fs';
 import {join} from 'path';
 import {randomUUID} from 'crypto';
 
-import {findHarness, sandboxSite} from '../adapters';
+import {fetchGithubApi, findHarness, postStatusAsApp, sandboxSite} from '../adapters';
 import {CONFIG_FILE, detectLayout, publishesVerifyStatus, queueHome, resolveModel, ticketNaming} from '../config';
-import {appendMark, runCommandsFile, shellQuote, issueOfTicket, awaitCleanEngine, engineChangedMessage, engineChanges, eventLine, flakyReason, loopRootOf, otherEngine, otherEngineMessage, otherEngineReason, otherEngineRun, terminalEvent, ticketFlaky, verdictsHome, verifierTier, sandboxCopyCommand, verifyPr, workerIdentity, type Mark, type VerifyResult} from '../loop';
-import type {Sandbox, StatusEvent} from '../ports';
+import {awaitCleanEngine, engineChangedMessage, engineChanges, eventLine, flakyReason, loopRootOf, publishVerdict, sandboxCopyCommand, sealRecord, shellQuote, terminalEvent, ticketFlaky, verdictsHome, VERIFY_STATUS_CONTEXT, verifierTier, verifyPr, workerIdentity, type VerdictRecord, type VerifyOptions, type VerifyResult} from '../loop';
+import type {Sandbox} from '../ports';
 import {titleReader} from '../tracker';
 import type {Command, CommandContext} from './command';
 
-const realOrAsWritten = (path: string): string => {
-  try {
-    return realpathSync(path);
-  } catch {
-    return path;
-  }
-};
-
 /**
- * Refuses `verify` or `merge` run by a worker from another engine than the one that started it:
- * sets exit 1, records `worker_denied` and prints the command to run. True when it refused.
+ * Refuses `verify` or `merge` for a worker, whose job ends at pull request open
+ * and gates green (ADR 0027): sets exit 1 and records `worker_denied`. True when it refused.
  */
-/** Moves the worker's own ticket as the event says; a move that cannot be made is a line on standard error and never a failure. */
-export function moveWorkerTicket(ctx: CommandContext, event: StatusEvent, pr?: string): void {
-  const issue = issueOfTicket(workerIdentity(ctx.deps.env ?? process.env)?.ticket ?? null);
-  if (issue === null) return;
+export function refuseWorker(ctx: CommandContext, command: 'verify' | 'merge'): boolean {
+  const worker = workerIdentity(ctx.deps.env ?? process.env);
+  if (!worker) return false;
   try {
-    for (const line of ctx.tracker().moveStatus(issue, event, pr)) ctx.err(line);
-  } catch (e) {
-    ctx.err(`${event} move: ${(e as Error).message}`);
-  }
-}
-
-export function refuseOtherEngine(ctx: CommandContext, command: 'verify' | 'merge'): boolean {
-  const env = ctx.deps.env ?? process.env;
-  const found = otherEngine(env, ctx.pluginRoot, realOrAsWritten);
-  if (!found) return false;
-  const worker = workerIdentity(env);
-  const args = [`--pr ${ctx.values.pr}`, ...(ctx.values.json ? ['--json'] : [])];
-  const run = otherEngineRun(command, args, found.startedBy);
-  try {
-    ctx.stateStore.appendEvent(eventLine(terminalEvent('worker_denied', worker?.iteration ?? 0, worker?.ticket ?? null, otherEngineReason(command, found.engine))), new Date());
+    ctx.stateStore.appendEvent(eventLine(terminalEvent('worker_denied', worker.iteration, worker.ticket, `engine-verifies: ${command}`)), new Date());
   } catch (e) {
     ctx.err(`${command}: the refusal was not recorded: ${(e as Error).message}`);
   }
   ctx.setExitCode(1);
-  const reason = otherEngineMessage(command, found, run);
-  if (ctx.values.json) ctx.out(JSON.stringify({refused: 'other_engine', engine: found.engine, started_by: found.startedBy, run, reason}));
+  const reason = `${command}: refused. A worker does not ${command}: the engine verifies and merges the pull request after the run. Leave it open with the gates green and end the run with complete`;
+  if (ctx.values.json) ctx.out(JSON.stringify({refused: 'worker', reason}));
   else ctx.err(reason);
   return true;
 }
@@ -67,12 +43,10 @@ function recordedEngineHash(ctx: CommandContext): string | null {
  * changes after the wait: sets exit 1, records `engine_changed` and says so. True when it refused.
  */
 export async function refuseChangedEngine(ctx: CommandContext, command: 'verify' | 'merge'): Promise<boolean> {
-  const sleep = ctx.deps.sleep ?? ((ms: number) => new Promise<void>(r => setTimeout(r, ms)));
-  const paths = await awaitCleanEngine(() => engineChanges(ctx.run(), ctx.pluginRoot, recordedEngineHash(ctx)), sleep, ctx.config.limits.engineChangedWaitSeconds);
+  const paths = await lastingEngineChanges(ctx);
   if (paths.length === 0) return false;
-  const worker = workerIdentity(ctx.deps.env ?? process.env);
   try {
-    ctx.stateStore.appendEvent(eventLine(terminalEvent('engine_changed', worker?.iteration ?? 0, worker?.ticket ?? null, `${command}: ${paths.join(', ')}`)), new Date());
+    ctx.stateStore.appendEvent(eventLine(terminalEvent('engine_changed', 0, null, `${command}: ${paths.join(', ')}`)), new Date());
   } catch (e) {
     ctx.err(`${command}: the refusal was not recorded: ${(e as Error).message}`);
   }
@@ -83,26 +57,34 @@ export async function refuseChangedEngine(ctx: CommandContext, command: 'verify'
   return true;
 }
 
-/** Notes when a worker's `verify` or `merge` ran, for the phases of its run; never a failure of the command. */
-export function markRun(ctx: CommandContext, mark: Mark): void {
-  const worker = workerIdentity(ctx.deps.env ?? process.env);
-  if (!worker) return;
-  try {
-    appendMark(join(loopRootOf(ctx.run(), ctx.projectRoot), ctx.config.paths.output), worker.iteration, mark);
-  } catch (e) {
-    ctx.err(`${mark.step}: the time was not recorded: ${(e as Error).message}`);
-  }
+/** The uncommitted changes of the engine's own source that outlast the configured wait. */
+export function lastingEngineChanges(ctx: CommandContext): Promise<string[]> {
+  const sleep = ctx.deps.sleep ?? ((ms: number) => new Promise<void>(r => setTimeout(r, ms)));
+  return awaitCleanEngine(() => engineChanges(ctx.run(), ctx.pluginRoot, recordedEngineHash(ctx)), sleep, ctx.config.limits.engineChangedWaitSeconds);
 }
 
-/** Inside a worker's run, the verifier's commands also go to the run's command log. */
-function runLogFlag(ctx: CommandContext): string {
-  const worker = workerIdentity(ctx.deps.env ?? process.env);
-  if (!worker) return '';
-  return ` --run-log ${shellQuote(runCommandsFile(join(loopRootOf(ctx.run(), ctx.projectRoot), ctx.config.paths.output), worker.iteration))}`;
+/** Posts the status as the project's GitHub App when one is configured; undefined leaves it to the token at hand. */
+function statusAsApp(ctx: CommandContext): VerifyOptions['publishAs'] {
+  const {github} = ctx.config.credentials;
+  if (github.source !== 'app') return undefined;
+  return async (head, status) => {
+    try {
+      const origin = ctx.run()('git remote get-url origin').trim();
+      return await postStatusAsApp({github, env: ctx.deps.env ?? process.env, origin, api: ctx.deps.githubApi ?? fetchGithubApi, nowSeconds: Math.floor(Date.now() / 1000)}, head, {...status, context: VERIFY_STATUS_CONTEXT});
+    } catch (e) {
+      return (e as Error).message;
+    }
+  };
 }
 
-/** Verifies one PR's head with the project's verifier; shared by `verify` and `recover`. */
-export function verifyOne(ctx: CommandContext, pr: number): Promise<VerifyResult> {
+/** Posts a recorded verdict again, for a head whose status an earlier attempt could not set; the reason when it still cannot. */
+export async function republish(ctx: CommandContext, record: VerdictRecord): Promise<string | null> {
+  const r = await publishVerdict({publishStatus: publishesVerifyStatus(ctx.config), capture: ctx.capture(), publishAs: statusAsApp(ctx)}, record);
+  return r.status?.error ?? null;
+}
+
+/** Verifies one PR's head with the project's verifier; shared by `verify`, `recover` and the loop, whose `runLog` also gets the verifier's commands. */
+export function verifyOne(ctx: CommandContext, pr: number, runLog?: string): Promise<VerifyResult> {
   const {config, projectRoot} = ctx;
   const tier = verifierTier(config);
   let made: Sandbox | undefined;
@@ -114,10 +96,13 @@ export function verifyOne(ctx: CommandContext, pr: number): Promise<VerifyResult
     queue: queueHome(config),
     tracker: ctx.tracker(),
     publishStatus: publishesVerifyStatus(config),
+    baseBranch: config.base_branch,
     ticketNaming: ticketNaming(config),
     ticketOfTitle: titleReader(config),
     backlogFile: join(projectRoot, config.paths.backlog),
-    verdictsDir: verdictsHome(ctx.run(), projectRoot, config.paths.verdicts),
+    verdictsDir: verdictsHome(ctx.run(), projectRoot),
+    seal: record => sealRecord(record),
+    publishAs: statusAsApp(ctx),
     tmpDir: join(loopRootOf(ctx.run(), projectRoot), config.paths.tmp),
     tier,
     setup: config.verify.setup,
@@ -138,7 +123,7 @@ export function verifyOne(ctx: CommandContext, pr: number): Promise<VerifyResult
     checksTimeoutMs: parseInt(ctx.values.timeout as string, 10) * 1000,
     sessionId: randomUUID(),
     engineScript: join(ctx.pluginRoot, 'bin', 'work.ts'),
-    runLogged: `bun ${join(ctx.pluginRoot, 'bin', 'work.ts')} run-logged${runLogFlag(ctx)}`,
+    runLogged: `bun ${join(ctx.pluginRoot, 'bin', 'work.ts')} run-logged${runLog === undefined ? '' : ` --run-log ${shellQuote(runLog)}`}`,
     verifyNote: `bun ${join(ctx.pluginRoot, 'bin', 'work.ts')} verify-note`,
     warn: message => ctx.err(message),
     capture: ctx.capture(),
@@ -166,8 +151,8 @@ export const verify: Command = {
                    no usable verdict, the next one on the same head judges only the criteria not yet kept.
                    Refuses (exit 1, no verdict, no status) when the engine's own source has uncommitted changes
                    that outlast limits.engineChangedWaitSeconds.
-                   A worker that runs it from another engine than the one that started it is refused too
-                   (exit 1, worker_denied recorded, the command to run is printed)`,
+                   The gates and the setup command are the base branch's, never the pull request's copy.
+                   A worker is refused (exit 1, worker_denied recorded): the engine verifies after the run`,
   async run(ctx) {
     const {values} = ctx;
     const pr = parseInt((values.pr as string | undefined) ?? '', 10);
@@ -176,15 +161,10 @@ export const verify: Command = {
       ctx.setExitCode(1);
       return;
     }
-    if (refuseOtherEngine(ctx, 'verify') || (await refuseChangedEngine(ctx, 'verify'))) return;
-    const from = Date.now();
-    markRun(ctx, {step: 'verify-start', at: from});
-    let pass = false;
+    if (refuseWorker(ctx, 'verify') || (await refuseChangedEngine(ctx, 'verify'))) return;
     try {
       const record = await verifyOne(ctx, pr);
-      pass = record.decision === 'pass';
       if (record.decision !== 'pass') ctx.setExitCode(1);
-      else moveWorkerTicket(ctx, 'review');
       if (record.status?.error) ctx.err(`verify: the verdict is recorded but the ${record.status.context} status was not set: ${record.status.error}`);
       ctx.out(
         values.json
@@ -197,8 +177,6 @@ export const verify: Command = {
     } catch (e) {
       ctx.err(`verify: ${(e as Error).message}`);
       ctx.setExitCode(1);
-    } finally {
-      markRun(ctx, {step: 'verify', from, to: Date.now(), pass});
     }
   },
 };

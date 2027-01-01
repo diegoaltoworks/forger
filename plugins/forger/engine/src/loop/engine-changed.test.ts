@@ -1,32 +1,44 @@
 import {describe, expect, test} from 'bun:test';
 
-import {otherEngine, otherEngineMessage, otherEngineReason, otherEngineRun} from './engine-changed';
+import {awaitCleanEngine, changedPaths, engineChangedHalt, engineChangedMessage} from './engine-changed';
 
-const worker = (root?: string) => ({FORGER_ROLE: 'worker', ...(root ? {FORGER_PLUGIN_ROOT: root} : {})});
-const same = (p: string) => p;
+test('a renamed file is listed by its new path, and quotes are dropped', () => {
+  expect(changedPaths(' M a.ts\n?? "b c.ts"\nR  old.ts -> new.ts\n')).toEqual(['a.ts', 'b c.ts', 'new.ts']);
+});
 
-describe('otherEngine', () => {
-  test('a worker started by another engine is on another engine', () => {
-    expect(otherEngine(worker('/loop/plugin'), '/tree/plugin', same)).toEqual({startedBy: '/loop/plugin', engine: '/tree/plugin'});
+describe('awaitCleanEngine', () => {
+  const looks = (answers: string[][]) => () => (answers.length > 1 ? answers.shift() : answers[0]) as string[];
+
+  test('changes that go within the wait are no changes', async () => {
+    const slept: number[] = [];
+    const sleep = async (ms: number) => void slept.push(ms);
+    expect(await awaitCleanEngine(looks([['a.ts'], ['a.ts'], []]), sleep, 60, 5000)).toEqual([]);
+    expect(slept).toEqual([5000, 5000]);
   });
 
-  test('a worker whose engine is reached through a symbolic link is not on another engine', () => {
-    const resolve = (p: string) => (p === '/link/plugin' ? '/loop/plugin' : p);
-    expect(otherEngine(worker('/loop/plugin'), '/link/plugin', resolve)).toBeNull();
-  });
-
-  test('a session with no worker role or no engine root is not on another engine', () => {
-    expect(otherEngine({FORGER_PLUGIN_ROOT: '/loop/plugin'}, '/tree/plugin', same)).toBeNull();
-    expect(otherEngine({FORGER_ROLE: 'supervisor', FORGER_PLUGIN_ROOT: '/loop/plugin'}, '/tree/plugin', same)).toBeNull();
-    expect(otherEngine(worker(), '/tree/plugin', same)).toBeNull();
+  test('changes that outlast the wait are named, and the wait is never exceeded', async () => {
+    let waited = 0;
+    expect(await awaitCleanEngine(looks([['a.ts']]), async ms => void (waited += ms), 12, 5000)).toEqual(['a.ts']);
+    expect(waited).toBe(12_000);
   });
 });
 
-describe('the refusal text', () => {
-  test('names the command through the starting engine and the rule', () => {
-    const run = otherEngineRun('merge', ['--pr 9'], "/a b/plugin");
-    expect(run).toBe("bun '/a b/plugin/bin/work.ts' merge --pr 9");
-    expect(otherEngineMessage('merge', {startedBy: '/a b/plugin', engine: '/t'}, run)).toContain(run);
-    expect(otherEngineReason('merge', '/t')).toBe('other-engine: merge from /t');
+describe('engineChangedHalt', () => {
+  const event = {event: 'engine_changed', iteration: 3, ticket: 'issue-1', reason: 'verify: a.ts'};
+
+  test('halts on the event of this iteration and ticket, and keeps the ticket', () => {
+    expect(engineChangedHalt([event], 3, 'issue-1')).toContain('verify: a.ts was refused');
+    expect(engineChangedHalt([event], 3, 'issue-1')).toContain('is not set aside');
   });
+
+  test('another iteration, ticket or event does not halt', () => {
+    expect(engineChangedHalt([event], 4, 'issue-1')).toBeNull();
+    expect(engineChangedHalt([event], 3, 'issue-2')).toBeNull();
+    expect(engineChangedHalt([{...event, event: 'merged'}], 3, 'issue-1')).toBeNull();
+  });
+});
+
+test('the refusal names the paths and says the ticket is not the cause', () => {
+  expect(engineChangedMessage('merge', ['a.ts', 'b.ts'])).toContain('a.ts, b.ts');
+  expect(engineChangedMessage('merge', ['a.ts'])).toContain('not the ticket');
 });

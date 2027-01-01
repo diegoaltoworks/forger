@@ -138,7 +138,8 @@ export function gatherMeasures(ctx: CommandContext, ciRuns: CiRun[] | null = rea
     iterations,
     budgets,
     sessionCosts,
-    verdicts: readAllVerdicts(verdictsHome(ctx.run(), projectRoot, config.paths.verdicts)),
+    // Records an engine kept in the checkout count here as history; `merge` never reads them.
+    verdicts: [...readAllVerdicts(join(loopRootOf(ctx.run(), projectRoot), config.paths.verdicts)), ...readAllVerdicts(verdictsHome(ctx.run(), projectRoot))],
     schedule: readSchedule(join(outDir, 'schedule-decisions.jsonl')),
     events: parseEvents(ctx.stateStore.readEvents()),
     records: allEvents,

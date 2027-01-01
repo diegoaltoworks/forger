@@ -26,14 +26,14 @@ function worktreeSection(config: WorkloopConfig, pick: string): string {
   return [
     '## Your worktree',
     `- You are already in your own worktree, on the branch \`feat/${pick}\` made from ${config.base_branch}. Do not create or switch branches, and never touch another checkout.`,
-    `- Before you push, and again before you merge if ${config.base_branch} moved, run \`bun plugins/forger/bin/work.ts rebase --ticket ${pick} --json\`. On \`conflict\` resolve it by hand, once, re-run the gates and push; if it still conflicts, stop and say so.`,
+    `- Before you push, run \`bun plugins/forger/bin/work.ts rebase --ticket ${pick} --json\`. On \`conflict\` resolve it by hand, once, re-run the gates and push; if it still conflicts, stop and say so.`,
     '- When a type check names files that no longer exist, clear the generated type caches and run it again.',
   ].join('\n');
 }
 
 /** The worker learns its deadline here and in FORGER_DEADLINE, so it can push before it is signalled. */
 function deadlineLine(deadline: Date, graceSeconds: number): string {
-  return `- Deadline: ${deadline.toISOString()} (also in the FORGER_DEADLINE environment variable). The engine signals you then and ends your process group ${graceSeconds}s later. Check it before any long wait, and push as soon as the gates are green. When it is near and your pull request is open with no failed check, end with <process>stop deadline</process> in place of a plain stop: the engine verifies and merges it.`;
+  return `- Deadline: ${deadline.toISOString()} (also in the FORGER_DEADLINE environment variable). The engine signals you then and ends your process group ${graceSeconds}s later. Check it before any long wait, and push as soon as the gates are green. When it is near and your pull request is open with no failed check, end with <process>stop deadline</process> in place of a plain stop: the engine verifies and merges it later.`;
 }
 
 /** Names the design direction file in the prompt of a `ui` ticket, so each worker reads it and guesses no look. */
@@ -72,7 +72,7 @@ export function buildPrompt(
 2. ${pickClause(pick)}
 3. Run all quality gates${gatesClause}
 4. Create ONE PR with ALL changes (${changes})
-5. Squash merge onto ${config.base_branch}
+5. Stop at the pull request open against ${config.base_branch} with the gates green. Do not verify or merge it: the engine does both after you exit
 
 ${workerBacklogText(config)}
 ${inWorktree && pick ? `\n${worktreeSection(config, pick)}\n` : ''}${probeSection ? `\n${probeSection}\n` : ''}

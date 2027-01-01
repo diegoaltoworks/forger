@@ -1,14 +1,33 @@
 import {VIEWER_COMMAND} from '../backlog';
 import {loopAccounts, ticketNaming} from '../config';
 import {filedLabels} from '../tracker';
-import {ciConfigured, closingPrOf, guardFilesOfPr, issueNumber, mergePr, parseAllEvents, recover as recoverHalt, standingHalt, ticketBranch, unresolvedTickets, verdictsHome, updateBranch, viewPr, waitForNewHead, behindState, failingJobs, logTail, type FailingLog, type OpenPrPorts, type TicketNow} from '../loop';
+import {ciConfigured, closingPrOf, engineRecorded, engineVerdicts, guardFilesOfPr, issueNumber, mergePr, parseAllEvents, recover as recoverHalt, standingHalt, ticketBranch, unresolvedTickets, UNREADABLE_PR, verdictsHome, VerifyInfraError, updateBranch, viewPr, waitForNewHead, behindState, failingJobs, logTail, type FailingLog, type OpenPrPorts, type TicketNow, type VerdictRecord, type VerifyAnswer} from '../loop';
 import type {Command, CommandContext} from './command';
 import type {CommandRunner} from '../ports';
-import {verifyOne} from './verify';
+import {prMergeMode} from './merge';
+import {lastingEngineChanges, republish, verifyOne} from './verify';
 
-async function verifyFor(ctx: CommandContext, pr: number): Promise<{decision: Awaited<ReturnType<typeof verifyOne>>['decision']; open: string[]}> {
-  const r = await verifyOne(ctx, pr);
-  return {decision: r.decision, open: r.entries.filter(e => e.verdict !== 'met').map(e => `${e.criterion} ${e.verdict}`)};
+function answerOf(r: VerdictRecord): VerifyAnswer {
+  const open = r.entries.filter(e => e.verdict !== 'met');
+  return {decision: r.decision, open: open.map(e => `${e.criterion} ${e.verdict}`), pending: open.length > 0 && open.every(e => e.missing === 'pending')};
+}
+
+async function verifyFor(ctx: CommandContext, pr: number, runLog?: string): Promise<VerifyAnswer> {
+  const r = await verifyOne(ctx, pr, runLog);
+  if (r.status?.error) console.error(`verify: the verdict is recorded but the ${r.status.context} status was not set: ${r.status.error}`);
+  return {...answerOf(r), ...(r.status?.error ? {unavailable: notPosted(r.status.error)} : {})};
+}
+
+const notPosted = (why: string): string => `the verify status was not set: ${why}`;
+
+/** What the engine lacked to judge the pull request is no answer about it; anything else `verify` throws is. */
+async function verifyForLoop(ctx: CommandContext, pr: number, runLog?: string): Promise<VerifyAnswer> {
+  try {
+    return await verifyFor(ctx, pr, runLog);
+  } catch (e) {
+    if (e instanceof VerifyInfraError && !e.byPullRequest) return {decision: 'unclear', open: [], unavailable: e.message};
+    throw e;
+  }
 }
 
 function quiet<T>(read: () => T, fallback: T): T {
@@ -46,7 +65,7 @@ export function openPrPorts(ctx: CommandContext): OpenPrPorts {
         const first = listed[0];
         if (!first) return null;
         const pr = viewPr(run, first.number, ciConfigured(run, config.base_branch), config.required_checks);
-        return pr ? {number: pr.number, author: first.author?.login ?? '', checks: pr.checks, failing_checks: pr.failing_checks, ...(pr.checks === 'failure' ? {failing_logs: failingLogs(run, pr.number)} : {}), ...behindState(run, pr, config.base_branch)} : null;
+        return pr ? {number: pr.number, head: pr.head, author: first.author?.login ?? '', checks: pr.checks, failing_checks: pr.failing_checks, ...(pr.checks === 'failure' ? {failing_logs: failingLogs(run, pr.number)} : {}), ...behindState(run, pr, config.base_branch)} : null;
       }, null);
     },
     loopAccounts: () => quiet(() => loopAccounts(ctx.run()(VIEWER_COMMAND).trim(), config.tracker.loop_logins), []),
@@ -56,12 +75,22 @@ export function openPrPorts(ctx: CommandContext): OpenPrPorts {
       const ci = ciConfigured(run, config.base_branch);
       return waitForNewHead(() => viewPr(run, pr, ci, config.required_checks), from, {timeoutMs: parseInt(ctx.values.timeout as string, 10) * 1000, sleep: ctx.deps.sleep});
     },
-    verify: pr => verifyFor(ctx, pr),
+    engineChanges: () => lastingEngineChanges(ctx),
+    async recorded(pr, head) {
+      const record = quiet(() => engineVerdicts(verdictsHome(ctx.run(), ctx.projectRoot), pr), []).find(r => r.head === head);
+      // What an unfinished check or a broken environment left open can come out otherwise on the same head.
+      if (!record || record.base !== config.base_branch || record.noVerdict || record.entries.some(e => e.missing === 'pending' || e.missing === 'infra')) return null;
+      const unset = record.decision === 'pass' ? await republish(ctx, record) : null;
+      return {...answerOf(record), ...(unset === null ? {} : {unavailable: notPosted(unset)})};
+    },
+    verify: (pr, runLog) => verifyForLoop(ctx, pr, runLog),
     async merge(pr) {
       const r = await mergePr(ctx.run(), {
         pr,
         baseBranch: config.base_branch,
-        verdictsDir: verdictsHome(ctx.run(), ctx.projectRoot, config.paths.verdicts),
+        verdictsDir: verdictsHome(ctx.run(), ctx.projectRoot),
+        recorded: r => engineRecorded(r) && r.base === config.base_branch,
+        mode: prMergeMode(ctx, pr),
         timeoutMs: parseInt(ctx.values.timeout as string, 10) * 1000,
         ticketNaming: ticketNaming(config),
         requiredChecks: config.required_checks,
@@ -69,7 +98,7 @@ export function openPrPorts(ctx: CommandContext): OpenPrPorts {
         delivered: {tracker: () => ctx.tracker(), intakeLabel: config.tracker.label},
       });
       if (r.ticket_warning) ctx.err(r.ticket_warning);
-      return {merged: r.merged, reason: r.reason ?? null};
+      return {merged: r.merged, reason: r.reason ?? null, held: r.held === true, pending: r.checks === 'pending' || r.reason === UNREADABLE_PR};
     },
   };
 }

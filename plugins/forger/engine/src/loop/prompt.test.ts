@@ -18,7 +18,8 @@ describe('buildPrompt', () => {
     const out = buildPrompt(cfg, 3, [], 'issue-1');
     expect(out).toContain('Execute the /do-ticket command');
     expect(out).toContain('iteration 3');
-    expect(out).toContain('Squash merge onto develop');
+    expect(out).toContain('pull request open against develop');
+    expect(out).toContain('Do not verify or merge it');
   });
 
   test('the worker\'s prompt carries the run\'s deadline', () => {

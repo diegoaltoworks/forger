@@ -158,7 +158,7 @@ The loop writes each step to an append-only event log, and the supervisor and th
 ## 💡 Why
 
 - **Determinism first.** Tested commands make every decision that must come out the same. The model only does the judgement work.
-- **Quality from commands.** The worker runs the same gates as CI and merges only through a tool that refuses red.
+- **Quality from commands.** The worker runs the same gates as CI. The engine, not the worker, verifies and merges, and it refuses red.
 - **Bring your own skills.** Forger has its own step for each point of judgement. You can map any installed skill onto it.
 
 ## 🚧 When not to use forger

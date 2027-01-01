@@ -59,8 +59,8 @@ pull request: the workflow's step is the `gates` command from
 `.forger/workloop.config.json`, verbatim, and a test fails if the two drift
 apart. The job summary lists each check with the opinion ids it enforces,
 whether it passed, failed or was waived, and the waivers in force, so a reader
-sees which opinions hold, not just a green tick. The worker merges only through
-`merge --pr <n>`, which waits for every check to finish and refuses a red PR;
+sees which opinions hold, not just a green tick. The worker never merges: the
+engine does, through `merge`, which waits for every check to finish and refuses a red PR;
 a merge that lands on red anyway halts the loop.
 
 ## 👀 Who watches the loop

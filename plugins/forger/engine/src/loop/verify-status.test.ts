@@ -7,6 +7,7 @@ import {
   requiresVerifyStatus,
   setVerifyStatus,
   verifyStatusFor,
+  verifyStatusPoster,
   withoutVerifyStatus,
   VERIFY_STATUS_CONTEXT,
 } from './verify-status';
@@ -123,4 +124,32 @@ describe('requireVerifyStatus', () => {
 test('the anomaly names the branch and the way to fix it', () => {
   expect(missingVerifyStatusAnomaly('main')).toContain('main does not require the forger/verify check');
   expect(missingVerifyStatusAnomaly('main')).toContain('run setup');
+});
+
+describe('the check bound to the GitHub App', () => {
+  const body = (calls: string[]) => JSON.parse(/printf '%s' '(.*)' \|/.exec(calls.at(-1) ?? '')?.[1] ?? 'null');
+
+  test('is added beside the other checks, which keep their binding', () => {
+    const f = fake([[CHECKS, ok(JSON.stringify({contexts: ['gates', 'lint', VERIFY_STATUS_CONTEXT], checks: [{context: 'gates', app_id: 5}, {context: VERIFY_STATUS_CONTEXT, app_id: null}]}))]]);
+    expect(requireVerifyStatus(f.run, 'main', 77)).toEqual({required: true, added: true});
+    expect(body(f.calls)).toEqual({checks: [{context: 'gates', app_id: 5}, {context: 'lint'}, {context: VERIFY_STATUS_CONTEXT, app_id: 77}]});
+  });
+
+  test('is left alone when it is bound already', () => {
+    const f = fake([[CHECKS, ok(JSON.stringify({contexts: [VERIFY_STATUS_CONTEXT], checks: [{context: VERIFY_STATUS_CONTEXT, app_id: 77}]}))]]);
+    expect(requireVerifyStatus(f.run, 'main', 77)).toEqual({required: true, added: false});
+    expect(f.calls).toHaveLength(1);
+  });
+
+  test('protects a branch that has no protection', () => {
+    const f = fake([[CHECKS, http(404, 'Branch not protected')], [PROTECTION, http(404, 'Branch not protected')]]);
+    expect(requireVerifyStatus(f.run, 'main', 77)).toEqual({required: true, added: true});
+    expect(f.calls.at(-2)).toContain('"enforce_admins":true');
+    expect(body(f.calls)).toEqual({checks: [{context: VERIFY_STATUS_CONTEXT, app_id: 77}]});
+  });
+
+  test('without one, the poster line says any holder of a token can post it', () => {
+    expect(verifyStatusPoster(false)).toContain('any holder of a token');
+    expect(verifyStatusPoster(true)).toContain('GitHub App');
+  });
 });

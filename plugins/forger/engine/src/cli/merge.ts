@@ -1,10 +1,7 @@
-import {basename} from 'path';
-
 import {ticketNaming} from '../config';
-import {gcBranches, worktreesDirOf, loopRootOf, approvalProved, eventLine, guardFilesOfPr, issueOfTicket, mergeMode, mergePr, terminalEvent, ticketFromBranch, verdictsHome, workerIdentity, workerWorktree, ticketBranch, type MergeMode} from '../loop';
-import type {CommandRunner} from '../ports';
+import {gcBranches, worktreesDirOf, loopRootOf, approvalProved, engineRecorded, eventLine, guardFilesOfPr, issueOfTicket, mergeMode, mergePr, terminalEvent, ticketFromBranch, verdictsHome, type MergeMode} from '../loop';
 import type {Command, CommandContext} from './command';
-import {markRun, moveWorkerTicket, refuseChangedEngine, refuseOtherEngine} from './verify';
+import {refuseChangedEngine, refuseWorker} from './verify';
 
 interface PrTicketView {
   headRefName: string;
@@ -16,7 +13,7 @@ interface PrTicketView {
  * reference names, as the tracker reads it now. Any one of them that says owner reviews holds the pull
  * request unless the owner's approval of it is proved; one whose text cannot be read holds it too.
  */
-function prMergeMode(ctx: Pick<CommandContext, 'run' | 'tracker' | 'config'>, pr: number): MergeMode {
+export function prMergeMode(ctx: Pick<CommandContext, 'run' | 'tracker' | 'config'>, pr: number): MergeMode {
   let view: PrTicketView;
   try {
     view = JSON.parse(ctx.run()(`gh pr view ${pr} --json headRefName,closingIssuesReferences`)) as PrTicketView;
@@ -43,18 +40,8 @@ function prMergeMode(ctx: Pick<CommandContext, 'run' | 'tracker' | 'config'>, pr
   return 'when green';
 }
 
-/** The pull request's address, or nothing when it cannot be read. */
-function prAddress(run: CommandRunner, pr: number): string | undefined {
-  try {
-    return run(`gh pr view ${pr} --json url --jq .url`).trim() || undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/** A worker's merge is the engine's own work; any other is news to a loop that waits on the owner. */
+/** A merge by hand is news to a loop that waits on the owner; the engine's own merges do not pass here. */
 function recordOwnerMerge(ctx: CommandContext, pr: number): void {
-  if (workerIdentity(ctx.deps.env ?? process.env)) return;
   let ticket: string | null = null;
   try {
     ticket = ticketFromBranch(ctx.run()(`gh pr view ${pr} --json headRefName --jq .headRefName`).trim());
@@ -74,9 +61,7 @@ function removeMergedTicket(ctx: CommandContext, pr: number, head: string): void
     const run = ctx.run();
     const branch = run(`gh pr view ${pr} --json headRefName --jq .headRefName`).trim();
     const root = loopRootOf(run, ctx.projectRoot);
-    const worktree = workerWorktree(ctx.deps.env ?? process.env);
-    const inUse = worktree ? ticketBranch(basename(worktree)) : undefined;
-    const report = gcBranches(run, {root, worktreesDir: worktreesDirOf(root, ctx.config.paths.state), inUse}, {branch, mergedHead: head});
+    const report = gcBranches(run, {root, worktreesDir: worktreesDirOf(root, ctx.config.paths.state)}, {branch, mergedHead: head});
     for (const l of [...report.removed, ...report.kept]) ctx.err(l.action === 'removed' ? `removed ${l.what}` : `kept ${l.what}: ${l.why}`);
   } catch (e) {
     ctx.err(`merge: PR #${pr} merged but its worktree and branch were not cleaned up: ${(e as Error).message}`);
@@ -90,10 +75,10 @@ export const merge: Command = {
   help: `  merge --pr N [--json] [--timeout S]
                    Wait for every check on the PR to finish, squash-merge only if all passed; on a GitHub tracker
                    a merge into a base that is not the default branch also closes the ticket;
-                   a merge run outside a worker records an owner_merged event, which wakes the supervisor
+                   a merge by hand records an owner_merged event, which wakes the supervisor
                    (exit 1 when it refuses: the ticket says owner reviews and has no approval, a failed check, still pending at the timeout,
-                   or no passing verify verdict for the PR head, or uncommitted changes in the engine's own source that outlast limits.engineChangedWaitSeconds,
-                   or a worker running it from another engine than the one that started it: worker_denied is recorded and the command to run is printed)`,
+                   or no passing verify verdict for the PR head that the engine recorded, or uncommitted changes in the engine's own source that outlast limits.engineChangedWaitSeconds,
+                   or a worker runs it: worker_denied is recorded, and the engine merges after the run)`,
   async run(ctx) {
     const {values, config} = ctx;
     const pr = parseInt((values.pr as string | undefined) ?? '', 10);
@@ -102,11 +87,12 @@ export const merge: Command = {
       ctx.setExitCode(1);
       return;
     }
-    if (refuseOtherEngine(ctx, 'merge') || (await refuseChangedEngine(ctx, 'merge'))) return;
+    if (refuseWorker(ctx, 'merge') || (await refuseChangedEngine(ctx, 'merge'))) return;
     const r = await mergePr(ctx.run(), {
       pr,
       baseBranch: config.base_branch,
-      verdictsDir: verdictsHome(ctx.run(), ctx.projectRoot, config.paths.verdicts),
+      verdictsDir: verdictsHome(ctx.run(), ctx.projectRoot),
+      recorded: r => engineRecorded(r) && r.base === config.base_branch,
       timeoutMs: parseInt(values.timeout as string, 10) * 1000,
       ticketNaming: ticketNaming(ctx.config),
       requiredChecks: config.required_checks,
@@ -120,10 +106,6 @@ export const merge: Command = {
     });
     if (r.ticket_warning) ctx.err(r.ticket_warning);
     if (!r.merged) ctx.setExitCode(1);
-    else {
-      markRun(ctx, {step: 'merge', at: Date.now()});
-      moveWorkerTicket(ctx, 'done', prAddress(ctx.run(), pr));
-    }
     ctx.out(values.json ? JSON.stringify(r) : r.merged ? `PR #${r.pr} merged, checks ${r.checks}` : `PR #${r.pr} not merged: ${r.reason}`);
   },
 };

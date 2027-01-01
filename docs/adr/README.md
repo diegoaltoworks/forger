@@ -13,7 +13,7 @@ Every decision record, in order, with a note where a later record overrides part
 | 0007 | [A spec pack keeps requirements checked, backed by SLCR](0007-spec-pack-requirements-that-stay-checked.md) | Accepted | |
 | 0008 | [The engine picks the ticket; the worker builds it or declines on the record](0008-the-engine-picks-the-worker-builds-or-declines.md) | Accepted | Record 0020 overrides the part on a stop that belongs to one ticket. |
 | 0009 | [Forger's files live in .forger/, and the harness is an adapter](0009-forger-files-live-in-dot-forger.md) | Accepted | |
-| 0010 | [An independent verifier checks acceptance before merge](0010-an-independent-verifier-checks-acceptance-before-merge.md) | Accepted | Record 0020 overrides the part on a stop that belongs to one ticket. |
+| 0010 | [An independent verifier checks acceptance before merge](0010-an-independent-verifier-checks-acceptance-before-merge.md) | Accepted | Record 0020 overrides the part on a stop that belongs to one ticket. Record 0027 overrides the part where the worker runs `verify` and `merge`. |
 | 0011 | [Parallel workers, scheduled around conflicts](0011-parallel-workers-scheduled-around-conflicts.md) | Accepted | |
 | 0012 | [A sample product repository proves forger on something that is not forger](0012-a-sample-product-repository-proves-forger-off-itself.md) | Accepted | |
 | 0013 | [The measures report cost and rework per merged ticket](0013-measures-report-cost-and-rework-per-merged-ticket.md) | Accepted | |
@@ -29,5 +29,6 @@ Every decision record, in order, with a note where a later record overrides part
 | 0023 | [The tracker is a port with an adapter per kind](0023-the-tracker-is-a-port-with-an-adapter-per-kind.md) | Accepted | |
 | 0024 | [The supervisor is a process and the manager is a session](0024-the-supervisor-is-a-process-and-the-manager-is-a-session.md) | Accepted | Record 0025 adds a third role to the two it names. |
 | 0025 | [A lead proposes and the owner bets](0025-a-lead-proposes-and-the-owner-bets.md) | Accepted | Adds a third role to the two that 0024 names. |
+| 0027 | [The engine verifies and merges after the worker exits](0027-the-engine-verifies-and-merges-after-the-worker-exits.md) | Accepted | Overrides the part of 0010 where the worker runs `verify` and `merge`. |
 
 The shape of a record is in `plugins/forger/packs/architecture/files/adr.md`. `bun plugins/forger/bin/work.ts check decisions` checks them.
