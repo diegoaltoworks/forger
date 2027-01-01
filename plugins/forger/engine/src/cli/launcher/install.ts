@@ -181,8 +181,11 @@ export const NO_TAGS = 'Could not read the release tags of forger; check the net
 
 export type Installed = {ok: true; version: string; engine: string; parts: Row[]} | {ok: false; error: string};
 
-/** Brings the engine, launcher and plugin to the tag and, with `repos`, the packs of each repository with no live engine. */
-export function installAll(ctx: CommandContext, tag: string, repos: boolean): Installed {
+/**
+ * Brings the engine, launcher and plugin to the tag and, with `repos`, the packs of each repository with no live engine.
+ * `only` limits what it says about and does to repositories; a live engine of any of them still holds the engine folder.
+ */
+export function installAll(ctx: CommandContext, tag: string, repos: boolean, only?: string[]): Installed {
   const env = ctx.deps.env ?? process.env;
   const home = env.HOME || homedir();
   const sh: Shell = ctx.deps.shell ?? realShell;
@@ -199,7 +202,7 @@ export function installAll(ctx: CommandContext, tag: string, repos: boolean): In
     const at = cloned ? sh(['git', '-C', engineDir, 'describe', '--tags', '--exact-match']).stdout.trim() : '';
     if (!cloned || at !== tag) {
       const running = liveLoops(projects).find(l => l.folder !== null && inside(l.folder, engineDir));
-      if (running) return fail(`Will not move ${engineDir}: the loop in ${running.repo} (pid ${running.pid}) runs its engine from it. Run forger halt --wait there first, then run install again, or run forger install --restart.`);
+      if (running) return fail(`Will not move ${engineDir}: the loop in ${running.repo} (pid ${running.pid}) runs its engine from it. Run forger halt --wait there first, then run install again, or run forger install --restart in that project.`);
       const moved = cloned
         ? sh(['git', '-C', engineDir, 'fetch', '--depth', '1', 'origin', 'tag', tag]).exitCode === 0 && sh(['git', '-C', engineDir, 'checkout', '--detach', tag]).exitCode === 0
         : sh(['git', 'clone', '--depth', '1', '--branch', tag, REPO_URL, engineDir]).exitCode === 0;
@@ -257,9 +260,11 @@ export function installAll(ctx: CommandContext, tag: string, repos: boolean): In
     const want = `export FORGER_PLUGIN_ROOT="${engineRoot}"`;
     rows.push({part: 'FORGER_PLUGIN_ROOT', before: value || 'unset', after: value || 'unset', todo: value && resolve(value) === resolve(engineRoot) ? '' : value ? `points elsewhere; to use this engine: ${want}` : `set it for the harness's sessions: ${want}`});
 
+    const scope = only ?? projects;
+
     // 5. set-up repositories
     const busy = new Set(liveLoops(projects).map(l => l.repo));
-    for (const repo of projects) {
+    for (const repo of scope) {
       const packs = packsOf(repo);
       if (packs === null || !isOlderVersion(packs, version)) continue;
       const named = namedEngine(repo);
@@ -278,12 +283,12 @@ export function installAll(ctx: CommandContext, tag: string, repos: boolean): In
 
     // 6. loops on another version
     const supervisorHead = existsSync(join(engineDir, '.git')) ? sh(['git', '-C', engineRoot, 'rev-parse', '--short', 'HEAD']).stdout.trim() : '';
-    for (const loop of liveLoops(projects)) {
+    for (const loop of liveLoops(scope)) {
       const seen = loop.version ?? 'unknown';
       if (loop.version === version || (loop.folder !== null && inside(loop.folder, enginesFolder(home)))) continue;
       rows.push({part: `loop ${loop.repo}`, before: seen, after: seen, todo: `forger halt pause --wait in ${loop.repo}, then start the loop again so it runs ${version}`});
     }
-    for (const repo of projects.filter(p => namedEngine(p) === null)) {
+    for (const repo of scope.filter(p => namedEngine(p) === null)) {
       try {
         const sub = ctx.at(repo);
         const holder = supervisorHolder(viewLease(supervisorLeaseStore(sub).readLease(), new Date(), {host: hostname(), isAlive: pidAlive}));

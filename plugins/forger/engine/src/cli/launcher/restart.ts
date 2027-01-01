@@ -1,14 +1,16 @@
 /**
- * `forger install --restart`: moves this machine to a version under running
- * loops. The caller only starts a process of its own and follows its log; that
+ * `forger install --restart`: moves this project, or with `--all` every project
+ * on the machine, to a version under running loops. Another project's tracker,
+ * loop and repository are touched only with `--all`. The caller only starts a process of its own and follows its log; that
  * process writes a record of what it is about to pause and stop, so a later run
  * can finish what a dead one left.
  */
 
-import {appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'fs';
+import {appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'fs';
 import {homedir, hostname} from 'os';
-import {join} from 'path';
+import {dirname, join} from 'path';
 
+import {loadConfig} from '../../config';
 import {RunnerLock, pidAlive, viewLease, waitForExit} from '../../loop';
 import {installedForger, isOlderVersion, readEngineVersion} from '../../packs';
 import {LAUNCHD_LABEL, UNIT_NAME, supervisorHolder, unitFile} from '../../supervisor';
@@ -24,6 +26,7 @@ const PAUSE_REASON = 'paused for a forger update';
 const DONE = 'update done';
 const FAILED = 'update failed: ';
 const FOLLOW_MS = 500;
+const NOT_A_PROJECT = 'install --restart works on the set-up project it runs in; run it inside one, or pass --all for every project on this machine.';
 
 interface Supervisor {
   /** An installed service goes through its service manager; any other was started with `supervise`. */
@@ -48,7 +51,19 @@ interface Record extends Plan {
   done: string[];
 }
 
+interface Skipped {
+  repo: string;
+  error: string;
+}
+
+interface Other {
+  repo: string;
+  version: string;
+}
+
 interface Machine {
+  /** The one project being updated; null with `--all`. */
+  project: string | null;
   home: string;
   engineDir: string;
   record: string;
@@ -56,11 +71,40 @@ interface Machine {
   platform: string;
 }
 
-function machineOf(ctx: CommandContext): Machine {
-  const home = (ctx.deps.env ?? process.env).HOME || homedir();
-  const forger = join(home, '.forger');
-  return {home, engineDir: join(forger, 'engine'), record: join(forger, 'update.json'), log: join(forger, 'update.log'), platform: ctx.deps.platform ?? process.platform};
+const homeOf = (ctx: CommandContext): string => (ctx.deps.env ?? process.env).HOME || homedir();
+
+/** The set-up project the command runs in, null when it runs in none. */
+function projectHere(ctx: CommandContext): string | null {
+  try {
+    return existsSync(join(ctx.projectRoot, '.forger')) ? ctx.projectRoot : null;
+  } catch {
+    return null;
+  }
 }
+
+/** The record and log of one project's update are its own, so no other project resumes it. */
+function machineOf(ctx: CommandContext, project: string | null): Machine {
+  const home = homeOf(ctx);
+  const forger = join(home, '.forger');
+  const own = project === null ? forger : join(project, ctx.at(project).config.paths.tmp);
+  return {project, home, engineDir: join(forger, 'engine'), record: join(own, 'update.json'), log: join(own, 'update.log'), platform: ctx.deps.platform ?? process.platform};
+}
+
+const recorded = (m: Machine): string[] => readProjects(m.home).filter(p => existsSync(p));
+
+/** The projects this run works on. */
+const scopeOf = (m: Machine): string[] => (m.project === null ? recorded(m) : [m.project]);
+
+/** The projects this run leaves alone, read from local files only. */
+function othersOf(m: Machine): Other[] {
+  if (m.project === null) return [];
+  return recorded(m)
+    .filter(repo => realpathSync(repo) !== m.project)
+    .map(repo => ({repo, version: (namedEngine(repo) ?? packsOf(repo) ?? 'unknown').replace(/^v/, '')}));
+}
+
+const otherLine = (o: Other): string => `left alone: ${o.repo} at ${o.version}; it updates itself`;
+const skippedLine = (s: Skipped): string => `skipped, cannot be read: ${s.repo}: ${s.error}`;
 
 function readRecord(m: Machine): Record | null {
   if (!existsSync(m.record)) return null;
@@ -73,7 +117,7 @@ function readRecord(m: Machine): Record | null {
 }
 
 function writeRecord(m: Machine, record: Record): void {
-  mkdirSync(join(m.home, '.forger'), {recursive: true});
+  mkdirSync(dirname(m.record), {recursive: true});
   writeFileSync(m.record, JSON.stringify(record, null, 2) + '\n');
 }
 
@@ -107,6 +151,37 @@ function supervisorOf(ctx: CommandContext, repo: string): {pid: number; engine: 
   }
 }
 
+/** Another project's supervisor, from its local files alone. */
+function localSupervisorPid(ctx: CommandContext, repo: string): number | null {
+  try {
+    const sub = ctx.at(repo);
+    const ran = readSupervisorEngine(sub);
+    if (ran !== null && pidAlive(ran.pid)) return ran.pid;
+    return sub.config.state.home === 'branch' ? null : (supervisorOf(ctx, repo)?.pid ?? null);
+  } catch {
+    return null;
+  }
+}
+
+/** Why this run may not go on without touching a project it cannot or must not touch; null when it may. */
+function blockedBy(ctx: CommandContext, m: Machine, tag: string, plan: Plan, skipped: Skipped[]): string | null {
+  const sh = ctx.deps.shell ?? realShell;
+  const moves = existsSync(join(m.engineDir, '.git')) && sh(['git', '-C', m.engineDir, 'describe', '--tags', '--exact-match']).stdout.trim() !== tag;
+  const onEngine = (repos: string[]) => (moves ? liveLoops(repos).filter(l => l.folder !== null && inside(l.folder, m.engineDir)).map(l => l.repo) : []);
+  if (m.project === null) {
+    const held = onEngine(skipped.map(s => s.repo));
+    return held.length === 0 ? null : `Will not move ${m.engineDir}: a loop runs from it in ${held.join(', ')}, which cannot be read and so cannot be paused.`;
+  }
+  const others = othersOf(m).map(o => o.repo);
+  const theirs = others.map(repo => ({repo, pid: localSupervisorPid(ctx, repo)})).filter(s => s.pid !== null);
+  const shared = theirs.filter(t => plan.supervisors.some(s => s.pid === t.pid)).map(t => t.repo);
+  const ownWay = `To update this project alone, name its engine version (.forger/engine-version, then forger install --engine ${tag}). The owner of the machine can run install --restart --all.`;
+  if (shared.length > 0) return `Will not stop the supervisor of this project: it also runs ${shared.join(', ')}. ${ownWay}`;
+  const supervised = moves ? theirs.map(t => t.repo).filter(repo => namedEngine(repo) === null) : [];
+  const held = [...new Set([...onEngine(others), ...supervised])];
+  return held.length === 0 ? null : `Will not move ${m.engineDir}: another project runs from it: ${held.join(', ')}. ${ownWay}`;
+}
+
 function runningPid(ctx: CommandContext, m: Machine, s: Supervisor): number | null {
   if (s.kind === 'service') return servicePid(ctx, m);
   for (const repo of s.repos) {
@@ -123,7 +198,30 @@ function haltOf(ctx: CommandContext, repo: string): {halted: boolean; ours: bool
   return {halted, ours: halted && state !== null && (JSON.parse(state) as {last_error?: string}).last_error === PAUSE_REASON};
 }
 
-function discover(ctx: CommandContext, m: Machine, projects: string[]): {plan: Plan; stale: boolean} {
+const errorLine = (err: unknown): string => (err as Error).message.split('\n')[0]!;
+
+function oursIn(ctx: CommandContext, repo: string): boolean {
+  try {
+    return haltOf(ctx, repo).ours;
+  } catch {
+    return false;
+  }
+}
+
+function discover(ctx: CommandContext, m: Machine): {plan: Plan; stale: boolean; skipped: Skipped[]} {
+  const projects = scopeOf(m);
+  const skipped: Skipped[] = [];
+  const skip = (repo: string, err: unknown): false => (skipped.push({repo, error: errorLine(err)}), false);
+  const readable = (repo: string) => !skipped.some(s => s.repo === repo);
+  if (m.project === null) {
+    for (const repo of projects) {
+      try {
+        loadConfig(repo);
+      } catch (err) {
+        skip(repo, err);
+      }
+    }
+  }
   const all = liveLoops(projects);
   // A loop whose engine runs from another folder belongs to another install, its supervisor included.
   const foreign = new Set(all.filter(l => l.folder !== null && !inside(l.folder, m.engineDir)).map(l => l.repo));
@@ -141,14 +239,25 @@ function discover(ctx: CommandContext, m: Machine, projects: string[]): {plan: P
     if (known) known.repos.push(repo);
     else supervisors.push({kind: found.pid === fromService ? 'service' : 'detach', pid: found.pid, repos: [repo]});
   }
-  if (fromService !== null && !supervisors.some(s => s.pid === fromService)) supervisors.push({kind: 'service', pid: fromService, repos: []});
+  if (m.project === null && fromService !== null && !supervisors.some(s => s.pid === fromService)) supervisors.push({kind: 'service', pid: fromService, repos: []});
   const supervised = new Set(supervisors.flatMap(s => s.repos));
   const loops = [...new Set([...mine.map(l => l.repo), ...supervised])];
   const pause = loops.filter(repo => {
-    const halt = haltOf(ctx, repo);
-    return !halt.halted || halt.ours;
+    try {
+      const halt = haltOf(ctx, repo);
+      return !halt.halted || halt.ours;
+    } catch (err) {
+      if (m.project !== null) throw err;
+      return skip(repo, err);
+    }
   });
-  return {plan: {pause, loops, supervisors, engines: mine.map(l => l.repo).filter(r => !supervised.has(r))}, stale};
+  const plan: Plan = {
+    pause,
+    loops: loops.filter(readable),
+    supervisors: supervisors.filter(s => s.repos.length === 0 || s.repos.some(readable)),
+    engines: mine.map(l => l.repo).filter(r => !supervised.has(r) && readable(r)),
+  };
+  return {plan, stale, skipped};
 }
 
 /** What is not at the version: nothing, only the packs of set-up repositories, or the engine, the plugin, a loop or a supervisor. */
@@ -231,7 +340,7 @@ function startAll(ctx: CommandContext, m: Machine, plan: Plan, say: (line: strin
     if (r.exitCode !== 0) problems.push(`${what} (${argv.join(' ')}): ${(r.stderr || r.stdout).trim() || `exit ${r.exitCode}`}`);
   };
   for (const repo of plan.pause) {
-    if (!haltOf(ctx, repo).ours) continue;
+    if (!oursIn(ctx, repo)) continue;
     say(`clear the pause in ${repo}`);
     ctx.at(repo).runner.clearHalt('halt_cleared', null, {cause: null, notADefect: PAUSE_REASON});
   }
@@ -260,15 +369,18 @@ async function runUpdate(ctx: CommandContext, m: Machine): Promise<void> {
     say(`${FAILED}${message}`);
     ctx.setExitCode(1);
   };
-  mkdirSync(join(m.home, '.forger'), {recursive: true});
+  mkdirSync(dirname(m.log), {recursive: true});
   const old = readRecord(m);
   if (old !== null && old.pid !== process.pid && pidAlive(old.pid)) return fail(`an update already runs, pid ${old.pid}`);
   const tag = old ? `v${old.version}` : targetTag(ctx.deps.shell ?? realShell, ctx.values.version);
   if (tag === null) return fail(NO_TAGS);
   let record: Record | null = null;
   try {
-    const projects = readProjects(m.home).filter(p => existsSync(p));
-    const found = discover(ctx, m, projects).plan;
+    const {plan: found, skipped} = discover(ctx, m);
+    for (const s of skipped) say(skippedLine(s));
+    for (const o of othersOf(m)) say(otherLine(o));
+    const blocked = blockedBy(ctx, m, tag, found, skipped);
+    if (blocked !== null) return fail(blocked);
     record = {version: tag.slice(1), pid: process.pid, done: old?.done ?? [], ...(old ? merge(old, found) : found)};
     writeRecord(m, record);
     const done = (step: string) => {
@@ -280,7 +392,7 @@ async function runUpdate(ctx: CommandContext, m: Machine): Promise<void> {
     if (failure === null) {
       done('stopped');
       say(`install ${record.version}`);
-      const installed = installAll(ctx, tag, true);
+      const installed = installAll(ctx, tag, true, scopeOf(m).filter(p => !skipped.some(s => s.repo === p)));
       if (installed.ok) {
         for (const line of table(installed.parts)) say(line);
         done('installed');
@@ -313,7 +425,7 @@ async function follow(ctx: CommandContext, m: Machine, pid: number): Promise<voi
     if (!json) for (const line of fresh) ctx.out(line);
     const end = lines.find(l => l === DONE || l.startsWith(FAILED));
     if (end !== undefined || !alive) {
-      const error = end === DONE ? null : (end?.slice(FAILED.length) ?? 'the update process ended early; run install --restart again to finish it');
+      const error = end === DONE ? null : (end?.slice(FAILED.length) ?? `the update process ended early; run ${m.project === null ? 'install --restart --all' : 'install --restart'} again to finish it`);
       if (json) ctx.out(JSON.stringify({pid, log: m.log, ok: error === null, ...(error === null ? {} : {error}), lines}));
       else if (end === undefined) ctx.err(String(error));
       if (error !== null) ctx.setExitCode(1);
@@ -323,50 +435,79 @@ async function follow(ctx: CommandContext, m: Machine, pid: number): Promise<voi
   }
 }
 
-function dryRun(ctx: CommandContext, m: Machine, tag: string): void {
-  const projects = readProjects(m.home).filter(p => existsSync(p));
-  const {plan, stale} = discover(ctx, m, projects);
-  const old = readRecord(m);
-  const unfinished = old ? {version: old.version, running: pidAlive(old.pid), pid: old.pid, paused: old.pause.filter(r => haltOf(ctx, r).ours), stopped: old.supervisors.filter(s => runningPid(ctx, m, s) === null).flatMap(s => (s.kind === 'service' ? ['the supervisor service'] : s.repos)), engines: old.engines} : null;
-  const state = old === null ? behind(ctx, m, tag, projects, stale) : 'machine';
-  const unchanged = state === 'nothing';
-  const version = old?.version ?? tag.slice(1);
-  const steps = unchanged ? [] : stepsOf(old ? merge(old, plan) : plan, version);
+/** A project that names its engine version is moved by changing that name; only its packs can be behind it. */
+function pinned(ctx: CommandContext, m: Machine, named: string): void {
+  const version = named.replace(/^v/, '');
+  const packs = packsOf(m.project!);
+  const state = packs !== null && isOlderVersion(packs, version) ? 'packs' : 'nothing';
+  const others = othersOf(m);
   if (ctx.values.json) {
-    ctx.out(JSON.stringify({version, unchanged, behind: state, loops: plan.loops, supervisors: plan.supervisors, steps, unfinished}));
+    ctx.out(JSON.stringify({version, unchanged: state === 'nothing', behind: state, loops: [], supervisors: [], steps: [], unfinished: null, others}));
     return;
   }
-  const lines = unchanged ? [`everything is at ${version}; nothing to do`] : [`forger ${version}, loops: ${plan.loops.join(', ') || 'none'}`, ...steps.map((s, i) => `${i + 1}. ${s}`)];
+  ctx.out([`this project names engine ${named} and runs it; to move it, change .forger/engine-version, run forger install --engine, then /forger:update`, ...others.map(otherLine)].join('\n'));
+}
+
+function dryRun(ctx: CommandContext, m: Machine, tag: string): void {
+  const {plan, stale, skipped} = discover(ctx, m);
+  const old = readRecord(m);
+  const unfinished = old ? {version: old.version, running: pidAlive(old.pid), pid: old.pid, paused: old.pause.filter(r => oursIn(ctx, r)), stopped: old.supervisors.filter(s => runningPid(ctx, m, s) === null).flatMap(s => (s.kind === 'service' ? ['the supervisor service'] : s.repos)), engines: old.engines} : null;
+  const state = old === null ? behind(ctx, m, tag, scopeOf(m), stale) : 'machine';
+  const unchanged = state === 'nothing';
+  const version = old?.version ?? tag.slice(1);
+  const next = old ? merge(old, plan) : plan;
+  const blocked = unchanged ? null : blockedBy(ctx, m, tag, next, skipped);
+  const steps = unchanged || blocked !== null ? [] : stepsOf(next, version);
+  const others = othersOf(m);
+  const every = m.project === null ? null : readRecord(machineOf(ctx, null));
+  if (ctx.values.json) {
+    ctx.out(JSON.stringify({version, unchanged, behind: state, loops: plan.loops, supervisors: plan.supervisors, steps, unfinished, others, skipped, ...(blocked === null ? {} : {blocked}), ...(every === null ? {} : {unfinished_all: {version: every.version, pid: every.pid}})}));
+    return;
+  }
+  const lines = unchanged ? [`everything is at ${version}; nothing to do`] : [`forger ${version}, loops: ${plan.loops.join(', ') || 'none'}`, ...(blocked === null ? steps.map((s, i) => `${i + 1}. ${s}`) : [blocked])];
   if (unfinished) lines.push(`unfinished update to ${unfinished.version} (pid ${unfinished.pid}, ${unfinished.running ? 'running' : 'dead'}); still paused: ${unfinished.paused.join(', ') || 'none'}; still stopped: ${unfinished.stopped.join(', ') || 'none'}`);
+  if (every !== null) lines.push(`an update of every project to ${every.version} is unfinished; install --restart --all finishes it`);
+  lines.push(...skipped.map(skippedLine), ...others.map(otherLine));
   ctx.out(lines.join('\n'));
 }
 
 export async function restartInstall(ctx: CommandContext): Promise<void> {
-  const m = machineOf(ctx);
-  if (ctx.values['run-update']) return runUpdate(ctx, m);
   const fail = (message: string): void => {
     if (ctx.values.json) ctx.out(JSON.stringify({error: message}));
     else ctx.err(message);
     ctx.setExitCode(1);
   };
+  const all = ctx.values.all === true;
+  const project = all ? null : projectHere(ctx);
+  if (!all && project === null) return fail(NOT_A_PROJECT);
+  const m = machineOf(ctx, project);
+  if (ctx.values['run-update']) return runUpdate(ctx, m);
   const old = readRecord(m);
   const dry = ctx.values['dry-run'] === true;
   if (!dry && old !== null && pidAlive(old.pid)) return follow(ctx, m, old.pid);
+  const every = project === null ? null : readRecord(machineOf(ctx, null));
+  if (!dry && every !== null && pidAlive(every.pid)) return fail(`an update of every project runs, pid ${every.pid}; run install --restart again after it ends`);
+  const named = project === null ? null : namedEngine(project);
+  if (named !== null) return pinned(ctx, m, named);
   const tag = old ? `v${old.version}` : targetTag(ctx.deps.shell ?? realShell, ctx.values.version);
   if (tag === null) return fail(NO_TAGS);
   if (dry) return dryRun(ctx, m, tag);
   if (old === null) {
-    const projects = readProjects(m.home).filter(p => existsSync(p));
-    if (behind(ctx, m, tag, projects, discover(ctx, m, projects).stale) === 'nothing') {
-      ctx.out(ctx.values.json ? JSON.stringify({version: tag.slice(1), unchanged: true}) : `everything is at ${tag.slice(1)}; nothing to do`);
+    const found = discover(ctx, m);
+    if (behind(ctx, m, tag, scopeOf(m), found.stale) === 'nothing') {
+      const others = othersOf(m);
+      ctx.out(ctx.values.json ? JSON.stringify({version: tag.slice(1), unchanged: true, others}) : [`everything is at ${tag.slice(1)}; nothing to do`, ...others.map(otherLine)].join('\n'));
       return;
     }
+    const blocked = blockedBy(ctx, m, tag, found.plan, found.skipped);
+    if (blocked !== null) return fail(blocked);
   }
-  mkdirSync(join(m.home, '.forger'), {recursive: true});
+  mkdirSync(dirname(m.log), {recursive: true});
   writeFileSync(m.log, '');
   const argv = [process.argv[0]!, join(ctx.pluginRoot, 'bin', 'work.ts'), 'install', '--restart', '--run-update', '--version', tag.slice(1), '--timeout', String(ctx.values.timeout)];
+  if (all) argv.push('--all');
   if (ctx.values.dir) argv.push('--dir', ctx.values.dir);
-  const {pid} = startDetached(ctx, 'update', argv, m.home);
+  const {pid} = startDetached(ctx, 'update', argv, project ?? m.home);
   if (pid <= 0) return fail('could not start the update process');
   return follow(ctx, m, pid);
 }

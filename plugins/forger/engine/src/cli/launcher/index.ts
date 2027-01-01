@@ -24,13 +24,16 @@ function refuse(message: string): void {
 
 export const install: Command = {
   ...installOnce,
-  flags: [...installOnce.flags, 'restart', 'dry-run', 'timeout', 'run-update'],
+  flags: [...installOnce.flags, 'restart', 'all', 'dry-run', 'timeout', 'run-update'],
   help: `${installOnce.help}
-  install --restart [--dry-run] [--version V] [--timeout S] [--json]
-                   Bring this machine to the version under running loops: pause each loop whose engine or supervisor runs, as halt pause --wait does,
-                   stop the supervisors, do what install --repos does, start the supervisors and engines again and clear only the pauses it made.
+  install --restart [--all] [--dry-run] [--version V] [--timeout S] [--json]
+                   Bring the project it runs in to the version under its running loop: pause its loop as halt pause --wait does,
+                   stop its supervisor, do what install does and upgrade its packs, start what it stopped and clear only the pauses it made.
+                   It reads no other project's tracker and writes to no other repository; it lists the other projects with their versions.
+                   It refuses to move the engine folder while another project runs from it, and to stop a supervisor another project shares.
+                   With --all it does the same for every project on the machine; a project that cannot be read is named and skipped.
                    It runs in a process of its own, so it goes on when the caller ends; this command prints its pid and log and follows the log.
-                   A record under ~/.forger lets the next run finish an unfinished update. --dry-run prints the steps and changes nothing`,
+                   A record (the project's temporary folder, or ~/.forger with --all) lets the next run finish an unfinished update. --dry-run prints the steps and changes nothing`,
   run(ctx) {
     return ctx.values.restart && ctx.values.engine === undefined ? restartInstall(ctx) : installOnce.run(ctx);
   },

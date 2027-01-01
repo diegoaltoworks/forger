@@ -11,6 +11,7 @@ export const FLAGS = {
   continuous: {type: 'boolean', default: false},
   detach: {type: 'boolean', default: false},
   restart: {type: 'boolean', default: false},
+  all: {type: 'boolean', default: false},
   'run-update': {type: 'boolean', default: false},
   wait: {type: 'boolean', default: false},
   once: {type: 'boolean', default: false},

@@ -1,20 +1,25 @@
 ---
-description: Update forger - move the machine under running loops, or upgrade one repository's install, settle conflicts and land it by pull request
+description: Update forger - move this project under its running loop, or upgrade one repository's install, settle conflicts and land it by pull request
 disable-model-invocation: true
 allowed-tools: Bash(*), Read, Grep, Glob
 ---
 
 # Update a set-up repository
 
-This brings the machine, or one repository, up to date. It never waives a check
-and never edits a rule. It does not start a loop that was not running.
+This brings the project it runs in up to date. It never waives a check
+and never edits a rule. It does not start a loop that was not running. An agent
+never updates another project: never add `--all`, which is for the owner to run,
+and never pause, restart or change another project's loop or ask for access to it.
 
 Every engine call below runs from the repo root as
 `bun "${FORGER_PLUGIN_ROOT:-$([ -d "$HOME/.forger/engine/plugins/forger" ] && echo "$HOME/.forger/engine/plugins/forger" || echo "${CLAUDE_PLUGIN_ROOT}")}/bin/work.ts" <command>`; call it `work` here.
 
-## 0. Is the machine behind
+## 0. Is this project behind
 
-`work install --restart --dry-run --json`. Read `behind` and `unfinished`.
+`work install --restart --dry-run --json`. Read `behind`, `unfinished` and `blocked`.
+`others` lists the other projects on the machine; each updates itself.
+
+- `blocked` is set: report it as it stands and stop.
 
 - `behind` is `nothing`: say everything is up to date and stop.
 - `behind` is `packs` and `unfinished` is null: only packs are behind. Go to step 1.

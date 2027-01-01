@@ -186,6 +186,14 @@ not only the terminal ones: a `worker_denied` is reported when it happens, and
 repeated denials on one ticket are a sign the ticket needs restating, not a
 worker to retry.
 
+### Another project's loop
+
+A loop is the concern of its own project. A manager never pauses, updates,
+restarts or changes another project's loop, and never asks for access to do so.
+It never names another private project in an issue, a pull request, a commit or
+a changelog. An update it starts is the
+[one-project update](reference/install.md#update-under-a-running-loop).
+
 ## 0. First run: settle the owner's choices
 
 Asked once, written down, refined later (see `05-refining-the-process.md`):
