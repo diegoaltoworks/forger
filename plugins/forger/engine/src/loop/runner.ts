@@ -44,6 +44,7 @@ import {draftAcceptanceRule} from './criteria';
 import {criterionOptions, refuseUncheckable} from './ticket-check';
 import {repoTree} from './ticket-size';
 import {eventLine, parseAllEvents, terminalEvent, type EventExtra, type EventKind, type TerminalEventKind} from './events';
+import {pathCleaner, publicHolder, type LeaseIdentity} from './machine-id';
 import {UNCAUSED, type HaltClearWhy} from './halt-clear';
 import {appendSchedule} from './schedule-log';
 import {fits, limitReason, msToNextDay, spentOn, utcDay} from './spend';
@@ -52,9 +53,7 @@ import type {OpenPrPorts} from './open-pr';
 import type {PhaseClock} from './phases';
 
 /** Who the engine is when it holds the cross-machine lease (ADR 0015). */
-export interface LeaseSettings {
-  self: string;
-  host: string;
+export interface LeaseSettings extends Omit<LeaseIdentity, 'oldHost'>, Partial<Pick<LeaseIdentity, 'oldHost'>> {
   ttlSeconds: number;
 }
 
@@ -212,7 +211,7 @@ export class AutomationRunner {
 
     this.gitRunner = deps.gitRunner;
     this.gitCapture = deps.gitCapture ?? capturing(deps.gitRunner);
-    this.tracker = openTracker(config, this.gitRunner, this.gitCapture);
+    this.tracker = openTracker(config, this.gitRunner, this.gitCapture, pathCleaner(projectRoot));
     this.folderMap = deps.folderMap;
     this.leaseSettings = deps.lease;
     this.pluginRoot = deps.pluginRoot;
@@ -517,14 +516,14 @@ export class AutomationRunner {
     const claim = this.stateStore.claimLease({...settings, now: new Date(this.now()), isAlive: this.isAliveFn});
     if (claim.ok) {
       if (claim.action === 'takeover') {
-        const reason = `took over the lease from ${claim.previousHolder} on ${claim.previousHost}`;
+        const reason = `took over the lease from ${publicHolder(claim.previousHolder)}`;
         this.logger.log('WARN', reason);
         this.emit('lease_takeover', this.store.load().iteration, null, reason);
       }
       return {ok: true};
     }
     return claim.reason === 'held'
-      ? {ok: false, reason: 'held', text: `held by ${claim.holder} until ${claim.expiresAt}`}
+      ? {ok: false, reason: 'held', text: `held by ${publicHolder(claim.holder)} until ${claim.expiresAt}`}
       : {ok: false, reason: 'lost', text: 'the state branch could not be written'};
   }
 

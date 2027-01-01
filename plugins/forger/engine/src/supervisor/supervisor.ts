@@ -106,7 +106,7 @@ export function orient(i: OrientInputs): OrientPlan {
     return {action: 'attach', reason: `a runner is alive (pid ${s.runner.pid})`, anomalies, blockers: [], lease: i.lease ?? null};
   }
   if (lease?.state === 'live_elsewhere') {
-    return {action: 'nothing_to_do', reason: `another machine (${lease.host}) holds the loop lease (${lease.holder}) until ${lease.expires_at}; an engine started here is refused`, anomalies, blockers: [], lease: i.lease ?? null};
+    return {action: 'nothing_to_do', reason: `another machine (${lease.name ?? lease.host}) holds the loop lease (${lease.holder}) until ${lease.expires_at}; an engine started here is refused`, anomalies, blockers: [], lease: i.lease ?? null};
   }
   if (i.remote) {
     return {action: 'nothing_to_do', reason: `git cannot reach the remote (${i.remote.url}); an engine started now would fail`, anomalies, blockers: [], lease: i.lease ?? null};

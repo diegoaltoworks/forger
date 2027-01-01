@@ -51,7 +51,7 @@ A pure function `homeOf(path) -> 'main' | 'state' | 'tracker' | 'local'`, with a
 
 ### 2. Concurrency: a lease, not a pid
 
-The state branch holds `lease.json`: `{holder, host, acquired_at, renewed_at, ttl_seconds}`. Git gives the atomic step for free: a non-forced push is a compare-and-swap, so two engines that both write the lease have exactly one winner, and the loser sees a non-fast-forward and re-reads.
+The state branch holds `lease.json`: `{holder, host, acquired_at, renewed_at, ttl_seconds}`. `host` is a random id of the machine, never its host name, because the branch can be public; an optional `name` holds what the project calls it. Git gives the atomic step for free: a non-forced push is a compare-and-swap, so two engines that both write the lease have exactly one winner, and the loser sees a non-fast-forward and re-reads.
 
 - `decideLease(lease, self, now) -> acquire | renew | refuse | takeover` is pure. A lease is live while `now - renewed_at < ttl_seconds`.
 - The engine renews on every iteration and on a timer inside a long run. An orphaned lease expires after the TTL; the next engine takes it over and the event log records the takeover with the previous holder.

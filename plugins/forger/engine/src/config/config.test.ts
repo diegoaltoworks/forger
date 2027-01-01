@@ -146,6 +146,12 @@ describe('parallelism', () => {
 });
 
 describe('state', () => {
+  test('takes a short host name and refuses anything else', () => {
+    expect(mergeConfig({state: {host_name: 'build box'}}).state).toEqual({home: 'local', branch: 'forger-state', host_name: 'build box'});
+    for (const bad of ['', ' box', 'a:1:b', 'a\nb', 'x'.repeat(65), 7]) {
+      expect(() => mergeConfig({state: {host_name: bad as string}})).toThrow(/state.host_name must be/);
+    }
+  });
   test('defaults to the local home and the forger-state branch', () => {
     expect(mergeConfig({}).state).toEqual({home: 'local', branch: 'forger-state'});
   });

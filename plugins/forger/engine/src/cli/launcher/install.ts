@@ -7,11 +7,11 @@
  */
 
 import {existsSync, readFileSync} from 'fs';
-import {homedir, hostname} from 'os';
+import {homedir} from 'os';
 import {join, resolve, sep} from 'path';
 
 import {loadConfig} from '../../config';
-import {RunnerLock, pidAlive, viewLease} from '../../loop';
+import {RunnerLock, machineProbe, viewLease} from '../../loop';
 import {installedForger, isOlderVersion, parseLock, readEngineVersion} from '../../packs';
 import {exitCodeOf} from '../../ports';
 import {supervisorHolder} from '../../supervisor';
@@ -291,7 +291,7 @@ export function installAll(ctx: CommandContext, tag: string, repos: boolean, onl
     for (const repo of scope.filter(p => namedEngine(p) === null)) {
       try {
         const sub = ctx.at(repo);
-        const holder = supervisorHolder(viewLease(supervisorLeaseStore(sub).readLease(), new Date(), {host: hostname(), isAlive: pidAlive}));
+        const holder = supervisorHolder(viewLease(supervisorLeaseStore(sub).readLease(), new Date(), machineProbe()));
         const ran = readSupervisorEngine(sub);
         if (holder === null || supervisorHead === '' || (ran !== null && ran.version === supervisorHead)) continue;
         rows.push({part: `supervisor ${repo}`, before: ran?.version ?? 'unknown', after: ran?.version ?? 'unknown', todo: `stop the supervisor in ${repo} and run forger supervise again so it runs ${version}`});

@@ -1,9 +1,8 @@
-import {homedir} from 'os';
 import {join} from 'path';
 
 import {MIN_SECRET_LENGTH, execNotify, redact} from '../../adapters';
 import {SECRET_PATTERNS} from '../../checks';
-import {Logger, StatusIssueHalt, eventLine, parseAllEvents, postable, terminalEvent} from '../../loop';
+import {Logger, StatusIssueHalt, eventLine, parseAllEvents, pathCleaner, terminalEvent} from '../../loop';
 import {RESUMED_ITEM, RESUMED_TEXT, tellOwner, tellResumed, type QueuedItem} from '../../supervisor';
 import type {CommandContext} from '../command';
 import {waitingSection} from '../supervisor';
@@ -23,11 +22,12 @@ export function scrubber(ctx: CommandContext, root: string): (text: string) => s
   const env = Object.entries(ctx.deps.env ?? process.env).filter((e): e is [string, string] => e[1] !== undefined);
   const secrets = env.filter(([name]) => SECRET_NAME.test(name)).map(([, value]) => value);
   const others = env.filter(([name]) => !SECRET_NAME.test(name)).map(([, value]) => value);
+  const clean = pathCleaner(root);
   return text =>
     SECRET_PATTERNS.reduce(
       (out, p) => out.replace(new RegExp(p.re.source, `${p.re.flags.replace('g', '')}g`), '[redacted]'),
       // Paths first: the home and working folders are environment values too, and read better relative.
-      redactWords(redact(postable(text, root, homedir()), secrets), others)
+      redactWords(redact(clean(text), secrets), others)
     );
 }
 

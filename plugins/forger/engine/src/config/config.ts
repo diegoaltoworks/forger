@@ -188,9 +188,10 @@ export interface WorkloopConfig {
   /**
    * Where the machine-written loop files live (ADR 0015). `local` keeps them
    * beside the engine; `branch` keeps them on the `branch` of the remote and
-   * makes the engine hold the lease while it runs.
+   * makes the engine hold the lease while it runs. `host_name` is what the lease
+   * calls the machine, beside its random id.
    */
-  state: {home: 'local' | 'branch'; branch: string};
+  state: {home: 'local' | 'branch'; branch: string; host_name?: string};
   /**
    * Paths that stay modified in a checkout without being the worker's doing
    * (local settings, a work order). The dirty-tree check skips them, along
@@ -396,6 +397,9 @@ function validateState(state: WorkloopConfig['state']): void {
   }
   if (typeof state.branch !== 'string' || !/^[A-Za-z0-9._\/-]+$/.test(state.branch) || state.branch.startsWith('-')) {
     throw new Error(`state.branch must be a branch name, got ${JSON.stringify(state.branch)}`);
+  }
+  if (state.host_name !== undefined && (typeof state.host_name !== 'string' || !/^[A-Za-z0-9](?:[A-Za-z0-9 ._-]{0,62}[A-Za-z0-9])?$/.test(state.host_name))) {
+    throw new Error(`state.host_name must be a short name of letters, digits, spaces, dots, dashes and underscores, got ${JSON.stringify(state.host_name)}`);
   }
 }
 

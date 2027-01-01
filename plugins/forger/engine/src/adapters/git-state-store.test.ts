@@ -1,8 +1,9 @@
 import {afterAll, describe, expect, test} from 'bun:test';
 import {existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync} from 'fs';
-import {tmpdir} from 'os';
+import {hostname, tmpdir} from 'os';
 import {join} from 'path';
 
+import {leaseIdentity} from '../loop';
 import {execCapture} from './exec';
 import {gitStateStore as realGitStateStore, type GitStateOptions} from './git-state-store';
 const gitStateStore = (o: Omit<GitStateOptions, 'tmpDir'>) => realGitStateStore({tmpDir: join(o.repo, '.forger', 'tmp'), ...o});
@@ -207,5 +208,42 @@ describe('gitStateStore refused write', () => {
     sh(s.remote, 'printf "#!/bin/sh\\nexit 1\\n" > hooks/pre-receive && chmod +x hooks/pre-receive');
     const store = gitStateStore({repo: a, attempts: 1, identity: () => null});
     expect(() => store.writeState('{}')).toThrow(/could not be read.*scoped identity/);
+  });
+});
+
+describe('what the state branch says about the machine', () => {
+  const everything = (remote: string) =>
+    sh(remote, 'git ls-tree -r --name-only forger-state').split('\n').map(f => sh(remote, `git show forger-state:${f}`)).join('\n');
+
+  test('a pushed lease holds no host name', () => {
+    const s = scene();
+    const {oldHost, ...me} = leaseIdentity('build box');
+    expect(gitStateStore({repo: s.clone('a')}).claimLease({...me, oldHost, ttlSeconds: 900, now: at})).toMatchObject({ok: true});
+    const pushed = everything(s.remote);
+    expect(pushed).toContain('"name": "build box"');
+    expect(pushed).toContain(me.host);
+    expect(pushed).not.toContain(hostname());
+  });
+
+  test('a pushed event holds no home folder or user name', () => {
+    const s = scene();
+    const repo = s.clone('a');
+    const home = '/srv/people/someone';
+    const store = gitStateStore({repo, home});
+    const reason = `cd ${repo}/.forger/worktrees/x; cat ${home}/.cache/y; ls ${repo}\n${home}; ls ${home}/.tool/-srv-people-someone-work`;
+    store.appendEvent(JSON.stringify({reason}), at);
+    store.writeState(JSON.stringify({last_error: reason}));
+    store.claimLease(req('a'));
+    const pushed = everything(s.remote);
+    expect(pushed).not.toContain(repo);
+    expect(pushed).not.toContain('someone');
+    expect(JSON.parse(store.readEvents()).reason).toBe('cd .forger/worktrees/x; cat ~/.cache/y; ls .\n~; ls ~/.tool/~-work');
+  });
+
+  test('a migration seeds the branch without them as well', () => {
+    const s = scene();
+    const repo = s.clone('a');
+    expect(gitStateStore({repo, home: '/srv/people/someone'}).seed({'state.json': `{"e":"${repo}/a /srv/people/someone/b"}`}, 'seed')).toBe(true);
+    expect(everything(s.remote)).toBe('{"e":"a ~/b"}');
   });
 });

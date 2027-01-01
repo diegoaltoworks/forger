@@ -1,8 +1,7 @@
-import {hostname} from 'os';
 import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from 'fs';
 import {join, relative, isAbsolute} from 'path';
 
-import {readBaseSync, conflictAnswer, verdictFile, decideHalt, pidAlive, viewLease, standingHalt, signalStop, parseAllEvents, StatusIssueHalt, requiresVerifyStatus, handedOver, listRepoLabels, loopLabels, missingLabels, readAllVerdicts, failedDeliveries, verdictsHome, setAsideReasons, approvedByOwner, approvedMerges, issueOfTicket, ticketFromBranch, OWNER_REVIEW_LABEL, greenPrs, greenPrLine, sentBackOf, waitsForWorker, recordedDecision, readVerdicts, type GreenPr, type ListedPr} from '../loop';
+import {readBaseSync, conflictAnswer, verdictFile, decideHalt, machineProbe, viewLease, standingHalt, signalStop, parseAllEvents, StatusIssueHalt, requiresVerifyStatus, handedOver, listRepoLabels, loopLabels, missingLabels, readAllVerdicts, failedDeliveries, verdictsHome, setAsideReasons, approvedByOwner, approvedMerges, issueOfTicket, ticketFromBranch, OWNER_REVIEW_LABEL, greenPrs, greenPrLine, sentBackOf, waitsForWorker, recordedDecision, readVerdicts, type GreenPr, type ListedPr} from '../loop';
 import {loopAccounts} from '../config';
 import {VIEWER_COMMAND} from '../backlog';
 import {describeBlocked} from '../backlog';
@@ -166,7 +165,7 @@ export function readOrient(ctx: CommandContext) {
       missing = undefined;
     }
   }
-  const lease = viewLease(ctx.stateStore.readLease(), new Date(), {host: hostname(), isAlive: pidAlive});
+  const lease = viewLease(ctx.stateStore.readLease(), new Date(), machineProbe());
   const events = parseAllEvents(ctx.stateStore.readEvents());
   const plan = orientPlan({
     stopped: signalStop(events),

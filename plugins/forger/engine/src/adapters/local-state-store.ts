@@ -9,7 +9,7 @@ import {appendFileSync, existsSync, readFileSync, unlinkSync, writeFileSync} fro
 import {dirname, join} from 'path';
 
 import type {WorkloopConfig} from '../config';
-import {decideLease, leaseFor} from '../loop';
+import {decideLease, leaseFor, probeOf} from '../loop';
 import type {LeaseClaim, LeaseRequest, StateStore} from '../ports';
 
 export interface LocalStatePaths {
@@ -35,7 +35,7 @@ export function localStateStore(paths: LocalStatePaths): StateStore {
     readEvents: () => (existsSync(paths.events) ? readFileSync(paths.events, 'utf-8') : ''),
     claimLease(req: LeaseRequest): LeaseClaim {
       const existing = readJson(paths.lease);
-      const decision = decideLease(existing, req.self, req.now, req.isAlive && {host: req.host, isAlive: req.isAlive});
+      const decision = decideLease(existing, req.self, req.now, probeOf(req));
       if (decision.action === 'refuse') {
         return {ok: false, reason: 'held', holder: decision.holder, expiresAt: decision.expiresAt};
       }

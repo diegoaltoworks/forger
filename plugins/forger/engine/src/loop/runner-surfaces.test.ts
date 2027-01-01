@@ -135,7 +135,7 @@ describe('watch mode', () => {
 });
 
 describe('the lease timer', () => {
-  const held = {ok: false, reason: 'held', holder: 'other:1:ab', expiresAt: '2026-01-01T00:15:00.000Z'} as const;
+  const held = {ok: false, reason: 'held', holder: 'm-0123456789abcdef:1:ab', expiresAt: '2026-01-01T00:15:00.000Z'} as const;
 
   test('renews at a third of the TTL, and a lease taken by another engine stops the loop before a worker starts', async () => {
     const timer = handTimer();
@@ -160,7 +160,7 @@ describe('the lease timer', () => {
     expect(timer.timers[0]!.stopped).toBe(true);
     expect(claims).toBe(2);
     expect(workers).toBe(0);
-    expect(t.text()).toContain('held by other:1:ab until 2026-01-01T00:15:00.000Z. Stopping.');
+    expect(t.text()).toContain('held by m-0123456789abcdef:1:ab until 2026-01-01T00:15:00.000Z. Stopping.');
   });
 
   test('a lease lost while parallel workers run aborts them', async () => {

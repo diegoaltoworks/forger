@@ -3,6 +3,7 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, 
 import {hostname, tmpdir} from 'os';
 import {basename, join, resolve} from 'path';
 
+import {machineId} from '../../loop';
 import type {CliDeps} from '../command';
 import {main} from '../main';
 
@@ -143,7 +144,7 @@ describe('supervise --detach', () => {
     let spawns = 0;
     const {errors, code} = await cli(['supervise', '--repos', `${free},${held}`, '--detach'], {spawnSession: () => ++spawns, platform: 'darwin'});
     expect(spawns).toBe(0);
-    expect(errors).toContain(`a supervisor already holds ${basename(held)}, pid ${process.pid} on ${hostname()}`);
+    expect(errors).toContain(`a supervisor already holds ${basename(held)}, pid ${process.pid} on ${machineId()}`);
     expect(code).toBe(1);
   });
 

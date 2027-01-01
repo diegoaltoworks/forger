@@ -3,6 +3,7 @@ import {mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync,
 import {homedir, hostname, tmpdir} from 'os';
 import {join} from 'path';
 
+import {machineId} from '../../loop';
 import type {CliDeps} from '../command';
 import {main} from '../main';
 
@@ -113,7 +114,7 @@ describe('a held loop', () => {
     hold(root, process.pid);
     for (const command of ['status', 'orient']) {
       const held = await read(command);
-      expect(held.json.supervisor).toEqual({pid: process.pid, host: hostname()});
+      expect(held.json.supervisor).toEqual({pid: process.pid, host: machineId()});
       expect(held.text).toContain(`supervisor: holds this loop, pid ${process.pid}`);
     }
     // A lease left by a dead process holds nothing.

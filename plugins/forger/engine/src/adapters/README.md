@@ -45,7 +45,8 @@ world, and is tested against real processes.
 - `git-state-store.ts` - the `StateStore` over the state branch. Reads and
   writes use git plumbing and a private ref, so HEAD and the working tree never
   move. A write is a non-forced push. It retries a bounded number of times on
-  a fresh read. A lease that cannot be written is lost.
+  a fresh read. A lease that cannot be written is lost. A push
+  first takes the machine's folders out of each text.
 
 ## Entry point
 
