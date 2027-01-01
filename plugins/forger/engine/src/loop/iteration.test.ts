@@ -1,11 +1,12 @@
 import {afterEach, describe, expect, test} from 'bun:test';
-import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'fs';
+import {appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
 
 import {type BacklogData, backlogFrom} from '../backlog';
 import {localStateFor, memoryStateStore} from '../adapters';
 import {mergeConfig} from '../config';
+import {eventLine, parseAllEvents, terminalEvent} from './events';
 import {keepsWork} from './iteration';
 import {AutomationRunner} from './runner';
 
@@ -95,5 +96,110 @@ describe('keepsWork', () => {
     expect(keepsWork({merged: true, status: 'success'})).toBe(false);
     expect(keepsWork({merged: false, status: 'set-aside'})).toBe(true);
     expect(keepsWork({merged: false, status: 'conflict'})).toBe(false);
+  });
+});
+
+/** Two owner-reviews tickets; the worker of the first run of a ticket opens its PR, a later one finds it and never leaves base. */
+function ownerReviewLoop(opts: {labelsLost?: boolean} = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'forger-iteration-'));
+  dirs.push(root);
+  const config = mergeConfig({tracker: {kind: 'github', label: 'ready-for-agent'}});
+  const body = '## Merge\n\nowner reviews\n';
+  const labelled = new Set<string>();
+  const load = (): BacklogData => ({
+    features: Object.fromEntries(['issue-5', 'issue-6'].map((id, i) => [id, {priority: `P${i}`, status: labelled.has(id) ? 'owner_review' : 'not_started', body}])),
+  });
+  const opened: string[] = [];
+  const worked: string[] = [];
+  const pr = {state: 'OPEN', conclusion: 'SUCCESS', verify: 'SUCCESS'};
+  let branch = 'main';
+  const git = (cmd: string): string => {
+    const label = /^gh issue edit (\d+) --add-label 'owner-review'/.exec(cmd);
+    if (label && !opts.labelsLost) labelled.add(`issue-${label[1]}`);
+    if (cmd.startsWith('gh issue view')) return '';
+    if (cmd === "git rev-parse 'origin/main'") return 'aaa';
+    if (cmd === 'git branch --show-current') return branch;
+    if (cmd.startsWith('git ls-remote --heads origin')) return 'ccc';
+    const view = /^gh pr view (\S+) --json number,state/.exec(cmd);
+    const number = view ? Number(view[1]?.replace('feat/issue-', '')) % 70 : 0;
+    if (!view || !opened.includes(`issue-${number}`)) return '';
+    return JSON.stringify({
+      number: 70 + number,
+      state: pr.state,
+      headRefOid: `h${number}`,
+      statusCheckRollup: [
+        {__typename: 'CheckRun', name: 'gates', status: 'COMPLETED', conclusion: pr.conclusion},
+        ...(pr.verify === '' ? [] : [{__typename: 'StatusContext', context: 'forger/verify', state: pr.verify}]),
+      ],
+    });
+  };
+  const runner = new AutomationRunner(root, config, backlogFrom(load, config), {
+    stateStore: localStateFor(root, config),
+    gitRunner: git,
+    agent: {
+      run: async o => {
+        const ticket = /issue-[56]/.exec(o.env?.FORGER_TICKET ?? '')?.[0] ?? '';
+        worked.push(ticket);
+        branch = opened.includes(ticket) ? 'main' : `feat/${ticket}`;
+        if (!opened.includes(ticket)) opened.push(ticket);
+        return {exitCode: 0, signal: null, output: '<process>complete</process>', timedOut: false};
+      },
+    },
+  });
+  const state = () => JSON.parse(readFileSync(join(root, config.paths.state), 'utf-8'));
+  const events = () => parseAllEvents(readFileSync(join(root, config.paths.events), 'utf-8'));
+  /** What `send-back` does to the event file and the ticket's label. */
+  const sendBack = (ticket: string, number: number): void => {
+    appendFileSync(join(root, config.paths.events), eventLine(terminalEvent('sent_back', 0, ticket, `PR #${number}: the wording is wrong`, new Date(), {head: 'h5'})));
+    labelled.delete(ticket);
+  };
+  return {runner, state, events, worked, pr, sendBack};
+}
+
+describe('a ticket handed to the owner', () => {
+  test('the iteration after an owner-review hand-off picks a different ticket', async () => {
+    const loop = ownerReviewLoop();
+    await loop.runner.runIteration(1);
+    expect(loop.state().status).toBe('owner-review');
+    await loop.runner.runIteration(2);
+    expect(loop.worked).toEqual(['issue-5', 'issue-6']);
+    expect(loop.state()).toMatchObject({consecutive_failures: 0, failed_iterations: 0, owner_review_tasks: ['issue-5', 'issue-6']});
+  });
+
+  test('a run on a ticket already handed to the owner is neutral and leaves the failure counter unchanged', async () => {
+    const loop = ownerReviewLoop({labelsLost: true});
+    await loop.runner.runIteration(1);
+    await loop.runner.runIteration(2);
+    expect(loop.worked).toEqual(['issue-5', 'issue-5']);
+    expect(loop.state()).toMatchObject({status: 'owner-review', consecutive_failures: 0, failed_iterations: 0, set_aside_tasks: []});
+    expect(loop.events().filter(e => e.event === 'owner_review')).toHaveLength(1);
+  });
+
+  test('runs that keep finding a handed-over ticket still count as a stall, so the loop ends', async () => {
+    const loop = ownerReviewLoop({labelsLost: true});
+    await loop.runner.runIteration(1);
+    await loop.runner.runIteration(2);
+    await loop.runner.runIteration(3);
+    expect(loop.state()).toMatchObject({status: 'owner-review', stall_count: 2});
+  });
+
+  test('a handed-over pull request that closed, went red or lost its verdict does not hide a failure', async () => {
+    for (const change of [{state: 'CLOSED'}, {conclusion: 'FAILURE'}, {verify: ''}]) {
+      const loop = ownerReviewLoop({labelsLost: true});
+      await loop.runner.runIteration(1);
+      Object.assign(loop.pr, change);
+      await loop.runner.runIteration(2);
+      expect(loop.state()).toMatchObject({status: 'failed', consecutive_failures: 1});
+    }
+  });
+
+  test('a ticket the owner sent back can be picked again', async () => {
+    const loop = ownerReviewLoop();
+    await loop.runner.runIteration(1);
+    loop.sendBack('issue-5', 75);
+    await loop.runner.refreshBacklog();
+    await loop.runner.runIteration(2);
+    expect(loop.worked).toEqual(['issue-5', 'issue-5']);
+    expect(loop.state()).toMatchObject({status: 'failed', consecutive_failures: 1});
   });
 });

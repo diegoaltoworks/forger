@@ -56,6 +56,11 @@ export interface RunFacts {
   verdict: Decision | null;
   /** The ticket says the owner merges it (see owner-review.ts). */
   ownerReviews?: boolean;
+  /**
+   * The PR an earlier run handed to the owner, read for a run that left no PR
+   * of its own, with the verdict for its head. Null or absent when there is none.
+   */
+  handedOver?: {pr: PrFact; verdict: Decision | null} | null;
   /** The worker's complete conflict block, when it stopped on one. */
   conflictStop?: Conflict | null;
   /** Why the loop halts: the run's `verify` or `merge` was refused for a changed engine. Null or absent when it was not. */
@@ -75,6 +80,8 @@ export interface Outcome {
   approvedPr?: number;
   /** The PR left open for the owner; set with the `owner-review` status. */
   ownerReviewPr?: number;
+  /** The PR was already with the owner before this run, so the run is no progress and no new hand-over. */
+  alreadyWithOwner?: boolean;
   /** The terminal event the halt is recorded as; the runner's default when absent. */
   haltKind?: TerminalEventKind;
   /** The conflict the halt reports; the iteration posts it on the issue. */
@@ -140,6 +147,11 @@ function offPick(f: RunFacts): boolean {
   return f.enginePick !== null && f.ticket !== null && f.ticket !== f.enginePick;
 }
 
+/** An open PR with nothing left for a worker to do: its checks allow a merge and its head is verified. */
+function awaitsOwner(pr: PrFact | null, verdict: Decision | null): pr is PrFact {
+  return pr !== null && pr.state === 'OPEN' && pr.checks_ok && verdict === 'pass';
+}
+
 export function decideOutcome(f: RunFacts): Outcome {
   const red = f.merged ? redMerge(f.pr, f.baseBranch) : null;
   if (red) {
@@ -175,7 +187,7 @@ export function decideOutcome(f: RunFacts): Outcome {
 
   // The worker did all it could: gates green, verdict passing, PR open. The
   // merge is the owner's, so the loop goes on to the next ticket.
-  if (!f.merged && f.ownerReviews && f.pr && f.pr.state === 'OPEN' && f.pr.checks_ok && f.verdict === 'pass') {
+  if (!f.merged && f.ownerReviews && awaitsOwner(f.pr, f.verdict)) {
     return {
       status: 'owner-review',
       result: 'neutral',
@@ -252,6 +264,21 @@ export function decideOutcome(f: RunFacts): Outcome {
   if (f.backlogCompleted && f.ticket) {
     const reason = divergence(f);
     return {...failure('failed', reason), halt: reason};
+  }
+
+  // The pick slipped through to a ticket that waits for the owner, and the
+  // worker rightly did nothing: the run says nothing against the ticket.
+  if (f.ownerReviews && f.handedOver && awaitsOwner(f.handedOver.pr, f.handedOver.verdict)) {
+    return {
+      status: 'owner-review',
+      result: 'neutral',
+      merged: false,
+      error: null,
+      warning: `"${f.ticket}" was picked again while PR #${f.handedOver.pr.number} is open for the owner to merge`,
+      halt: null,
+      ownerReviewPr: f.handedOver.pr.number,
+      alreadyWithOwner: true,
+    };
   }
 
   if (f.claim === 'stop' && f.conflictStop) {

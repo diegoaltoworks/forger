@@ -12,7 +12,7 @@ import type {PrFact} from '../pr-checks';
 import {decideOutcome, type RunFacts} from '../outcome';
 import {AutomationRunner} from '../runner';
 import type {Decision} from '../verdict';
-import {beforeWorker, greenPrLine, greenPrs, logTail, openPrMove, sentBackOf, verdictSinceSendBack, type FoundPr, type OpenPrPorts} from '.';
+import {beforeWorker, greenPrLine, greenPrs, handedOverPr, logTail, openPrMove, sentBackOf, verdictSinceSendBack, type FoundPr, type OpenPrPorts} from '.';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -312,6 +312,15 @@ describe('a sent back pull request', () => {
     expect(sentBackOf(events, 'another')).toBeNull();
     for (const event of ['owner_review', 'merged', 'owner_merged']) {
       expect(sentBackOf([...events, {event, ticket: 'the_ticket', reason: 'PR #75'}], 'the_ticket')).toBeNull();
+    }
+  });
+
+  test('a hand-over names its pull request until a send-back or a merge closes it', () => {
+    const handed = {event: 'owner_review', ticket: 'the_ticket', reason: 'PR #75'};
+    expect(handedOverPr([...events, handed], 'the_ticket')).toBe(75);
+    expect(handedOverPr([handed], 'another')).toBeNull();
+    for (const event of ['sent_back', 'merged', 'owner_merged']) {
+      expect(handedOverPr([handed, {event, ticket: 'the_ticket', reason: 'PR #75'}], 'the_ticket')).toBeNull();
     }
   });
 

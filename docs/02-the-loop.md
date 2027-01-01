@@ -207,7 +207,9 @@ An `owner reviews` ticket is built, gated and verified on the criteria machines
 can check, and its PR is opened but not merged: `merge` refuses it. The engine
 labels the PR and the issue `owner-review`, records an `owner_review` event and
 picks the next ticket, so the loop does not halt on a judgement only the owner
-can make. A ticket blocked by it stays blocked until the PR merges. When the
+can make. If such a ticket is picked again while its PR is open, green and
+verified, the run does not count as a failure. It does count towards a stall, so a
+loop that only finds finished work still ends. A ticket blocked by it stays blocked until the PR merges. When the
 owner merges, the issue closes and the engine counts the ticket completed on a
 later iteration.
 

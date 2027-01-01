@@ -51,10 +51,24 @@ export interface SentBack {
   head?: string | undefined;
 }
 
-/** The ticket's send-back that no later hand-over or merge has closed; null when there is none. */
-export function sentBackOf(events: {event: string; ticket: string | null; reason: string | null; head?: string | undefined}[], ticket: string): SentBack | null {
+type OwnerEvent = {event: string; ticket: string | null; reason: string | null; head?: string | undefined};
+
+/** The last event that says whether the ticket is with the owner or with the loop. */
+function lastOwnerEvent(events: OwnerEvent[], ticket: string): OwnerEvent | undefined {
   const closing = ['sent_back', 'owner_review', 'merged', 'owner_merged'];
-  const last = events.findLast(e => e.ticket === ticket && closing.includes(e.event));
+  return events.findLast(e => e.ticket === ticket && closing.includes(e.event));
+}
+
+/** The pull request the ticket was handed to the owner with, when no later send-back or merge has closed the hand-over; null otherwise. */
+export function handedOverPr(events: OwnerEvent[], ticket: string): number | null {
+  const last = lastOwnerEvent(events, ticket);
+  const pr = last?.event === 'owner_review' ? /^PR #(\d+)$/.exec(last.reason ?? '') : null;
+  return pr ? Number(pr[1]) : null;
+}
+
+/** The ticket's send-back that no later hand-over or merge has closed; null when there is none. */
+export function sentBackOf(events: OwnerEvent[], ticket: string): SentBack | null {
+  const last = lastOwnerEvent(events, ticket);
   if (last?.event !== 'sent_back') return null;
   return {why: (last.reason ?? '').replace(/^PR #\d+: /, ''), head: last.head};
 }

@@ -59,6 +59,15 @@ describe('the owner-review outcome', () => {
     expect(decideOutcome({...facts, verdict: 'block'}).status).not.toBe('owner-review');
     expect(decideOutcome({...facts, pr: {...open, checks: 'failure', checks_ok: false}}).status).not.toBe('owner-review');
   });
+  test('a re-pick of a ticket already with the owner is neutral, whatever the worker claimed', () => {
+    const again: RunFacts = {...facts, pushed: false, branch: null, pr: null, verdict: null, handedOver: {pr: open, verdict: 'pass'}};
+    for (const claim of ['complete', 'stop', null] as const) {
+      expect(decideOutcome({...again, claim})).toMatchObject({status: 'owner-review', result: 'neutral', ownerReviewPr: 9, alreadyWithOwner: true});
+    }
+    expect(decideOutcome({...again, infraError: 'no network'})).toMatchObject({status: 'error', halt: 'no network'});
+    expect(decideOutcome({...again, declined: 'issue-5'}).status).toBe('declined');
+    expect(decideOutcome({...again, ownerReviews: false}).result).toBe('failure');
+  });
   test('a when-green ticket left unmerged is still a failure', () => {
     expect(decideOutcome({...facts, ownerReviews: false, pr: {...open, checks: 'failure', checks_ok: false}})).toMatchObject({status: 'failed', result: 'failure'});
     expect(decideOutcome({...facts, ownerReviews: false, pushed: false, pr: null})).toMatchObject({status: 'failed', result: 'failure'});
