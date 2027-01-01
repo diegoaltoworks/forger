@@ -334,3 +334,4 @@
 {"event":"waiting_for_verify","at":"2027-01-01T21:05:42.287Z","iteration":601,"ticket":"issue-1052","reason":"PR #1086","head":"c854c670163643656e7ecf3368513e42322d4c15"}
 {"event":"picked","at":"2027-01-01T21:06:15.364Z","iteration":602,"ticket":"issue-1052","reason":null,"commands":"engine"}
 {"event":"merged","at":"2027-01-01T21:09:03.938Z","iteration":602,"ticket":"issue-1052","reason":null}
+{"event":"completed","at":"2027-01-01T21:09:21.282Z","iteration":602,"ticket":null,"reason":null}
