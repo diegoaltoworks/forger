@@ -3,6 +3,7 @@ import {mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync} from 'fs';
 import {hostname, tmpdir} from 'os';
 import {join} from 'path';
 
+import type {CliDeps} from '../command';
 import {main} from '../main';
 
 const dirs: string[] = [];
@@ -26,12 +27,15 @@ function heldLoop(engine: {pid: number; version: string}): string {
   return root;
 }
 
+// The host's own scope would add its warning: the lease's holder is this process.
+const NO_SCOPE: CliDeps = {service: () => ({exitCode: 1, stdout: '', stderr: ''})};
+
 async function status(root: string): Promise<{anomalies: string[]}> {
   process.chdir(root);
   const lines: string[] = [];
   const log = spyOn(console, 'log').mockImplementation((...a: unknown[]) => void lines.push(a.join(' ')));
   try {
-    await main(['status', '--json']);
+    await main(['status', '--json'], NO_SCOPE);
   } finally {
     log.mockRestore();
   }
