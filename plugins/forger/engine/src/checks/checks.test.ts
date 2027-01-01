@@ -8,6 +8,7 @@ import {claudeHarness} from '../adapters';
 import type {TicketFacts} from '../catalogue';
 import {buildReport, checksToRun, CHECKS, formatReport, runChecks, ticketLookup, type CheckContext} from './checks';
 import {formatSummary} from './ci';
+import {MissingInputError} from './gaps';
 import {project} from './workflows/test-project';
 import type {LoadedPack} from '../packs';
 import {UiInfrastructureError, type AccessibilityAuditor, type CommandRunner, type SpecProvider, type Tracker} from '../ports';
@@ -383,5 +384,29 @@ describe('the ci check by its id', () => {
   test('reads the project it is given', async () => {
     const p = project({'.nvmrc': '20.11.1\n'});
     expect(await check('ci')({projectRoot: p.root, run: p.run})).toMatchObject({findings: []});
+  });
+});
+
+describe('a check whose input report is not written yet', () => {
+  const pluginRoot = join(import.meta.dir, '../../..');
+  const testing = JSON.stringify({test_paths: ['**/*.test.*'], integration_paths: [], network_modules: [], runtime_calls: [], coverage_report: 'coverage/lcov.info', coverage_baseline: '.forger/coverage-baseline.json'});
+  const root = () => project({'.forger/forger.lock.json': JSON.stringify({forger: '0.0.0', ...lock('testing')}), '.forger/testing.json': testing, 'a.ts': ''}).root;
+  const git =
+    (subject: string): CommandRunner =>
+    cmd =>
+      cmd.startsWith('git merge-base') ? 'abc123' : cmd.startsWith('git log') ? subject : cmd.startsWith('git diff') ? 'M\ta.ts' : '';
+
+  test('stops the run with its own error, never a pass', async () => {
+    await expect(runChecks(root(), pluginRoot, git('feat: a'))).rejects.toBeInstanceOf(MissingInputError);
+  });
+
+  test('beside a fault, the report fails and names the check that did not run', async () => {
+    const dir = root();
+    writeFileSync(join(dir, '.forger', 'waivers.json'), JSON.stringify({waivers: [{...waiver, opinion: 'testing.coverage-ratchet'}]}));
+    const r = await runChecks(dir, pluginRoot, git('fix: a'));
+    expect(r.staleWaivers).toEqual([]);
+    expect(r.ok).toBe(false);
+    expect(r.notRun?.map(n => n.check)).toEqual(['coverage']);
+    expect(formatReport(r)).toContain('coverage: not run: Coverage report coverage/lcov.info not found');
   });
 });

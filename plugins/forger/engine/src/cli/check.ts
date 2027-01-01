@@ -2,6 +2,8 @@ import {
   formatReport as formatCheckReport,
   formatSummary,
   formatViolations,
+  MissingInputError,
+  MISSING_INPUT_EXIT,
   runArchCheck,
   runChecks,
   ticketLookup,
@@ -63,6 +65,8 @@ function checkWorker(env: Record<string, string | undefined>): {ticket: string; 
   const n = Number(env[WORKER_ITERATION_VAR]);
   return ticket ? {ticket, iteration: Number.isInteger(n) && n >= 0 ? n : 0} : null;
 }
+
+const exitOf = (e: unknown): number => (e instanceof MissingInputError ? MISSING_INPUT_EXIT : 1);
 
 const SINGLE = {hooks: (root: string) => runHooksCheck(root, harnessOfRoot(root)), docs: (root: string, run: CommandRunner, tracker: () => Tracker, help: Record<string, string>) => runDocsCheck(root, run, undefined, ticketLookup(tracker()), help), arch: runArchCheck, decisions: runDecisionsCheck, guards: (root: string, run: CommandRunner, tracker: () => Tracker) => runGuardsCheck(root, run, tracker()), tests: runTestsCheck, coverage: runCoverageCheck, ui: runUiCheck};
 
@@ -145,7 +149,7 @@ export const check: Command = {
         if (warning) ctx.err(warning);
       } catch (e) {
         ctx.err((e as Error).message);
-        ctx.setExitCode(1);
+        ctx.setExitCode(exitOf(e));
       }
       return;
     }
@@ -420,7 +424,7 @@ export const check: Command = {
       violations = applyWaivers(found, loadWaivers(projectRoot)).violations;
     } catch (e) {
       ctx.err((e as Error).message);
-      ctx.setExitCode(1);
+      ctx.setExitCode(exitOf(e));
       return;
     }
     ctx.out(values.json ? JSON.stringify(violations) : formatViolations(violations, positionals[1]));

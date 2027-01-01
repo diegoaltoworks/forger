@@ -4,6 +4,7 @@
  * never got that far is told apart from a check that failed.
  */
 
+import {MISSING_INPUT_EXIT} from '../../checks';
 import type {CopyCommand} from '../copy-command';
 import type {CheckedEntry, Criterion} from '../verdict';
 import {quote} from '../worktree';
@@ -29,7 +30,8 @@ function cannotRun(c: Criterion, check: ForgerCheck, why: string): CheckedEntry 
   return {criterion: c.id, verdict: 'cannot_tell', missing: 'infra', evidence: [], demoted: `the command \`${check.written}\` could not run: ${why}`};
 }
 
-export async function runForgerCheck(c: Criterion, check: ForgerCheck, run: CheckRun): Promise<CheckedEntry> {
+/** Null when the check's input report is not written yet, which leaves the criterion to the verifier. */
+export async function runForgerCheck(c: Criterion, check: ForgerCheck, run: CheckRun): Promise<CheckedEntry | null> {
   const script = check.script ?? run.engine;
   if (!script) return cannotRun(c, check, 'the path of this engine is not known');
   const missing = quote(`no engine at ${script}`);
@@ -40,6 +42,7 @@ export async function runForgerCheck(c: Criterion, check: ForgerCheck, run: Chec
   const code = Number(status);
   const said = tail(output.replace(EXIT, ''));
   if (code === 0) return {criterion: c.id, verdict: 'met', evidence: [{kind: 'command', ref: check.written}]};
+  if (code === MISSING_INPUT_EXIT) return null;
   // 126 and above is the shell or a signal, not the check's own answer
   if (code >= 126 || MISSING_MODULE.test(said)) return cannotRun(c, check, `exit ${code}${said ? `: ${said}` : ''}`);
   return {criterion: c.id, verdict: 'not_met', evidence: [{kind: 'command', ref: `${check.written}: exit ${code}${said ? `: ${said}` : ''}`}]};

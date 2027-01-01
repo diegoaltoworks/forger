@@ -10,6 +10,7 @@ import {basename, dirname, join} from 'path';
 
 import {loadConfig} from '../../config';
 import {parseNameStatus} from '../decisions';
+import {MissingInputError} from '../gaps';
 import {mergeBase} from '../merge-base';
 import type {CommandRunner} from '../../ports';
 import {
@@ -68,7 +69,7 @@ function readBaseline(projectRoot: string, config: TestingConfig): Baseline | nu
 function coverageFiles(projectRoot: string, config: TestingConfig): FileCoverage[] {
   return config.coverage_report.flatMap(report => {
     const path = join(projectRoot, report);
-    if (!existsSync(path)) throw new Error(`Coverage report ${report} not found; run the tests with lcov coverage first`);
+    if (!existsSync(path)) throw new MissingInputError(`Coverage report ${report} not found; run the tests with lcov coverage first`);
     const folder = dirname(path);
     return parseLcovFiles(readFileSync(path, 'utf-8'), basename(folder) === 'coverage' ? dirname(folder) : folder, projectRoot);
   });

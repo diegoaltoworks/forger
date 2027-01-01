@@ -200,7 +200,9 @@ criterion is only that command in backticks followed by "exits 0", "passes" or
 copy. Exit 0 is `met`, and a failing check is `not_met` with its exit code. If
 the command cannot run, the criterion is `cannot_tell` with `missing: infra`,
 and the verdict names the command and the reason. The verifier model does not
-judge these criteria. A command that a successful check of `verify.ci_proves`
+judge these criteria. A check that stops because its input report is missing,
+such as `check coverage` before the tests have run, exits 3. That criterion is
+left to the verifier. A command that a successful check of `verify.ci_proves`
 already proves is not run again.
 
 The criterion "Gates green" is not put to the model. The engine decides it from
