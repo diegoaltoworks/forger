@@ -36,6 +36,13 @@ export function updateBranch(run: CommandRunner, capture: CapturingRunner, pr: n
   return {updated: false, reason: `its branch could not be updated from ${baseBranch}: ${said}`};
 }
 
+export interface HeadChecks {
+  checks: ChecksConclusion;
+  failing_checks: string[];
+  /** The head that replaced the old one; absent when it was not seen. */
+  head?: string;
+}
+
 export interface WaitOptions {
   timeoutMs: number;
   pollMs?: number;
@@ -43,13 +50,13 @@ export interface WaitOptions {
 }
 
 /** `pending` at the limit also covers a head that never moved: the old head's checks say nothing about the update. */
-export async function waitForNewHead(read: () => PrFact | null, from: string, opts: WaitOptions): Promise<{checks: ChecksConclusion; failing_checks: string[]}> {
+export async function waitForNewHead(read: () => PrFact | null, from: string, opts: WaitOptions): Promise<HeadChecks> {
   const pollMs = opts.pollMs ?? 10_000;
   const sleep = opts.sleep ?? (ms => new Promise<void>(r => setTimeout(r, ms)));
   for (let waited = 0; ; waited += pollMs) {
     const pr = read();
-    if (pr?.head && pr.head !== from && pr.checks !== 'pending') return {checks: pr.checks, failing_checks: pr.failing_checks};
-    if (waited >= opts.timeoutMs) return {checks: 'pending', failing_checks: []};
+    if (pr?.head && pr.head !== from && pr.checks !== 'pending') return {checks: pr.checks, failing_checks: pr.failing_checks, head: pr.head};
+    if (waited >= opts.timeoutMs) return {checks: 'pending', failing_checks: [], ...(pr?.head && pr.head !== from ? {head: pr.head} : {})};
     await sleep(pollMs);
   }
 }

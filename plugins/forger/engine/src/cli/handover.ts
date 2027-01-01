@@ -11,7 +11,7 @@ export const handover: Command = {
                    exit 1 on a hand-over). --list reports the tickets handed over`,
   run(ctx) {
     const {values, config, projectRoot} = ctx;
-    const dir = verdictsHome(ctx.run(), projectRoot, config.paths.verdicts);
+    const dir = verdictsHome(ctx.run(), projectRoot);
     const max = config.limits.maxVerifyRounds;
     const json = !!values.json;
 

@@ -9,9 +9,10 @@ const gitStateStore = (o: Omit<GitStateOptions, 'tmpDir'>) => realGitStateStore(
 import {renderHookPolicy} from '../hooks';
 import {HOOK_COMMAND_LINE} from '../packs';
 import {mergeConfig} from '../config';
-import {eventLine, parseWatchedEvents, terminalEvent, workerEnv} from '../loop';
+import {eventLine, parseWatchedEvents, terminalEvent} from '../loop';
 import {contextFor, entry, findProjectRoot, main, unexpectedError} from './main';
 import type {CommandRunner} from '../ports';
+import {sealRecord, verdictsFolder, type VerdictRecord} from '../loop';
 
 const dirs: string[] = [];
 const startCwd = process.cwd();
@@ -658,6 +659,27 @@ describe('setup and branch protection', () => {
     expect(await capture(['setup', '--protect'], run)).toContain('changed  main now requires forger/verify');
   });
 
+  test('setup --protect binds the check to the GitHub App, and says when the app id is missing', async () => {
+    const root = inRepo();
+    mkdirSync(join(root, '.forger'));
+    writeFileSync(join(root, '.forger', 'workloop.config.json'), JSON.stringify({base_branch: 'main', tracker: {kind: 'github'}, credentials: {github: {source: 'app'}}}));
+    const variable = mergeConfig({}).credentials.github.app_id_variable;
+    const calls: string[] = [];
+    const before = process.env[variable];
+    try {
+      delete process.env[variable];
+      const missing = JSON.parse(await capture(['setup', '--json', '--protect'], onBranch('forger-setup', calls)));
+      expect(missing.verify_check).toEqual({required: false, added: false, error: `${variable} holds no GitHub App id to bind the check to`});
+      expect(calls.some(c => c.includes('/protection'))).toBe(false);
+      process.env[variable] = '42';
+      await capture(['setup', '--json', '--protect'], onBranch('forger-setup', calls));
+      expect(calls.some(c => c.includes('/protection') && c.includes('42'))).toBe(true);
+    } finally {
+      if (before === undefined) delete process.env[variable];
+      else process.env[variable] = before;
+    }
+  });
+
   test('setup --protect says what it could not change and why', async () => {
     inRepo();
     const run: CommandRunner = cmd => {
@@ -928,11 +950,12 @@ describe('supervisor commands', () => {
   });
 
   /** A PR with a passing verdict for its head, open until the command merges it unless `state` says it already was. */
-  async function mergeOf(env: Record<string, string>, state: 'OPEN' | 'MERGED' = 'OPEN') {
+  async function mergeOf(env: Record<string, string>, state: 'OPEN' | 'MERGED' = 'OPEN', change: (r: VerdictRecord) => VerdictRecord = r => r) {
     const root = projectWith({a: {status: 'not_started'}});
-    const verdicts = join(root, mergeConfig({}).paths.verdicts);
+    const verdicts = verdictsFolder(root);
     mkdirSync(verdicts, {recursive: true});
-    writeFileSync(join(verdicts, 'pr-9-abc.json'), JSON.stringify({pr: 9, head: 'abc', decision: 'pass', entries: []}));
+    const record = sealRecord({pr: 9, head: 'abc', base: 'main', ticket: 'a', verifier: 'm', decision: 'pass', entries: [], problems: [], at: '2026-01-01T00:00:00Z'});
+    writeFileSync(join(verdicts, 'pr-9-abc.json'), JSON.stringify(change(record)));
     process.chdir(root);
     const run: CommandRunner = cmd => {
       if (cmd.startsWith('gh pr merge')) state = 'MERGED';
@@ -943,7 +966,7 @@ describe('supervisor commands', () => {
     };
     const out = JSON.parse(await capture(['merge', '--pr', '9', '--json'], run, undefined, undefined, env));
     const file = join(root, '.forger', 'events.jsonl');
-    return {merged: out.merged as boolean, events: existsSync(file) ? parseWatchedEvents(readFileSync(file, 'utf-8')) : []};
+    return {merged: out.merged as boolean, reason: out.reason as string | null, events: existsSync(file) ? parseWatchedEvents(readFileSync(file, 'utf-8')) : []};
   }
 
   test('merge run outside an engine records an owner_merged event', async () => {
@@ -952,37 +975,35 @@ describe('supervisor commands', () => {
     expect(events).toMatchObject([{event: 'owner_merged', ticket: 'a', reason: 'PR #9'}]);
   });
 
-  test("merge run by the engine's worker records no owner_merged event", async () => {
-    expect(await mergeOf(workerEnv('a', 1))).toEqual({merged: true, events: []});
+  test('merge refuses a verdict the engine did not record', async () => {
+    const {seal: _, ...bare} = sealRecord({pr: 9, head: 'abc', base: 'main', ticket: 'a', verifier: 'm', decision: 'pass', entries: [], problems: [], at: '2026-01-01T00:00:00Z'});
+    try {
+      for (const change of [() => bare, (r: VerdictRecord) => ({...r, seal: 'made up'}), (r: VerdictRecord) => ({...r, verifier: 'another'}), (r: VerdictRecord) => sealRecord({...r, base: 'weak'})]) {
+        const {merged, reason} = await mergeOf({}, 'OPEN', change);
+        expect(merged).toBe(false);
+        expect(reason).toContain('not recorded by the engine');
+      }
+    } finally {
+      process.exitCode = 0;
+    }
   });
 
-  test("a worker's merge keeps the worktree the worker runs in", async () => {
+  test('merge does not read a verdict written in the checkout', async () => {
     const root = projectWith({a: {status: 'not_started'}});
-    const verdicts = join(root, mergeConfig({}).paths.verdicts);
-    mkdirSync(verdicts, {recursive: true});
-    writeFileSync(join(verdicts, 'pr-9-abc.json'), JSON.stringify({pr: 9, head: 'abc', decision: 'pass', entries: []}));
+    const inCheckout = join(root, mergeConfig({}).paths.verdicts);
+    mkdirSync(inCheckout, {recursive: true});
+    writeFileSync(join(inCheckout, 'pr-9-abc.json'), JSON.stringify({pr: 9, head: 'abc', decision: 'pass', entries: []}));
     process.chdir(root);
-    const worktree = join(root, '.forger', 'worktrees', 'a');
-    const calls: string[] = [];
-    let state = 'OPEN';
-    const run: CommandRunner = cmd => {
-      calls.push(cmd);
-      if (cmd.startsWith('gh pr merge')) state = 'MERGED';
-      if (cmd.includes('--jq .headRefName')) return 'feat/a\n';
-      if (cmd.includes('--jq .baseRefName')) return 'main\n';
-      if (cmd.includes('--json headRefName,closingIssuesReferences')) return JSON.stringify({headRefName: 'feat/a', closingIssuesReferences: []});
-      if (cmd.includes('worktree list')) return `worktree ${worktree}\nHEAD x\nbranch refs/heads/feat/a\n`;
-      if (cmd.includes('for-each-ref')) return 'feat/a';
-      if (cmd.includes('rev-parse') && cmd.includes('refs/heads/feat/a')) return 'abc';
-      return cmd.startsWith('gh pr view 9 --json number') ? JSON.stringify({number: 9, state, headRefOid: 'abc', statusCheckRollup: []}) : '';
-    };
-    await capture(['merge', '--pr', '9', '--json'], run, undefined, undefined, workerEnv('a', 1, undefined, undefined, worktree));
-    expect(calls.some(c => c.includes('for-each-ref'))).toBe(true);
-    expect(calls.some(c => c.includes('worktree remove') || c.includes('branch -D'))).toBe(false);
+    const run: CommandRunner = cmd => (cmd.startsWith('gh pr view 9 --json number') ? JSON.stringify({number: 9, state: 'OPEN', headRefOid: 'abc', statusCheckRollup: []}) : cmd.includes('--json headRefName,closing') ? JSON.stringify({headRefName: 'feat/a', closingIssuesReferences: []}) : '');
+    try {
+      expect(JSON.parse(await capture(['merge', '--pr', '9', '--json'], run, undefined, undefined, {}))).toMatchObject({merged: false, reason: expect.stringContaining('no verdict recorded')});
+    } finally {
+      process.exitCode = 0;
+    }
   });
 
   test('merge of a pull request merged before the call records no owner_merged event', async () => {
-    expect(await mergeOf({}, 'MERGED')).toEqual({merged: true, events: []});
+    expect(await mergeOf({}, 'MERGED')).toEqual({merged: true, reason: null, events: []});
   });
 
   describe('resume', () => {
@@ -1162,28 +1183,6 @@ describe('measure and retro', () => {
       {iteration: 1, ticket: 'issue-1', elapsed_seconds: 9, phases: {}},
       {iteration: 2, ticket: 'issue-2', elapsed_seconds: 90, phases: {build: 60, checks: 20}, at_deadline: true},
     ]);
-  });
-
-  test("a worker's verify is noted for the phases of its run, even one that fails", async () => {
-    const root = projectWith({});
-    process.chdir(root);
-    const before = {role: process.env.FORGER_ROLE, iteration: process.env.FORGER_ITERATION, plugin: process.env.FORGER_PLUGIN_ROOT};
-    process.env.FORGER_ROLE = 'worker';
-    process.env.FORGER_ITERATION = '4';
-    delete process.env.FORGER_PLUGIN_ROOT;
-    const orig = console.error;
-    console.error = () => {};
-    try {
-      await capture(['verify', '--pr', '3'], () => '');
-      expect(readFileSync(join(root, '.forger/output/phases-4.jsonl'), 'utf-8')).toContain('"step":"verify"');
-    } finally {
-      console.error = orig;
-      process.exitCode = 0;
-      for (const [name, value] of [['FORGER_ROLE', before.role], ['FORGER_ITERATION', before.iteration], ['FORGER_PLUGIN_ROOT', before.plugin]] as const) {
-        if (value === undefined) delete process.env[name];
-        else process.env[name] = value;
-      }
-    }
   });
 
   test('measure --opinions with no records file exits 0 and says nothing is recorded', async () => {
@@ -1553,7 +1552,7 @@ describe('decline', () => {
 
 describe('handover', () => {
   function seed(root: string, rounds: Array<'met' | 'not_met'>): void {
-    const dir = join(root, '.forger', 'verdicts');
+    const dir = verdictsFolder(root);
     mkdirSync(dir, {recursive: true});
     rounds.forEach((v, i) => {
       const record = {

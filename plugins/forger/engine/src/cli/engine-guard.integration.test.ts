@@ -4,7 +4,7 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, 
 import {tmpdir} from 'os';
 import {join} from 'path';
 
-import {workerEnv} from '../loop';
+import {verdictsFolder, workerEnv} from '../loop';
 import type {CommandRunner} from '../ports';
 import {main} from './main';
 
@@ -61,7 +61,7 @@ describe('verify and merge from a changed engine', () => {
     expect(process.exitCode).toBe(1);
     expect(out).toContain('engine/a.ts');
     expect(calls).toEqual([]);
-    expect(existsSync(join(root, '.forger', 'verdicts'))).toBe(false);
+    expect(existsSync(verdictsFolder(root))).toBe(false);
   });
 
   test('merge refuses when the engine\'s source has uncommitted changes', async () => {
@@ -76,8 +76,8 @@ describe('verify and merge from a changed engine', () => {
   test('the refusal is recorded as an engine_changed event that names the paths', async () => {
     const {root, engine} = setup();
     writeFileSync(join(engine, 'a.ts'), 'draft\n');
-    await call(['merge', '--pr', '9'], engine, undefined, {...workerEnv('issue-7', 3), FORGER_PLUGIN_ROOT: engine});
-    expect(events(root)).toMatchObject([{event: 'engine_changed', ticket: 'issue-7', iteration: 3, reason: 'merge: engine/a.ts'}]);
+    await call(['merge', '--pr', '9'], engine);
+    expect(events(root)).toMatchObject([{event: 'engine_changed', reason: 'merge: engine/a.ts'}]);
   });
 
   test('a clean engine goes on to the command', async () => {
@@ -123,45 +123,33 @@ describe('verify and merge from a changed engine', () => {
   });
 });
 
-describe('verify and merge from another engine', () => {
-  const started = '/nonexistent/engine';
-  const asWorker = (extra: Record<string, string> = {}) => ({...workerEnv('issue-7', 3, started), ...extra});
+describe('verify and merge by a worker', () => {
+  for (const command of ['verify', 'merge'] as const) {
+    test(`${command} refuses to run for a worker`, async () => {
+      const {root, engine} = setup();
+      for (const env of [workerEnv('issue-7', 3, engine), workerEnv('issue-7', 3, '/nonexistent/engine')]) {
+        const {calls, out} = await call([command, '--pr', '9', '--json'], engine, undefined, env);
+        expect(process.exitCode).toBe(1);
+        expect(calls).toEqual([]);
+        expect(JSON.parse(out)).toMatchObject({refused: 'worker', reason: expect.stringContaining('the engine verifies and merges the pull request after the run')});
+      }
+      expect(existsSync(verdictsFolder(root))).toBe(false);
+      expect(events(root)[0]).toMatchObject({event: 'worker_denied', ticket: 'issue-7', iteration: 3, reason: `engine-verifies: ${command}`});
+    });
+  }
 
-  test('verify from another engine records no verdict and prints the command to run', async () => {
-    const {root, engine} = setup();
-    const {calls, out} = await call(['verify', '--pr', '9', '--json'], engine, undefined, asWorker());
-    expect(process.exitCode).toBe(1);
-    expect(calls).toEqual([]);
-    expect(existsSync(join(root, '.forger', 'verdicts'))).toBe(false);
-    expect(JSON.parse(out)).toMatchObject({refused: 'other_engine', engine, started_by: started, run: `bun '${started}/bin/work.ts' verify --pr 9 --json`});
-  });
-
-  test('merge from another engine calls no tracker command and exits 1', async () => {
-    const {engine} = setup();
-    const {calls, out} = await call(['merge', '--pr', '9'], engine, undefined, asWorker());
-    expect(process.exitCode).toBe(1);
-    expect(calls).toEqual([]);
-    expect(out).toContain(`bun '${started}/bin/work.ts' merge --pr 9`);
-  });
-
-  test('the refusal from another engine is recorded as worker_denied under the rule other-engine', async () => {
-    const {root, engine} = setup();
-    await call(['merge', '--pr', '9'], engine, undefined, asWorker());
-    expect(events(root)).toMatchObject([{event: 'worker_denied', ticket: 'issue-7', iteration: 3, reason: `other-engine: merge from ${engine}`}]);
-  });
-
-  test('another engine is refused before the look for uncommitted changes and records no engine_changed', async () => {
+  test('a worker is refused before the look for uncommitted changes and records no engine_changed', async () => {
     const {root, engine} = setup(60);
     writeFileSync(join(engine, 'a.ts'), 'draft\n');
     const pauses: number[] = [];
-    await call(['verify', '--pr', '9'], engine, async ms => void pauses.push(ms), asWorker());
+    await call(['verify', '--pr', '9'], engine, async ms => void pauses.push(ms), workerEnv('issue-7', 3, engine));
     expect(pauses).toEqual([]);
     expect(events(root).map(e => e.event)).toEqual(['worker_denied']);
   });
 
-  test('a worker on the engine that started it goes on to the command', async () => {
+  test('a session that is no worker goes on to the command', async () => {
     const {root, engine} = setup();
-    const {calls} = await call(['merge', '--pr', '9'], engine, undefined, {...workerEnv('issue-7', 3, engine)});
+    const {calls} = await call(['merge', '--pr', '9'], engine, undefined, {FORGER_PLUGIN_ROOT: '/nonexistent/engine'});
     expect(calls.some(c => c.startsWith('gh pr'))).toBe(true);
     expect(existsSync(join(root, '.forger', 'events.jsonl'))).toBe(false);
   });

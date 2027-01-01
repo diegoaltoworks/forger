@@ -123,7 +123,7 @@ ci: success
 
 ## 6. The verifier's verdict
 
-A fresh model session, which has not seen the worker's reasoning, checks the pull request's head against each acceptance criterion. "Gates green" is decided from the head's CI checks and not by the model. Its verdict is recorded for that head.
+The worker has exited, and the engine verifies and merges from here. You run the same commands by hand only for a pull request the engine did not pick. A fresh model session, which has not seen the worker's reasoning, checks the pull request's head against each acceptance criterion. "Gates green" is decided from the head's CI checks and not by the model. Its verdict is recorded for that head.
 
 ```
 forger verify --pr 12

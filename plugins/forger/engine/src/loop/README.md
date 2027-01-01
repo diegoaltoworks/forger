@@ -73,9 +73,10 @@ Pure:
   checkouts of dead verifies, hourly at most for the supervisor. It tells an
   out-of-space failure (`ENOSPC`, `EDQUOT`) apart and names the folder's free
   space.
+- `engine-home/` - the engine's own folder outside every checkout, and the seal
+  on its verdict records.
 - `verdict-store.ts` - reads verdict records and owns their one home. That home
-  is the main checkout's `paths.verdicts`, found through the git directory a
-  worktree shares with it. A record outlives the worktree. A merged head with no
+  is in the engine's own folder, one per main checkout. A record outlives the worktree. A merged head with no
   record counts as passed when it carries a `forger/verify` status of success.
 - `worktree.ts` - a worktree per ticket, and the rebase of its branch on the
   base (ADR 0011). Names are pure. Git calls go through an injected capturing

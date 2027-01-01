@@ -44,8 +44,8 @@ docs. See [ADR 0005](adr/0005-any-model-any-harness.md).
 
 ## 1. One ticket, one worker, one PR
 
-A worker starts cold, builds one vertical slice, proves it with the gates, opens
-one PR and merges it. Small enough to fit one fresh context window; complete
+A worker starts cold, builds one vertical slice, proves it with the gates and opens
+one PR, which the engine verifies and merges. Small enough to fit one fresh context window; complete
 enough to demo or verify on its own. Wide mechanical changes are the exception:
 expand, migrate in batches, contract, each its own ticket.
 

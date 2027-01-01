@@ -106,7 +106,7 @@ describe('an open pull request before a worker', () => {
     const calls = fresh();
     const {runner: r} = runner(ports(green, 'pass', calls), calls, ownerReviews);
     await r.runIteration(1);
-    expect(calls.verify).toEqual([]);
+    expect(calls.steps).toEqual(['verify']);
     expect(calls.merge).toEqual([]);
   });
 
@@ -157,11 +157,11 @@ describe('an open pull request before a worker', () => {
 
   test('a ticket whose Merge section says owner reviews is not merged by the engine before a worker', async () => {
     const calls = fresh();
-    const {runner: r} = runner(ports(green, 'pass', calls), calls, ownerReviews);
+    const {runner: r, root} = runner(ports(green, 'pass', calls), calls, ownerReviews);
     await r.runIteration(1);
-    expect(calls.verify).toEqual([]);
     expect(calls.merge).toEqual([]);
-    expect(calls.agent).toHaveLength(1);
+    expect(calls.agent).toEqual([]);
+    expect(localStateFor(root, mergeConfig({})).readState()).toContain('"owner-review"');
   });
 });
 
@@ -303,7 +303,7 @@ describe('a sent back pull request', () => {
     await r.runIteration(1);
     expect(calls.agent[0]?.prompt).toContain('PR #75 for this ticket is already open');
     expect(calls.agent[0]?.prompt).toContain('the owner sent it back: the wording is wrong');
-    expect(calls.agent[0]?.prompt).toContain('Do not run `merge`');
+    expect(calls.agent[0]?.prompt).toContain('the engine verifies PR #75 after the run and the owner merges it');
     expect([calls.update, calls.verify, calls.merge]).toEqual([[], [], []]);
   });
 

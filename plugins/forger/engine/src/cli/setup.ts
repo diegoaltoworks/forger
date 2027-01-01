@@ -77,7 +77,11 @@ function createLabels(ctx: CommandContext): LabelOutcome {
 function requireVerify(ctx: CommandContext): RequireOutcome | undefined {
   const config = loadConfig(setupRoot(ctx));
   if (!publishesVerifyStatus(config)) return undefined;
-  return requireVerifyStatus(ctx.capture(), config.base_branch);
+  const {github} = config.credentials;
+  if (github.source !== 'app') return requireVerifyStatus(ctx.capture(), config.base_branch);
+  const appId = Number((ctx.deps.env ?? process.env)[github.app_id_variable]);
+  if (!Number.isInteger(appId) || appId <= 0) return {required: false, added: false, error: `${github.app_id_variable} holds no GitHub App id to bind the check to`};
+  return requireVerifyStatus(ctx.capture(), config.base_branch, appId);
 }
 
 interface JiraOutcome extends JiraSetupNote {

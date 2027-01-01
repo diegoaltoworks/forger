@@ -96,7 +96,7 @@ describe('verifyPr', () => {
     const envs: (Record<string, string> | undefined)[] = [];
     const inner = f.agentSaying(JSON.stringify({verdict: []}));
     await verifyPr(f.run, {run: o => (envs.push(o.env), inner.run(o))}, f.opts);
-    expect(envs).toEqual([{FORGER_WORKTREE: f.cwds[0]!}]);
+    expect(envs).toEqual([{FORGER_ROLE: 'worker', FORGER_TICKET: 'issue-9', FORGER_WORKTREE: f.cwds[0]!}]);
   });
   test('invalid output is recorded cannot_tell for every criterion', async () => {
     const f = fixture();
@@ -889,4 +889,54 @@ describe('verify and checks that are still running', () => {
     await verifyPr(w.run, w.agent, {...w.opts, gates: 'run-the-gates', ciProves: []});
     expect(w.events).toEqual(['gates command', 'verifier']);
   });
+});
+
+describe('the commands a verify runs', () => {
+  const configPath = '.forger/workloop.config.json';
+  const based = (base: string) => {
+    const f = fixture();
+    const pr = JSON.stringify({number: 5, state: 'OPEN', headRefOid: 'deadbeef', headRefName: 'feat/issue-9', body: '', baseRefName: 'main', statusCheckRollup: []});
+    const run: CommandRunner = cmd => {
+      if (cmd.startsWith('gh pr view')) return pr;
+      if (cmd.startsWith('gh issue view')) return '## Acceptance\n- [ ] Gates green\n';
+      if (cmd.startsWith('git ls-tree --name-only origin/main') && cmd.includes(configPath)) return configPath;
+      if (cmd === `git show origin/main:${configPath}`) return base;
+      return f.run(cmd);
+    };
+    const ran: string[] = [];
+    const opts: VerifyOptions = {...f.opts, tracker: githubTracker(run), configPath, gates: 'gates-of-the-pull-request', setup: 'setup-of-the-pull-request', inCopy: async cmd => (ran.push(cmd), {ok: true, output: ''})};
+    return {ran, verify: () => verifyPr(run, f.agentSaying('{}'), opts)};
+  };
+
+  test('the gates for a verify are read from the base branch', async () => {
+    const v = based(JSON.stringify({gates: 'gates-of-the-base', verify: {setup: 'setup-of-the-base'}}));
+    expect((await v.verify()).decision).toBe('pass');
+    expect(v.ran).toEqual(['setup-of-the-base', 'gates-of-the-base']);
+  });
+
+  test('a pull request aimed at another branch gets no verdict and no status', async () => {
+    const f = fixture();
+    const run: CommandRunner = cmd => (cmd.startsWith('gh pr view') ? JSON.stringify({...JSON.parse(f.run(cmd)), baseRefName: 'weak'}) : f.run(cmd));
+    const posted: string[] = [];
+    await expect(verifyPr(run, f.agentSaying('{}'), {...f.opts, baseBranch: 'main', publishAs: async head => (posted.push(head), null)})).rejects.toThrow('targets weak, not the base branch main');
+    expect(posted).toEqual([]);
+    expect(f.prompts).toEqual([]);
+  });
+
+  test('a base config that cannot be read runs nothing the pull request names and is no pass', async () => {
+    const v = based('not json');
+    expect((await v.verify()).decision).toBe('unclear');
+    expect(v.ran).toEqual([]);
+  });
+});
+
+test('the status is posted as the app when one is given, and its refusal is told', async () => {
+  const f = fixture();
+  const statuses: string[] = [];
+  const posted: unknown[] = [];
+  const opts: VerifyOptions = {...f.opts, capture: cmd => (statuses.push(cmd), {stdout: '', stderr: '', exitCode: 0}), publishAs: async (head, status) => (posted.push([head, status.state]), 'no')};
+  const r = await verifyPr(f.run, f.agentSaying('{}'), opts);
+  expect(posted).toEqual([['deadbeef', 'failure']]);
+  expect(r.status).toEqual({context: 'forger/verify', state: 'failure', error: 'no'});
+  expect(statuses.filter(c => c.includes('/statuses/'))).toEqual([]);
 });

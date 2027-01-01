@@ -13,6 +13,8 @@ import type {Decision} from '../verdict';
 /** The picked ticket's open pull request, as the engine finds it. */
 export interface FoundPr {
   number: number;
+  /** The head commit; absent or null when it could not be read. */
+  head?: string | null;
   /** Login of the account that opened it. */
   author: string;
   checks: ChecksConclusion;
@@ -42,8 +44,10 @@ export function logTail(log: string, lines = 30): string[] {
 export type OpenPrMove =
   | {move: 'none'}
   | {move: 'finish'; pr: number}
+  /** Verified and left for the owner to merge. */
+  | {move: 'verify'; pr: number}
   | {move: 'update'; pr: number}
-  | {move: 'worker'; pr: number; why: string; logs?: FailingLog[]};
+  | {move: 'worker'; pr: number; why: string; logs?: FailingLog[]; sentBack?: true};
 
 /** What the owner said when returning a pull request, and the head they said it of. */
 export interface SentBack {
@@ -81,20 +85,22 @@ export function verdictSinceSendBack<T>(verdict: T | null, head: string | null |
 /**
  * `finish` for a pull request the loop opened whose checks did not fail;
  * pending checks are waited for by `merge` within its own limit. One that is
- * behind its base with no conflict is `update`d first. An owner's ticket and a
- * pull request from another account are left alone. A pull request the owner
- * sent back goes to a worker, whatever was approved: the engine never finishes
- * what the owner returned.
+ * behind its base with no conflict is `update`d first. An owner's ticket is
+ * only verified, and a pull request from another account is left alone. The
+ * head the owner sent back goes to a worker, whatever was approved: the engine
+ * never finishes what the owner returned unchanged.
  */
 export function openPrMove(found: FoundPr | null, ownerReviews: boolean, accounts: string[], sentBack: SentBack | null = null): OpenPrMove {
   if (found === null) return {move: 'none'};
-  if (sentBack) return {move: 'worker', pr: found.number, why: `the owner sent it back: ${sentBack.why}`};
-  if (ownerReviews) return {move: 'none'};
+  if (sentBack && (!found.head || !sentBack.head || found.head === sentBack.head)) {
+    return {move: 'worker', pr: found.number, why: `the owner sent it back: ${sentBack.why}`, sentBack: true};
+  }
   if (!isLoopAccount(found.author, accounts)) return {move: 'none'};
   if (found.conflicting) return {move: 'worker', pr: found.number, why: 'it conflicts with the base branch'};
   if (found.checks === 'failure') {
     return {move: 'worker', pr: found.number, why: failingWhy(found.failing_checks), logs: found.failing_logs ?? []};
   }
+  if (ownerReviews) return {move: 'verify', pr: found.number};
   return {move: found.behind ? 'update' : 'finish', pr: found.number};
 }
 
@@ -107,9 +113,7 @@ export function openPrNote(pr: number, why: string, updated = false, ownerMerges
   return [
     '## An open pull request',
     `PR #${pr} for this ticket is already open; the engine did not merge it: ${why}.`,
-    ownerMerges
-      ? `Work on its branch (fetch it first): act on that reason, run the gates, push, then run \`verify\` on PR #${pr}. Do not run \`merge\`: the owner merges it. Do not open a second pull request.`
-      : `Work on its branch: fix what refused it, run the gates, push, then run \`verify\` and \`merge\` on PR #${pr}. Do not open a second pull request.`,
+    `Work on its branch (fetch it first): fix what refused it, run the gates and push. Then stop there: the engine verifies PR #${pr} after the run${ownerMerges ? ' and the owner merges it' : ' and merges it'}. Do not open a second pull request.`,
     ...(logs.length > 0
       ? [
           'Rebase on the base branch and fix the failing check before anything else. The end of each failing check\'s log:',

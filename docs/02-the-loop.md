@@ -7,8 +7,8 @@
 | **Owner** | the person the work is for | asks, decides, reviews designs, approves anything hard to undo | needs to babysit a run |
 | **Manager** | an interactive agent session with the owner | intake, ordering, dispatch, watching, verifying, reporting, refining the process | implement a ticket, edit product code |
 | **Supervisor** | a long-running process with no AI in it | follows the loops' events and acts by a fixed approval table; queues the rest for the owner | decide anything the table does not name |
-| **Engine** | a detached long-running process | picks the next ticket, starts workers (as many as `parallelism` allows), enforces the budget, counts outcomes, halts | decide what a ticket means |
-| **Worker** | a headless agent session, one per ticket | reads the ticket and the code, builds, runs the gates, opens and merges the PR | pick a different ticket than the order says, bypass a gate |
+| **Engine** | a detached long-running process | picks the next ticket, starts workers (as many as `parallelism` allows), verifies and merges their pull requests, enforces the budget, counts outcomes, halts | decide what a ticket means |
+| **Worker** | a headless agent session, one per ticket | reads the ticket and the code, builds, runs the gates, opens the PR | pick a different ticket than the order says, bypass a gate |
 | **Verifier** | a fresh agent session the engine starts on a pull request's head | judges each acceptance criterion against the checked-out head and records a verdict | build, merge or edit the branch |
 
 The manager is a peer of the owner, not a worker. When it feels the urge to
@@ -35,9 +35,9 @@ chosen by the `harness` config key (ADR 0009).
 | `declined.json` | no | worker (`decline`), engine | the worker's decline of the pick; the next run of that iteration reads it once and deletes it |
 | `worktrees/` | no | `worktree` | one git worktree per ticket, created from the remote base branch and removed after the run |
 | `checks.jsonl` | no | `check` | one record per opinion per `check` run inside a worker: ticket, iteration, check, and the count of failed and waived findings; a clean run is one record with no opinion |
-| `verdicts/` | no | `verify` | one verdict record per verified PR head commit: a judgement and evidence for each acceptance criterion; a push after it makes it stale |
 | `tmp/` | no | `verify`, `critique` | the disposable checkout of a PR's head each makes, removed when it finishes; kept out of the system temp folder, which may be small and shared |
 | `events.jsonl` | no | engine | append-only log of every step the engine takes (picks, outcomes, merges, set-asides, halts, engine gone), one JSON line each, for watchers |
+| verdicts, outside the repository | no | engine | one sealed record per verified PR head commit: a judgement and evidence for each acceptance criterion; a push after it makes it stale ([where they are](reference/safety.md#the-engine-verifies-and-merges)) |
 | owner notes (`human.md`) | yes | workers and manager | what only the owner can do: switches, checks owed, open choices |
 | memory notes | no (user profile) | manager | durable preferences and lessons, one fact per file |
 
@@ -56,7 +56,8 @@ sequenceDiagram
     Mgr->>Repo: work order
     Eng->>Repo: pick the next ticket
     Eng->>Wrk: start one worker
-    Wrk->>Repo: branch, build, gates, push, PR, CI, merge
+    Wrk->>Repo: branch, build, gates, push, PR
+    Eng->>Repo: verify the PR, wait for CI, merge
     Eng->>Repo: decide the outcome from facts
     Mgr->>Repo: verify the merge and the deploy
     Mgr->>Owner: report in plain words
@@ -198,9 +199,8 @@ CI runs, so its token must be allowed to write to Actions. Once CI runs, these t
 
 A green merge is the only progress. Failures count toward a halt; a run that
 merged and then timed out is still a success, with a warning. A merge made on
-red or unfinished checks is never a success: the worker merges through
-`merge --pr <n>`, which waits for CI and refuses red, and a merge that got past
-it halts the loop.
+red or unfinished checks is never a success: the engine merges only on a
+passing verdict and green checks, and a merge that got past it halts the loop.
 
 ## The stages as data
 
@@ -214,8 +214,8 @@ maps a skill onto each are in [`reference/skill-slots.md`](reference/skill-slots
 ## Who merges a ticket
 
 A ticket's `## Merge` section says `when green` (the default) or `owner reviews`.
-An `owner reviews` ticket is built, gated and verified on the criteria machines
-can check, and its PR is opened but not merged: `merge` refuses it. The engine
+An `owner reviews` ticket is built and gated by the worker and verified by the
+engine on the criteria machines can check, and its PR is left open: `merge` refuses it. The engine
 labels the PR and the issue `owner-review`, records an `owner_review` event and
 picks the next ticket, so the loop does not halt on a judgement only the owner
 can make. If such a ticket is picked again while its PR is open, green and
@@ -223,6 +223,26 @@ verified, the run does not count as a failure. It does count towards a stall, so
 loop that only finds finished work still ends. A ticket blocked by it stays blocked until the PR merges. When the
 owner merges, the issue closes and the engine counts the ticket completed on a
 later iteration.
+
+## After the worker exits
+
+A worker's job ends at "pull request open and gates green". The engine verifies and
+merges after the run ([ADR 0027](adr/0027-the-engine-verifies-and-merges-after-the-worker-exits.md)):
+
+- It runs `verify` and then `merge` from its own checkout, with the gates and the
+  setup command of the base branch.
+- A failed check or a verdict that is not a pass records a `fix_round` event. The
+  ticket stays in the backlog, and its next worker starts on the same pull request
+  with a note of what refused it. After `limits.maxVerifyRounds` refusals the ticket
+  goes to the owner with `needs-human`.
+- Checks that are still running are no failure and use no round. The run is recorded
+  as `waiting-verify`, and a later iteration finishes the pull request with no worker.
+- Checks that GitHub never started use no round either. The ticket is set aside with the
+  reason `CI did not run`.
+- An `owner reviews` ticket is verified and never merged by the loop.
+
+A loop that is already running keeps the engine it started with. It takes up a
+change to these rules after it ends and its checkout is updated.
 
 ## An open pull request
 

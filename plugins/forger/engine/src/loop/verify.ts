@@ -22,12 +22,12 @@ import {evidenceHolds, failedCitations, noteCutOutput, SCREENSHOTS_DIR, type Com
 import {parseCommandLog} from './run-logged';
 import {EVIDENCE_DEMOTION, parseCriteria, parseUiStates, reduceVerdict, type CheckedEntry, type Criterion} from './verdict';
 import {buildVerifierInput, recordVerdict, type VerdictRecord} from './verify-input';
-import {WORKER_WORKTREE_VAR} from './worker-env';
+import {WORKER_ROLE_VAR, WORKER_TICKET_VAR, WORKER_WORKTREE_VAR} from './worker-env';
 import {dropCheckout, freeBytes, isOutOfSpace, makeOwnedCheckout, outOfSpaceMessage, unmarkCheckout} from './scratch';
 import {resolveSubject} from './verify-subject';
 import {dropKept, judgementsFile, readKept, VERIFY_RUN_VAR, type VerifyRun} from './verify-progress';
-import {verifierDiff} from './verify-diff';
-import {setVerifyStatus, withoutVerifyStatus, type VerifyStatusOutcome} from './verify-status';
+import {baseCommands, verifierDiff} from './verify-diff';
+import {setVerifyStatus, VERIFY_STATUS_CONTEXT, verifyStatusFor, withoutVerifyStatus, type VerifyStatus, type VerifyStatusOutcome} from './verify-status';
 import {hostCopyCommand, type CopyCommand} from './copy-command';
 import {forgerCheckOf, runForgerCheck} from './engine-check';
 
@@ -38,6 +38,8 @@ export interface VerifyOptions {
   tracker: Pick<Tracker, 'text'>;
   /** Whether the verify status goes to the code host. */
   publishStatus: boolean;
+  /** The only branch a pull request may target to be judged: one aimed at a branch its author made would choose its own gates and hide part of its diff. */
+  baseBranch?: string;
   ticketNaming: 'closing-reference' | 'backlog-id' | 'key-in-title';
   /** The ticket number the key in a pull request's title names; given when `ticketNaming` is `key-in-title`. */
   ticketOfTitle?: ((title: string) => number | null) | undefined;
@@ -65,6 +67,10 @@ export interface VerifyOptions {
   sessionId: string;
   /** The spec report of the head checkout; null or absent when there is no spec to bind criteria to. */
   specReport?: (checkoutDir: string) => SpecReport | null;
+  /** Seals the record as the engine's own; absent, it is written without a seal and `merge` refuses it. */
+  seal?: (record: VerdictRecord) => VerdictRecord;
+  /** Posts the verdict as the project's GitHub App; absent, the status is posted with the token at hand. */
+  publishAs?: ((head: string, status: VerifyStatus) => Promise<string | null>) | undefined;
   /** Reads the base's baselines, and sets the `forger/verify` status on the head; on a GitHub tracker the verdict is published only when given. */
   capture?: CapturingRunner;
   /** This engine's script, which runs a criterion's `forger check` in the copy. */
@@ -171,7 +177,8 @@ const NO_SETUP_WARNING =
 
 /** The verifier could not be set up to run: an infrastructure fault, never a verdict on the ticket's criteria. */
 export class VerifyInfraError extends Error {
-  constructor(message: string) {
+  /** `byPullRequest` marks a failure the pull request's own code can cause, which a fix to it can mend. */
+  constructor(message: string, readonly byPullRequest = false) {
     super(`infrastructure error: ${message}`, {cause: message});
     this.name = 'VerifyInfraError';
   }
@@ -317,10 +324,23 @@ async function gatesCommandEntry(run: CommandRunner, opts: VerifyOptions, c: Cri
   return {...fromGatesCommand(c, opts.gates, true), evidence: [{kind: 'command', ref: opts.gates}, {kind: 'command', ref: 'failed, then passed on a rerun with no change'}]};
 }
 
-export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: VerifyOptions): Promise<VerifyResult> {
-  const view = JSON.parse(run(`gh pr view ${opts.pr} --json ${PR_FIELDS},headRefName,baseRefName,body,title,url`)) as {headRefOid?: string; title?: string; url?: string; headRefName?: string; baseRefName?: string; body?: string; statusCheckRollup?: unknown};
+export async function verifyPr(run: CommandRunner, agent: AgentRunner, given: VerifyOptions): Promise<VerifyResult> {
+  let view: {headRefOid?: string; title?: string; url?: string; headRefName?: string; baseRefName?: string; body?: string; statusCheckRollup?: unknown};
+  try {
+    view = JSON.parse(run(`gh pr view ${given.pr} --json ${PR_FIELDS},headRefName,baseRefName,body,title,url`));
+  } catch {
+    throw new VerifyInfraError(`cannot read PR #${given.pr}`);
+  }
   const pr = parsePr(JSON.stringify({...view, statusCheckRollup: withoutVerifyStatus(view.statusCheckRollup)}));
-  if (!pr || !view.headRefOid) throw new Error(`cannot read PR #${opts.pr}`);
+  if (!pr || !view.headRefOid) throw new VerifyInfraError(`cannot read PR #${given.pr}`);
+  if (given.baseBranch !== undefined) {
+    if (view.baseRefName !== given.baseBranch) throw new Error(`PR #${given.pr} targets ${view.baseRefName || 'an unreadable base'}, not the base branch ${given.baseBranch}`);
+  }
+  // Before the base's config is read, so the gates are the ones the base has now.
+  if (view.baseRefName && (given.capture ?? capturing(run))(`git fetch --quiet origin ${shellQuote(view.baseRefName)}`).exitCode !== 0) {
+    given.warn?.(`note: origin/${view.baseRefName} could not be fetched, so the copy may read a stale base; verify goes on`);
+  }
+  const opts: VerifyOptions = {...given, ...baseCommands(run, view.baseRefName, given.configPath, {gates: given.gates, setup: given.setup}, given.warn)};
   const head = view.headRefOid;
   const found = resolveSubject({branch: view.headRefName ?? '', body: view.body ?? '', prUrl: view.url, title: view.title, ticketOfTitle: opts.ticketOfTitle, ticketNaming: opts.ticketNaming, inBacklog: id => inBacklog(opts.backlogFile, id)});
   const ticket = found.kind === 'ticket' ? found.ticket : `pr-${opts.pr}`;
@@ -329,9 +349,10 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
   const criteria = [...acceptance, ...uiStates];
   if (acceptance.length === 0) throw new Error(`${ticket} has no acceptance criteria to verify`);
 
-  run(`git fetch origin pull/${opts.pr}/head`);
-  if (view.baseRefName && (opts.capture ?? capturing(run))(`git fetch --quiet origin ${shellQuote(view.baseRefName)}`).exitCode !== 0) {
-    opts.warn?.(`note: origin/${view.baseRefName} could not be fetched, so the copy may read a stale base; verify goes on`);
+  try {
+    run(`git fetch origin pull/${opts.pr}/head`);
+  } catch (e) {
+    throw new VerifyInfraError(`cannot fetch PR #${opts.pr}: ${(e as Error).message}`);
   }
   const outOfSpace = (e: unknown): never => {
     if (!isOutOfSpace(e)) throw e;
@@ -352,7 +373,7 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
     if (!setup && opts.setup === null) opts.warn?.(NO_SETUP_WARNING);
     if (setup) {
       const done = await (opts.inCopy ?? hostCopyCommand(run))(setup.command, dir);
-      if (!done.ok) throw new VerifyInfraError(`setup failed in the verifier's copy (${setup.command}): ${done.output}`);
+      if (!done.ok) throw new VerifyInfraError(`setup failed in the verifier's copy (${setup.command}): ${done.output}`, true);
     }
     let report: SpecReport | null = null;
     try {
@@ -410,7 +431,8 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
         model: opts.model,
         workerCommand: opts.verifierCommand,
         cwd: dir,
-        env: {[WORKER_WORKTREE_VAR]: dir, ...(opts.verifyNote ? {[VERIFY_RUN_VAR]: JSON.stringify({notes, log, root: dir, criteria: criteriaAsked} satisfies VerifyRun)} : {})},
+        // The hook holds a session with the worker role to the worker's rules; the verifier reads code a worker wrote.
+        env: {[WORKER_ROLE_VAR]: 'worker', [WORKER_TICKET_VAR]: ticket, [WORKER_WORKTREE_VAR]: dir, ...(opts.verifyNote ? {[VERIFY_RUN_VAR]: JSON.stringify({notes, log, root: dir, criteria: criteriaAsked} satisfies VerifyRun)} : {})},
         readOnly: true,
         ref: `pull/${opts.pr}/head`,
         pluginRoot: opts.pluginRoot,
@@ -459,13 +481,13 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
     // An attempt that gave no usable verdict leaves its judgements for the next one on this head.
     if (rounds.every(r => !r.judged.noVerdict && r.judged.problems.length === 0)) dropKept(notes);
     if (rounds.length === 0 && reused.length === 0) {
-      return writeRecord(opts, setup, log, {...subject, ...fromChecks, verifier: 'spec-check', ...mergeEntries(criteria, mechanical, []), problems: []});
+      return await writeRecord(opts, setup, log, {...subject, ...fromChecks, verifier: 'spec-check', ...mergeEntries(criteria, mechanical, []), problems: []});
     }
     const unreadable = rounds.find(r => r.judged.noVerdict);
     const unread = read?.unread ?? [];
     const entries = [...reused, ...rounds.flatMap(r => r.judged.entries)];
     const problems = rounds.flatMap(r => r.judged.problems);
-    return writeRecord(opts, setup, log, {...subject, ...(unreadable ? {noVerdict: true} : {}), ...fromChecks, ...(unread.length > 0 ? {summarised: unread} : {}), ...mergeEntries(criteria, mechanical, entries), problems}, (unreadable ?? rounds[0])?.reply);
+    return await writeRecord(opts, setup, log, {...subject, ...(unreadable ? {noVerdict: true} : {}), ...fromChecks, ...(unread.length > 0 ? {summarised: unread} : {}), ...mergeEntries(criteria, mechanical, entries), problems}, (unreadable ?? rounds[0])?.reply);
   } catch (e) {
     return outOfSpace(e);
   } finally {
@@ -475,7 +497,7 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
   }
 }
 
-function writeRecord(opts: VerifyOptions, setup: SetupChoice | null, log: string, base: VerdictRecord, reply?: string): VerifyResult {
+async function writeRecord(opts: VerifyOptions, setup: SetupChoice | null, log: string, base: VerdictRecord, reply?: string): Promise<VerifyResult> {
   mkdirSync(opts.verdictsDir, {recursive: true});
   const replyKept = replyFile(opts.verdictsDir, base.pr, base.head);
   rmSync(replyKept, {force: true});
@@ -492,8 +514,19 @@ function writeRecord(opts: VerifyOptions, setup: SetupChoice | null, log: string
     renameSync(log, kept);
     commandLog = kept;
   }
-  const record: VerdictRecord = {...base, setup, commandLog, ...(base.noVerdict ? {reply: keptReply} : {})};
+  const judged: VerdictRecord = {...base, ...(opts.baseBranch === undefined ? {} : {base: opts.baseBranch}), setup, commandLog, ...(base.noVerdict ? {reply: keptReply} : {})};
+  const record = opts.seal ? opts.seal(judged) : judged;
   writeFileSync(verdictFile(opts.verdictsDir, record.pr, record.head), JSON.stringify(record, null, 2) + '\n');
+  return publishVerdict(opts, record);
+}
+
+/** Posts a record's decision on its head; the answer carries how that went when the project publishes verdicts. */
+export async function publishVerdict(opts: Pick<VerifyOptions, 'publishStatus' | 'capture' | 'publishAs'>, record: VerdictRecord): Promise<VerifyResult> {
   if (!opts.publishStatus || !opts.capture) return record;
+  if (opts.publishAs) {
+    const status = verifyStatusFor(record.decision, record.noVerdict === true);
+    const error = await opts.publishAs(record.head, status);
+    return {...record, status: {context: VERIFY_STATUS_CONTEXT, state: status.state, ...(error === null ? {} : {error})}};
+  }
   return {...record, status: setVerifyStatus(opts.capture, record.head, record.decision, record.noVerdict === true)};
 }
