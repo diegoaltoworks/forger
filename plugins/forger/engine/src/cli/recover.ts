@@ -68,7 +68,7 @@ export function openPrPorts(ctx: CommandContext): OpenPrPorts {
         return pr ? {number: pr.number, head: pr.head, author: first.author?.login ?? '', checks: pr.checks, failing_checks: pr.failing_checks, ...(pr.checks === 'failure' ? {failing_logs: failingLogs(run, pr.number)} : {}), ...behindState(run, pr, config.base_branch)} : null;
       }, null);
     },
-    loopAccounts: () => quiet(() => loopAccounts(ctx.run()(VIEWER_COMMAND).trim(), config.tracker.loop_logins), []),
+    loopAccounts: () => quiet(() => loopAccounts(ctx.run()(VIEWER_COMMAND).trim(), config.tracker.loop_logins, ctx.appLogin()), []),
     update: pr => updateBranch(ctx.run(), ctx.capture(), pr, config.base_branch),
     newHeadChecks(pr, from) {
       const run = ctx.run();

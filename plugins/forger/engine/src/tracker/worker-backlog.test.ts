@@ -14,6 +14,23 @@ describe('the worker text', () => {
   });
 });
 
+describe('the claim', () => {
+  const text = (source: 'env' | 'app', sandbox: string) => workerBacklogText(mergeConfig({sandbox, credentials: {github: {source}}}));
+
+  test('a worker with an app token does not assign the issue', () => {
+    expect(text('app', 'docker')).toContain('Do not assign the issue');
+    expect(text('app', 'docker')).not.toContain('by assigning yourself');
+    expect(text('app', 'docker')).toContain('Put `Closes #<issue>` in the PR body');
+  });
+
+  test('a worker that pushes as a user claims the issue, also on the host of a project with an app', () => {
+    for (const [source, sandbox] of [['env', 'docker'], ['env', 'host'], ['app', 'host']] as const) {
+      expect(text(source, sandbox)).toContain('Claim the issue by assigning yourself');
+      expect(text(source, sandbox)).not.toContain('Do not assign');
+    }
+  });
+});
+
 describe('the kind jira', () => {
   test('the worker is told the project is the backlog and never to call Jira', () => {
     const config = mergeConfig({tracker: {kind: 'jira', jira: {site: 'https://x.net', project: 'ABC'}}});

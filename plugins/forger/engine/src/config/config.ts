@@ -383,12 +383,22 @@ function validateLoopLogins(logins: unknown): void {
 }
 
 /**
- * The accounts whose pull requests are the loop's own: the one it runs as and those
- * `tracker.loop_logins` names. None while the current account is unknown, so nothing
- * is trusted on a failed read. Pure.
+ * The accounts whose pull requests are the loop's own: the one it runs as, its GitHub
+ * App and those `tracker.loop_logins` names. None while neither of the first two is
+ * known, so nothing is trusted on a failed read; an App's token has no user to read,
+ * so the App alone is enough. Pure.
  */
-export function loopAccounts(current: string, listed: string[] = []): string[] {
-  return current === '' ? [] : [current, ...listed];
+export function loopAccounts(current: string, listed: string[] = [], app: string | null = null): string[] {
+  const own = [current, app ?? ''].filter(a => a !== '');
+  return own.length === 0 ? [] : [...own, ...listed];
+}
+
+/**
+ * Whether a worker's GitHub token is the App's. Only a sandbox that leaves the host is
+ * given one; on the host a worker uses the sign-in of `gh`. Pure.
+ */
+export function workerHasAppToken(config: Pick<WorkloopConfig, 'credentials' | 'sandbox'>): boolean {
+  return config.credentials.github.source === 'app' && config.sandbox !== 'host';
 }
 
 /** Account names compare without case. Pure. */

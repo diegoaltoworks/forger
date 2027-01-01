@@ -48,6 +48,11 @@ describe('the ports to an open pull request', () => {
     expect(await ports.newHeadChecks(5, 'other')).not.toBeNull();
   });
 
+  test("names the account of the project's GitHub App, also when its token has no user to read", () => {
+    const noUser = openPrPorts(verifyContext({run: fakeGh(undefined, cmd => (cmd.startsWith('gh api user') ? '' : undefined)), parts: {appLogin: () => 'app/my-loop'}}).ctx);
+    expect(noUser.loopAccounts()).toEqual(['app/my-loop']);
+  });
+
   test('verifies and merges with the same rules as the commands', async () => {
     const ports = openPrPorts(verifyContext({deps: {agent: verifierSaying('not_met')}}).ctx);
     expect(await ports.verify(5)).toEqual({decision: 'block', open: ['c1 not_met'], pending: false});

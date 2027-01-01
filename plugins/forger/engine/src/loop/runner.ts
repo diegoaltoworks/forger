@@ -283,6 +283,7 @@ export class AutomationRunner {
       pluginRoot: deps.pluginRoot,
       workerCommands: deps.workerCommands,
       openPr: deps.openPr,
+      workerLeavesHost: this.sandbox.inside !== undefined,
       clock: deps.clock,
     };
   }

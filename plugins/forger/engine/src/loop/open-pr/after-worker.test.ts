@@ -33,6 +33,8 @@ interface Scene {
   verifyThrows?: boolean;
   id?: string;
   behind?: boolean;
+  /** The worker runs in a container, so this checkout never leaves its base branch. */
+  container?: boolean;
   /** Answers a command before the fake does. */
   git?: (cmd: string) => string | undefined;
 }
@@ -55,7 +57,7 @@ function loop(scene: Scene = {}) {
     const own = scene.git?.(cmd);
     if (own !== undefined) return own;
     if (cmd === "git rev-parse 'origin/main'") return 'aaa';
-    if (cmd === 'git branch --show-current') return prompts.length > 0 ? `feat/${id}` : 'main';
+    if (cmd === 'git branch --show-current') return prompts.length > 0 && !scene.container ? `feat/${id}` : 'main';
     if (cmd.startsWith('git ls-remote --heads origin')) return 'ccc';
     if (cmd.startsWith(`gh pr view feat/${id}`) && prompts.length > 0) return JSON.stringify({number: 75, state: merged ? 'MERGED' : 'OPEN', headRefOid: head(), statusCheckRollup: rollup()});
     return '';
@@ -92,6 +94,7 @@ function loop(scene: Scene = {}) {
       },
     },
     openPr,
+    ...(scene.container ? {sandbox: {inside: {root: '/work', files: '/work/.git'}, prepare: () => ({ok: true as const, ticket: id, path: root}), cleanup: () => null}} : {}),
   });
   const state = () => JSON.parse(readFileSync(join(root, config.paths.state), 'utf-8')) as AutomationState;
   const events = () => parseAllEvents(localStateFor(root, config).readEvents());
@@ -107,6 +110,22 @@ describe('after the worker exits', () => {
     expect(l.state()).toMatchObject({status: 'completed', completed_iterations: 1, consecutive_failures: 0});
     expect(l.events().map(e => e.event)).toContain('merged');
     expect(l.phases()).toContain('"step":"merge"');
+  });
+
+  test('a run that opened a pull request with checks running is waiting, not failed', async () => {
+    for (const container of [false, true]) {
+      const l = loop({checks: 'pending', container});
+      await l.runner.runIteration(1);
+      expect(l.steps).toEqual(['worker']);
+      expect(l.state()).toMatchObject({status: 'waiting-verify', consecutive_failures: 0, failed_iterations: 0, last_error: null});
+      expect(l.events()).toContainEqual(expect.objectContaining({event: 'waiting_for_verify', reason: 'PR #75', head: 'h1'}));
+    }
+  });
+
+  test('a container worker that pushed nothing is still a failure', async () => {
+    const l = loop({container: true, git: cmd => (cmd.startsWith('git ls-remote --heads origin') || cmd.startsWith('gh pr view') ? '' : undefined)});
+    await l.runner.runIteration(1);
+    expect(l.state()).toMatchObject({status: 'failed', consecutive_failures: 1});
   });
 
   test('a merge stands when neither the tracker nor the checkout can follow it', async () => {

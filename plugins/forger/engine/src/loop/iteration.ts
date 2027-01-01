@@ -79,6 +79,8 @@ export interface IterationContext {
   workerCommands?: ((root: string) => 'engine' | 'other') | undefined;
   /** Finds and finishes a picked ticket's open pull request before a worker; absent, every pick starts a worker. */
   openPr?: OpenPrPorts | undefined;
+  /** The worker builds in a clone of its own, so no reflog here tells of its branch. */
+  workerLeavesHost?: boolean | undefined;
   /** The clock a run's phases are timed on; absent, the system's. */
   clock?: PhaseClock | undefined;
 }
@@ -106,7 +108,7 @@ export interface Placement {
 }
 
 function pickOf(ctx: IterationContext, ticket: string | null): Pick | undefined {
-  return ticket === null ? undefined : {ticket, isTicket: id => ctx.backlog.has(id)};
+  return ticket === null ? undefined : {ticket, isTicket: id => ctx.backlog.has(id), elsewhere: ctx.workerLeavesHost === true};
 }
 
 export function lastCommits(git: CommandRunner, branch: string): string[] {

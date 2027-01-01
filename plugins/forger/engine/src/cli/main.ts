@@ -13,7 +13,7 @@ import {parseArgs} from 'util';
 
 import {
   agentFor, execCapture, execNotify, ffmpegGifEncoder, gitStateStore, localStateFor, localStateStore, playwrightAuditor, playwrightRecorder, playwrightScreenshotter, sandboxFor, shellAppServer, slcrProvider, staticAppServer,
-  sandboxSite, execRunner, execProbe, findHarness, configureNetworkGit,
+  sandboxSite, appLoginReader, execRunner, execProbe, findHarness, configureNetworkGit,
 } from '../adapters';
 import type {Backlog} from '../backlog';
 import {detectLayout, isProjectRoot, legacyWarning, loadConfig, resolveProjectRoot, type WorkloopConfig} from '../config';
@@ -79,6 +79,7 @@ export function contextFor(base: Pick<CommandContext, 'values' | 'positionals' |
   let backlog: Backlog | undefined;
   let runner: AutomationRunner | undefined;
   let store: StateStore | undefined;
+  let appLogin: (() => string | null) | undefined;
   const ctx: CommandContext = {
     ...base,
     out: text => console.log(text),
@@ -91,6 +92,7 @@ export function contextFor(base: Pick<CommandContext, 'values' | 'positionals' |
     capture: () => (base.deps.run ? capturing(base.deps.run) : execCapture(ctx.projectRoot)),
     at: path => contextFor(base, path),
     commandHelp: () => Object.fromEntries(COMMANDS.map(c => [c.name, c.help])),
+    appLogin: () => (appLogin ??= appLoginReader(ctx.config.credentials.github, base.deps.env ?? process.env, ctx.err))(),
     tracker: () => openTracker(ctx.config, ctx.run(), ctx.capture(), pathCleaner(ctx.projectRoot)),
     get projectRoot() {
       return (root ??= findProjectRoot());
@@ -105,7 +107,7 @@ export function contextFor(base: Pick<CommandContext, 'values' | 'positionals' |
       return config;
     },
     get backlog() {
-      return (backlog ??= openBacklog(ctx.projectRoot, ctx.config, base.deps.run, ctx.tracker));
+      return (backlog ??= openBacklog(ctx.projectRoot, ctx.config, base.deps.run, ctx.tracker, ctx.appLogin));
     },
     get stateStore() {
       if (base.deps.stateStore) return base.deps.stateStore;

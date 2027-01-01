@@ -188,7 +188,7 @@ the ticket of the PR's `feat/issue-<n>` branch itself: it comments with the PR,
 adds the `merged` label and removes the intake and hand-back labels. A close that
 fails leaves the merge standing and is printed.
 
-A merged PR into the base branch, opened by one of the loop's accounts (the one it runs as, or one in
+A merged PR into the base branch, opened by one of the loop's accounts (the one it runs as, the project's GitHub App, or one in
 `tracker.loop_logins`), names a ticket by
 that branch or by a closing line in its body. While such a ticket is open it is
 not picked and `backlog` says so. Close it, or, to have it built again, close and
@@ -210,7 +210,7 @@ it; one `status` or `backlog` call is one read.
 - **Planners** create one issue per ticket (intake label, blocking edges as
   GitHub's native blocked-by dependencies).
 - **The worker** branches as `feat/issue-<n>`, claims the issue by assigning
-  itself, and puts `Closes #n` in the PR body so the squash merge closes it
+  itself (not with a GitHub App's token, which GitHub refuses as assignee), and puts `Closes #n` in the PR body so the squash merge closes it
   (`merge` closes it where the code host will not). The merge is the status
   update.
 

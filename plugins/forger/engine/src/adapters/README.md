@@ -18,6 +18,7 @@ world, and is tested against real processes.
 - `docker-sandbox.ts` - the `docker` `Sandbox`: one container per worker that clones origin, with no host mounts. It returns only the files a run names, up to a limit.
 - `credentials.ts` - the pure half of credentials: the variable per harness and kind, the app JWT and `redact`.
 - `github-token.ts` - the run's one GitHub token: a variable, or one minted for the repository through an injected `GithubApi`.
+- `github-app.ts` - the account the GitHub App opens pull requests as, read once in a process. The read is a child process that runs this file.
 - `redacting-sandbox.ts` - wraps any `Sandbox` so credential values are removed from the output and the returned files the engine records.
 - `sandboxes.ts` - the sandboxes by id, and `sandboxFor`, which the config's `sandbox` key picks.
 - `static-server.ts` - the `AppServer` port over one folder served in-process, for wireframes

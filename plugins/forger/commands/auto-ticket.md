@@ -94,7 +94,8 @@ takes the ticket out of the backlog; do not relabel the issue by hand.
   (on GitHub, `feat/issue-<n>`)
 - If the ticket has an `issue`, **claim it** before any work:
   `gh issue edit <issue> --add-assignee @me`. An assigned issue is a claimed one;
-  concurrent sessions skip it.
+  concurrent sessions skip it. When the prompt says not to assign the issue, skip
+  this step: GitHub refuses an App as assignee.
 
 ### 4. Implement
 - All work happens in your worktree: the loop's checkout is read by path and never entered or written.
