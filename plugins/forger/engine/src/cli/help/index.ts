@@ -61,6 +61,7 @@ export const OVERVIEW: {name: string; group: Group; summary: string}[] = [
   {name: 'verify', group: 'internal', summary: "Verify a pull request's criteria"},
   {name: 'verify-note', group: 'internal', summary: "Record one criterion's verdict"},
   {name: 'critique', group: 'internal', summary: "Critique a pull request's visual change"},
+  {name: 'intake', group: 'internal', summary: 'Answer a new issue with questions or a draft ticket'},
   {name: 'replay', group: 'internal', summary: 'Replay recorded requests or bad merges'},
   {name: 'run-logged', group: 'internal', summary: 'Run a command, keeping its output in a log'},
   {name: 'decline', group: 'internal', summary: 'Decline a ticket: blocked, too large or unclear'},

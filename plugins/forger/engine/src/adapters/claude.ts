@@ -11,10 +11,15 @@ export const claudeHarness: Harness = {
   credentials: {api_key: ['ANTHROPIC_API_KEY'], subscription: 'CLAUDE_CODE_OAUTH_TOKEN', howTo: 'run `claude setup-token` once on a machine with a browser; it prints a long-lived token to export as CLAUDE_CODE_OAUTH_TOKEN'},
   usage: 'cap',
   sessionPlugin: true,
-  spawn({prompt, sessionId, tier, model, pluginRoot}) {
+  noWrite: true,
+  spawn({prompt, sessionId, tier, model, pluginRoot, noWrite}) {
+    // Restricted mode reads no settings file and keeps the file tools inside the working folder; no plugin, so no hook of one runs a command.
+    const access = noWrite
+      ? ['--restricted', '--tools', 'Read,Grep,Glob', '--strict-mcp-config', '--disable-slash-commands', '--permission-mode', 'dontAsk', '--permission-prompts', 'none']
+      : ['--dangerously-skip-permissions', ...(pluginRoot ? ['--plugin-dir', pluginRoot] : [])];
     return {
       command: 'claude',
-      args: ['--print', '--model', model, '--max-budget-usd', tier.budget.toString(), '--session-id', sessionId, '--dangerously-skip-permissions', ...(pluginRoot ? ['--plugin-dir', pluginRoot] : [])],
+      args: ['--print', '--model', model, '--max-budget-usd', tier.budget.toString(), '--session-id', sessionId, ...access],
       input: prompt,
     };
   },

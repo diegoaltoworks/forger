@@ -19,6 +19,8 @@ the real `CommandRunner` and agent spawn from `adapters/` to the core.
 - `pipeline.ts` - `pipeline --json`: reads the ticket's labels and knock-on through `gh`.
   It reads the branch's changed files against the paths of `ui.json`. It hands these to `pipeline/`.
 - `critique.ts` - `critique --pr`: wires the PR, the tracker (`gh issue create`) and the agent into `critique/`.
+- `intake/` - `intake --issue`: reads the issue through `tracker/` and asks `loop/approval` what to do.
+  It runs a session that only reads a checkout of the base, and posts one comment.
 - `replay.ts` - the `replay` command. `--file` files stored requests through `replay/`. `--refusals` offers each bad merge to the merge decision.
 - `contract.ts` - `contract --slot`: gathers the diff, the ticket's criteria
   and the gates command. It hands them to the validators in `pipeline/` and

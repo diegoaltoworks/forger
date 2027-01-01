@@ -177,6 +177,7 @@ Getting started:
 | `verify-note` | Keeps one criterion's judgement during a running `verify`, for its verifier only. |
 | `merge` | Squash-merges a pull request once every check passes and the verdict passes. |
 | `handover` | After a failed verify, says the next move or hands the ticket to the owner. |
+| `intake` | Answers a new issue with questions or a draft ticket. |
 | `critique` | Runs a critic on a visual change and files its findings as tickets. |
 | `approval` | Says who may do an action: alone, alone and report, the owner or never. |
 | `replay` | Files stored owner requests as issues in a sample repository, or proves that each bad merge is refused. |
@@ -188,6 +189,19 @@ Getting started:
 **`ticket`.** Prints a ticket's title, labels and text as markdown through the configured tracker, for every kind; `--json` gives the same as data. A ticket that does not exist exits 1 with one line.
 
 **`decline`.** Each `--part "<title>"` names a ticket it could be split into; the issue lists them under Suggested split.
+
+**`intake`.** `intake --issue <n> [--json]` answers one GitHub issue with one comment. An unclear issue gets questions. A clear one gets a draft ticket and the way to start it. An issue that shows no fault or gap gets the reason.
+
+```
+bun plugins/forger/bin/work.ts intake --issue 12
+```
+
+- [The start decision](engine.md#who-may-start-work-from-an-issue) says whether the issue may start. To approve an issue, a trusted account writes a comment whose first line is `forger: start`.
+- An issue that may start gets the ticket sections below the author's words, and the intake label. After an approval, forger takes the draft that it posted before, if the title and the body did not change.
+- A session drafts the answer. It can read a checkout of the base branch and can do nothing else: no command, no write, no settings file. The engine posts the reply. The session gets the issue text as data.
+- `intake.daily_replies` caps the replies to people who are not trusted. Past the cap, the issue waits for a later run. `limits.dailyBudget` holds the issue in the same way.
+- A later run does nothing when nothing changed since forger answered, or when the issue already has the intake label.
+- It needs a backlog in GitHub issues and the `claude` harness, which alone can start a session that only reads. The `triage` skill slot sets the method when it names a file.
 
 **`split`.** `split <n>` files one draft issue for each part the latest decline of issue n named, with no intake label, and prints their numbers. A part already filed is not filed again; with no parts recorded it exits 1.
 
