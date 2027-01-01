@@ -1,9 +1,7 @@
 # checks/ui
 
-`check ui` finds a branch that changes UI files without updating their
-screenshots (`ui.evidence`). It also finds raw colour literals (`ui.tokens`)
-and drifted captures (`ui.baselines`). It fails a design direction file that
-disagrees with the tokens or fails contrast (`ui.direction`).
+`check ui` holds the evidence and the look of a UI change (`ui.evidence`,
+`ui.tokens`, `ui.direction`, `ui.baselines`).
 The `check a11y` audit (`ui.a11y`) runs axe on the
 served app, by name and in the umbrella `check`.
 
