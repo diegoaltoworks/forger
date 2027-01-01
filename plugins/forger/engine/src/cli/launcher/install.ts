@@ -18,6 +18,7 @@ import {supervisorHolder} from '../../supervisor';
 import type {Command, CommandContext} from '../command';
 import {readSupervisorEngine, supervisorLeaseStore} from '../supervise/lease';
 import {inspect, onPath, pathLine, planLink, writeLink} from './link';
+import {enginesFolder, installVersion, namedEngine} from './pinned';
 import {readProjects} from './projects';
 
 const REPO_URL = 'https://github.com/diegoaltoworks/forger';
@@ -261,6 +262,11 @@ export function installAll(ctx: CommandContext, tag: string, repos: boolean): In
     for (const repo of projects) {
       const packs = packsOf(repo);
       if (packs === null || !isOlderVersion(packs, version)) continue;
+      const named = namedEngine(repo);
+      if (named !== null) {
+        rows.push({part: `repo ${repo}`, before: packs, after: packs, todo: `it names engine ${named}; its own to update`});
+        continue;
+      }
       let todo = busy.has(repo) ? 'an engine is alive there; upgrade after it ends: /forger:update' : repos ? '' : 'run install --repos, or /forger:update there';
       let after = packs;
       if (repos && !busy.has(repo)) {
@@ -274,10 +280,10 @@ export function installAll(ctx: CommandContext, tag: string, repos: boolean): In
     const supervisorHead = existsSync(join(engineDir, '.git')) ? sh(['git', '-C', engineRoot, 'rev-parse', '--short', 'HEAD']).stdout.trim() : '';
     for (const loop of liveLoops(projects)) {
       const seen = loop.version ?? 'unknown';
-      if (loop.version === version) continue;
+      if (loop.version === version || (loop.folder !== null && inside(loop.folder, enginesFolder(home)))) continue;
       rows.push({part: `loop ${loop.repo}`, before: seen, after: seen, todo: `forger halt pause --wait in ${loop.repo}, then start the loop again so it runs ${version}`});
     }
-    for (const repo of projects) {
+    for (const repo of projects.filter(p => namedEngine(p) === null)) {
       try {
         const sub = ctx.at(repo);
         const holder = supervisorHolder(viewLease(supervisorLeaseStore(sub).readLease(), new Date(), {host: hostname(), isAlive: pidAlive}));
@@ -295,8 +301,11 @@ export function installAll(ctx: CommandContext, tag: string, repos: boolean): In
 export const install: Command = {
   name: 'install',
   needs: 'none',
-  flags: ['version', 'repos', 'dir', 'json'],
-  help: `  install [--version V] [--repos] [--dir DIR] [--json]
+  flags: ['version', 'repos', 'dir', 'json', 'engine'],
+  help: `  install --engine V [--json]
+                   Install one release into ~/.forger/engines/V, for the projects that name it in .forger/engine-version.
+                   An installed version is never changed, and nothing else on the machine is touched.
+  install [--version V] [--repos] [--dir DIR] [--json]
                    Install forger on this machine, or bring it to one version when it is already there; running it again changes nothing.
                    It moves ~/.forger/engine to the latest release tag (or V), cloning it when missing, and refuses while a loop's engine runs from it,
                    links the launcher (as link does), brings the harness's forger plugin to the same version with the harness's own plugin commands,
@@ -310,6 +319,14 @@ export const install: Command = {
       else ctx.err(message);
       ctx.setExitCode(1);
     };
+    if (ctx.values.engine !== undefined) {
+      const env = ctx.deps.env ?? process.env;
+      const got = installVersion(ctx.deps.shell ?? realShell, env.HOME || homedir(), REPO_URL, ctx.values.engine);
+      if (!got.ok) return fail(got.error);
+      if (json) ctx.out(JSON.stringify({version: got.version, folder: got.folder, action: got.action}));
+      else ctx.out(`${got.action}: forger ${got.version} at ${got.folder}`);
+      return;
+    }
     const tag = targetTag(ctx.deps.shell ?? realShell, ctx.values.version);
     if (tag === null) return fail(NO_TAGS);
     const done = installAll(ctx, tag, ctx.values.repos !== undefined);

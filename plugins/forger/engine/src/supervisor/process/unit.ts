@@ -83,6 +83,7 @@ function container(i: UnitInputs, image: string): string {
     '--mount type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock',
     `--mount type=bind,source="$FORGER_PLUGIN_ROOT",target=${PLUGIN_MOUNT},readonly`,
     `-e FORGER_PLUGIN_ROOT=${PLUGIN_MOUNT}`,
+    '-e FORGER_ENGINE_FIXED=1',
     // git refuses a mounted repository whose owner is not the container's user.
     `-e GIT_CONFIG_COUNT=${i.repos.length}`,
     ...i.repos.flatMap((r, n) => [`-e GIT_CONFIG_KEY_${n}=safe.directory`, `-e ${quote(`GIT_CONFIG_VALUE_${n}=${r}`)}`]),

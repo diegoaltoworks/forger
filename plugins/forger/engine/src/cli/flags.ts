@@ -96,6 +96,7 @@ export const FLAGS = {
   version: {type: 'string'},
   root: {type: 'string'},
   dir: {type: 'string'},
+  engine: {type: 'string'},
   'run-log': {type: 'string'},
   'dry-run': {type: 'boolean', default: false},
   section: {type: 'string', multiple: true},

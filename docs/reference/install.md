@@ -308,6 +308,31 @@ GitHub Issues. A repo that opts in gets the loop labels from `setup`.
 
 </details>
 
+## One engine version per project
+
+Projects on one machine can run different versions of forger. A project names its version in `.forger/engine-version`, a file it commits that holds one release tag:
+
+```
+v1.2.3
+```
+
+Install that version once on each machine that runs the project:
+
+```
+forger install --engine v1.2.3
+```
+
+- Each installed version has its own folder, `~/.forger/engines/<tag>`. Forger never changes it after the install, and installing one version leaves the others as they are.
+- The hook line, the command files, the `forger` launcher and the supervisor start as before. The engine they start hands the command to the version the project names.
+- A project with no `.forger/engine-version` uses the shared engine, `~/.forger/engine`.
+- If the named version is not installed, every command stops and prints the command that installs it. Forger does not fall back to another version. `install`, `link` and `unlink` still run.
+- A worker keeps the engine that started it, and `verify` refuses another.
+- What `run`, `verify` and `merge` start keeps their engine. A pull request that changes the version cannot choose the engine that judges it.
+- `status` and `orient` say which version runs and which version the project names.
+- `forger install` and `forger install --restart` do not upgrade the packs of a project that names a version. To move such a project, change the tag, install it, and run `/forger:update` there.
+
+The shared engine hands over, so it must be a version that reads the file. An older shared engine ignores it. A named version that is older than this feature runs the project's own commands, but a supervisor it runs does not switch versions for other projects.
+
 ## Onboard a repo
 
 Run `/forger:setup` (`forger-setup` in the other harnesses). Then fill in

@@ -9,6 +9,7 @@ export {launcherOnPath} from './link';
 export {installArgs} from './install';
 import {restartInstall} from './restart';
 
+export {namedEngine, releaseTag} from './pinned';
 export {recordProject} from './projects';
 
 function target(ctx: CommandContext): {dir: string; link: string; launcher: string} {
@@ -31,7 +32,7 @@ export const install: Command = {
                    It runs in a process of its own, so it goes on when the caller ends; this command prints its pid and log and follows the log.
                    A record under ~/.forger lets the next run finish an unfinished update. --dry-run prints the steps and changes nothing`,
   run(ctx) {
-    return ctx.values.restart ? restartInstall(ctx) : installOnce.run(ctx);
+    return ctx.values.restart && ctx.values.engine === undefined ? restartInstall(ctx) : installOnce.run(ctx);
   },
 };
 

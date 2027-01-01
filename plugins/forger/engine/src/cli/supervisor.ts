@@ -10,6 +10,7 @@ import {detectLayout, forgerPath, jiraSettingsOf} from '../config';
 import {jiraTicketLabel} from '../tracker';
 import {gitignoreLines} from '../packs';
 import {engineStartLine, readEngineStart} from './detach';
+import {engineFacts, projectVersionLine} from './version/command';
 import {quote} from '../tracker';
 import {buildReport, formatReport, formatWaiting, mergedInPeriod, orient as orientPlan, failedDeliveryItems, proposedAdrs, reportPeriod, uncausedClearItems, deskIssues, deskItem, deskReviewPrs, ownerItem, planWaiting, OWNER_LABELS, lastComparedCommit, computeCiUse, supervisorLine, managerStep, processChangeItems, processChangesFromLog, readComparisons, type ProcessChangesRead, type RemoteFailure, type AdrText, type OwnerReviewPr, type MergedPrFact, type DeskItem, type WaitingIssue} from '../supervisor';
 import {hooksGateProblems, hooksGateRefusal} from '../checks';
@@ -283,7 +284,8 @@ function supervise(which: 'orient' | 'report') {
     const greenPrList = which === 'orient' && ctx.tracker().queue === 'tracker' ? readGreenPrs(ctx) : null;
     const anomalies = which === 'orient' ? [...plan.anomalies, ...supervisorAnomalies(ctx, supervisor)] : plan.anomalies;
     const ciRuns = which === 'report' ? readCiRuns(ctx) : null;
-    const out = which === 'orient' ? {...plan, anomalies, green_prs: greenPrList ?? [], cleared, engine_start: readEngineStart(ctx), supervisor, manager_step: managerStep(supervisor)} : buildReport({
+    const engine = which === 'orient' ? engineFacts(ctx, ctx.runner.runningEngineFolder()) : null;
+    const out = engine !== null ? {engine, ...plan, anomalies, green_prs: greenPrList ?? [], cleared, engine_start: readEngineStart(ctx), supervisor, manager_step: managerStep(supervisor)} : buildReport({
           ...waitingInputs(ctx, oriented, processChanges),
           processChanges: processChanges.kind === 'changes' ? processChanges.value : null,
           merged,
@@ -301,7 +303,7 @@ function supervise(which: 'orient' | 'report') {
     }
     if (values.json) ctx.out(JSON.stringify(out));
     else if (which === 'report') ctx.out(formatReport(out as ReturnType<typeof buildReport>));
-    else ctx.out([...cleared.map(c => `cleared ${c}`), `${plan.action}: ${plan.reason}`, ...(greenPrList ?? []).map(g => greenPrLine(g)), engineStartLine(ctx), supervisor ? supervisorLine(supervisor) : `manager step: ${managerStep(supervisor)} - no supervisor holds this loop; run \`supervise --repos ${projectRoot} --detach\``, ...anomalies.map(a => `! ${a}`)].join('\n'));
+    else ctx.out([...cleared.map(c => `cleared ${c}`), `${plan.action}: ${plan.reason}`, ...(greenPrList ?? []).map(g => greenPrLine(g)), `engine ${engine?.version ?? 'unknown'} at ${engine?.folder}`, projectVersionLine(engine?.project_version ?? null), engineStartLine(ctx), supervisor ? supervisorLine(supervisor) : `manager step: ${managerStep(supervisor)} - no supervisor holds this loop; run \`supervise --repos ${projectRoot} --detach\``, ...anomalies.map(a => `! ${a}`)].join('\n'));
   };
 }
 
