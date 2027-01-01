@@ -6,11 +6,11 @@
  */
 
 import {randomUUID} from 'crypto';
-import {existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync} from 'fs';
+import {appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync} from 'fs';
 import {join} from 'path';
 
 import {DEFAULT_GENERATED, type CiProof, type Tier} from '../config';
-import {capturing, type AgentRunner, type CapturingRunner, type CommandRunner, type SpecReport, type Tracker} from '../ports';
+import {capturing, type AgentResult, type AgentRunner, type CapturingRunner, type CommandRunner, type ReturnedFile, type SandboxInside, type SpecReport, type Tracker} from '../ports';
 import {BASELINE_MANIFEST, parseBaselines, withoutBaseline, type BaselineManifest} from '../ui';
 import {provenBy, stillProvable, takenFromChecks} from './ci-proof';
 import {issueNumber} from './decline';
@@ -25,7 +25,7 @@ import {buildVerifierInput, recordVerdict, type VerdictRecord} from './verify-in
 import {WORKER_ROLE_VAR, WORKER_TICKET_VAR, WORKER_WORKTREE_VAR} from './worker-env';
 import {dropCheckout, freeBytes, isOutOfSpace, makeOwnedCheckout, outOfSpaceMessage, unmarkCheckout} from './scratch';
 import {resolveSubject} from './verify-subject';
-import {dropKept, judgementsFile, readKept, VERIFY_RUN_VAR, type VerifyRun} from './verify-progress';
+import {dropKept, judgementsFile, keepJudgement, readKept, returnedNotes, VERIFY_RUN_VAR, type VerifyRun} from './verify-progress';
 import {baseCommands, verifierDiff} from './verify-diff';
 import {setVerifyStatus, VERIFY_STATUS_CONTEXT, verifyStatusFor, withoutVerifyStatus, type VerifyStatus, type VerifyStatusOutcome} from './verify-status';
 import {hostCopyCommand, type CopyCommand} from './copy-command';
@@ -79,6 +79,8 @@ export interface VerifyOptions {
   runLogged?: string | undefined;
   /** The command prefix the verifier reports one judgement with; absent when none is kept. */
   verifyNote?: string;
+  /** Set when the verifier's sandbox leaves the host: the paths it has there. Its log and judgements then come back with the run. */
+  inside?: SandboxInside | undefined;
   /** The configured gates command; run in the copy to decide "Gates green" on a repository without CI. */
   gates?: string | undefined;
   /** Runs the setup and the gates in the copy: the pull request's own code. The engine's runner on the host when absent. */
@@ -226,16 +228,27 @@ function inBacklog(file: string, ticket: string): boolean {
 }
 
 /** What the engine recorded in the verifier's copy: its files, and the commands run through the log. */
-export function copyRecord(root: string, commands: CommandRun[]): CopyRecord {
+export function copyRecord(root: string, commands: CommandRun[], inside?: SandboxInside): CopyRecord {
   return {
     commands,
-    roots: existsSync(root) ? [root, realpathSync(root)] : [root],
+    roots: [root, ...(existsSync(root) ? [realpathSync(root)] : []), ...(inside ? [inside.root] : [])],
     fileLines(path) {
       const file = join(root, path);
       if (!existsSync(file) || !statSync(file).isFile()) return null;
       return readFileSync(file, 'utf-8').split('\n').length;
     },
   };
+}
+
+const MAX_RETURNED_LOG = 32 * 1024 * 1024;
+const MAX_RETURNED_NOTES = 1024 * 1024;
+
+/** The command log a sandbox returned; without it no citation can be checked, which says nothing about the change. */
+function returnedLog(file: ReturnedFile | undefined, result: AgentResult): string {
+  if (file && 'text' in file) return file.text;
+  const last = result.output.trim().split(/\r?\n/).at(-1)?.slice(-300);
+  const ended = result.exitCode === 0 ? '' : ` (the run ended with exit ${result.exitCode}${last ? `: ${last}` : ''})`;
+  throw new VerifyInfraError(`the verifier's command log could not be read from its sandbox: ${file?.error ?? 'the sandbox returned no file'}${ended}`);
 }
 
 /** The waiting on the checks of the verified head. All its waits share one limit. */
@@ -366,7 +379,11 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, given: Ve
     outOfSpace(e);
   }
   const log = `${dir}.commands.jsonl`;
-  const runLogged = opts.runLogged ? `${opts.runLogged} --file ${shellQuote(log)} --root ${shellQuote(dir)}` : undefined;
+  const notes = judgementsFile(opts.verdictsDir, opts.pr, head);
+  // What the verifier is told: its own paths, which are the host's only when it runs there.
+  const {inside} = opts;
+  const at = inside ? {root: inside.root, log: `${inside.files}/forger-commands.jsonl`, notes: `${inside.files}/forger-judgements.jsonl`} : {root: dir, log, notes};
+  const runLogged = opts.runLogged ? `${opts.runLogged} --file ${shellQuote(at.log)} --root ${shellQuote(at.root)}` : undefined;
   try {
     run(`git worktree add --detach ${shellQuote(dir)} ${head}`);
     const setup = chooseSetup(opts.setup, opts.gates ?? '', name => existsSync(join(dir, name)));
@@ -423,12 +440,12 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, given: Ve
       // A changed screenshot is opened by the verifier, so it is not among the unread.
       return (read = {diff, unread: summarised.filter(f => !screenshots.includes(f))});
     };
-    const notes = judgementsFile(opts.verdictsDir, opts.pr, head);
     const kept = readKept(notes, criteria);
     const settledIds = new Set(kept.map(k => k.criterion));
     let asks = 0;
     const ask = async (criteriaAsked: Criterion[], failed?: {criterion: string; citations: string[]}[]) => {
       const {diff, unread} = diffOnce();
+      const verifyRun: VerifyRun = {...at, criteria: criteriaAsked};
       const result = await agent.run({
         prompt: buildVerifierInput({criteria: criteriaAsked, decided: [...gateCriteria, ...engineChecks, ...waiting.filter(c => !criteriaAsked.includes(c))], fromChecks: proven.map(p => ({text: p.criterion.text, checks: p.checks})), diff, summarised: unread.length > 0, gate, setupRan: Boolean(setup), screenshots, approved, runLogged, failedCitations: failed, note: opts.verifyNote, kept}),
         // a harness refuses a session id it has already used
@@ -438,16 +455,21 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, given: Ve
         workerCommand: opts.verifierCommand,
         cwd: dir,
         // The hook holds a session with the worker role to the worker's rules; the verifier reads code a worker wrote.
-        env: {[WORKER_ROLE_VAR]: 'worker', [WORKER_TICKET_VAR]: ticket, [WORKER_WORKTREE_VAR]: dir, ...(opts.verifyNote ? {[VERIFY_RUN_VAR]: JSON.stringify({notes, log, root: dir, criteria: criteriaAsked} satisfies VerifyRun)} : {})},
+        env: {[WORKER_ROLE_VAR]: 'worker', [WORKER_TICKET_VAR]: ticket, [WORKER_WORKTREE_VAR]: at.root, ...(opts.verifyNote ? {[VERIFY_RUN_VAR]: JSON.stringify(verifyRun)} : {})},
+        ...(inside ? {returns: [{path: at.log, maxBytes: MAX_RETURNED_LOG}, {path: at.notes, maxBytes: MAX_RETURNED_NOTES}]} : {}),
         readOnly: true,
         ref: `pull/${opts.pr}/head`,
         pluginRoot: opts.pluginRoot,
         timeoutMinutes: opts.timeoutMinutes,
         killGraceSeconds: opts.killGraceSeconds,
       });
+      // Appended, so a second round still has the first one's commands, as on the host.
+      if (inside) appendFileSync(log, `${returnedLog(result.returned?.[at.log], result)}\n`);
       const commands = existsSync(log) ? parseCommandLog(readFileSync(log, 'utf-8')) : [];
-      const record = copyRecord(dir, commands);
+      const record = copyRecord(dir, commands, inside);
       const holds = (e: Parameters<typeof evidenceHolds>[1]) => evidenceHolds(record, e);
+      const back = result.returned?.[at.notes];
+      if (back && 'text' in back) for (const note of returnedNotes(verifyRun, back.text, holds)) keepJudgement(notes, note);
       const reply = result.reply ?? result.output;
       const judged = recordVerdict(subject, criteriaAsked, reply, holds, settledIds);
       return {holds, reply, judged: {...judged, entries: noteCutOutput(judged.entries, commands, record.roots)}};

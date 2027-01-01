@@ -91,7 +91,11 @@ export function verifyOne(ctx: CommandContext, pr: number, runLog?: string): Pro
   let made: Sandbox | undefined;
   const sandbox = () => (made ??= ctx.deps.sandbox ?? ctx.adapters.sandboxFor(config.sandbox, ctx.adapters.execCapture(projectRoot), sandboxSite(config, projectRoot, ctx.pluginRoot)));
   // A stand-in agent without a stand-in sandbox keeps the copy's commands on the stand-in runner.
-  const inCopy = ctx.deps.agent && !ctx.deps.sandbox ? undefined : sandboxCopyCommand(sandbox(), {ref: `pull/${pr}/head`, timeoutMs: config.limits.timeoutMinutes * 60_000, graceMs: config.limits.killGraceSeconds * 1000});
+  const box = ctx.deps.agent && !ctx.deps.sandbox ? undefined : sandbox();
+  const inCopy = box && sandboxCopyCommand(box, {ref: `pull/${pr}/head`, timeoutMs: config.limits.timeoutMinutes * 60_000, graceMs: config.limits.killGraceSeconds * 1000});
+  // A sandbox that leaves the host has the engine at a path of its own, and no folder of the host to write a run log to.
+  const inside = box?.inside;
+  const script = join((inside && box?.pluginRoot) ?? ctx.pluginRoot, 'bin', 'work.ts');
   return verifyPr(ctx.run(), countedAgent(ctx, ctx.deps.agent ?? ctx.adapters.agentFor(findHarness(config.harness), config.model_prices, sandbox())), {
     pr,
     queue: queueHome(config),
@@ -117,15 +121,16 @@ export function verifyOne(ctx: CommandContext, pr: number, runLog?: string): Pro
     killGraceSeconds: config.limits.killGraceSeconds,
     gates: config.gates,
     inCopy,
+    inside,
     onFlaky: flaky => {
       ctx.stateStore.appendEvent(eventLine(terminalEvent('flaky_gate', 0, null, flakyReason(flaky))), new Date());
       if (ctx.tracker().queue === 'tracker') ticketFlaky(ctx.tracker(), flaky, config.tracker.label);
     },
     checksTimeoutMs: parseInt(ctx.values.timeout as string, 10) * 1000,
     sessionId: randomUUID(),
-    engineScript: join(ctx.pluginRoot, 'bin', 'work.ts'),
-    runLogged: `bun ${join(ctx.pluginRoot, 'bin', 'work.ts')} run-logged${runLog === undefined ? '' : ` --run-log ${shellQuote(runLog)}`}`,
-    verifyNote: `bun ${join(ctx.pluginRoot, 'bin', 'work.ts')} verify-note`,
+    engineScript: script,
+    runLogged: `bun ${script} run-logged${runLog === undefined || inside ? '' : ` --run-log ${shellQuote(runLog)}`}`,
+    verifyNote: `bun ${script} verify-note`,
     warn: message => ctx.err(message),
     capture: ctx.capture(),
     specReport: dir => ctx.adapters.slcrProvider({projectRoot: dir, baseBranch: config.base_branch}).report('head'),

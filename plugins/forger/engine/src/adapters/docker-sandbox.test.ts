@@ -4,8 +4,12 @@ import {tmpdir} from 'os';
 import {join} from 'path';
 
 import type {CommandResult} from '../ports';
-import {cloneUrl, dockerCheck, imagePlan, parseJsonc, repoKey, runArgs} from './docker-plan';
-import {classifyExit} from '../loop';
+import {cloneUrl, dockerCheck, imagePlan, parseJsonc, PLUGIN_COPY, readCopiedFile, repoKey, runArgs, WORKDIR} from './docker-plan';
+import {classifyExit, VERIFY_RUN_VAR, verifyPr, type VerifyOptions} from '../loop';
+import {decideWorker, DEFAULT_POLICY} from '../hooks';
+import {githubTracker} from '../tracker';
+import {agentFor, findHarness} from './harnesses';
+import {redactingSandbox} from './redacting-sandbox';
 import {dockerSandbox, ownerTokenWarning} from './docker-sandbox';
 import {sandboxFor} from './sandboxes';
 
@@ -297,6 +301,182 @@ describe('the docker sandbox when a run cannot go ahead', () => {
     });
     expect(done.timedOut).toBe(false);
     expect(calls.filter(c => c === "docker rm -f 'forger-issue-7-n1'").length).toBeGreaterThan(0);
+  });
+});
+
+/**
+ * A verify whose verifier runs in the docker sandbox. The fake docker keeps the container's files in a folder:
+ * `start` runs `verifier` there with the variables the container was created with, `cp` archives the named file
+ * of it and `rm` deletes it, so what is not taken out before the removal is lost.
+ */
+function containerVerify(verifier: string, criteria: string[], citing: (round: number) => unknown[]) {
+  const root = mkdtempSync(join(tmpdir(), 'forger-docker-'));
+  dirs.push(root);
+  const bin = join(root, 'bin');
+  const box = join(root, 'container');
+  mkdirSync(bin);
+  const script = [
+    '#!/bin/sh',
+    `BOX=${box}`,
+    `echo "$*" >> ${root}/asked`,
+    'case "$1" in',
+    '  create) mkdir -p $BOX/work/.git; for f in $FORGER_RETURNS; do : > "$BOX$f"; done; printf "%s" "$FORGER_VERIFY_RUN" > $BOX/run; echo "$FORGER_WORKTREE" > $BOX/worktree;;',
+    `  start) cat > ${root}/prompt; cd $BOX/work; LOG=.git/forger-commands.jsonl; NOTES=.git/forger-judgements.jsonl`,
+    verifier,
+    `    echo round >> ${root}/rounds; cat ${root}/reply-$(wc -l < ${root}/rounds | tr -d ' ');;`,
+    '  cp) f="$BOX${2#*:}"; [ -e "$f" ] || [ -L "$f" ] || { echo "no such file in the container" >&2; exit 1; }; tar -cf - -C "$(dirname "$f")" "$(basename "$f")";;',
+    'esac',
+  ].join('\n');
+  writeFileSync(join(bin, 'docker'), script, {mode: 0o755});
+  for (const round of [1, 2]) writeFileSync(join(root, `reply-${round}`), JSON.stringify({verdict: citing(round)}));
+  const git = (cmd: string): CommandResult => {
+    if (cmd.startsWith('git remote get-url')) return ok(SSH_REMOTE);
+    if (cmd.startsWith('docker rm')) rmSync(box, {recursive: true, force: true});
+    return ok();
+  };
+  const sandbox = redactingSandbox(dockerSandbox(git, {projectRoot: root, pluginRoot: '/plugin', baseBranch: 'main', passthrough: [], image: 'img:1'}), new Set(['s3cret']), []);
+  const run = (cmd: string): string => {
+    if (cmd.startsWith('gh pr view')) return JSON.stringify({number: 5, state: 'OPEN', headRefOid: 'abc', headRefName: 'feat/issue-9', statusCheckRollup: []});
+    if (cmd.startsWith('gh issue view')) return `## Acceptance\n${criteria.map(c => `- [ ] ${c}\n`).join('')}`;
+    const added = /git worktree add --detach '([^']+)'/.exec(cmd)?.[1];
+    if (added) {
+      mkdirSync(join(added, 'src'), {recursive: true});
+      writeFileSync(join(added, 'src/a.ts'), 'one\ntwo\n');
+    }
+    return '';
+  };
+  const opts: VerifyOptions = {
+    pr: 5,
+    queue: 'tracker',
+    tracker: githubTracker(run),
+    publishStatus: false,
+    ticketNaming: 'closing-reference',
+    backlogFile: '',
+    verdictsDir: join(root, 'verdicts'),
+    tmpDir: join(root, 'tmp'),
+    tier: {model: 'deep', budget: 1},
+    setup: '',
+    model: 'opus',
+    verifierCommand: 'forger:verify',
+    timeoutMinutes: 1,
+    killGraceSeconds: 1,
+    sessionId: 's',
+    runLogged: 'run-logged',
+    verifyNote: 'verify-note',
+    inside: sandbox.inside,
+  };
+  const verify = async () => {
+    const path = process.env.PATH;
+    process.env.PATH = `${bin}:${path}`;
+    try {
+      return await verifyPr(run, agentFor(findHarness('claude'), {}, sandbox, root), opts);
+    } finally {
+      process.env.PATH = path;
+    }
+  };
+  const read = (name: string) => readFileSync(join(root, name), 'utf-8');
+  return {verify, read, root};
+}
+
+const logged = (command: string, output: string, dir = '.') => `echo '${JSON.stringify({command, dir, exit: 0, output})}' >> $LOG`;
+const PASSED = logged('cd /work/src && bun test', '(pass) adds > two numbers\\n');
+const metBy = (criterion: string, ...evidence: {kind: string; ref: string}[]) => ({criterion, verdict: 'met', evidence});
+
+describe('a verdict from a container', () => {
+  test('a command run in a container is found in the log', async () => {
+    const v = containerVerify(PASSED, ['adds', 'runs', 'is there'], () => [
+      metBy('c1', {kind: 'test', ref: 'adds > two numbers'}),
+      metBy('c2', {kind: 'command', ref: 'cd src && bun test'}, {kind: 'command', ref: 'cd /work/src && bun test'}),
+      metBy('c3', {kind: 'file', ref: 'src/a.ts:2'}, {kind: 'file', ref: '/work/src/a.ts:2'}),
+    ]);
+    const record = await v.verify();
+    expect(record.entries.map(e => [e.verdict, e.demoted])).toEqual([['met', undefined], ['met', undefined], ['met', undefined]]);
+    expect(record.decision).toBe('pass');
+    expect(v.read('prompt')).toContain("run-logged --file '/work/.git/forger-commands.jsonl' --root '/work'");
+    expect(v.read('prompt')).not.toContain(v.root);
+  });
+
+  test('a cited test that did not run in the container is still refused', async () => {
+    const v = containerVerify(PASSED, ['adds', 'subtracts'], round => [...(round === 1 ? [metBy('c1', {kind: 'test', ref: 'adds > two numbers'})] : []), metBy('c2', {kind: 'test', ref: 'subtracts > two numbers'})]);
+    const record = await v.verify();
+    expect(record.entries.map(e => e.verdict)).toEqual(['met', 'cannot_tell']);
+    expect(record.entries[1]?.demoted).toContain('does not check out');
+    expect(v.read('rounds')).toBe('round\nround\n');
+    // The kept log holds the commands of both rounds.
+    expect(readFileSync(record.commandLog!, 'utf-8').split('\n').filter(Boolean)).toHaveLength(2);
+  });
+
+  test('a log the container lost, a link in its place and a log over the limit are infrastructure errors with no record', async () => {
+    for (const [verifier, why] of [
+      ['rm $LOG', 'no such file in the container'],
+      ['rm $LOG; ln -s /etc/passwd $LOG', 'not a regular file'],
+      ['head -c 34000000 /dev/zero > $LOG', 'over the limit'],
+      ['echo "fatal: no clone"; exit 9', 'the run ended with exit 9: fatal: no clone'],
+    ] as const) {
+      const v = containerVerify(verifier === 'echo "fatal: no clone"; exit 9' ? `rm $LOG; ${verifier}` : verifier, ['adds'], () => [metBy('c1', {kind: 'file', ref: 'src/a.ts'})]);
+      await expect(v.verify()).rejects.toThrow(why);
+      expect(existsSync(join(v.root, 'verdicts', 'pr-5-abc.json'))).toBe(false);
+    }
+  });
+
+  test('only the log and the notes leave the container, up to the size limit', async () => {
+    const v = containerVerify(`echo private > other.txt; ${PASSED}`, ['adds'], () => [metBy('c1', {kind: 'test', ref: 'adds > two numbers'})]);
+    await v.verify();
+    const copied = v.read('asked').split('\n').filter(l => l.startsWith('cp '));
+    expect(copied.map(l => l.replace(/^cp [^:]+:/, ''))).toEqual(['/work/.git/forger-commands.jsonl -', '/work/.git/forger-judgements.jsonl -']);
+
+    const site = containerVerify('printf 12345 > $LOG; printf 123456 > $NOTES', ['adds'], () => []);
+    const box = dockerSandbox(cmd => (cmd.startsWith('git remote') ? ok(SSH_REMOTE) : ok()), {projectRoot: site.root, pluginRoot: '/plugin', baseBranch: 'main', passthrough: [], image: 'img:1'});
+    const path = process.env.PATH;
+    process.env.PATH = `${join(site.root, 'bin')}:${path}`;
+    const files = ['/work/.git/forger-commands.jsonl', '/work/.git/forger-judgements.jsonl'];
+    const done = await box.start({command: 'claude', args: [], cwd: site.root, input: '', timeoutMs: 5000, graceMs: 100, returns: files.map(f => ({path: f, maxBytes: 5}))}).result;
+    process.env.PATH = path;
+    expect(done.returned).toEqual({[files[0]!]: {text: '12345'}, [files[1]!]: {error: 'it is over the limit of 5 bytes'}});
+  });
+
+  test('judgements of a run that gave no verdict come back, and only those whose evidence checks out are kept', async () => {
+    const note = (criterion: string, text: string, ref: string) => `echo '${JSON.stringify({criterion, text, verdict: 'met', evidence: [{kind: 'test', ref}]})}' >> $NOTES`;
+    const v = containerVerify([PASSED, note('c1', 'adds', 'adds > two numbers'), note('c2', 'subtracts', 'made up'), `printf '' > ../../reply-1`].join('\n'), ['adds', 'subtracts'], () => [metBy('c2', {kind: 'test', ref: 'adds > two numbers'})]);
+    expect((await v.verify()).noVerdict).toBe(true);
+    const record = await v.verify();
+    expect(v.read('prompt')).toContain('- c1: adds -> met');
+    expect(v.read('prompt')).not.toContain('- c2: subtracts -> met');
+    expect(record.decision).toBe('pass');
+  });
+
+  test('the verifier is told the paths it has in the container, and its returned files are redacted', async () => {
+    const v = containerVerify(`cp ../run ../worktree ../..; ${logged('print', 's3cret')}`, ['adds'], () => [{criterion: 'c1', verdict: 'cannot_tell', missing: 'no_test', evidence: []}]);
+    const record = await v.verify();
+    expect(JSON.parse(v.read('run'))).toMatchObject({root: '/work', log: '/work/.git/forger-commands.jsonl', notes: '/work/.git/forger-judgements.jsonl'});
+    expect(v.read('worktree').trim()).toBe('/work');
+    expect(VERIFY_RUN_VAR).toBe('FORGER_VERIFY_RUN');
+    const kept = readFileSync(record.commandLog!, 'utf-8');
+    expect(kept).toContain('print');
+    expect(kept).not.toContain('s3cret');
+  });
+
+  test('the commands the verifier is told to run in the container pass the default policy of the hook', () => {
+    const facts = {baseBranch: 'main', currentBranch: null, statePaths: [], verifier: true, cwd: WORKDIR, roots: [WORKDIR], worktree: {path: WORKDIR, loopRoot: WORKDIR, cwd: WORKDIR}};
+    for (const command of [`bun ${PLUGIN_COPY}/bin/work.ts run-logged --file '${WORKDIR}/.git/forger-commands.jsonl' --root '${WORKDIR}' -- bun test`, `bun ${PLUGIN_COPY}/bin/work.ts verify-note --criterion c1 --result met --evidence "command:bun test"`]) {
+      expect(decideWorker(DEFAULT_POLICY, {tool_name: 'Bash', tool_input: {command}}, facts)).toEqual({allow: true});
+    }
+  });
+
+  test('a copied archive is read as data: extended headers are passed over and a broken one is refused', () => {
+    const entry = (type: string, body: string) => {
+      const header = Buffer.alloc(512);
+      header.write('name', 0);
+      header.write(`${body.length.toString(8).padStart(11, '0')}\0`, 124);
+      header.write(type, 156);
+      return Buffer.concat([header, Buffer.from(body), Buffer.alloc((512 - (body.length % 512)) % 512)]);
+    };
+    expect(readCopiedFile(Buffer.concat([entry('x', '20 mtime=1\n'), entry('0', 'hello')]), 10)).toEqual({text: 'hello'});
+    expect(readCopiedFile(entry('5', ''), 10)).toEqual({error: 'it is not a regular file'});
+    const broken = {error: 'docker cp gave no readable archive'};
+    expect(readCopiedFile(entry('0', 'hello').subarray(0, 514), 10)).toEqual(broken);
+    expect(readCopiedFile(Buffer.alloc(1024), 10)).toEqual(broken);
+    expect(readCopiedFile(Buffer.alloc(0), 10)).toEqual(broken);
   });
 });
 

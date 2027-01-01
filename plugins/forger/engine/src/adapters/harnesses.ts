@@ -58,6 +58,7 @@ export function agentFor(harness: Harness, prices: Record<string, ModelPrice>, s
         onStart: opts.onStart,
         readOnly: opts.readOnly,
         ref: opts.ref,
+        returns: opts.returns,
         spendLimitUsd: engineLimit ? opts.tier.budget : undefined,
         spentUsd: engineLimit ? (output: string) => harness.spentUsd!(output, price) : undefined,
       }).result;

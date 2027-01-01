@@ -26,7 +26,7 @@ export interface CopyRecord {
   fileLines(path: string): number | null;
   /** The commands the engine saw run in the copy. */
   commands: CommandRun[];
-  /** The absolute paths the root of the copy goes by: as made, and with its links resolved. */
+  /** The absolute paths the root of the copy goes by: as made, with its links resolved, and as a sandbox that leaves the host names it. */
   roots?: string[];
 }
 
@@ -171,8 +171,8 @@ function sameCommand(cited: string, run: CommandRun, roots: string[] = [], cited
   return !leavesCopy(a.dir) && a.dir === b.dir && a.words.length > 0 && a.words.length === b.words.length && a.words.every((w, i) => w === b.words[i]);
 }
 
-function insideCopy(path: string): string | null {
-  const rel = normalize(path);
+function insideCopy(path: string, roots: string[] = []): string | null {
+  const rel = fromRoot(normalize(path), roots);
   return isAbsolute(rel) || rel.startsWith('..') ? null : rel;
 }
 
@@ -183,7 +183,7 @@ export function evidenceHolds(record: CopyRecord, e: Evidence): boolean {
   switch (e.kind) {
     case 'file': {
       const m = /^(.*?)(?::(\d+))?$/.exec(ref);
-      const path = insideCopy(m?.[1] ?? ref);
+      const path = insideCopy(m?.[1] ?? ref, record.roots);
       const lines = path === null ? null : record.fileLines(path);
       if (lines === null) return false;
       if (!m?.[2]) return true;
@@ -191,7 +191,7 @@ export function evidenceHolds(record: CopyRecord, e: Evidence): boolean {
       return line >= 1 && line <= lines;
     }
     case 'screenshot': {
-      const path = insideCopy(ref);
+      const path = insideCopy(ref, record.roots);
       return path !== null && path.startsWith(SCREENSHOTS_DIR) && record.fileLines(path) !== null;
     }
     case 'test': {

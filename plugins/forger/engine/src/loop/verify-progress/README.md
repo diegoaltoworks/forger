@@ -7,7 +7,8 @@ The verifier reports each judgement with `verify-note`. The command holds it to
 the rules of a final verdict, checking its evidence against the copy and the
 command log. Kept judgements belong to one head. The next attempt judges a `cannot_tell`
 over the environment again, and a criterion whose text changed. An attempt that
-gives a usable verdict drops them.
+gives a usable verdict drops them. The engine holds judgements that come back
+from a container to the rules again, then keeps them.
 
 ## Files
 

@@ -6,6 +6,16 @@
 
 import type {Tier} from '../config';
 
+/** A file a run that leaves the host gives back: its text, or why it could not be read. */
+export type ReturnedFile = {text: string} | {error: string};
+
+/** A file to take out of a sandbox before its workspace is gone; nothing else of the sandbox is read. */
+export interface ReturnRequest {
+  /** The absolute path in the sandbox, with no white space in it. */
+  path: string;
+  maxBytes: number;
+}
+
 export interface SupervisedResult {
   exitCode: number;
   /** The signal that ended the worker, or null if it exited on its own. */
@@ -16,6 +26,8 @@ export interface SupervisedResult {
   overSpend?: {limitUsd: number; spentUsd: number} | null | undefined;
   /** Why the prompt did not reach the worker's stdin; null or absent when it did. */
   inputError?: string | null;
+  /** The files asked for with `returns`, by path; a path that is missing here was not read. */
+  returned?: Record<string, ReturnedFile> | undefined;
 }
 
 export interface AgentResult extends SupervisedResult {
@@ -54,6 +66,8 @@ export interface AgentRunOptions {
   noWrite?: boolean | undefined;
   /** A ref of origin (`pull/<n>/head`) the sandbox checks out instead of the ticket branch. */
   ref?: string | undefined;
+  /** Files the sandbox returns when the run ends; only for a sandbox that has an `inside`. */
+  returns?: ReturnRequest[] | undefined;
   /** The engine's plugin root; a harness that loads a plugin for one session loads this one, so the worker's commands are the engine's own. */
   pluginRoot?: string | undefined;
 }

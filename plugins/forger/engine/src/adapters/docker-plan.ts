@@ -4,6 +4,8 @@
  * docker, the disk or the environment.
  */
 
+import type {ReturnedFile} from '../ports';
+
 export type ImagePlan =
   | {kind: 'image'; image: string}
   | {kind: 'build'; tag: string; dockerfile: string; context: string}
@@ -95,7 +97,8 @@ export const CACHES = [
   {name: 'npm', path: '/cache/npm', env: 'npm_config_cache'},
 ];
 
-const WORKDIR = '/work';
+/** The clone in a container. */
+export const WORKDIR = '/work';
 
 /** A read-only run (the verifier) has volumes of its own, so nothing a worker leaves in a cache is installed by the verifier. */
 export function cacheVolume(repoKey: string, name: string, readOnly = false): string {
@@ -136,6 +139,8 @@ export interface RunInput {
   /** A ref of origin to check out detached, instead of the ticket branch. */
   ref?: string | undefined;
   readOnly?: boolean | undefined;
+  /** Files the container makes empty before the command starts, so one that is missing at the end was lost and not merely unused. */
+  returns?: string[] | undefined;
   limits?: ContainerLimits | undefined;
 }
 
@@ -146,6 +151,7 @@ const SCRIPT = [
   'if [ -n "${FORGER_REF:-}" ]; then git fetch --quiet origin "$FORGER_REF" && git checkout -q --detach FETCH_HEAD;',
   'else git checkout -q -B "$FORGER_BRANCH" "origin/$FORGER_BRANCH" 2>/dev/null || git checkout -q -B "$FORGER_BRANCH"; fi',
   'if command -v gh >/dev/null 2>&1 && [ -n "${GH_TOKEN:-}${GITHUB_TOKEN:-}" ]; then gh auth setup-git; fi',
+  'for f in ${FORGER_RETURNS:-}; do : > "$f"; done',
   'exec "$@"',
 ].join('\n');
 
@@ -154,7 +160,7 @@ export const PLUGIN_COPY = '/opt/forger';
 
 /** The `docker create` arguments: the image, the limits, the clone, the caches, and no mount of the host. The plugin is copied in before the start. */
 export function runArgs(input: RunInput): string[] {
-  const env = [...new Set([...input.passthrough, 'FORGER_BASE', 'FORGER_ORIGIN', 'FORGER_BRANCH', ...(input.ref ? ['FORGER_REF'] : []), ...CACHES.map(c => c.env)])];
+  const env = [...new Set([...input.passthrough, 'FORGER_BASE', 'FORGER_ORIGIN', 'FORGER_BRANCH', ...(input.ref ? ['FORGER_REF'] : []), ...(input.returns?.length ? ['FORGER_RETURNS'] : []), ...CACHES.map(c => c.env)])];
   return [
     'create',
     '-i',
@@ -184,19 +190,49 @@ export function runArgs(input: RunInput): string[] {
 }
 
 /** The environment the docker client is started with, so `-e NAME` has a value to pass on. */
-export function runEnv(input: Pick<RunInput, 'origin' | 'baseBranch' | 'branch' | 'ref'>, extra: Record<string, string> | undefined): Record<string, string> {
+export function runEnv(input: Pick<RunInput, 'origin' | 'baseBranch' | 'branch' | 'ref' | 'returns'>, extra: Record<string, string> | undefined): Record<string, string> {
   return {
     ...(extra ?? {}),
     FORGER_BASE: input.baseBranch,
     FORGER_ORIGIN: cloneUrl(input.origin),
     FORGER_BRANCH: input.branch,
     ...(input.ref ? {FORGER_REF: input.ref} : {}),
+    ...(input.returns?.length ? {FORGER_RETURNS: input.returns.join(' ')} : {}),
     ...Object.fromEntries(CACHES.map(c => [c.env, c.path])),
   };
 }
 
 export function containerName(ticket: string, nonce: string): string {
   return `forger-${ticket.replace(/[^A-Za-z0-9_.-]/g, '-')}-${nonce}`;
+}
+
+const TAR_BLOCK = 512;
+
+/** Room for the headers, the padding and the end of an archive of one file. */
+export const TAR_OVERHEAD = 16 * 1024;
+
+/**
+ * The one file in the archive `docker cp` writes to its output, read as data: nothing is unpacked to disk.
+ * A link, a folder and a file over the limit are refused, whatever a container put at the path.
+ */
+export function readCopiedFile(archive: Buffer, maxBytes: number): ReturnedFile {
+  for (let at = 0; at + TAR_BLOCK <= archive.length; ) {
+    const header = archive.subarray(at, at + TAR_BLOCK);
+    const size = parseInt(header.toString('latin1', 124, 136).replace(/\0.*$/, '').trim(), 8);
+    const type = header.toString('latin1', 156, 157);
+    if (Number.isNaN(size)) break;
+    const start = at + TAR_BLOCK;
+    // Extended headers come before the entry they describe.
+    if (type === 'x' || type === 'g') {
+      at = start + Math.ceil(size / TAR_BLOCK) * TAR_BLOCK;
+      continue;
+    }
+    if (type !== '0' && type !== '\0') return {error: 'it is not a regular file'};
+    if (size > maxBytes) return {error: `it is over the limit of ${maxBytes} bytes`};
+    if (start + size > archive.length) break;
+    return {text: archive.toString('utf-8', start, start + size)};
+  }
+  return {error: 'docker cp gave no readable archive'};
 }
 
 export interface DockerCheck {

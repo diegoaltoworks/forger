@@ -3,17 +3,18 @@
  * image. The container clones origin at the base branch and pushes the ticket
  * branch; nothing of the host is mounted. The host keeps the git worktree
  * only as the engine's anchor for the ticket, and never shares it. Outcomes
- * come back through the tracker and git, so the engine reads no file in the
- * container.
+ * come back through the tracker and git. The engine reads a file of the
+ * container only when the run names it in `returns`, as data and up to a limit.
  */
 
+import {spawnSync} from 'child_process';
 import {join} from 'path';
 
-import type {CapturingRunner, Sandbox, SupervisedResult} from '../ports';
+import type {CapturingRunner, ReturnedFile, ReturnRequest, Sandbox, SupervisedResult} from '../ports';
 import {ticketBranch, worktreeWorkspace} from '../loop';
 import type {CredentialPlan} from './credentials';
 import {fetchGithubApi, githubToken, type GithubApi} from './github-token';
-import {CREDENTIAL_VARIABLES, DEFAULT_LIMITS, containerName, limitMarker, type ContainerLimits, repoKey, runArgs, runEnv, PLUGIN_COPY} from './docker-plan';
+import {CREDENTIAL_VARIABLES, DEFAULT_LIMITS, containerName, limitMarker, type ContainerLimits, repoKey, readCopiedFile, runArgs, runEnv, PLUGIN_COPY, TAR_OVERHEAD, WORKDIR} from './docker-plan';
 import {resolveSandboxImage} from './sandbox-image';
 import {runSupervised} from './supervise';
 
@@ -51,6 +52,17 @@ function quote(s: string): string {
   return `'${s.replace(/'/g, `'\\''`)}'`;
 }
 
+const COPY_TIMEOUT_MS = 60_000;
+
+/** Reads one named file of a container, stopped or not. The client is ended as soon as it sends more than the limit allows. */
+function copyOut(container: string, {path, maxBytes}: ReturnRequest): ReturnedFile {
+  const done = spawnSync('docker', ['cp', `${container}:${path}`, '-'], {env: process.env, maxBuffer: maxBytes + TAR_OVERHEAD, timeout: COPY_TIMEOUT_MS, stdio: ['ignore', 'pipe', 'pipe']});
+  const code = (done.error as {code?: string} | undefined)?.code;
+  if (code === 'ENOBUFS') return {error: `it is over the limit of ${maxBytes} bytes`};
+  if (done.status !== 0) return {error: done.stderr?.toString('utf-8').trim() || `docker cp failed (${code ?? done.signal ?? done.status})`};
+  return readCopiedFile(done.stdout, maxBytes);
+}
+
 export function dockerSandbox(git: CapturingRunner, options: DockerSandboxOptions): Sandbox {
   const {projectRoot, pluginRoot, baseBranch} = options;
   const workspace = worktreeWorkspace(git);
@@ -73,6 +85,7 @@ export function dockerSandbox(git: CapturingRunner, options: DockerSandboxOption
   return {
     id: 'docker',
     pluginRoot: PLUGIN_COPY,
+    inside: {root: WORKDIR, files: `${WORKDIR}/.git`},
     prepare(request) {
       const image = ensureImage();
       if ('error' in image) return {ok: false, ticket: request.ticket, error: image.error};
@@ -96,7 +109,7 @@ export function dockerSandbox(git: CapturingRunner, options: DockerSandboxOption
       const ticketFromPath = spec.cwd.split('/').pop() ?? 'worker';
       const branch = head !== '' && head !== 'HEAD' ? head : ticketBranch(ticketFromPath);
       const name = containerName(ticketFromPath, nonce());
-      const input = {name, image: image.image, repoKey: repoKey(url), origin: url, baseBranch, branch, command: spec.command, args: spec.args, passthrough, ref: spec.ref, readOnly: spec.readOnly, limits: options.limits ?? DEFAULT_LIMITS};
+      const input = {name, image: image.image, repoKey: repoKey(url), origin: url, baseBranch, branch, command: spec.command, args: spec.args, passthrough, ref: spec.ref, readOnly: spec.readOnly, returns: spec.returns?.map(r => r.path), limits: options.limits ?? DEFAULT_LIMITS};
       const remove = () => void git(`docker rm -f ${quote(name)}`);
       const limits = options.limits ?? DEFAULT_LIMITS;
       // The docker client's own end does not always stop the container; stop it, then remove it, and say so.
@@ -109,9 +122,10 @@ export function dockerSandbox(git: CapturingRunner, options: DockerSandboxOption
           const killed = git(`docker inspect -f '{{.State.OOMKilled}}' ${quote(name)}`);
           if (killed.exitCode === 0 && killed.stdout.trim() === 'true') notes.push(limitMarker('memory', limits.memory));
         }
+        const returned = spec.returns && Object.fromEntries(spec.returns.map(r => [r.path, copyOut(name, r)]));
         const removed = git(`docker rm -f ${quote(name)}`);
         if (done.timedOut) notes.push(removed.exitCode === 0 ? `forger: removed container ${name}` : `forger: container ${name} could not be removed: ${removed.stderr}`);
-        return notes.length > 0 ? {...done, output: `${done.output}\n${notes.join('\n')}\n`} : done;
+        return {...done, ...(notes.length > 0 ? {output: `${done.output}\n${notes.join('\n')}\n`} : {}), ...(returned ? {returned} : {})};
       };
       const run = async (): Promise<SupervisedResult> => {
         let extra = spec.env;
