@@ -53,6 +53,25 @@ export type Stage = 'none' | 'root' | 'config' | 'loop';
 
 export const STAGES: Stage[] = ['none', 'root', 'config', 'loop'];
 
+/** The adapter factories a command builds from; a test hands in fakes. */
+export type Adapters = Pick<
+  typeof import('../adapters'),
+  | 'agentFor'
+  | 'execCapture'
+  | 'execNotify'
+  | 'ffmpegGifEncoder'
+  | 'gitStateStore'
+  | 'localStateFor'
+  | 'localStateStore'
+  | 'playwrightAuditor'
+  | 'playwrightRecorder'
+  | 'playwrightScreenshotter'
+  | 'sandboxFor'
+  | 'shellAppServer'
+  | 'slcrProvider'
+  | 'staticAppServer'
+>;
+
 export interface CommandContext {
   values: Values;
   positionals: string[];
@@ -60,6 +79,13 @@ export interface CommandContext {
   pluginRoot: string;
   installedSkills: () => string[];
   collectionRoots: () => string[];
+  /** Prints to the terminal's standard output. */
+  out(text: string): void;
+  /** Prints to the terminal's standard error. */
+  err(text: string): void;
+  /** Sets the code the process ends with; the command goes on. */
+  setExitCode(code: number): void;
+  readonly adapters: Adapters;
   /** The injected runner, else real git and gh in the project root. */
   run(): CommandRunner;
   /** The same runner keeping stderr and the exit code, for a caller that must tell a refusal from an empty answer. */
