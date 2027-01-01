@@ -1,5 +1,5 @@
 import {ticketNaming} from '../config';
-import {gcBranches, worktreesDirOf, loopRootOf, approvalProved, engineRecorded, eventLine, guardFilesOfPr, issueOfTicket, mergeMode, mergePr, terminalEvent, ticketFromBranch, verdictsHome, type MergeMode} from '../loop';
+import {gcBranches, worktreesDirOf, loopRootOf, approvalProved, engineRecorded, eventLine, guardFilesOfPr, issueOfTicket, mergeMode, mergePr, parseAllEvents, standingSendBack, terminalEvent, ticketFromBranch, verdictsHome, type MergeMode} from '../loop';
 import type {Command, CommandContext} from './command';
 import {refuseChangedEngine, refuseWorker} from './verify';
 
@@ -76,7 +76,8 @@ export const merge: Command = {
                    Wait for every check on the PR to finish, squash-merge only if all passed; on a GitHub tracker
                    a merge into a base that is not the default branch also closes the ticket;
                    a merge by hand records an owner_merged event, which wakes the supervisor
-                   (exit 1 when it refuses: the ticket says owner reviews and has no approval, a failed check, still pending at the timeout,
+                   (exit 1 when it refuses: the owner sent this head back and no worker has pushed a new one (no label is touched),
+                   the ticket says owner reviews and has no approval, a failed check, still pending at the timeout,
                    or no passing verify verdict for the PR head that the engine recorded, or uncommitted changes in the engine's own source that outlast limits.engineChangedWaitSeconds,
                    or a worker runs it: worker_denied is recorded, and the engine merges after the run)`,
   async run(ctx) {
@@ -96,6 +97,7 @@ export const merge: Command = {
       timeoutMs: parseInt(values.timeout as string, 10) * 1000,
       ticketNaming: ticketNaming(ctx.config),
       requiredChecks: config.required_checks,
+      sentBack: () => standingSendBack(ctx.run(), parseAllEvents(ctx.stateStore.readEvents()), pr),
       mode: prMergeMode(ctx, pr),
       delivered: {tracker: () => ctx.tracker(), intakeLabel: config.tracker.label},
       guardFiles: () => guardFilesOfPr(ctx.run(), ctx.projectRoot, pr),

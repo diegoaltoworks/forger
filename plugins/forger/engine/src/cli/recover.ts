@@ -1,7 +1,7 @@
 import {VIEWER_COMMAND} from '../backlog';
 import {loopAccounts, ticketNaming} from '../config';
 import {filedLabels} from '../tracker';
-import {ciConfigured, closingPrOf, engineRecorded, engineVerdicts, guardFilesOfPr, issueNumber, mergePr, parseAllEvents, recover as recoverHalt, standingHalt, ticketBranch, unresolvedTickets, UNREADABLE_PR, verdictsHome, VerifyInfraError, updateBranch, viewPr, waitForNewHead, behindState, failingJobs, logTail, type FailingLog, type OpenPrPorts, type TicketNow, type VerdictRecord, type VerifyAnswer} from '../loop';
+import {ciConfigured, closingPrOf, engineRecorded, engineVerdicts, guardFilesOfPr, issueNumber, mergePr, parseAllEvents, standingSendBack, recover as recoverHalt, standingHalt, ticketBranch, unresolvedTickets, UNREADABLE_PR, verdictsHome, VerifyInfraError, updateBranch, viewPr, waitForNewHead, behindState, failingJobs, logTail, type FailingLog, type OpenPrPorts, type TicketNow, type VerdictRecord, type VerifyAnswer} from '../loop';
 import type {Command, CommandContext} from './command';
 import type {CommandRunner} from '../ports';
 import {prMergeMode} from './merge';
@@ -90,6 +90,7 @@ export function openPrPorts(ctx: CommandContext): OpenPrPorts {
         baseBranch: config.base_branch,
         verdictsDir: verdictsHome(ctx.run(), ctx.projectRoot),
         recorded: r => engineRecorded(r) && r.base === config.base_branch,
+        sentBack: () => standingSendBack(ctx.run(), parseAllEvents(ctx.stateStore.readEvents()), pr),
         mode: prMergeMode(ctx, pr),
         timeoutMs: parseInt(ctx.values.timeout as string, 10) * 1000,
         ticketNaming: ticketNaming(config),

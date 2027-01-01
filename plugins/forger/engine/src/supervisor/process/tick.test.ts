@@ -1,6 +1,7 @@
 import {describe, expect, test} from 'bun:test';
 
 import {terminalEvent, type EventKind, type GreenPr} from '../../loop';
+import {greenPrs, sentBackOf, waitsForWorker} from '../../loop';
 import {failedStepItem, planTick, setAsideItems, unfiledDraftItems, waitingItems, type TickFacts} from './tick';
 
 const quiet: TickFacts = {plan: {action: 'attach', reason: 'a runner is alive'}, engineDied: false, halt: null, waiting: []};
@@ -96,6 +97,16 @@ describe('the green ticket pull requests in a tick', () => {
   test('the supervisor tick merges a green verified ticket pull request it did not pick', () => {
     expect(planTick({...quiet, green: [greenPr()]})).toEqual([{step: 'merge', pr: 7}]);
     expect(planTick({...quiet, green: [greenPr({verdict: null})]})).toEqual([{step: 'verify', pr: 7}, {step: 'merge', pr: 7}]);
+  });
+
+  test('a pull request sent back at its head is not merged by the supervisor', () => {
+    const events = [{event: 'sent_back', ticket: 'issue-7', reason: 'PR #7: the wording is wrong', head: 'abc'}];
+    const listed = {number: 7, headRefName: 'feat/issue-7', headRefOid: 'abc', author: {login: 'loop'}, statusCheckRollup: [{__typename: 'StatusContext', context: 'gates', state: 'SUCCESS'}]};
+    for (const verdict of ['pass', null] as const) {
+      const green = greenPrs([listed], 0, ['loop'], 'owner-review', () => verdict, [], (ticket, head) => waitsForWorker(sentBackOf(events, ticket), head));
+      expect(green).toMatchObject([{pr: 7, sent_back: true}]);
+      expect(planTick({...quiet, green})).toEqual([]);
+    }
   });
 
   test('the supervisor tick never merges an owner-review pull request', () => {

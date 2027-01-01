@@ -24,6 +24,9 @@ The worker starts on the pull request's branch, not a fresh one.
 The engine verifies an owner's ticket. That ticket gets a note only after `send-back`, with the owner's reason.
 The engine never merges it, and a verdict for the head sent back does not count.
 
+Until a worker pushes another head, the supervisor does not verify or merge a sent-back pull request.
+`merge` refuses it and adds no label.
+
 ## Files
 
 - `decide.ts` - finish the pull request, update it first, or tell the worker about it.
