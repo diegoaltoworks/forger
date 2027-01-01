@@ -13,6 +13,7 @@ import {LOCKFILE_INSTALLS} from './verify';
 import {changedInstalls, fileHash, inWorktree, installLine, installRecordFile, projectLockfiles, readInstalled, ticketBranch, validTicket, worktreePath, writeInstalled} from './worktree';
 
 import type {Backlog, Footprint} from '../backlog';
+import {designDirection} from '../checks';
 import {resolveModel, type WorkloopConfig} from '../config';
 import type {AgentRunner, CommandRunner, ProbeRunner, Tracker} from '../ports';
 import {parseClaim, type Claim} from './claim';
@@ -37,7 +38,7 @@ import type {Decision} from './verdict';
 import {readVerdicts, recordedDecision} from './verdict-store';
 import {actualOf, failedProbe, parseProbes, probeFailureComment, probePromptSection, runProbes, type ProbeRun} from './probe';
 import {probeHandBack} from './probe-io';
-import {buildPrompt} from './prompt';
+import {buildPrompt, directionSection} from './prompt';
 import {clearMarks, SYSTEM_CLOCK, watchPhases, type PhaseClock} from './phases';
 import {beforeWorker, handedOverPr, sentBackOf, verdictSinceSendBack, waitedBefore, type OpenPrPorts} from './open-pr';
 import {workerEnv} from './worker-env';
@@ -126,6 +127,18 @@ function verify(ctx: IterationContext): string | null {
   return verifyMerged(ctx.gitRunner, ctx.config.base_branch, ignore);
 }
 
+/** Empty unless the ticket is labelled `ui`; a config or tracker that cannot be read costs the pointer, not the run. */
+function uiDirection(ctx: IterationContext, root: string, issue: number | null): string {
+  if (issue === null) return '';
+  try {
+    const direction = designDirection(root);
+    return direction && ctx.tracker.facts(issue).labels.includes('ui') ? directionSection(direction) : '';
+  } catch (e) {
+    ctx.logger.log('WARN', `The design direction was not named to the worker: ${(e as Error).message}`);
+    return '';
+  }
+}
+
 export async function runIteration(
   ctx: IterationContext,
   iteration: number,
@@ -188,7 +201,7 @@ export async function runIteration(
     return settled;
   }
   const deadline = new Date(Date.now() + timeoutMinutes * 60 * 1000);
-  const extra = [probePromptSection(probes), early?.note ?? ''].filter(s => s !== '').join('\n\n');
+  const extra = [probePromptSection(probes), early?.note ?? '', uiDirection(ctx, root, pickedIssue)].filter(s => s !== '').join('\n\n');
   const prompt = buildPrompt(ctx.config, iteration, state.completed_tasks, attemptedTask, placement !== undefined, deadline, extra);
   const tier = ctx.backlog.tier(attemptedTask);
   ctx.logger.log('INFO', `Running the agent (session: ${sessionId.slice(0, 8)}...)`);

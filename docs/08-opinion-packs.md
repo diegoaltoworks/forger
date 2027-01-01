@@ -216,6 +216,7 @@ Files: [`plugins/forger/packs/ui/`](../plugins/forger/packs/ui/files/ui.md), wit
 | `ui.evidence` | check (`check ui`) | a branch that changes a file matching `paths` also adds or updates a file under `docs/screenshots/` |
 | `ui.tokens` | check (`check ui`) | files under `paths` hold no raw colour literal (hex, `rgb()`, `hsl()`) outside the files named by `tokens`; comments are ignored |
 | `ui.baselines` | check (`check ui`) | a capture the owner approved with `ui approve` stays within the configured tolerance of its baseline; a difference fails and writes a side-by-side diff image next to the capture |
+| `ui.direction` | check (`check ui`) | with `direction` set in `ui.json`, the colours of the design direction file match the tokens of the same name, and its declared text pairs meet WCAG AA contrast |
 | `ui.narrowest-viewport` | check (`check ui`) | the capture matrix includes the narrowest supported width; a warning when no viewport in `ui.json` is 360 px wide or less |
 | `ui.screenshots-branch` | check (`check ui`) | with `screenshots_branch` set in `ui.json`, a PR body that links images on that branch counts as evidence, as well as files under `docs/screenshots/` |
 | `ui.assertions` | tool (`check ui --states`, `screenshot`) | a named state declares assertions (console errors, blank, in viewport, shown, hidden, dominant hue, text that fits at 100% and 200% text); a failure names the state, viewport, theme and assertion |

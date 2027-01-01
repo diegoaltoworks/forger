@@ -411,3 +411,38 @@ describe('a run beside another ticket\'s open pull request', () => {
     expect(r.log).not.toContain('Nothing merged');
   });
 });
+
+describe('the design direction in a worker prompt', () => {
+  async function promptFor(labels: string[], direction: string | undefined) {
+    const root = mkdtempSync(join(tmpdir(), 'forger-iteration-'));
+    dirs.push(root);
+    mkdirSync(join(root, '.forger'));
+    writeFileSync(join(root, '.forger', 'ui.json'), JSON.stringify({paths: ['src/**'], start: 's', direction}));
+    writeFileSync(join(root, 'DESIGN.md'), '## Colors\n');
+    const config = mergeConfig({tracker: {kind: 'github', label: 'ready-for-agent'}});
+    const load = (): BacklogData => ({features: {'issue-5': {priority: 'P0', status: 'not_started', body: ''}}});
+    let prompt = '';
+    const runner = new AutomationRunner(root, config, backlogFrom(load, config), {
+      stateStore: localStateFor(root, config),
+      gitRunner: cmd => (cmd.startsWith('gh issue view') ? JSON.stringify({labels: labels.map(name => ({name})), body: ''}) : ''),
+      agent: {
+        run: async request => {
+          prompt = request.prompt;
+          return {exitCode: 0, signal: null, output: '<process>stop</process>', timedOut: false};
+        },
+      },
+    });
+    await runner.runIteration(1);
+    return prompt;
+  }
+
+  test('a ui ticket is told to read the file', async () => {
+    expect(await promptFor(['ui'], 'DESIGN.md')).toContain('Read `DESIGN.md` before you change a screen');
+  });
+
+  test('another ticket, or a project with no direction, is told nothing', async () => {
+    expect(await promptFor(['bug'], 'DESIGN.md')).not.toContain('Design direction');
+    expect(await promptFor(['ui'], undefined)).not.toContain('Design direction');
+    expect(await promptFor(['ui'], '../outside.md')).not.toContain('Design direction');
+  });
+});

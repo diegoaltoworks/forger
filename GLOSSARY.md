@@ -36,6 +36,10 @@ _Avoid_: agent (when meaning the worker), coder
 One vertical slice of work, sized to one worker, with acceptance criteria.
 _Avoid_: feature (when meaning a ticket), PRD feature, task (when meaning a ticket), story
 
+**Design direction**:
+The file that holds what a product should look like and why, named by `direction` in the ui config. Only the owner decides what it says.
+_Avoid_: style guide, brand file
+
 **Triage**:
 Reading a new report against the code and turning it into drafted tickets and a drafted reply.
 _Avoid_: filing (triage drafts and files nothing)
