@@ -16,6 +16,13 @@ The [skill slots reference](../reference/skill-slots.md) covers how a flavour pi
 forger pipeline --json --issue 150
 ```
 
+## Your own slots and skills
+
+A skill does not have to come from a collection. Map any installed skill, or a
+`SKILL.md` file in the project, to a slot in `.forger/workloop.config.json`. A
+project can also add a slot of its own. See
+[skill slots](../reference/skill-slots.md#bring-your-own-skills).
+
 ## What each collection offers per stage
 
 An empty cell means the collection has no genuine fit and forger's own step runs.

@@ -226,6 +226,43 @@ under waiting on you.
 
 </details>
 
+## 🔄 6. Update forger
+
+In a session at the root of a project that is set up:
+
+```
+/forger:update
+```
+
+<details>
+<summary>The update command in each harness</summary>
+
+| Harness | Command |
+|---|---|
+| Claude Code | `/forger:update` |
+| Copilot, OpenCode | `/forger-update` |
+| Codex | `$forger-update` |
+
+</details>
+
+It shows what will change and asks once. To move the engine under a running
+loop, it lets the ticket in progress end, pauses the loop and stops the
+supervisor. After the update it starts them again. A halt that stood before
+stays. It upgrades the project's packs by pull request.
+
+When only the packs are behind and an engine is running, it stops. Run it again
+after the engine ends.
+
+<details>
+<summary><b>If each project needs its own version</b></summary>
+
+Commit a release tag in `.forger/engine-version`, and install that version with
+`forger install --engine <tag>`. To move the project later, change the tag,
+install it and run the update command there. See
+[one engine version per project](reference/install.md#one-engine-version-per-project).
+
+</details>
+
 ## 📚 Next
 
 - [A worked example](worked-example.md) - one ticket followed from the request to the merge, with what each step prints.

@@ -62,6 +62,25 @@ The import rules of `check arch` and `check structure` read JavaScript and TypeS
 - `base.nothing-personal` reports every email address except one under a host reserved for documentation and testing (RFC 2606, RFC 6761): `example.com`, `example.net`, `example.org` and their subdomains, and any host under `.test`, `.example`, `.invalid` or `.localhost`. There is no switch for this; a project that wants those addresses reported lists the domains in its denylist.
 - `setup` appends `check` to the gates as `bun "${FORGER_PLUGIN_ROOT:-$HOME/.forger/engine/plugins/forger}/bin/work.ts" check`. The committed line holds no machine path: the engine exports `FORGER_PLUGIN_ROOT`, the root of the plugin it runs from, to the worker that runs the gates, and any other session runs the installed engine, so the same gates work on any machine. `setup --upgrade` rewrites an older absolute or bare-variable check command to this form.
 
+## The base pack
+
+Files: [`plugins/forger/packs/base/`](../plugins/forger/packs/base/files/process.md). Every project gets this pack: `/forger:setup` always includes it. If you give `setup --packs` your own list, name `base` in it. It installs the process doc, the backlog file, the hook rules and the templates for a ticket, a pull request, a report, a retro and more. The templates include the [writing guide](../plugins/forger/packs/base/files/writing.md).
+
+| Opinion | What the check holds |
+|---|---|
+| `base.ascii-punctuation` | prose, code and commits use ASCII punctuation |
+| `base.nothing-personal` | docs and code carry no email address, home path or term on the project's denylist |
+| `base.no-hard-coded-skills` | a shipped instruction reaches a skill only through a skill slot |
+| `base.model-agnostic` | prose names roles, not models or vendors |
+| `base.merge-through-tool` | a command merges only through the merge tool |
+| `base.worker-hooks` | the harness hook refuses what a worker must not do, such as a hand merge or a force push |
+| `base.worker-commands` | the command files a worker reads are present and tracked by git |
+| `base.worker-models` | every model the config can pick is in the form the harness takes |
+| `base.guards-hold` | a diff does not loosen a guard or skip a test unless the ticket's Decisions name the file |
+| `base.tracker-ready` | on a Jira tracker the credentials, the project and the statuses are good |
+
+The other opinions are kept by judgement. A decision lands as a tested command. Comments say why. Durable docs carry no counts or dates. One ticket makes one pull request. The gates are green and hooks are never bypassed. `opinions --json` lists them all.
+
 ## The docs pack
 
 Files: [`plugins/forger/packs/docs/`](../plugins/forger/packs/docs/files/docs.md). The pack holds the docs habits: Markdown in the repository, a diagram and a reading sentence for every concept, a page that shows each feature, decisions as ADRs. `check docs` enforces these opinions, each under its own id so a waiver can target one:
@@ -138,7 +157,9 @@ Files: [`plugins/forger/packs/structure/`](../plugins/forger/packs/structure/fil
 | `structure.file-length` | a file over its length indicator; a warning, never a failure |
 | `structure.boundary` | an import across groups that the importing group's `may_import` does not allow |
 | `structure.server-guard` | server-only code without its guard |
+| `structure.client-imports-server` | a file marked by `client_markers` that imports a file a server guard matches |
 | `structure.cycle` | a cycle of imports |
+| `structure.import-rules` | a source file whose imports the check cannot read; a gap, not a failure |
 
 A baseline records what a repository already has, so it warns and only new findings fail. A branch that grows it fails unless the ticket's Decisions name the file. Each rule is waivable by path in `.forger/waivers.json`.
 
@@ -232,6 +253,29 @@ Files: [`plugins/forger/packs/ui/`](../plugins/forger/packs/ui/files/ui.md), wit
 | `ui.states` | template | the ticket's UI states section says what the screen shows when empty, loading, failed and full |
 
 `.forger/ui.json` holds `paths`, the `start` command that serves the app, its `url`, the `routes`, the `viewports` (a phone and a desktop by default) and the `themes` (light and dark). The pack adds the `design` skill slot: its built-in step is a static grey-box wireframe in `docs/design/<ticket>/index.html` linking the shipped `wireframe.css`, captured by `screenshot --wireframe <ticket>`, which serves `docs/design/` itself and writes the images beside the page. Wireframes are for screens and diagrams for processes (the docs pack). Approving and re-approving are the owner's action (`approval ui_approve`). Feature docs can embed the images, so they stay current with each UI change.
+
+### Tap targets
+
+`check a11y` includes the tap target rule of WCAG 2.2. A target smaller than 24 by 24 CSS px, without enough space around it, fails `ui.a11y`.
+
+### The wireframe audit
+
+`screenshot --wireframe <ticket>` captures the frame and then runs the `check a11y` audit on it. Use it before you show a frame to the owner. A blocking finding exits 1, and the command still writes the images. Without `axe-core` it says that it did not audit the frame.
+
+### Start a direction file
+
+The design direction file holds the colours, the type and the reasons for them. It is optional. When the owner picks a look, `/forger:plan` writes it. To start one by hand:
+
+1. Write `DESIGN.md` at the root of the repository, in the [DESIGN.md format](https://github.com/google-labs-code/design.md).
+2. Use the same names and values as your colour tokens.
+3. Add `"direction": "DESIGN.md"` to `.forger/ui.json`.
+4. Run `forger check ui`.
+
+The [`ui` opinions](../plugins/forger/packs/ui/files/ui.md#the-design-direction-is-written-down-check-uidirection) show an example and say what `ui.direction` fails.
+
+### The design review
+
+A diff does not show how a screen looks. When a ticket changes a screen, the worker runs the `design_review` slot before the merge. A change touches a screen when the ticket is labelled `ui`, or a file it names or changes matches `paths` in `ui.json`. The step reads the changed captures, the approved frame and the direction file. Its findings go to the worker and are never a verdict. [Design skills](skills/design-skills.md) shows how to map a skill to it.
 
 ## The creative pack
 

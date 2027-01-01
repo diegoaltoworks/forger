@@ -15,7 +15,7 @@ is not listed; open failures are in the Open table of
 
 ## 3. Off one machine
 
-- CI-native mode: a scheduled supervisor job and a dispatched worker job, with the sample repository as the first target: [#300](https://github.com/diegoaltoworks/forger/issues/300). The design for state is [ADR 0015](adr/0015-loop-state-lives-on-a-state-branch-and-in-the-tracker.md), the sample repository [ADR 0012](adr/0012-a-sample-product-repository-proves-forger-off-itself.md).
+- CI-native mode: an issue becomes merged work in CI, with nobody at a terminal: [#1054](https://github.com/diegoaltoworks/forger/issues/1054). The design for state is [ADR 0015](adr/0015-loop-state-lives-on-a-state-branch-and-in-the-tracker.md), the sample repository [ADR 0012](adr/0012-a-sample-product-repository-proves-forger-off-itself.md).
 - A hosted app over the same playbook, state and commands: [#301](https://github.com/diegoaltoworks/forger/issues/301).
 
 ## 4. Generalise

@@ -1,6 +1,6 @@
 {
   "id": "structure",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "The shape of the source tree: folders that stay small, prefixes that become folders, names that do not repeat their folder, and a ratchet baseline so an existing repository is not red on day one.",
   "detect": [],
   "files": [
@@ -15,7 +15,12 @@
     {"id": "structure.frozen-folder", "rung": "check", "summary": "A folder listed as frozen gains no new top-level file.", "check": "structure"},
     {"id": "structure.shim", "rung": "check", "summary": "A file that only re-exports from another module is deleted unless it is an entry file.", "check": "structure"},
     {"id": "structure.baseline-ratchet", "rung": "check", "summary": "The structure baseline only shrinks; a branch that grows it needs the owner's decision.", "check": "structure"},
-    {"id": "structure.file-length", "rung": "check", "summary": "A file over its length indicator gets a split-or-keep decision from whoever grew it; a warning, never a failure.", "check": "structure"}
+    {"id": "structure.file-length", "rung": "check", "summary": "A file over its length indicator gets a split-or-keep decision from whoever grew it; a warning, never a failure.", "check": "structure"},
+    {"id": "structure.boundary", "rung": "check", "summary": "A group imports only the groups, and the packages, that its boundary allows.", "check": "structure"},
+    {"id": "structure.server-guard", "rung": "check", "summary": "A file that a server guard matches imports the guard module.", "check": "structure"},
+    {"id": "structure.client-imports-server", "rung": "check", "summary": "A client file does not import a server module.", "check": "structure"},
+    {"id": "structure.cycle", "rung": "check", "summary": "Imports between files form no cycle; type-only imports do not count.", "check": "structure"},
+    {"id": "structure.import-rules", "rung": "check", "summary": "A source file whose imports the check cannot read is reported as a gap, never passed.", "check": "structure"}
   ],
   "checks": ["structure"],
   "slots": []

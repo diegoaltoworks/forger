@@ -1,4 +1,6 @@
 import {describe, expect, test} from 'bun:test';
+import {readdirSync, readFileSync} from 'fs';
+import {join, resolve} from 'path';
 
 import {applyWaivers} from '../waivers';
 import {classify, parseStructureBaseline, renderStructureBaseline, shrink, baselineGrew} from './baseline';
@@ -243,5 +245,19 @@ describe('cyclesOf', () => {
       ['d.ts', []],
     ]);
     expect(cyclesOf(graph)).toEqual([['a.ts', 'b.ts'], ['s.ts'], ['y.ts', 'z.ts']]);
+  });
+});
+
+describe('structure opinions', () => {
+  test('the structure check emits only declared opinions', () => {
+    const repo = resolve(import.meta.dir, '../../../../../..');
+    const sources = readdirSync(import.meta.dir).filter(f => f.endsWith('.ts') && !f.endsWith('.test.ts'));
+    const emitted = [...new Set(sources.flatMap(f => readFileSync(join(import.meta.dir, f), 'utf8').match(/(?<=')structure\.[a-z-]+(?=')/g) ?? []))].sort();
+    const manifest = JSON.parse(readFileSync(join(repo, 'plugins/forger/packs/structure/pack.json'), 'utf8')) as {opinions: Array<{id: string}>};
+    const declared = new Set(manifest.opinions.map(o => o.id));
+    const guide = readFileSync(join(repo, 'docs/08-opinion-packs.md'), 'utf8').split('\n').filter(l => l.startsWith('|'));
+    expect(emitted).toContain('structure.cycle');
+    expect(emitted.filter(id => !declared.has(id))).toEqual([]);
+    expect(emitted.filter(id => !guide.some(row => row.startsWith(`| \`${id}\``)))).toEqual([]);
   });
 });

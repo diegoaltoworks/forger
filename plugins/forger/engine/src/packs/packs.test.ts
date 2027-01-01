@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, test} from 'bun:test';
-import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'fs';
+import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
-import {join} from 'path';
+import {join, resolve} from 'path';
 
 import {
   ManifestError,
@@ -193,5 +193,14 @@ describe('listing text', () => {
     const lock = {packs: [{id: 'demo', version: '1.0.0', files: []}]};
     const lines = formatOpinions(listOpinions(available, lock)).split('\n');
     expect(lines).toEqual([`${'demo.one'.padEnd(34)} ${'rule'.padEnd(9)} ${'none'.padEnd(8)} s`, `${'demo.two'.padEnd(34)} ${'check'.padEnd(9)} ${'docs'.padEnd(8)} s`]);
+  });
+});
+
+describe('the packs guide', () => {
+  test('every pack has a section in the packs guide', () => {
+    const repo = resolve(import.meta.dir, '../../../../..');
+    const guide = readFileSync(join(repo, 'docs/08-opinion-packs.md'), 'utf8').split('\n');
+    const ids = loadPacks(join(repo, 'plugins/forger')).map(p => p.manifest.id);
+    expect(ids.filter(id => !guide.includes(`## The ${id} pack`))).toEqual([]);
   });
 });
