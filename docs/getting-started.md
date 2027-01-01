@@ -18,7 +18,13 @@ Setup runs in each project, once, in a session in that project:
 1. Switch to a branch: `git switch -c forger-setup`. Setup refuses on the base branch.
 2. Run setup: `/forger-setup` (`$forger-setup` in Codex).
 3. Review what it wrote. Fill in `.forger/process.md`: what the repository is and its gotchas. The worker treats the gotchas as rules.
-4. Commit the files, open a pull request and merge the pull request. Workers build from the remote base branch, so they see only what is merged.
+4. If setup prints a `coverage` line, set the first baseline. Run the tests with
+   coverage (`bun install && bun test --coverage --coverage-reporter=lcov` in a
+   starter project), then `forger check coverage --update`. Without a baseline
+   the gates fail.
+5. If the tracker is `local`, delete `example_ticket` from
+   `.forger/backlog.json`. The loop builds every ticket in that file.
+6. Commit the files, open a pull request and merge the pull request. Workers build from the remote base branch, so they see only what is merged.
 
 Claude Code can also install forger as a plugin, the route by hand; see the [install reference](reference/install.md#install-and-update).
 
@@ -48,7 +54,7 @@ a file, so a second run prints only `kept`.
 <details>
 <summary><b>If the product has screens</b></summary>
 
-Choose the `product` flavour and the `ui` pack (`setup --flavour product --packs base,ui`).
+Choose the `product` flavour and the `ui` pack (`setup --flavour product --packs base,structure,ui`).
 The plan step then shows you a finished frame to approve, not a grey wireframe.
 [Design skills](skills/design-skills.md) lists the skills it uses and how to install them.
 
