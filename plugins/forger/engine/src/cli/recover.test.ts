@@ -2,7 +2,7 @@ import {afterEach, describe, expect, test} from 'bun:test';
 import {generateKeyPairSync} from 'crypto';
 
 import {mergeConfig} from '../config';
-import {eventLine, terminalEvent, type VerdictRecord} from '../loop';
+import {beforeWorker, eventLine, terminalEvent, type VerdictRecord} from '../loop';
 import type {CommandRunner} from '../ports';
 import {openPrPorts, recover} from './recover';
 import {fakeGh, project, recordVerdict, removeProjects, verifierSaying, verifyContext} from './verify-fake.test';
@@ -195,6 +195,24 @@ describe('a verdict the engine already recorded', () => {
   test("a head that cannot be fetched is the engine's trouble too", async () => {
     const run = fakeGh(undefined, cmd => (cmd.startsWith('git fetch origin pull/') ? fail() : undefined));
     expect((await openPrPorts(verifyContext({run}).ctx).verify(5)).unavailable).toContain('cannot fetch PR #5: offline');
+  });
+
+  test('a log that cannot be read is an infrastructure error and starts no worker', async () => {
+    const asked: {prompt: string; returns?: {path: string}[]}[] = [];
+    const agent = {
+      async run(o: (typeof asked)[number]) {
+        asked.push(o);
+        return {...(await verifierSaying('met').run({cwd: '/nowhere/x', ...o} as never)), returned: {'/box/.git/forger-commands.jsonl': {error: 'no such file'}}};
+      },
+    };
+    const sandbox = {id: 'docker', pluginRoot: '/opt/engine', inside: {root: '/box', files: '/box/.git'}};
+    const run = fakeGh(undefined, cmd => (cmd.startsWith('gh pr list') ? JSON.stringify([{number: 5, author: {login: 'bot'}}]) : cmd.startsWith('gh api user') ? 'bot\n' : undefined));
+    const ports = {...openPrPorts(verifyContext({run, deps: {agent, sandbox}}).ctx), engineChanges: undefined};
+    const before = await beforeWorker('issue-9', false, ports as never);
+    expect(before).toMatchObject({merged: false, note: null, finish: {kind: 'waiting', pr: 5}});
+    expect(JSON.stringify(before)).toContain('infrastructure error: the verifier\'s command log could not be read from its sandbox: no such file');
+    expect(asked[0]?.prompt).toContain("bun /opt/engine/bin/work.ts run-logged --file '/box/.git/forger-commands.jsonl' --root '/box'");
+    expect(asked[0]?.returns?.map(r => r.path)).toEqual(['/box/.git/forger-commands.jsonl', '/box/.git/forger-judgements.jsonl']);
   });
 
   test('a pull request aimed at another branch is refused, not waited on', async () => {

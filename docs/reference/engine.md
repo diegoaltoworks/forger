@@ -281,7 +281,9 @@ code, so they run through the configured sandbox, as
 [safety](safety.md#a-pull-requests-code-runs-in-the-sandbox) tells.
 The model can then run the tests and the gates itself. A setup that
 fails is reported as an infrastructure error and records no verdict, so it is
-never mistaken for `cannot_tell` on a criterion. The engine never pushes or
+never mistaken for `cannot_tell` on a criterion. A command log that cannot be
+read back from a container is reported the same way
+([adapters](adapters.md#the-docker-backend)). The engine never pushes or
 changes the PR from the verifier, and the copy is removed afterwards. That tier
 defaults to one other than the default worker tier where `model_by_priority`
 has one, so the verifier does not share the worker's blind spots.

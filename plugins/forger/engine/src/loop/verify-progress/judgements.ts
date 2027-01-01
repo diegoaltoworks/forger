@@ -94,6 +94,17 @@ export function keptFor(criteria: Criterion[], lines: string): KeptJudgement[] {
   });
 }
 
+/**
+ * The judgements in a file that came back from a sandbox, each held to the rules again: the code under test
+ * ran beside that file, so a line in it is a claim and not yet a kept judgement.
+ */
+export function returnedNotes(run: VerifyRun, text: string, resolves: (e: Evidence) => boolean): KeptJudgement[] {
+  return keptFor(run.criteria, text).flatMap(k => {
+    const noted = takeNote(run, {criterion: k.criterion, result: k.verdict, evidence: k.evidence.map(e => `${e?.kind}:${e?.ref}`), missing: k.missing}, resolves);
+    return 'kept' in noted ? [noted.kept] : [];
+  });
+}
+
 /** The line of the verifier's input that tells it to report as it goes. */
 export function noteInstruction(command: string): string {
   return `As soon as you reach the judgement of a criterion, and before you start on the next, report it with ${command} --criterion <id> --result met|not_met|cannot_tell --evidence <kind>:<ref> (--evidence once per citation, for example --evidence "command:bun test" or --evidence file:src/a.ts:10; with cannot_tell add --missing <value>). It is kept if this session ends before your reply; a refusal says why it does not count. Your reply still holds every criterion you were asked for.`;

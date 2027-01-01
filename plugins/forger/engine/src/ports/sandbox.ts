@@ -4,7 +4,7 @@
  * and cleans up. The runner and the verifier start workers only through it.
  */
 
-import type {SupervisedResult} from './agent';
+import type {ReturnRequest, SupervisedResult} from './agent';
 
 interface WorkspaceRequest {
   ticket: string;
@@ -36,6 +36,8 @@ export interface SandboxStart {
   readOnly?: boolean | undefined;
   /** A ref of origin to check out instead of the ticket branch. */
   ref?: string | undefined;
+  /** Files to take out before the workspace is removed, for a sandbox that leaves the host. */
+  returns?: ReturnRequest[] | undefined;
 }
 
 interface RunningWorker {
@@ -44,8 +46,18 @@ interface RunningWorker {
   end(): void;
 }
 
+/** The paths a run sees in a sandbox that leaves the host, where the engine's own paths do not exist. */
+export interface SandboxInside {
+  /** The root of the repository. */
+  root: string;
+  /** A folder the run can write to, outside the tree git tracks, for the files it returns. */
+  files: string;
+}
+
 export interface Sandbox {
   id: string;
+  /** Absent when a run sees the host's own files. */
+  inside?: SandboxInside | undefined;
   /** Where a worker started here finds the engine's plugin, when that is not the engine's own path (a container's copy). */
   pluginRoot?: string | undefined;
   prepare(request: WorkspaceRequest): Workspace;

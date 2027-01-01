@@ -53,6 +53,7 @@ A sandbox does these:
 - **prepare** a workspace for a ticket and return its path, or say why it could not;
 - **start** the harness command in a workspace with its environment, input and limits (the timeout, its grace period and the spend limit), and return the worker's output and exit;
 - **end** a running worker and everything it started;
+- **return** the files a run names, up to a size limit, when the sandbox leaves the host;
 - **clean up** the workspace, and the ticket's branch when asked.
 
 | Backend | What it is |
@@ -73,7 +74,14 @@ Set `sandbox` to `docker`, or run `setup --sandbox docker`, which writes the con
 - **Run.** One container per worker, removed when the worker ends or is ended. It clones the repository from origin at the base branch, checks out the ticket's branch (from origin when it exists there) and runs the harness command. An ssh remote is cloned over https, so a `GH_TOKEN` or `GITHUB_TOKEN` is what lets the container fetch a private repository and push.
 - **Mounts.** None from the host: not the working tree, the home folder or `/tmp`. The only mounts are named volumes for the bun, uv and npm caches, shared between runs of one repository.
 - **The verifier.** `verify` starts its run through the same seam and backend, in its own container with the same limits. The container checks out the pull request's head, and its GitHub token can only read: a GitHub App token is minted with read permissions, and with `source` `env` the token is read from `read_variable`, never from the write token. With none set the container has no token, which is enough for a public repository. The UI checks (screenshots, recordings) run in that container, and the image must carry a headless browser for them.
-- **Outcomes.** The engine reads them from the tracker and git, as with `host`, and never opens a file in the container. The host keeps a worktree for the ticket only as its own anchor; the container never sees it, so the engine's early check for a branch that conflicts with the base does not see the container's commits, and a conflict surfaces at the pull request instead.
+- **The verifier's proof.** The engine takes the verifier's command log and its judgements out of the container before it removes the container. It takes no other file.
+  - The verifier is told the container's own paths for its work folder, for the copied engine, and for these files in the clone's `.git` folder.
+  - The engine reads the files as data. It refuses a link, a folder and a file over the size limit, and it redacts credential values.
+  - A path under the container's work folder counts as the same path in the engine's own copy. A cited `file:line` and the folder of a command therefore match.
+  - Each returned judgement is checked against the log again before it is kept.
+  - If the log cannot be read, `verify` ends with an infrastructure error that gives the reason, and records no verdict. The loop verifies again later and starts no worker.
+  - `run-logged --run-log` names a file of the host, so a loop run's command log does not get these commands.
+- **Outcomes.** The engine reads them from the tracker and git, as with `host`, and opens no other file in the container. The host keeps a worktree for the ticket only as its own anchor; the container never sees it, so the engine's early check for a branch that conflicts with the base does not see the container's commits, and a conflict surfaces at the pull request instead.
 
 ## Run limits
 

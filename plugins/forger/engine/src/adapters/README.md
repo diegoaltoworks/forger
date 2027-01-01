@@ -13,11 +13,12 @@ world, and is tested against real processes.
 - `supervise.ts` - spawns a worker as its own process group and ends the whole
   group at the deadline.
 - `host-sandbox.ts` - the `host` `Sandbox`: a git worktree, the worker as its own process group, the timeout.
-- `docker-plan.ts` - the pure half of the `docker` sandbox: the image choice, the `docker run` arguments and the reading of `docker info`.
-- `docker-sandbox.ts` - the `docker` `Sandbox`: one container per worker that clones origin, with no host mounts.
+- `docker-plan.ts` - the pure half of the `docker` sandbox: the image choice and the `docker run` arguments.
+  It also reads `docker info` and the archive `docker cp` writes.
+- `docker-sandbox.ts` - the `docker` `Sandbox`: one container per worker that clones origin, with no host mounts. It returns only the files a run names, up to a limit.
 - `credentials.ts` - the pure half of credentials: the variable per harness and kind, the app JWT and `redact`.
 - `github-token.ts` - the run's one GitHub token: a variable, or one minted for the repository through an injected `GithubApi`.
-- `redacting-sandbox.ts` - wraps any `Sandbox` so credential values are removed from the output the engine records.
+- `redacting-sandbox.ts` - wraps any `Sandbox` so credential values are removed from the output and the returned files the engine records.
 - `sandboxes.ts` - the sandboxes by id, and `sandboxFor`, which the config's `sandbox` key picks.
 - `static-server.ts` - the `AppServer` port over one folder served in-process, for wireframes
 - `app-server.ts` - the `AppServer` port over a shell command in its own process
