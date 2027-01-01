@@ -2,6 +2,7 @@ import {describe, expect, test} from 'bun:test';
 import {readFileSync} from 'fs';
 import {join} from 'path';
 
+import {checkTicketText} from '../../loop';
 import type {Tracker, TrackerWrite} from '../../ports';
 import {changelogEntry, firstEntryVersion, withEntry} from './changelog';
 import {runRelease, type ReleaseDeps} from './command';
@@ -50,6 +51,13 @@ function deps(w: World = {}): {deps: ReleaseDeps; writes: TrackerWrite[]; fs: Re
     throw new Error(`unexpected command: ${cmd}`);
   };
   return {deps: {settings: SETTINGS, baseBranch: 'main', intakeLabel: 'ready-for-agent', run, tracker, fs}, writes, fs, commands};
+}
+
+const SUMMARY = '### What is new\n\n- a thing\n\n### To update\n\n- nothing\n\n### What behaves differently\n\n- nothing\n';
+
+/** What the release ticket's worker does by hand after `--write`. */
+function summarise(fs: ReturnType<typeof memory>, summary = SUMMARY): void {
+  fs.files['CHANGELOG.md'] = (fs.files['CHANGELOG.md'] ?? '').replace(/^## .*\n\n/m, head => `${head}${summary}\n`);
 }
 
 const LOG = 'h1\tfeat: one (#10) (#11)\nh2\tfix: two (#12)\nh3\tno pull request number\n';
@@ -141,6 +149,7 @@ describe('write and check', () => {
   test('release --check names the file that holds another version', () => {
     const w = deps(world);
     runRelease({mode: 'write', json: false, version: '0.2.0'}, w.deps);
+    summarise(w.fs);
     expect(runRelease({mode: 'check', json: false, version: '0.2.0'}, w.deps).exitCode).toBe(0);
     w.fs.files['b.json'] = '{"version": "0.1.0"}';
     const out = runRelease({mode: 'check', json: false, version: '0.2.0'}, w.deps);
@@ -150,9 +159,28 @@ describe('write and check', () => {
     expect(missing.err).toContain('CHANGELOG.md starts with 0.2.0, not 0.3.0');
   });
 
+  test('release --check refuses an entry without the summary', () => {
+    const check = (summary: string | null) => {
+      const w = deps(world);
+      runRelease({mode: 'write', json: false, version: '0.2.0'}, w.deps);
+      if (summary !== null) summarise(w.fs, summary);
+      return runRelease({mode: 'check', json: false, version: '0.2.0'}, w.deps);
+    };
+    expect(check(SUMMARY).exitCode).toBe(0);
+    const none = check(null);
+    expect(none.exitCode).toBe(1);
+    for (const heading of ['What is new', 'To update', 'What behaves differently']) expect(none.err).toContain(`CHANGELOG.md: the 0.2.0 entry has no "### ${heading}" heading`);
+    const empty = check(SUMMARY.replace('- nothing\n\n', '\n'));
+    expect(empty.exitCode).toBe(1);
+    expect(empty.err).toBe('CHANGELOG.md: the 0.2.0 entry has no line under "### To update"');
+    expect(check(SUMMARY.replace(/- nothing\n$/, '')).err).toContain('no line under "### What behaves differently"');
+    expect(check(`### Added\n\n- early\n\n${SUMMARY}`).err).toContain('does not start with "### What is new"');
+  });
+
   test('release --check with no version checks the version the files agree on', () => {
     const w = deps(world);
     runRelease({mode: 'write', json: false, version: '0.2.0'}, w.deps);
+    summarise(w.fs);
     expect(runRelease({mode: 'check', json: false}, w.deps).exitCode).toBe(0);
     w.fs.files['b.json'] = '{"version": "0.1.0"}';
     expect(runRelease({mode: 'check', json: false}, w.deps).exitCode).toBe(1);
@@ -180,6 +208,15 @@ describe('filing', () => {
     const open = deps({...world, open: [{number: 40, title: 'Release 0.2.0'}]});
     expect(runRelease({mode: 'file', json: false}, open.deps).out).toContain('#40');
     expect(open.writes).toHaveLength(0);
+  });
+
+  test('a filed release ticket passes the ticket check', () => {
+    for (const bump of [undefined, 'patch', 'major']) {
+      const w = deps(world);
+      runRelease({mode: 'file', json: false, bump}, w.deps);
+      const {body} = w.writes[0] as Extract<TrackerWrite, {kind: 'file'}>;
+      expect(checkTicketText(body).problems).toEqual([]);
+    }
   });
 
   test('the release ticket asks for a summary and the steps to update', () => {
@@ -272,6 +309,7 @@ describe('pinned files', () => {
   test('release --check fails a pinned file that names another version', () => {
     const w = pinned();
     runRelease({mode: 'write', json: false, version: '0.2.0'}, w.deps);
+    summarise(w.fs);
     w.fs.files['skill.md'] = 'branch v0.1.0\n';
     const out = runRelease({mode: 'check', json: false, version: '0.2.0'}, w.deps);
     expect(out.exitCode).toBe(1);

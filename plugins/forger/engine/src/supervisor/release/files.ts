@@ -1,6 +1,6 @@
 /** Reading, writing and checking the version in the configured files. Pure over an injected file port. */
 
-import {firstEntryVersion} from './changelog';
+import {entryNotes, firstEntryVersion, summaryProblems} from './changelog';
 
 export interface ReleaseFile {
   path: string;
@@ -70,7 +70,7 @@ export function writePins(pins: string[], from: string, to: string, fs: FilePort
   return written;
 }
 
-/** What differs from `version`: each file that holds another, the changelog when its first entry is for another, and each pinned file that names another version's tag. */
+/** What differs from `version`: each file that holds another, the changelog when its first entry is for another or lacks its summary, and each pinned file that names another version's tag. */
 export function checkVersions(files: ReleaseFile[], changelog: string, version: string, fs: FilePort, pins: string[] = []): string[] {
   const out: string[] = [];
   for (const f of files) {
@@ -87,7 +87,9 @@ export function checkVersions(files: ReleaseFile[], changelog: string, version: 
     const other = [...new Set(text.match(TAG) ?? [])].filter(t => t !== `v${version}`);
     if (other.length > 0) out.push(`${path} names ${other.join(', ')}, not v${version}`);
   }
-  const first = firstEntryVersion(fs.read(changelog));
+  const text = fs.read(changelog);
+  const first = firstEntryVersion(text);
   if (first !== version) out.push(`${changelog} starts with ${first === null ? 'no entry' : first}, not ${version}`);
+  else out.push(...summaryProblems(entryNotes(text, version) ?? '').map(p => `${changelog}: the ${version} entry ${p}`));
   return out;
 }
