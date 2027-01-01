@@ -403,9 +403,9 @@ push that started no run is not counted. The section says when the run list was
 cut at its limit.
 
 To clear what waits, the owner types `/forger:desk` in a session at the
-repository. It walks the list of `desk --json` one item at a time, with the
-evidence and a recommendation, and records each answer with the command the item
-names. It gives the session no authority the [approval table](#approval-reference)
+repository. It shows the list of `desk --json` as an overview, by severity and
+likely agreement. The owner answers the easy group in one answer and each other
+item on its own. The session records each answer with the command the item
 does not: the answer is the owner's, given in that session.
 
 Interrupt at once for a halt, a timeout or anything that touches production.

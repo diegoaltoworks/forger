@@ -23,6 +23,7 @@ report, who may act, and the measures the refinement loop runs on.
 - `ci-use.ts` - pushes and CI runs per ticket, from the run list. Pure.
 - `journey-share.ts` - the share of merged PRs that changed a journey (by its
   `paths`) against upkeep. Pure.
+- `severity.ts` - the table that ranks a desk item. Pure.
 - `waiting.ts` - what waits on the owner: parked issues, and Proposed ADRs with
   their stated recommendation. It builds the `desk` items, each with its
   evidence and answering commands, and holds the report period with its

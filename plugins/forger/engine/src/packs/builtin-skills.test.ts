@@ -6,7 +6,7 @@ import {loadDefinition, resolvePipeline, NO_TICKET, loadFlavour, CONTRACT_FOR_SL
 import {resolveSkills, SLOTS} from './skills';
 
 const PLUGIN_ROOT = resolve(import.meta.dir, '../../..');
-const SHIPPED = ['test_first', 'review', 'diagnose', 'prototype', 'critique', 'triage', 'risk', 'ci_review', 'design_review'];
+const SHIPPED = ['test_first', 'review', 'diagnose', 'prototype', 'critique', 'triage', 'risk', 'ci_review', 'design_review', 'decision_view'];
 // resolve.test.ts covers the slots with a condition
 const UNCONDITIONAL = SHIPPED.filter(s => s !== 'ci_review' && s !== 'design_review');
 

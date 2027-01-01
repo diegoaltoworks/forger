@@ -33,6 +33,8 @@ interface Fake {
   issues?: Array<{number: number; title: string; labels: string[]}>;
   reviews?: object[];
   env?: Record<string, string>;
+  /** Open intake issues as the backlog query returns them. */
+  backlog?: object[];
 }
 
 async function cli(argv: string[], fake: Fake = {}): Promise<{commands: string[]; out: string; err: string}> {
@@ -41,7 +43,7 @@ async function cli(argv: string[], fake: Fake = {}): Promise<{commands: string[]
   const err: string[] = [];
   const run: CommandRunner = cmd => {
     commands.push(cmd);
-    if (cmd.startsWith('gh api graphql')) return JSON.stringify([{data: {repository: {issues: {nodes: []}}}}]);
+    if (cmd.startsWith('gh api graphql')) return JSON.stringify([{data: {repository: {issues: {nodes: fake.backlog ?? []}}}}]);
     if (cmd.startsWith('gh issue list')) {
       const label = /--label '?([^' ]+)'?/.exec(cmd)?.[1];
       const found = (fake.issues ?? []).filter(i => label === undefined || i.labels.includes(label));
@@ -144,6 +146,42 @@ describe('desk', () => {
     const found = await items({issues: [{number: 4, title: 'which way', labels: ['needs-info']}, {number: 3, title: 'a report', labels: []}], reviews: [REVIEW]});
     expect(found.map(i => i.kind).slice(0, 3)).toEqual(['halt', 'review', 'question']);
     expect(found.at(-1)?.kind).toBe('untriaged');
+  });
+
+  test('desk gives each item a severity from its kind and labels', async () => {
+    const root = project();
+    writeFileSync(join(root, '.forger', 'HALT'), 'a gate is red');
+    const found = await items({
+      issues: [
+        {number: 4, title: 'urgent', labels: ['needs-info', 'P0']},
+        {number: 5, title: 'broken', labels: ['needs-info', 'bug']},
+        {number: 6, title: 'later', labels: ['needs-info']},
+        {number: 3, title: 'a report', labels: []},
+      ],
+      reviews: [REVIEW],
+    });
+    expect(found.filter(i => i.kind !== 'anomaly').map(i => [i.kind, i.number, i.severity])).toEqual([
+      ['halt', null, 'high'],
+      ['review', 9, 'medium'],
+      ['question', 4, 'high'],
+      ['question', 5, 'medium'],
+      ['question', 6, 'low'],
+      ['untriaged', 3, 'low'],
+    ]);
+  });
+
+  test('a pull request to review takes the severity of its ticket', async () => {
+    project();
+    const found = await items({issues: [{number: 7, title: 'its ticket', labels: ['P0']}], reviews: [REVIEW]});
+    expect(found.find(i => i.kind === 'review')?.severity).toBe('high');
+  });
+
+  test('an item that other tickets wait for is high severity', async () => {
+    project();
+    const labels = (name: string) => ({totalCount: 1, nodes: [{name}]});
+    const waiting = {number: 8, state: 'OPEN', body: '', labels: labels('ready-for-agent'), blockedBy: {totalCount: 1, nodes: [{number: 4, state: 'OPEN', labels: labels('needs-info')}]}};
+    const found = await items({issues: [{number: 4, title: 'which way', labels: ['needs-info']}, {number: 6, title: 'later', labels: ['needs-info']}], backlog: [waiting]});
+    expect(found.filter(i => i.kind === 'question').map(i => [i.number, i.severity])).toEqual([[4, 'high'], [6, 'low']]);
   });
 
   test('desk refuses a worker', async () => {
