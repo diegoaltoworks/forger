@@ -22,6 +22,8 @@ export interface CliDeps {
   stateStore?: StateStore;
   /** Stands in for the plugin folder the engine runs from. */
   pluginRoot?: string | undefined;
+  /** Stands in for the standard input `hook` reads its tool call from. */
+  stdin?: (() => string) | undefined;
   /** Stands in for the process environment a command reads the worker's identity from. */
   env?: Record<string, string | undefined> | undefined;
   /** Stands in for the pause between two looks at the engine's checkout. */

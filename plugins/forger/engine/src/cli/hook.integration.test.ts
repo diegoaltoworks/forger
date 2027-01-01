@@ -3,8 +3,10 @@ import {mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
 
+import {loadConfig} from '../config';
 import {workerEnv} from '../loop';
-import {readRegularFile, realHookIo, runHook, type HookIo} from './hook';
+import {fakeContext} from './fake-context.test';
+import {hook, readRegularFile, realHookIo, runHook, type HookIo} from './hook';
 import {main} from './main';
 
 const dirs: string[] = [];
@@ -172,6 +174,33 @@ describe('the checks file', () => {
     const {loadConfig} = await import('../config');
     const root = project();
     expect(statePaths(loadConfig(root))).toContain('.forger/checks.jsonl');
+  });
+});
+
+describe('the hook command in a project', () => {
+  function hooked(root: string, command: string) {
+    const c = fakeContext({deps: {env: workerEnv('issue-7', 1), stdin: () => JSON.stringify(bash(root, command))}});
+    hook.run(c.ctx);
+    return c;
+  }
+
+  test('a refused call exits 2 with what to do, and says when it was not recorded', () => {
+    const root = project();
+    const refused = hooked(root, 'gh pr merge 7 --squash');
+    expect([refused.err.length, refused.codes]).toEqual([1, [2]]);
+    expect(realHookIo.readFile(join(root, '.forger', 'events.jsonl'))).toContain('worker_denied');
+    rmSync(join(root, '.forger', 'events.jsonl'));
+    mkdirSync(join(root, '.forger', 'events.jsonl'));
+    const lost = hooked(root, 'gh pr merge 7 --squash');
+    expect(lost.err[0]).toStartWith('forger hook: the refusal was not recorded: ');
+    expect(lost.codes).toEqual([2]);
+    expect(hooked(root, 'ls').codes).toEqual([]);
+  });
+
+  test('outside a repository git answers nothing and no engine is alive', () => {
+    const root = project();
+    expect(realHookIo.git(root, 'rev-parse --git-dir')).toBeNull();
+    expect(realHookIo.engineAlive(root, loadConfig(root))).toBe(false);
   });
 });
 
