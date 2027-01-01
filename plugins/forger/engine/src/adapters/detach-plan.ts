@@ -101,7 +101,7 @@ export function planDetach(i: DetachInputs): DetachPlan {
     '--mount',
     `type=bind,source=${socket},target=/var/run/docker.sock`,
     ...CACHES.flatMap(c => ['--mount', `type=volume,source=${cacheVolume(repoKey(i.origin), c.name)},target=${c.path}`]),
-    ...[...i.passthrough, ...literal, `FORGER_PLUGIN_ROOT=${PLUGIN_COPY}`].flatMap(v => ['-e', v]),
+    ...[...i.passthrough, ...literal, `FORGER_PLUGIN_ROOT=${PLUGIN_COPY}`, 'FORGER_ENGINE_FIXED=1'].flatMap(v => ['-e', v]),
     '-w',
     ENGINE_WORKDIR,
     i.image,

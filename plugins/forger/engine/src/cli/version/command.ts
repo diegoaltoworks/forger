@@ -6,10 +6,13 @@ import {join} from 'path';
 import {LOCK_PATH, installedForger, isOlderVersion, parseLock, readEngineVersion, type EngineAt} from '../../packs';
 import {forgerPath} from '../../config';
 import type {Command, CommandContext} from '../command';
+import {namedEngine, releaseTag} from '../launcher';
 
 export interface EngineFacts {
   version: string | null;
   folder: string;
+  /** The release tag the project names for its engine, null when it names none. */
+  project_version: string | null;
   /** The folder the live runner's engine runs from, null when no runner is alive or it recorded none. */
   running_folder: string | null;
   /** The forger version the project's packs were installed from, null when the lock does not say. */
@@ -52,11 +55,17 @@ export function engineFacts(ctx: Pick<CommandContext, 'projectRoot' | 'pluginRoo
   } catch {
     packs = null;
   }
-  return {version, folder: ctx.pluginRoot, running_folder: runningFolder, packs_version: packs, packs_older: packs !== null && version !== null && isOlderVersion(packs, version), hook, plugin, warning};
+  const named = namedEngine(ctx.projectRoot);
+  const project = named === null ? null : (releaseTag(named) ?? named);
+  return {version, folder: ctx.pluginRoot, project_version: project, running_folder: runningFolder, packs_version: packs, packs_older: packs !== null && version !== null && isOlderVersion(packs, version), hook, plugin, warning};
+}
+
+export function projectVersionLine(named: string | null): string {
+  return named === null ? 'the project names no engine version: it uses the shared engine' : `the project names engine ${named}`;
 }
 
 export function engineLines(facts: EngineFacts): string[] {
-  const lines = [`engine ${facts.version ?? 'unknown'} at ${facts.folder}`];
+  const lines = [`engine ${facts.version ?? 'unknown'} at ${facts.folder}`, projectVersionLine(facts.project_version)];
   if (facts.running_folder !== null) lines.push(`running engine at ${facts.running_folder}${facts.running_folder === facts.folder ? '' : ' (differs from the engine this command runs from)'}`);
   if (facts.hook !== null) lines.push(`hook engine ${facts.hook.version ?? 'unknown'} at ${facts.hook.folder}`);
   if (facts.plugin !== null) lines.push(`plugin ${facts.plugin.version ?? 'unknown'} at ${facts.plugin.folder}`);

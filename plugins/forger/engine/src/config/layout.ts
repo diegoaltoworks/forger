@@ -32,6 +32,7 @@ export const OWNED = [
   'events.jsonl',
   'declined.json',
   'forger.lock.json',
+  'engine-version',
   'process.md',
   'human.md',
   'inbox',
