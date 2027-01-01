@@ -85,3 +85,11 @@ describe('readCatalogue', () => {
     expect(calls).toEqual(['opencode models']);
   });
 });
+
+describe('a catalogue command that prints nothing', () => {
+  test('is logged and no catalogue is used', () => {
+    const lines: string[] = [];
+    expect(readCatalogue(opencodeHarness, () => '', l => lines.push(l))).toBeNull();
+    expect(lines[0]).toContain('printed nothing');
+  });
+});

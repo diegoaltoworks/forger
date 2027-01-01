@@ -10,13 +10,10 @@ import {HOOK_COMMAND} from './claude-hooks';
 
 const COPILOT_HOOKS = '.github/hooks/forger.json';
 
+/** Takes only text `installed` has already parsed. */
 function bare(settings: string): boolean {
-  try {
-    const parsed = JSON.parse(settings) as {hooks?: {preToolUse?: Array<{bash?: unknown}>}};
-    return (parsed.hooks?.preToolUse ?? []).some(h => isBareHookLine(h.bash));
-  } catch {
-    return false;
-  }
+  const parsed = JSON.parse(settings) as {hooks?: {preToolUse?: Array<{bash?: unknown}>}};
+  return (parsed.hooks?.preToolUse ?? []).some(h => isBareHookLine(h.bash));
 }
 
 export const copilotHooks: HarnessHooks = {

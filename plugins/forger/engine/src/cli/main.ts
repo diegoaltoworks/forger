@@ -139,6 +139,16 @@ export function unexpectedError(err: unknown, debug: boolean): string {
   return debug && err instanceof Error && err.stack ? `${line}\n${err.stack}` : line;
 }
 
+/** What `bin/work.ts` runs: an error nothing caught becomes one line on stderr and a failing exit code. */
+export async function entry(run: () => Promise<void> = main, env: Record<string, string | undefined> = process.env): Promise<void> {
+  try {
+    await run();
+  } catch (err) {
+    console.error(unexpectedError(err, env.FORGER_DEBUG === '1'));
+    process.exitCode = 1;
+  }
+}
+
 export async function main(argv: string[] = process.argv.slice(2), deps: CliDeps = {}): Promise<void> {
   let parsed: ReturnType<typeof parseArgs<{options: typeof FLAGS; allowPositionals: true}>>;
   try {

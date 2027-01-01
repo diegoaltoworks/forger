@@ -8,6 +8,7 @@ import {claudeHarness} from '../adapters';
 import type {TicketFacts} from '../catalogue';
 import {buildReport, checksToRun, CHECKS, formatReport, runChecks, ticketLookup, type CheckContext} from './checks';
 import {formatSummary} from './ci';
+import {project} from './workflows/test-project';
 import type {LoadedPack} from '../packs';
 import {UiInfrastructureError, type AccessibilityAuditor, type CommandRunner, type SpecProvider, type Tracker} from '../ports';
 import type {Finding, Waiver} from './waivers';
@@ -375,5 +376,12 @@ describe('the checks of the registry', () => {
     const config = JSON.stringify({tracker: {kind: 'jira', jira: {site: 'https://example.invalid', project: 'ABC'}}});
     const out = await check('tracker')({projectRoot: project({'.forger/workloop.config.json': config}), run});
     expect(Array.isArray(out) ? out.map(f => f.opinion) : []).toContain('base.tracker-ready');
+  });
+});
+
+describe('the ci check by its id', () => {
+  test('reads the project it is given', async () => {
+    const p = project({'.nvmrc': '20.11.1\n'});
+    expect(await check('ci')({projectRoot: p.root, run: p.run})).toMatchObject({findings: []});
   });
 });

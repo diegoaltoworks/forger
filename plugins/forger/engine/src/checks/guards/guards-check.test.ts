@@ -137,3 +137,14 @@ describe('runGuardsCheck', () => {
     });
   });
 });
+
+describe('a budget set member the tree no longer lists', () => {
+  test('may leave the baseline without loosening it', () => {
+    const BB = '.forger/budgets-baseline.json';
+    const budgets = JSON.stringify({budgets: [{name: 'trips', members: 'list-entries', command: 'count-trips', direction: 'down'}]});
+    const now = '{"trips/a": 1, "trips/total": 1}';
+    const runner = git({diff: `M\t${BB}`, base: {[BB]: '{"trips/a": 1, "trips/b": 2, "trips/total": 3}', '.forger/budgets.json': budgets}});
+    const run: CommandRunner = cmd => (cmd.includes('list-entries') ? 'a\nforger-budget-exit:0\n' : runner(cmd));
+    expect(runGuardsCheck(repo({[BB]: now, '.forger/budgets.json': budgets}), run)).toEqual([]);
+  });
+});

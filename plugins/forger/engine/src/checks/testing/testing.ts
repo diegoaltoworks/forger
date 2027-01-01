@@ -23,8 +23,8 @@ export interface TestingConfig {
   network_modules: string[];
   /** Runtime calls, such as `Bun.spawn` or `fetch`, a unit test must not make. */
   runtime_calls: string[];
-  /** The coverage report (lcov) the project's test command writes. */
-  coverage_report: string;
+  /** The coverage reports (lcov) the project's test commands write; the config takes one path or a list. */
+  coverage_report: string[];
   /** The generated file holding the coverage ratchet. */
   coverage_baseline: string;
   /** A percentage for lines and for functions that every counted file must reach. */
@@ -54,6 +54,12 @@ function strings(v: unknown, name: string): string[] {
 function text(v: unknown, name: string): string {
   if (typeof v !== 'string' || v.trim() === '') throw new TestingConfigError(`"${name}" must be a non-empty string`);
   return v.trim();
+}
+
+function reportsOf(v: unknown): string[] {
+  if (!Array.isArray(v)) return [text(v, 'coverage_report')];
+  if (v.length === 0) throw new TestingConfigError('"coverage_report" must name at least one report');
+  return strings(v, 'coverage_report');
 }
 
 function percentOf(v: unknown, name: string): number {
@@ -96,7 +102,7 @@ export function parseTestingConfig(raw: string): TestingConfig {
     integration_paths: strings(obj.integration_paths, 'integration_paths'),
     network_modules: strings(obj.network_modules, 'network_modules'),
     runtime_calls: obj.runtime_calls === undefined ? [] : strings(obj.runtime_calls, 'runtime_calls'),
-    coverage_report: text(obj.coverage_report, 'coverage_report'),
+    coverage_report: reportsOf(obj.coverage_report),
     coverage_baseline: text(obj.coverage_baseline, 'coverage_baseline'),
   };
 }

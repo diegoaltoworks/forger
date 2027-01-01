@@ -64,12 +64,14 @@ function readBaseline(projectRoot: string, config: TestingConfig): Baseline | nu
   return existsSync(path) ? parseBaseline(readFileSync(path, 'utf-8'), config.coverage_baseline) : null;
 }
 
-/** The report's files inside the repository; its paths are relative to the directory holding its `coverage/` folder, or to the report's own folder otherwise. */
+/** The reports' files inside the repository; a report's paths are relative to the directory holding its `coverage/` folder, or to the report's own folder otherwise. */
 function coverageFiles(projectRoot: string, config: TestingConfig): FileCoverage[] {
-  const path = join(projectRoot, config.coverage_report);
-  if (!existsSync(path)) throw new Error(`Coverage report ${config.coverage_report} not found; run the tests with lcov coverage first`);
-  const folder = dirname(path);
-  return parseLcovFiles(readFileSync(path, 'utf-8'), basename(folder) === 'coverage' ? dirname(folder) : folder, projectRoot);
+  return config.coverage_report.flatMap(report => {
+    const path = join(projectRoot, report);
+    if (!existsSync(path)) throw new Error(`Coverage report ${report} not found; run the tests with lcov coverage first`);
+    const folder = dirname(path);
+    return parseLcovFiles(readFileSync(path, 'utf-8'), basename(folder) === 'coverage' ? dirname(folder) : folder, projectRoot);
+  });
 }
 
 export function runCoverageCheck(projectRoot: string, _run: CommandRunner): Finding[] {

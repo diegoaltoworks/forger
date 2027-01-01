@@ -24,6 +24,7 @@
     "got"
   ],
   "runtime_calls": ["Bun.spawn", "Bun.spawnSync", "Bun.serve", "fetch"],
-  "coverage_report": "plugins/forger/engine/coverage/lcov.info",
+  "coverage_report": ["plugins/forger/engine/coverage/lcov.info", "tools/brand/coverage/lcov.info"],
+  "coverage_floor": {"lines": 100, "functions": 100},
   "coverage_baseline": ".forger/coverage-baseline.json"
 }

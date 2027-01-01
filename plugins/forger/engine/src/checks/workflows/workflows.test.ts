@@ -3,10 +3,11 @@ import {readFileSync} from 'fs';
 import {join} from 'path';
 
 import {buildReport} from '../checks';
-import {parseCiBaseline} from './baseline';
+import {parseCiBaseline, shrinkCi} from './baseline';
 import {parseCiConfig} from './config';
 import {readWorkflow} from './reader';
-import {updateCiBaseline, writeCiBaseline} from './run';
+import {CI_OPINIONS, observation, runtimeFindings} from './rules';
+import {runCiCheck, updateCiBaseline, writeCiBaseline} from './run';
 import {project} from './test-project';
 import {fileSites, workflowSites} from './versions';
 
@@ -114,5 +115,33 @@ describe('reading', () => {
     expect(parseCiConfig('{"ignore": ["a/**"]}')).toEqual({provider: 'auto', ignore: ['a/**']});
     for (const bad of ['{', '[]', '{"x": 1}', '{"provider": ""}', '{"ignore": "a"}']) expect(() => parseCiConfig(bad)).toThrow('.forger/ci.json');
     for (const bad of ['{', 'null', '{"entries": [{"rule": "other"}]}']) expect(() => parseCiBaseline(bad)).toThrow('.forger/ci-baseline.json');
+  });
+});
+
+describe('the ci rules with no version file and a recorded baseline', () => {
+  const site = (version: string, line: number) => ({runtime: 'node' as const, version, floating: false, source: 'workflow' as const, file: 'ci.yml', line});
+
+  test('the version named most is the one the others are held to', () => {
+    const [finding, ...rest] = runtimeFindings([site('20', 1), site('22', 2), site('22', 3)]);
+    expect(rest).toEqual([]);
+    expect(finding?.detail).toContain('names 22');
+  });
+
+  test('an update keeps only the entries that still hold', () => {
+    const holds = observation(CI_OPINIONS[0]!, 'ci.yml', 1, 'k', 'd');
+    const gone = {rule: CI_OPINIONS[0]!, path: 'ci.yml', key: 'gone'};
+    const kept = {rule: holds.rule, path: 'ci.yml', key: 'k'};
+    expect(shrinkCi([holds], {entries: [kept, gone]}).entries).toEqual([kept]);
+  });
+});
+
+describe('a merge-base that cannot show the ci baseline', () => {
+  test('counts as the branch that first adds it', () => {
+    const p = project({'.forger/ci-baseline.json': '{"entries": []}'});
+    const run = (command: string) => {
+      if (command.startsWith('git show')) throw new Error('no such path');
+      return p.run(command);
+    };
+    expect(runCiCheck(p.root, run).findings).toEqual([]);
   });
 });

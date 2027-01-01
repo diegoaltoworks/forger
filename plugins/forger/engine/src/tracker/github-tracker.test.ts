@@ -191,3 +191,9 @@ describe('what the engine reads and links with a GraphQL query', () => {
     });
   });
 });
+
+describe('an approval proof that cannot be read', () => {
+  test('is no proof', () => {
+    expect(githubTracker(fake({})).approvalProof!(4, [])).toBeNull();
+  });
+});

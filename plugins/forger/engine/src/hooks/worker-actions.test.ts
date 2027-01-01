@@ -123,3 +123,9 @@ describe('a worker can still comment on its issue and open its pull request', ()
     'bun plugins/forger/bin/work.ts verify --pr 5 --json',
   ])('allows %s', command => expect(rule(command)).toBeNull());
 });
+
+describe('a graphql call that writes nothing guarded', () => {
+  test('is allowed', () => {
+    expect(rule("gh api graphql -f query='query { viewer { login } }'")).toBeNull();
+  });
+});

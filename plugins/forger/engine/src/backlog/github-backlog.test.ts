@@ -751,4 +751,20 @@ describe('reading the backlog keeps the body and the native links agreeing', () 
     expect(logs).toEqual([]);
     expect(data.anomalies).toContain('#7 lists #999 under Blocked by but that issue does not exist, so it is not linked');
   });
+
+  test('a link that fails is reported and the backlog is still read', () => {
+    const data = readIssueBacklog(
+      cmd => (cmd === VIEWER_COMMAND ? ok('loop\n') : cmd === OPEN_PRS_COMMAND || cmd === mergedPrsCommand('main') ? ok('[]') : ok(JSON.stringify([page([issue(5), issue(7, {body: '## Blocked by\n- #5'})])]))),
+      tracker,
+      'main',
+      new Set(),
+      {
+        link: () => {
+          throw new Error('no permission');
+        },
+        log: () => {},
+      },
+    );
+    expect(data.anomalies).toContain('#7 lists blockers that could not be linked: no permission');
+  });
 });

@@ -14,5 +14,6 @@ Run `bun install` here once, then `bun tools/brand/brand.ts` from the root.
 - `render.ts` - renders every raster through an injected `Rasteriser`, then
   packs the icon. Pure given the rasteriser.
 - `raster.ts` - the `Rasteriser` over resvg.
-- `brand.ts` - the script that writes the result into `assets/brand/`.
+- `brand.ts` - the command: it calls `write.ts`.
+- `write.ts` - renders the SVGs and writes the result into `assets/brand/`.
 - `brand.test.ts` - renders twice and compares the bytes with the committed files.
