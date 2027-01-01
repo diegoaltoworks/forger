@@ -41,7 +41,7 @@ import {buildPrompt} from './prompt';
 import {clearMarks, SYSTEM_CLOCK, watchPhases, type PhaseClock} from './phases';
 import {beforeWorker, handedOverPr, sentBackOf, verdictSinceSendBack, waitedBefore, type OpenPrPorts} from './open-pr';
 import {workerEnv} from './worker-env';
-import {awaitMerge, closingPrOf, gatherFacts, lookAgain, takeSnapshot, ticketFromBranch, type GitRunFacts, type RunSnapshot} from './run-facts';
+import {awaitMerge, closingPrOf, gatherFacts, lookAgain, takeSnapshot, ticketFromBranch, type GitRunFacts, type Pick, type RunSnapshot} from './run-facts';
 import {type InFlightRun, endRun, type LoopStore, stallUpdate, startRun, updateRun} from './state';
 
 /** What an iteration reads and writes, handed in by the runner that owns it. */
@@ -99,6 +99,10 @@ export interface Placement {
   keepWork(): boolean;
   /** Takes the worktree down; a conflicted branch is dropped with it. */
   finish(conflicted: boolean): void;
+}
+
+function pickOf(ctx: IterationContext, ticket: string | null): Pick | undefined {
+  return ticket === null ? undefined : {ticket, isTicket: id => ctx.backlog.has(id)};
 }
 
 export function lastCommits(git: CommandRunner, branch: string): string[] {
@@ -238,7 +242,7 @@ export async function runIteration(
   // the loop's next remaining-work check.
   await ctx.refreshBacklog();
 
-  const gather = (): GitRunFacts => gatherFacts(git, base, snapshot, undefined, closingPrOf(ctx.tracker));
+  const gather = (): GitRunFacts => gatherFacts(git, base, snapshot, undefined, closingPrOf(ctx.tracker), pickOf(ctx, attemptedTask));
   let gitFacts = gather();
   // A branch that names no backlog ticket (a typo fix, a recovery branch)
   // leaves the run held to the engine's pick.
@@ -670,10 +674,10 @@ function closeRun(ctx: IterationContext, iteration: number, run: InFlightRun | u
 function factsOfOrphan(ctx: IterationContext, ticket: string | null, base: string, snapshot: RunSnapshot): GitRunFacts {
   if (ticket !== null && validTicket(ticket)) {
     const path = worktreePath(join(ctx.projectRoot, ctx.config.paths.state, '..'), ticket);
-    if (existsSync(path)) return gatherFacts(inWorktree(ctx.gitRunner, path), base, snapshot, undefined, closingPrOf(ctx.tracker));
+    if (existsSync(path)) return gatherFacts(inWorktree(ctx.gitRunner, path), base, snapshot, undefined, closingPrOf(ctx.tracker), pickOf(ctx, ticket));
     if (snapshot.baseSha === '' && snapshot.reflogLength !== Number.MAX_SAFE_INTEGER) return gatherFacts(ctx.gitRunner, base, snapshot, ticketBranch(ticket), closingPrOf(ctx.tracker));
   }
-  return gatherFacts(ctx.gitRunner, base, snapshot, undefined, closingPrOf(ctx.tracker));
+  return gatherFacts(ctx.gitRunner, base, snapshot, undefined, closingPrOf(ctx.tracker), pickOf(ctx, ticket));
 }
 
 /**

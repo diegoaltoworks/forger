@@ -1,7 +1,7 @@
 import {describe, expect, test} from 'bun:test';
 
 import type {CommandRunner} from '../ports';
-import {branchFromReflog, commitsMade, gatherFacts, mergedFrom, takeSnapshot, ticketFromBranch} from './run-facts';
+import {branchesBuilt, branchFromReflog, commitsMade, gatherFacts, mergedFrom, takeSnapshot, ticketFromBranch} from './run-facts';
 
 function stubRunner(answers: Record<string, string>): CommandRunner {
   return (cmd: string) => answers[cmd] ?? '';
@@ -33,6 +33,19 @@ describe('branchFromReflog', () => {
 
   test('ignores detached checkouts', () => {
     expect(branchFromReflog(['checkout: moving from main to 9a51360'], 'main')).toBeNull();
+  });
+});
+
+describe('branchesBuilt', () => {
+  test('names the branches HEAD was on when a commit was made, not the ones only visited', () => {
+    const subjects = [
+      'checkout: moving from feat/c to main',
+      'checkout: moving from feat/b to feat/c',
+      'rebase (pick): feat: b',
+      'checkout: moving from feat/a to feat/b',
+      'commit: feat: a',
+    ];
+    expect([...branchesBuilt(subjects, 'main')].sort()).toEqual(['feat/a', 'feat/b']);
   });
 });
 

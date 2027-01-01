@@ -66,12 +66,11 @@ function setup(ci: {runs: boolean}) {
   });
   const features = Object.fromEntries([1, 2, 3].map(i => [`issue-${i}`, {priority: 'P1', status: 'not_started', depends_on: [], body: '## Acceptance\n- [ ] `bun run check` exits 0\n'}]));
   const gh = github(ci);
-  let runs = 0;
   const runner = new AutomationRunner(root, config, backlogFrom(() => ({features}) as unknown as BacklogData, config), {
     stateStore: localStateFor(root, config),
     agent: {
-      run: async () => {
-        gh.onBranch(`feat/issue-${++runs}`);
+      run: async opts => {
+        gh.onBranch(`feat/${opts.env?.FORGER_TICKET}`);
         return {exitCode: 0, signal: null, output: '<process>stop</process> the checks failed', timedOut: false};
       },
     },
@@ -133,10 +132,11 @@ describe('CI that never started', () => {
 
     ci.runs = true;
     await s.runner.run(1);
-    // The run picks issue-1 again, so only issue-2 still shows the labels the release left.
+    // The run picks issue-1 again after the release, so only issue-2 still shows the labels the release left.
+    // issue-1 was set aside last, by the run before this one, so it is released last.
     expect(s.gh.labels.get(2)).toEqual(['ready-for-agent']);
     expect(s.gh.calls.some(c => c.startsWith('gh issue edit 1 ') && c.includes('needs-human') && c.includes('--remove-label'))).toBe(true);
-    expect(s.events().filter(e => e.event === 'answered').map(e => e.ticket)).toEqual(['issue-1', 'issue-2']);
+    expect(s.events().filter(e => e.event === 'answered').map(e => e.ticket)).toEqual(['issue-2', 'issue-1']);
   });
 
   test('a rerun GitHub refuses is warned about and its ticket stays held', async () => {
