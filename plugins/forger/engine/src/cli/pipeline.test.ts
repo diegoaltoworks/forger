@@ -5,7 +5,7 @@ import {join} from 'path';
 
 import {mergeConfig} from '../config';
 import {fakeContext} from './fake-context.test';
-import {pipeline} from './pipeline';
+import {pipeline, storedPlanFor} from './pipeline';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -15,7 +15,7 @@ afterEach(() => {
 const pluginRoot = join(import.meta.dir, '..', '..', '..');
 const UI = {paths: ['web/**'], tokens: ['web/tokens.css'], start: 'serve', url: 'http://localhost:1', routes: ['/']};
 
-async function reviewStage(knockOn: string, changed: () => string, pack = 'ui') {
+function context(knockOn: string, changed: () => string, pack: string) {
   const root = mkdtempSync(join(tmpdir(), 'forger-pipeline-'));
   dirs.push(root);
   mkdirSync(join(root, '.forger'));
@@ -31,6 +31,11 @@ async function reviewStage(knockOn: string, changed: () => string, pack = 'ui') 
     tracker: () => ({facts: () => ({labels: [], body: `## Knock-on\n\n- \`${knockOn}\`\n`})}),
     run: () => changed,
   });
+  return fake;
+}
+
+async function reviewStage(knockOn: string, changed: () => string, pack = 'ui') {
+  const fake = context(knockOn, changed, pack);
   await pipeline.run(fake.ctx);
   const plan = JSON.parse(fake.out.join('')) as {stages: Array<{slots: Array<{slot: string}>}>};
   return plan.stages[0]!.slots.map(s => s.slot);
@@ -52,5 +57,17 @@ describe('pipeline: whether a change touches a screen', () => {
 
   test('without the ui pack a UI file changes nothing', async () => {
     expect(await reviewStage('web/page.tsx', () => 'web/page.tsx\n', 'docs')).toEqual(['review']);
+  });
+
+  test('the plan stored with a run reads the knock-on paths and never the branch', () => {
+    let read = false;
+    const changed = (): string => {
+      read = true;
+      return 'web/page.tsx\n';
+    };
+    const review = (knockOn: string) => storedPlanFor(context(knockOn, changed, 'ui').ctx, 'issue-1')?.stages.find(st => st.id === 'review')?.slots.map(x => x.slot);
+    expect(review('web/page.tsx')).toContain('design_review');
+    expect(review('server/api.ts')).not.toContain('design_review');
+    expect(read).toBe(false);
   });
 });
