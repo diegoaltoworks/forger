@@ -42,6 +42,7 @@ function headingsOf(body: string): string[] {
 
 function leaves(node: unknown, path: string[] = []): Array<[string, string]> {
   if (typeof node === 'string') return [[path.join('.'), node.trim()]];
+  if (node === null && path.length > 0) return [[path.join('.'), '']];
   return isNode(node) ? Object.entries(node).flatMap(([k, v]) => leaves(v, [...path, k])) : [];
 }
 
@@ -206,6 +207,10 @@ export function checkDirection(file: UiSourceFile, tokens: UiSourceFile[]): Dire
   const definitions = tokenDefinitions(tokens);
   const unmatched: string[] = [];
   for (const [name, value] of direction.colours) {
+    if (value === '') {
+      gap(`colors.${name} has no value; quote a hex colour, because YAML reads an unquoted # as a comment`);
+      continue;
+    }
     const defined = definitions.get(tokenName(name)) ?? [];
     if (defined.length === 0) {
       unmatched.push(name);

@@ -77,6 +77,12 @@ describe('checkDirection', () => {
     expect(report.gaps.map(g => g.detail)).toEqual([expect.stringContaining('cannot be compared'), expect.stringContaining('extra')]);
   });
 
+  test('an unquoted hex colour is a gap, not a silent pass', () => {
+    const report = checkDirection(doc('colors:\n  primary: #112233'), css('--primary: #445566;'));
+    expect(report.findings).toEqual([]);
+    expect(report.gaps.map(g => g.detail)).toEqual([expect.stringContaining('quote a hex colour')]);
+  });
+
   test('two unlike values of one computed form differ', () => {
     expect(rules(checkDirection(doc('colors:\n  a: "oklch(0.5 0.1 20)"'), css('--a: oklch(0.6 0.1 20);')))).toEqual(['direction-colour-differs']);
   });
