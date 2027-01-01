@@ -133,6 +133,44 @@ describe('runSupervised', () => {
     expect(r.timedOut).toBe(false);
   });
 
+  test('an abort leaves no grandchild behind when the worker exits before the grace period ends', async () => {
+    const dir = tmp();
+    const pidFile = join(dir, 'grandchild.pid');
+    const own = new AbortController();
+    const run = runSupervised({
+      command: 'bash',
+      args: ['-c', `bash -c "trap '' TERM; echo \\$\\$ > ${pidFile}; while :; do sleep 0.1; done" >/dev/null 2>&1 & wait`],
+      cwd: dir,
+      input: '',
+      timeoutMs: 20_000,
+      graceMs: 5000,
+      abort: own.signal,
+    });
+    const grandchild = await readPid(pidFile);
+    own.abort();
+    const r = await run;
+    expect(r.signal).toBe('SIGTERM');
+    expect(await waitDead(grandchild)).toBe(true);
+  });
+
+  test('a spend stop leaves no grandchild behind when the worker exits before the grace period ends', async () => {
+    const dir = tmp();
+    const pidFile = join(dir, 'grandchild.pid');
+    const run = runSupervised({
+      command: 'bash',
+      args: ['-c', `bash -c "trap '' TERM; echo \\$\\$ > ${pidFile}; while :; do sleep 0.1; done" >/dev/null 2>&1 & while [ ! -s ${pidFile} ]; do sleep 0.05; done; echo 'cost: 2'; wait`],
+      cwd: dir,
+      input: '',
+      timeoutMs: 20_000,
+      graceMs: 5000,
+      spendLimitUsd: 1,
+      spentUsd: out => (out.includes('cost: 2') ? 2 : null),
+    });
+    const r = await run;
+    expect(r.overSpend).toEqual({limitUsd: 1, spentUsd: 2});
+    expect(await waitDead(await readPid(pidFile))).toBe(true);
+  });
+
   test('spend reported on stderr stops the worker as well', async () => {
     const r = await runSupervised({
       command: 'bash',
