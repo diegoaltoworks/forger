@@ -108,7 +108,7 @@ const lowContrast: AccessibilityAuditor = {
       })
     );
   },
-  keyboard: async () => [],
+  keyboard: async () => [], motion: async () => [],
 };
 
 const IMAGES = ['docs/design/example/example-phone-light.png', 'docs/design/example/example-desktop-light.png'];
@@ -146,7 +146,7 @@ describe('screenshot --wireframe audits the frame', () => {
   });
 
   test('an auditor that fails for another reason is not swallowed', async () => {
-    const broken: AccessibilityAuditor = {audit: () => Promise.reject(new Error('boom')), keyboard: async () => []};
+    const broken: AccessibilityAuditor = {audit: () => Promise.reject(new Error('boom')), keyboard: async () => [], motion: async () => []};
     await expect(shootExample(broken)).rejects.toThrow('boom');
   });
 });
