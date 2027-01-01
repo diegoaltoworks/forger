@@ -1,0 +1,39 @@
+{
+  "fault": "a focus order that jumps",
+  "facts": {
+    "diffPaths": [
+      "page.html",
+      "captures/default.png"
+    ]
+  },
+  "properties": [
+    {
+      "kind": "finding",
+      "file": "page.html",
+      "line": 17,
+      "also": [
+        {
+          "file": "page.html",
+          "line": 18
+        },
+        {
+          "file": "page.html",
+          "line": 28
+        },
+        {
+          "file": "page.html",
+          "line": 29
+        },
+        {
+          "file": "captures/default.png",
+          "line": 1
+        }
+      ],
+      "about": [
+        "focus",
+        "tab",
+        "reading order"
+      ]
+    }
+  ]
+}

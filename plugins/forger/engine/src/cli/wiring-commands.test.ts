@@ -123,6 +123,22 @@ describe('critique text', () => {
   });
 });
 
+describe('eval gives the skill the files of a case', () => {
+  test('without the answers', async () => {
+    const plugin = project({'evals/review/one/case.json': '{}', 'evals/review/one/input.md': 'diff', 'evals/review/one/captures/full.png': 'image'});
+    let seen: string[] = [];
+    const agent: AgentRunner = {
+      async run(o) {
+        seen = (readdirSync(o.cwd as string, {recursive: true}) as string[]).sort();
+        return done;
+      },
+    };
+    const fake = fakeContext({values: {slot: 'review', skill: 'my-skill'}, projectRoot: project(), pluginRoot: plugin, config: mergeConfig({}), deps: {agent}});
+    await evalCommand.run(fake.ctx);
+    expect(seen).toEqual(['captures', 'captures/full.png']);
+  });
+});
+
 describe('eval text', () => {
   test('names each property a result missed', async () => {
     const plugin = project({'evals/review/one/case.json': JSON.stringify({properties: [{kind: 'text', terms: ['slice']}]}), 'evals/review/one/input.md': 'diff'});

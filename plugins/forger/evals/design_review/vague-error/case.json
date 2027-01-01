@@ -1,0 +1,33 @@
+{
+  "fault": "a vague error message",
+  "facts": {
+    "diffPaths": [
+      "page.html",
+      "captures/default.png",
+      "captures/failed.png"
+    ]
+  },
+  "properties": [
+    {
+      "kind": "finding",
+      "file": "page.html",
+      "line": 29,
+      "also": [
+        {
+          "file": "page.html",
+          "line": 27
+        },
+        {
+          "file": "captures/failed.png",
+          "line": 1
+        }
+      ],
+      "about": [
+        "something went wrong",
+        "vague",
+        "generic",
+        "message"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "fault": "a missing failed state",
+  "facts": {
+    "diffPaths": [
+      "page.html",
+      "captures/loading.png",
+      "captures/empty.png",
+      "captures/full.png"
+    ]
+  },
+  "properties": [
+    {
+      "kind": "finding",
+      "file": "page.html",
+      "line": 34,
+      "also": [
+        {
+          "file": "page.html",
+          "line": 32
+        },
+        {
+          "file": "page.html",
+          "line": 42
+        },
+        {
+          "file": "captures/loading.png",
+          "line": 1
+        },
+        {
+          "file": "captures/empty.png",
+          "line": 1
+        },
+        {
+          "file": "captures/full.png",
+          "line": 1
+        }
+      ],
+      "about": [
+        "fail",
+        "error"
+      ]
+    }
+  ]
+}

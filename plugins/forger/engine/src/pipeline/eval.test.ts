@@ -1,4 +1,6 @@
 import {describe, expect, test} from 'bun:test';
+import {existsSync, readdirSync, readFileSync} from 'fs';
+import {join} from 'path';
 
 import {describeProperty, evalPrompt, scoreCase, summarise, type EvalCase} from './eval';
 
@@ -84,6 +86,45 @@ describe('scoreCase', () => {
     const c: EvalCase = {name: 't', input: 'x', facts: {diffPaths: ['src/a.test.ts'], criteria: [{id: 'c1', text: 'one'}]}, properties: []};
     expect(scoreCase('test_first', c, JSON.stringify([{criterion: 'c1', file: 'src/a.test.ts', test: 'works'}])).passed).toBe(true);
     expect(scoreCase('test_first', c, '[]').contract.problems[0]).toContain('c1');
+  });
+});
+
+const designCases = join(import.meta.dir, '../../../evals/design_review');
+
+function designCase(name: string): EvalCase & {fault: string | null} {
+  const meta = JSON.parse(readFileSync(join(designCases, name, 'case.json'), 'utf-8')) as Pick<EvalCase, 'facts' | 'properties'> & {fault: string | null};
+  return {name, input: readFileSync(join(designCases, name, 'input.md'), 'utf-8'), ...meta};
+}
+
+describe('the design_review cases', () => {
+  const cases = readdirSync(designCases).map(designCase);
+  const planted = cases.filter(c => c.fault !== null);
+
+  test('each design_review case names its planted fault', () => {
+    expect(planted.map(c => c.fault).sort()).toEqual(['a focus order that jumps', 'a missing failed state', 'a vague error message', 'motion with no reason', 'two main actions']);
+    expect(cases.length - planted.length).toBe(1);
+    for (const c of cases) {
+      for (const path of c.facts.diffPaths ?? []) {
+        expect(existsSync(join(designCases, c.name, path))).toBe(true);
+        expect(c.input).toContain(path);
+      }
+    }
+    for (const c of planted) {
+      const [p] = c.properties;
+      if (p?.kind !== 'finding') throw new Error(`${c.name} has no finding property`);
+      const finding = (file: string, line: number, summary: string) => scoreCase('design_review', c, JSON.stringify([{severity: 'medium', file, line, summary, disposition: 'declined', reason: 'evaluation only'}]));
+      const places = [{file: p.file, line: p.line}, ...(p.also ?? [])];
+      for (const q of places) expect(finding(q.file, q.line, p.about?.[0] as string).passed).toBe(true);
+      expect(finding(p.file, p.line, 'something else').passed).toBe(false);
+    }
+  });
+
+  test('a finding on the case with no fault fails that case', () => {
+    const clean = designCase('no-fault');
+    expect(clean.fault).toBeNull();
+    expect(scoreCase('design_review', clean, '[]').passed).toBe(true);
+    const nit = {severity: 'low', file: 'page.html', line: 1, summary: 'a nit'};
+    expect(scoreCase('design_review', clean, JSON.stringify([nit])).passed).toBe(false);
   });
 });
 

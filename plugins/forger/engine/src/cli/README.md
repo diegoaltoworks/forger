@@ -38,7 +38,7 @@ the real `CommandRunner` and agent spawn from `adapters/` to the core.
   `bin/work.ts` calls it before `main`.
 - `intent.ts` - `intent --request`: reads the repo's manifest dependencies and prints the `intent/` classification.
 - `eval.ts` - `eval --slot`: loads a slot's cases and runs the skill on each
-  through the harness agent. It scores the results in `pipeline/` and writes the report.
+  through the harness agent. The agent works beside the case's files. It scores the results in `pipeline/` and writes the report.
 - One file per command group (`loop.ts`, `check.ts`, `setup.ts`, `facts.ts`,
   ...). Each handler prints its output and sets the exit code. Some read or
   write the files their command names.
