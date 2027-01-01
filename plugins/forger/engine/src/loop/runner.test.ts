@@ -19,6 +19,24 @@ afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, {recursive: true, force: true});
 });
 
+/**
+ * Whether the process can still run code. A killed process closes its pipes
+ * before it is collected, so for a moment `kill(pid, 0)` still finds it: as a
+ * zombie, or still exiting (the kernel's PF_EXITING flag).
+ */
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    if (!existsSync('/proc/self/stat')) return true;
+    const stat = readFileSync(`/proc/${pid}/stat`, 'utf-8');
+    const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+    const PF_EXITING = 0x4;
+    return fields[0] !== 'Z' && fields[0] !== 'X' && (Number(fields[6]) & PF_EXITING) === 0;
+  } catch {
+    return false;
+  }
+}
+
 const backlog: BacklogData = {
   features: {
     the_ticket: {priority: 'P1', status: 'not_started', depends_on: []},
@@ -1579,14 +1597,6 @@ describe('AutomationRunner stopped by a signal', () => {
     let workerPid = 0;
     let childPid = 0;
     const seen: {workerAlive: boolean | null; childAlive: boolean | null; lockHeld: boolean | null; code: number | null} = {workerAlive: null, childAlive: null, lockHeld: null, code: null};
-    const alive = (pid: number): boolean => {
-      try {
-        process.kill(pid, 0);
-        return true;
-      } catch {
-        return false;
-      }
-    };
     const pidFile = join(root, 'child.pid');
     const runner = new AutomationRunner(root, config, backlogFrom(() => backlog, config), {
       stateStore: localStateFor(root, config),
@@ -1615,8 +1625,8 @@ describe('AutomationRunner stopped by a signal', () => {
       onSignal: (signal, handler) => void handlers.set(signal, handler),
       exit: code => {
         seen.code = code;
-        seen.workerAlive = alive(workerPid);
-        seen.childAlive = alive(childPid);
+        seen.workerAlive = isRunning(workerPid);
+        seen.childAlive = isRunning(childPid);
         seen.lockHeld = existsSync(join(root, config.paths.lock));
       },
     });
