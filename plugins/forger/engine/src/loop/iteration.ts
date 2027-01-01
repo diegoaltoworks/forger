@@ -17,7 +17,8 @@ import {resolveModel, type WorkloopConfig} from '../config';
 import type {AgentRunner, CommandRunner, ProbeRunner, Tracker} from '../ports';
 import {parseClaim, type Claim} from './claim';
 import {conflictComment, conflictReask, parseConflict, type Conflict} from './conflict';
-import {asideKind, avoidedFootprints, avoidedTickets, setAsideComment, setAsideOnTracker, setAsideUpdate, ticketFingerprint, type AsideKind, type SetAsideEntry} from './aside';
+import {prNeverStarted} from './ci-start';
+import {asideKind, ciNotStartedComment, avoidedFootprints, avoidedTickets, setAsideComment, setAsideOnTracker, setAsideUpdate, ticketFingerprint, type AsideKind, type SetAsideEntry} from './aside';
 import {engineChangedHalt} from './engine-changed';
 import type {EventExtra, EventKind, TerminalEventKind} from './events';
 import {declineUpdate, type DeclineEntry} from './decline';
@@ -308,6 +309,7 @@ export async function runIteration(
     ownerReviews: effectiveMergeMode(ticketText) === 'owner reviews' || touchesGuard(ctx, gitFacts.pr?.number ?? handedOver?.pr.number),
     conflictStop,
     engineChanged,
+    ciNotStarted: !gitFacts.merged && gitFacts.pr?.state === 'OPEN' && gitFacts.pr.checks === 'failure' && prNeverStarted(git, gitFacts.pr.number) ? gitFacts.pr.number : null,
   });
 
   if (outcome.merged && gitFacts.pr && approvedAhead(ticketText)) outcome.approvedPr = gitFacts.pr.number;
@@ -319,8 +321,9 @@ export async function runIteration(
     outcome.status === 'declined' && record ? {ticket: record.ticket, reason: record.reason, iteration} : null;
   const body = ticket === attemptedTask ? ownBody : ticket === null ? null : ctx.backlog.body(ticket);
   if (placement && keepsWork(outcome) && placement.keepWork()) outcome.keptWork = true;
-  const kind = outcome.setAside === undefined ? undefined : asideKind(outcome.setAside, {conflict: outcome.conflictStop !== undefined, verdict: verdictOf(ctx, gitFacts.pr, root)});
-  const settled = settle(ctx, sessionId, iteration, ticket, backlogCompleted, outcome, countStall && !engineChanged && kind !== 'ticket', declined, ticket === null ? null : ctx.backlog.footprint(ticket, body), kind);
+  // Every ticket meets a CI that does not start, whatever its own verdict says.
+  const kind = outcome.setAside === undefined ? undefined : outcome.ciNotStartedPr !== undefined ? 'shared' : asideKind(outcome.setAside, {conflict: outcome.conflictStop !== undefined, verdict: verdictOf(ctx, gitFacts.pr, root)});
+  const settled = settle(ctx, sessionId, iteration, ticket, backlogCompleted, outcome, countStall && !engineChanged && kind !== 'ticket' && outcome.ciNotStartedPr === undefined, declined, ticket === null ? null : ctx.backlog.footprint(ticket, body), kind);
   placement?.finish(outcome.status === 'conflict');
   // The hand-over writes the label that takes the ticket out of the queue after the read above.
   if (outcome.ownerReviewPr !== undefined) await ctx.refreshBacklog();
@@ -439,10 +442,10 @@ async function completeConflict(ctx: IterationContext, claim: Claim, r: ReaskCon
 }
 
 /** Labels the issue needs-human and posts the reason or the options; a tracker failure is logged, the ticket is set aside either way. */
-function handToOwnerOnStop(ctx: IterationContext, ticket: string | null, reason: string, conflict: Conflict | undefined, keptWork: boolean): void {
+function handToOwnerOnStop(ctx: IterationContext, ticket: string | null, reason: string, conflict: Conflict | undefined, keptWork: boolean, ciNotStarted: boolean): void {
   const issue = issueOfTicket(ticket);
   if (issue === null || ctx.tracker.queue !== 'tracker') return;
-  const comment = conflict ? conflictComment(issue, conflict) : setAsideComment(issue, reason, keptWork);
+  const comment = conflict ? conflictComment(issue, conflict) : ciNotStarted ? ciNotStartedComment(reason) : setAsideComment(issue, reason, keptWork);
   for (const problem of setAsideOnTracker(ctx.tracker, issue, comment, conflict !== undefined)) ctx.logger.log('WARN', problem);
 }
 
@@ -561,7 +564,7 @@ function settle(
   const declines = declineUpdate(state.declined_tasks, state.consecutive_declines, declined, maxConsecutiveDeclines);
   state.declined_tasks = declines.declined_tasks;
   state.consecutive_declines = declines.consecutive_declines;
-  const aside: SetAsideEntry | null = outcome.setAside === undefined ? null : {ticket: ticket ?? 'no ticket', reason: outcome.setAside, iteration, footprint, kind};
+  const aside: SetAsideEntry | null = outcome.setAside === undefined ? null : {ticket: ticket ?? 'no ticket', reason: outcome.setAside, iteration, footprint, kind, ...(outcome.ciNotStartedPr === undefined ? {} : {ciPr: outcome.ciNotStartedPr})};
   const head = aside?.kind === 'shared' ? remoteBaseHead(ctx) : null;
   if (aside && head) aside.base = head;
   const asides = setAsideUpdate(state.set_aside_tasks, state.consecutive_set_asides, aside, outcome.merged, maxSetAside);
@@ -575,7 +578,7 @@ function settle(
   if (aside) {
     ctx.logger.log('WARN', `Iteration ${iteration} set ${aside.ticket} aside: ${aside.reason.split('\n')[0]}`);
     ctx.emit('set_aside', iteration, ticket, aside.reason);
-    handToOwnerOnStop(ctx, ticket, aside.reason, outcome.conflictStop, outcome.keptWork === true);
+    handToOwnerOnStop(ctx, ticket, aside.reason, outcome.conflictStop, outcome.keptWork === true, outcome.ciNotStartedPr !== undefined);
     rememberTicket(ctx, aside.ticket);
   }
 

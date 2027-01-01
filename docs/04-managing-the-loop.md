@@ -333,6 +333,7 @@ the closing PR's `checks`. A merge whose checks are anything but `success`, on a
 repo with CI, is an anomaly: the worker merged red or did not wait. The engine
 makes the same check after every run and halts with `merged_red`, or `unverified` when the PR head has no passing verdict.
 A halt with a known, checkable recovery is recovered by `recover`; see below.
+A halt that says `CI did not run` has none: only the repository's Actions settings can end it.
 The base branch should require the `forger/verify` status that `verify` sets,
 so GitHub refuses such a merge before it lands; `orient` reports a base branch
 that does not, and `setup` adds the check when its token can change the branch

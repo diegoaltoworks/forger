@@ -6,6 +6,7 @@
  */
 
 import {haltedTickets, isSetAsideHalt} from './aside/track';
+import {namesCiNotStarted} from './ci-start/refused';
 import type {Decision} from './verdict';
 import type {EventKind, TerminalEvent} from './events';
 
@@ -24,11 +25,15 @@ const KEEP: Record<string, string> = {
   runner_gone: 'check the branch for unmerged work, then resume with --cause <issue>',
 };
 
+const CI_NOT_STARTED = 'act on the repository\'s Actions settings so GitHub starts the jobs, then resume with --cause <issue>';
+
 const FALLBACK = 'look at the halt reason and the branch, then resume with --cause <issue> or --not-a-defect "<why>"';
 
 /** The recovery for a halt of this kind; a set-aside halt is a `halted` told apart by its reason. */
 export function recoveryFor(kind: string, reason: string | null = null): RecoveryAction {
-  if (kind === 'halted' && isSetAsideHalt(reason ?? '')) return {action: 'check_set_asides'};
+  if (kind === 'halted' && isSetAsideHalt(reason ?? '')) {
+    return namesCiNotStarted(reason ?? '') ? {action: 'keep', recommendation: CI_NOT_STARTED} : {action: 'check_set_asides'};
+  }
   if (kind === 'halted' && nothingMergedTicket(reason) !== null) return {action: 'check_ticket_merged'};
   if (kind === 'unverified') return {action: 'verify_merged_head'};
   return {action: 'keep', recommendation: Object.hasOwn(KEEP, kind) ? (KEEP[kind] ?? FALLBACK) : FALLBACK};
