@@ -76,6 +76,9 @@ async function launch(chromium: PlaywrightModule['chromium']): Promise<Playwrigh
   }
 }
 
+/** axe leaves the WCAG 2.2 tap target rule off unless a run asks for it. */
+const AXE_RUN = `axe.run(${JSON.stringify({rules: {'target-size': {enabled: true}}})})`;
+
 /** Stops the page's transitions so a focus look is read at rest rather than mid-fade. */
 const FREEZE_MOTION = `(() => { const s = document.createElement('style'); s.textContent = '*, *::before, *::after { transition: none !important; animation: none !important; }'; document.head.appendChild(s); })()`;
 
@@ -97,7 +100,7 @@ export function playwrightAuditor(
             const page = await context.newPage();
             await page.goto(request.url, {waitUntil: 'networkidle'});
             await page.addScriptTag({content: source});
-            audited.push({request, results: (await page.evaluate('axe.run()')) as AxeResults});
+            audited.push({request, results: (await page.evaluate(AXE_RUN)) as AxeResults});
           } finally {
             await context.close();
           }

@@ -262,6 +262,16 @@ gap that says how to fix it: the audit did not run, which is not a pass.
 `check a11y` by name exits 2 in that case, an environment problem rather than a
 failure of the change. Run it in CI where a browser is available.
 
+The run includes the tap target rule of WCAG 2.2 (`target-size`): a target
+smaller than 24 by 24 CSS px, without enough space around it, fails.
+
+axe-core cannot decide some results, such as the contrast of text on a
+gradient. A serious or critical one is a warning that names the route, the rule
+and the elements (ui.a11y-undecided). It is not a pass. Look at each element and
+fix what fails. Then record the answer in `.forger/waivers.json`, with the route
+as the `path`. The waiver covers every undecided result on that route, and never
+a violation.
+
 The same run presses Tab from the top of each page, at every route and
 viewport, until the focus returns or comes back to an element it already
 visited, and fails on a focus trap, on a control a pointer can use that the Tab

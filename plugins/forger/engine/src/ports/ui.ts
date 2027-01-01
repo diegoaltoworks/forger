@@ -139,6 +139,8 @@ export interface AxeViolation {
 
 export interface AxeResults {
   violations: AxeViolation[];
+  /** Results axe could not decide either way. */
+  incomplete: AxeViolation[];
 }
 
 export interface AuditRequest {

@@ -251,7 +251,7 @@ describe('the Playwright adapter', () => {
 
   test('the auditor injects axe into each page, returns its results and closes everything', async () => {
     const log: string[] = [];
-    const results = {violations: [{id: 'color-contrast', impact: 'serious' as const, help: 'h', nodes: []}]};
+    const results = {violations: [{id: 'color-contrast', impact: 'serious' as const, help: 'h', nodes: []}], incomplete: []};
     const fake = {
       chromium: {
         async launch() {
@@ -290,7 +290,7 @@ describe('the Playwright adapter', () => {
     const request = {url: 'http://x/a', width: 10, height: 20, theme: 'light' as const};
     const audited = await playwrightAuditor('/unused', () => fake, () => 'AXE').audit([request]);
     expect(audited).toEqual([{request, results}]);
-    expect(log).toEqual(['context 10x20 light', 'goto http://x/a', 'inject AXE', 'eval axe.run()', 'close context', 'close browser']);
+    expect(log).toEqual(['context 10x20 light', 'goto http://x/a', 'inject AXE', 'eval axe.run({"rules":{"target-size":{"enabled":true}}})', 'close context', 'close browser']);
   });
 
   function recordingFake(log: string[], opts: {slowStep?: boolean; noVideo?: boolean; failClick?: boolean; failSecondClose?: boolean} = {}) {
