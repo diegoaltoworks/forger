@@ -2,8 +2,8 @@ import {existsSync} from 'fs';
 import {join} from 'path';
 
 import {baselineDrifts, diffPath, loadUiConfig} from '../../checks';
-import {workerIdentity} from '../../loop';
-import {deskBaselines, deskItem, deskOrder, formatDesk, untriagedIssues, type BaselineFact, type DeskItem} from '../../supervisor';
+import {issueOfTicket, workerIdentity} from '../../loop';
+import {deskBaselines, deskItem, deskOrder, formatDesk, untriagedIssues, withSeverity, type BaselineFact, type DeskItem} from '../../supervisor';
 import {BASELINE_MANIFEST, baselinePath} from '../../ui';
 import type {Command, CommandContext} from '../command';
 import {deskWaiting, evidenceLinks, type EvidenceLinks} from '../supervisor';
@@ -28,21 +28,30 @@ function baselines(root: string): DeskItem[] {
   }
 }
 
-function untriaged(ctx: CommandContext, links: EvidenceLinks): DeskItem[] {
+/** The open issues with their labels, read once; `items` holds the untriaged ones, or says that the read failed. */
+function openIssues(ctx: CommandContext, links: EvidenceLinks): {items: DeskItem[]; labels: Map<number, string[]>} {
   const tracker = ctx.tracker();
   try {
-    return untriagedIssues(tracker.tickets({state: 'open', limit: 1000}), links.issue);
+    const open = tracker.tickets({state: 'open', limit: 1000});
+    return {items: untriagedIssues(open, links.issue), labels: new Map(open.map(i => [i.number, i.labels]))};
   } catch {
-    return [deskItem('tracker_unread', {question: 'The open issues with no label could not be read from the tracker', recommendation: 'look through the open issues yourself', because: 'the tracker read failed, so this list may be incomplete'})];
+    const unread = deskItem('tracker_unread', {question: 'The open issues with no label could not be read from the tracker', recommendation: 'look through the open issues yourself', because: 'the tracker read failed, so this list may be incomplete'});
+    return {items: [unread], labels: new Map()};
   }
+}
+
+/** The issues that some remaining ticket waits for. */
+function awaitedIssues(ctx: CommandContext): Set<number> {
+  const ids = ctx.backlog.blocked().flatMap(b => b.blockedBy.map(d => issueOfTicket(d.id)));
+  return new Set(ids.filter((n): n is number => n !== null));
 }
 
 export const desk: Command = {
   name: 'desk',
   needs: 'loop',
   flags: ['json'],
-  help: `  desk [--json]    List everything that waits for the owner, each item with its evidence and the commands that
-                   record each answer, a halt first, then pull requests, then questions; changes nothing and leaves the last-report marker where it is
+  help: `  desk [--json]    List everything that waits for the owner, each item with its severity, its evidence and
+                   the commands that record each answer, a halt first, then pull requests, then questions; changes nothing and leaves the last-report marker where it is
                    (exit 1 when a worker runs the command)`,
   run(ctx) {
     if (workerIdentity(ctx.deps.env ?? process.env)) {
@@ -51,7 +60,9 @@ export const desk: Command = {
       return;
     }
     const links = evidenceLinks(ctx);
-    const items = deskOrder([...deskWaiting(ctx, links), ...baselines(ctx.projectRoot), ...untriaged(ctx, links)]);
+    const open = openIssues(ctx, links);
+    const found = [...deskWaiting(ctx, links), ...baselines(ctx.projectRoot), ...open.items];
+    const items = deskOrder(withSeverity(found, open.labels, awaitedIssues(ctx)));
     ctx.out(ctx.values.json ? JSON.stringify({items}) : formatDesk(items));
   },
 };

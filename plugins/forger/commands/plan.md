@@ -164,6 +164,9 @@ its reason only in the owner's words. Add no reason or rule of your own.
 
 ## 3. Grill until the plan is clear
 
+Write each question by the [writing guide for questions](../packs/base/files/writing.md#questions-to-the-owner)
+(a project's copy is `.forger/templates/writing.md`).
+
 Run the interview in the `interview` slot, or yourself when it is `builtin`, in this shape:
 
 - Map the decisions as a tree. The **frontier** is every question whose

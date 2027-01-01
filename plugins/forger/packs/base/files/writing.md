@@ -35,6 +35,14 @@ Good sentence:
 
 > If the check fails, stop the release.
 
+## Questions to the owner
+
+1. **The answer and your recommendation.** Say what you would do.
+2. **The reasons.** Give two to four, the most important first.
+3. **The evidence.** Put a link or a path under the reason it supports.
+
+Use a diagram when it shows more than a table would.
+
 ## Warnings
 
 `forger pr-body` and `forger check ticket` warn about two things:

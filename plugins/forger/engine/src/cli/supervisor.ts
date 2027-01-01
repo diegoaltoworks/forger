@@ -207,7 +207,7 @@ export function deskWaiting(ctx: CommandContext, links: EvidenceLinks): DeskItem
   const planned = planWaiting(plan, halt?.event ?? null).map(({kind, item}) => {
     if (kind !== 'halt') return deskItem(kind, item);
     const number = issueOfTicket(halt?.ticket ?? null);
-    return deskItem(kind, item, {number, evidence: number === null ? [] : links.issue(number), answer: conflict ? [conflict] : ['resume --cause <issue>', 'resume --not-a-defect "<why>"']});
+    return deskItem(kind, item, {number, ticket: number, evidence: number === null ? [] : links.issue(number), answer: conflict ? [conflict] : ['resume --cause <issue>', 'resume --not-a-defect "<why>"']});
   });
   return [...planned, ...recordedWaiting(ctx, events, readProcessChanges(ctx), links)];
 }

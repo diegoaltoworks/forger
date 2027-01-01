@@ -158,6 +158,17 @@ describe('the design_review slot', () => {
   });
 });
 
+describe('the decision_view slot', () => {
+  const root = join(import.meta.dir, '..', '..', '..');
+
+  test('decision_view falls back to the built-in step when its skill is not installed', () => {
+    const plan = resolvePipeline(loadDefinition(root), undefined, NONE, {decision_view: 'diagrams:draw'}, [], NO_TICKET, {pluginRoot: root});
+    const slot = plan.stages.find(s => s.id === 'desk')?.slots[0];
+    expect(slot).toMatchObject({slot: 'decision_view', contract: 'decision_view', invoke: 'file', target: join(root, 'skills/decision_view/SKILL.md')});
+    expect(slot?.reason).toContain('diagrams:draw, not installed');
+  });
+});
+
 describe('failedCondition', () => {
   const ticket = {id: null, labels: ['ui'], paths: ['src/a.ts'], packs: ['web']};
   test('names the first key that fails, and none when every key holds', () => {

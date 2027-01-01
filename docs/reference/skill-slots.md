@@ -25,6 +25,7 @@ judgement work are named **skill slots**, and each has a built-in forger step:
 | `pr_body` | `auto-ticket` | write the PR body by `docs/03-tickets.md`; `pr-body` keeps `Closes #<n>` and the review sections |
 | `critique` | `critique` | after a merged change the audience sees: score the captures against the verbatim brief on feel, readability, feedback and fidelity, and rank findings as proposed tickets; those above a threshold are filed, none blocks a merge |
 | `retro` | `retro` | the retro steps as written |
+| `decision_view` | `desk` | draw what waits for the owner as one accessible HTML or SVG file, severity against likely agreement, or as text tables |
 
 The `critique` slot gives a fresh-context critic that can look at images the verbatim brief, the
 reading of its references from the plan doc and the captures committed under `docs/screenshots/`;
@@ -35,7 +36,7 @@ critique feeds the backlog. The `triage` slot reads the report as data, and its 
 person, employer or other project; `contract --slot triage` validates the result, and filing,
 labelling, posting and closing stay with the manager and the owner.
 
-`test_first`, `review`, `ci_review`, `design_review`, `diagnose`, `risk`, `triage`, `prototype`, `style-frame` and `critique` ship as full skills under
+`test_first`, `review`, `ci_review`, `design_review`, `diagnose`, `risk`, `triage`, `prototype`, `style-frame`, `critique` and `decision_view` ship as full skills under
 `skills/<slot>/SKILL.md`, with steps, red flags, exit criteria and the slot's
 output contract, written for unattended runs. With nothing mapped, `skills --json`
 and `pipeline --json` report them as `invoke: file`; if the file is missing the
@@ -64,6 +65,18 @@ the built-in step. The commands never name a skill: they run `skills --json`,
 which reports for every slot how it is invoked (`invoke`: `skill`, `file` or
 `builtin`), the resolved `path` of a file slot, and whether it is present. It
 also reports the `preamble` and the `forbid` list.
+
+## A diagram skill
+
+The desk shows a diagram before its first question, so the `decision_view` step is
+required. The skill that draws it is replaceable: without one, the built-in step
+runs. For example, with the `diagram-design` skill installed:
+
+```json
+{ "skills": { "decision_view": "diagram-design" } }
+```
+
+`contract --slot decision_view` checks the result.
 
 ## A CI skill
 

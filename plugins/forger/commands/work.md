@@ -231,6 +231,9 @@ gh issue close <report>
 
 ## 5. Report
 
+Write each question to the owner by the [writing guide for questions](../packs/base/files/writing.md#questions-to-the-owner)
+(a project's copy is `.forger/templates/writing.md`).
+
 `work report` (with `--repos <path>,<path>`, one report across loops, each item tagged by repository) prints the four sections: merged, in progress (the real branch),
 next, and waiting on you, each owner item with a recommendation and its reason.
 Send it in plain words (see `templates/report.md`), and add what it means for a

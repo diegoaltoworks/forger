@@ -1,4 +1,6 @@
 import {describe, expect, test} from 'bun:test';
+import {readFileSync} from 'fs';
+import {join} from 'path';
 
 import {checkCommandSlots, slotsByCommand} from './docs-slots';
 
@@ -34,4 +36,27 @@ describe('checkCommandSlots', () => {
       for (const f of found) expect(f.detail).toContain('names the slot');
     });
   }
+});
+
+const commandText = (name: string): string => readFileSync(join(import.meta.dir, '../../../../commands', `${name}.md`), 'utf-8').replace(/\s+/g, ' ');
+
+describe('how the commands ask the owner', () => {
+  test('the desk command shows the overview before the first question', () => {
+    const text = commandText('desk');
+    const overview = text.indexOf('## 2. The overview, before the first question');
+    expect(overview).toBeGreaterThan(-1);
+    for (const heading of ['## 3. One answer for a group', '## 4. One item at a time']) expect(text.indexOf(heading)).toBeGreaterThan(overview);
+    expect(text).toContain('`decision_view` slot');
+  });
+
+  test('the desk command records each item of an accepted group with its own command', () => {
+    const text = commandText('desk');
+    expect(text).toContain('record each item of an accepted group with its own command');
+    expect(text).toContain('never covers an item that needs thought, an item that was not shown');
+  });
+
+  test('desk, plan and work link to the writing guide for questions to the owner', () => {
+    for (const name of ['desk', 'plan', 'work']) expect(commandText(name)).toContain('(../packs/base/files/writing.md#questions-to-the-owner)');
+    expect(readFileSync(join(import.meta.dir, '../../../../packs/base/files/writing.md'), 'utf-8')).toContain('## Questions to the owner');
+  });
 });
