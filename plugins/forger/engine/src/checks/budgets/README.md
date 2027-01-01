@@ -9,7 +9,7 @@ line, and `command` prints one `key number` line per member. The baseline holds
 each member as `<name>/<key>` and their sum as `<name>/total`. A listed member with
 no number is a finding. The total covers every listed member, and is not judged
 while one has no number. A member that is no longer listed leaves the record and
-takes its number out of the total. `check guards` uses `listMembers` to tell that
+takes its number out of the total. The guards check uses `listMembers` to tell that
 removal from a loosening.
 
 ## Files
