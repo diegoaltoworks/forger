@@ -539,6 +539,38 @@ The same setting serves a CI job: check out the repository, set `state.home` to
 `branch`, and run. The lease is the guard between runs on different machines;
 a CI concurrency group stays useful as a cheap first filter.
 
+## One ticket in a CI job
+
+`run --ticket <n>` builds that ticket, verifies it, merges it and ends. It takes
+no other ticket. Run it in a new clone, with `state.home` set to `branch`: the
+state and the events come from the state branch. One run builds, verifies and
+merges on one host.
+
+- The worker builds in a worktree. If a run does not merge, the engine commits
+  what the worker left uncommitted and pushes the ticket's branch.
+- A refused pull request, or one with checks still running, stays with the run
+  until `limits.maxVerifyRounds` is spent.
+- The run frees the lease when it ends, and when the host stops it with SIGTERM
+  or SIGINT. It then ends a running worker within a few seconds.
+- `--deadline <time>` is when the host ends the job. The engine ends the worker
+  early enough to save its work, and starts no worker when no time is left. Give
+  a deadline before the job's own time limit.
+- With `credentials.github.source` set to `app`, a token lasts one hour. The run
+  is refused before it starts when a worker may run longer than the token
+  allows. Lower `limits.timeoutMinutes`.
+- The run prints the path of each iteration log, for the job to keep. The
+  sandbox redacts credentials from the log.
+
+The exit code says how the run ended:
+
+| Code | End |
+| --- | --- |
+| 0 | merged |
+| 1 | failed, or refused before it started |
+| 3 | waiting for the owner: the pull request or the ticket is with them, or the loop is halted |
+| 4 | set aside |
+| 5 | another engine holds the lease; nothing changed, so run the job again later |
+
 ## Check records
 
 Inside a worker (`FORGER_TICKET` set), the umbrella `check` appends one JSON line

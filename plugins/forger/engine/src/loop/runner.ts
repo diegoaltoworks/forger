@@ -20,6 +20,7 @@ import type {TrackerHalt} from './halt-tracker';
 import {Logger, colors} from './logger';
 import {LoopStatus} from './loop-status';
 import {runDelivery} from './delivery';
+import {driveTicket, type NotStarted} from './one-ticket/drive';
 import {engineHash} from './engine-changed';
 import {fileAccessReview} from './reviews/access-review-io';
 import {ACCESS_REVIEW} from './reviews/access-review';
@@ -105,6 +106,23 @@ export interface RunnerDeps {
   openPr?: OpenPrPorts | undefined;
   /** The clock a run's phases are timed on; absent, the system's. */
   clock?: PhaseClock | undefined;
+}
+
+/** The limits a run of one named ticket holds to. */
+export interface TicketLimits {
+  /** The minutes a worker started now may run. */
+  minutes: () => number;
+  killGraceSeconds: number;
+}
+
+/** What a run of one named ticket did. */
+export interface TicketRun {
+  /** The iterations it ran, by number. */
+  iterations: number[];
+  /** How many events were recorded before it took the lease. */
+  eventsBefore: number;
+  withOwner: boolean;
+  notStarted: NotStarted | null;
 }
 
 export interface Terminal {
@@ -532,7 +550,7 @@ export class AutomationRunner {
    * with the waits of an unreachable tracker; nothing runs meanwhile. A lease
    * another engine holds ends the run at once. False when the run must end.
    */
-  private async claimLease(): Promise<boolean> {
+  private async claimLease(quietWhenHeld = false): Promise<boolean> {
     const waits = this.unreachableWaits();
     while (true) {
       const claim = this.tryClaim();
@@ -540,7 +558,8 @@ export class AutomationRunner {
       if (claim.reason === 'held') {
         this.leaseLost = true;
         this.logger.log('ERROR', `The loop lease is ${claim.text}. Not running.`);
-        this.endRun('lease_held', `the loop lease is ${claim.text}`);
+        if (quietWhenHeld) this.endedBy = 'lease_held';
+        else this.endRun('lease_held', `the loop lease is ${claim.text}`);
         return false;
       }
       try {
@@ -565,10 +584,6 @@ export class AutomationRunner {
     return !this.leaseLost && (await this.claimLease());
   }
 
-  /**
-   * Runs the loop. Returns false without doing anything when a live runner
-   * already holds the lock, or another engine holds the lease.
-   */
   /** Takes the engine's content hash once, at start, so a guard can tell a plain copy that was edited since. */
   private recordEngineHash(): void {
     if (!this.pluginRoot) return;
@@ -581,8 +596,65 @@ export class AutomationRunner {
     }
   }
 
+  /**
+   * Runs the loop. Returns false without doing anything when a live runner
+   * already holds the lock, or another engine holds the lease.
+   */
   async run(iterations = 1, continuous = false): Promise<boolean> {
-    if (!(await this.claimLease())) return false;
+    this.continuous = continuous;
+    return this.holding(async () => {
+      if (this.config.parallelism > 1) await this.loopParallel(iterations, continuous);
+      else await this.loop(iterations, continuous);
+    });
+  }
+
+  /**
+   * Builds `ticket` and no other, in a worktree of its own, so what a worker
+   * leaves uncommitted is pushed with its branch. A lease another engine holds
+   * ends the run with nothing written.
+   */
+  async runTicket(ticket: string, limits: TicketLimits): Promise<TicketRun> {
+    const done: TicketRun = {iterations: [], eventsBefore: 0, withOwner: false, notStarted: null};
+    await this.holding(async () => {
+      done.eventsBefore = parseAllEvents(this.stateStore.readEvents()).length;
+      this.resumeIfLabelCleared();
+      const initial = this.store.load();
+      initial.stall_count = 0;
+      this.startRunAside(initial);
+      this.store.save(initial);
+      await this.followBase();
+      await this.refuseUncheckable();
+      const abort = new AbortController();
+      done.notStarted = await driveTicket(
+        {
+          held: () => this.leaseHeld(),
+          halted: () => this.store.isHalted() || this.store.load().status === 'halted',
+          workable: () => this.backlog.candidates().some(c => c.id === ticket),
+          fits: () => this.fitsToday(ticket),
+          minutes: limits.minutes,
+          run: async (round, timeoutMinutes) => {
+            this.iteration.config = {...this.config, limits: {...this.config.limits, timeoutMinutes, killGraceSeconds: limits.killGraceSeconds}};
+            const first = this.placeWorker(ticket, abort.signal);
+            if (typeof first === 'string') return this.haltOnPlacement(first);
+            const placed = 'unreachable' in first ? await this.placeAfterWait(ticket, first.unreachable, abort.signal) : first;
+            if (placed === null) return;
+            const number = this.store.load().iteration + 1;
+            done.iterations.push(number);
+            await this.runIteration(number, round > 0, placed);
+            await this.refreshBacklog();
+          },
+          status: () => this.store.load().status,
+        },
+        this.config.limits.maxVerifyRounds + 2
+      );
+      done.withOwner = this.store.load().owner_review_tasks.includes(ticket);
+    }, true);
+    return done;
+  }
+
+  /** Runs `body` with the lease and the lock held, and frees both however it ends. */
+  private async holding(body: () => Promise<void>, quietWhenHeld = false): Promise<boolean> {
+    if (!(await this.claimLease(quietWhenHeld))) return false;
     const lock = this.lock.acquire();
     if (!lock.ok) {
       const msg = `Another runner (pid ${lock.holder}) is already running. Not starting a second one.`;
@@ -625,14 +697,12 @@ export class AutomationRunner {
         void Promise.allSettled([...this.liveWorkers]).then(finish);
       });
     }
-    this.continuous = continuous;
     this.recordEngineHash();
     this.sweepVerifyCheckouts();
     try {
       await this.refreshBacklog();
       this.closeOrphan();
-      if (this.config.parallelism > 1) await this.loopParallel(iterations, continuous);
-      else await this.loop(iterations, continuous);
+      await body();
       return this.endedBy === null;
     } catch (e) {
       if (e instanceof UnreachableGiveUp) {

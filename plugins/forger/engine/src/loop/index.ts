@@ -31,6 +31,7 @@ export * from './held';
 export * from './owner-review';
 export * from './approval';
 export * from './outcome';
+export * from './one-ticket';
 export * from './pr-checks';
 export * from './pr-body';
 export * from './probe';
