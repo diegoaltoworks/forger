@@ -124,3 +124,13 @@ describe('the drafts of a merged structure review', () => {
     expect(unfiledDraftItems([stopped, terminalEvent('structure_review_filed', 9, null, 'due')])).toEqual([]);
   });
 });
+
+describe('pull requests that wait for the owner', () => {
+  test('are queued in number order, each with its ticket when its branch names one', () => {
+    const items = waitingItems([], [{number: 9, title: 'second', url: 'u9', headRefName: 'feat/issue-2'}, {number: 4, title: 'first', url: 'u4'}], new Map());
+    expect(items).toEqual([
+      {kind: 'owner_review', ticket: null, text: 'PR #4 first: u4'},
+      {kind: 'owner_review', ticket: 'issue-2', text: 'PR #9 second: u9'},
+    ]);
+  });
+});
