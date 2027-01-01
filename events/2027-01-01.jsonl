@@ -365,3 +365,4 @@
 {"event":"owner_merged","at":"2027-01-01T22:30:16.838Z","iteration":0,"ticket":"issue-1087","reason":"PR #1092"}
 {"event":"fix_round","at":"2027-01-01T22:30:39.741Z","iteration":608,"ticket":"issue-1088","reason":"PR #1094: merge refused: gh pr merge did not merge PR #1094","head":"02d2eb4e5a2bbee55604b60fcd6fd17bab470f04"}
 {"event":"waiting_for_verify","at":"2027-01-01T22:33:04.846Z","iteration":608,"ticket":"issue-1088","reason":"PR #1094","head":"bab9bba908cade926e9cfe969703325ebc2169bf"}
+{"event":"picked","at":"2027-01-01T22:33:33.206Z","iteration":609,"ticket":"issue-1088","reason":null,"commands":"engine"}
