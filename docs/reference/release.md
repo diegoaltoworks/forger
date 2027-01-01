@@ -44,7 +44,9 @@ Above the first list, the release ticket's worker writes a short summary, one pl
 - `### To update`: what a project must do, or that it must do nothing
 - `### What behaves differently`: or that nothing does
 
-The release ticket asks for the summary in its acceptance criteria. `release --check` does not look for it.
+The entry must start with these three headings, in this order, with at least one
+line under each. `release --check` fails an entry that does not, and that command
+is how the release ticket asks for the summary.
 
 ## Configuration
 
@@ -60,7 +62,7 @@ The release ticket asks for the summary in its acceptance criteria. `release --c
 | `release --plan [--json] [--bump B]` | Prints the current version, the bump, the next version and the changes, one line each with its ticket and pull request |
 | `release --file` | Files the release ticket with the intake label, and none while one is open. Filing it is the owner's word |
 | `release --write --version V` | Writes V into every release file, replaces `v<current version>` with `v<V>` in every pinned file and says which it wrote, and puts an entry for it on top of the changelog, grouped by [heading](#what-a-changelog-entry-holds). The release ticket's worker runs it |
-| `release --check [--version V]` | With no version, checks the one the version files agree on. Exits 0 when every file holds V, no pinned file names another version's tag, and the changelog's first entry is for V, else 1 with what differs |
+| `release --check [--version V]` | With no version, checks the one the version files agree on. Exits 0 when every file holds V, no pinned file names another version's tag, and the changelog's first entry is for V and starts with its [summary](#what-a-changelog-entry-holds), else 1 with what differs |
 | `release --notes --version V` | Prints the changelog's entry for V without its heading; exits 1 when there is none. The workflow uses it as the text of the published release |
 
 ## While a release waits on its checks

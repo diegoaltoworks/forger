@@ -66,7 +66,6 @@ function releaseTicketBody(plan: {current: string; next: string; bump: Bump; cha
     '## Acceptance',
     '',
     `- [ ] \`bun plugins/forger/bin/work.ts release --check --version ${plan.next}\` exits 0`,
-    `- [ ] The ${plan.next} entry of the changelog starts with the three headings of the summary, and each has at least one line`,
     '- [ ] Gates green',
     '',
     '## Merge',

@@ -42,6 +42,9 @@ describe('release', () => {
     release.run(write.ctx);
     expect(write.out).toEqual(['wrote 0.1.1 into a.json, CHANGELOG.md']);
     expect(readFileSync(join(root, 'a.json'), 'utf-8')).toBe('{"version": "0.1.1"}\n');
+    const changelog = join(root, 'CHANGELOG.md');
+    const summary = ['What is new', 'To update', 'What behaves differently'].map(h => `### ${h}\n\n- nothing\n\n`).join('');
+    writeFileSync(changelog, readFileSync(changelog, 'utf-8').replace('## 0.1.1\n\n', `## 0.1.1\n\n${summary}`));
     const check = context(root, {check: true, version: '0.1.1'});
     release.run(check.ctx);
     expect(check.out).toEqual(['every file holds 0.1.1']);

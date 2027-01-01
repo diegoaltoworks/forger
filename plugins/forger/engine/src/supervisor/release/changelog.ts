@@ -28,6 +28,21 @@ export function withEntry(existing: string | null, entry: string): string {
   return `${text.slice(0, at)}${entry}\n${text.slice(at)}`;
 }
 
+/** The headings a person writes above the lists, in order; `release --write` leaves them out. */
+const SUMMARY_HEADINGS = ['What is new', 'To update', 'What behaves differently'].map(h => `### ${h}`);
+
+/** What an entry's summary lacks: it starts with the three headings, and each has a line. */
+export function summaryProblems(notes: string): string[] {
+  const sections = notes.split(/^(?=### )/m).filter(s => s.startsWith('### ')).map(s => {
+    const [heading = '', ...lines] = s.split('\n');
+    return {heading: heading.trimEnd(), empty: lines.every(l => l.trim() === '')};
+  });
+  const missing = SUMMARY_HEADINGS.filter(h => !sections.some(s => s.heading === h));
+  if (missing.length > 0) return missing.map(h => `has no "${h}" heading`);
+  if (SUMMARY_HEADINGS.some((h, i) => sections[i]?.heading !== h)) return [`does not start with ${SUMMARY_HEADINGS.map(h => `"${h}"`).join(', ')}, in that order`];
+  return sections.slice(0, SUMMARY_HEADINGS.length).filter(s => s.empty).map(s => `has no line under "${s.heading}"`);
+}
+
 export function firstEntryVersion(text: string | null): string | null {
   const m = text === null ? null : /^## (\S+)\s*$/m.exec(text);
   return m?.[1] ?? null;

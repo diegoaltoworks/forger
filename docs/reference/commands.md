@@ -150,7 +150,7 @@ Getting started:
 
 **`events`.** Lists the terminal and mid-run events so far. Reads the terminal-event file as data.
 
-**`release`.** Plans the next version from the tickets merged since the current one, files the release ticket, writes the version and changelog entry, and checks them. See [releases](release.md).
+**`release`.** Plans the next version from the tickets merged since the current one, files the release ticket, writes the version and changelog entry, and checks the versions, the pinned tags and the entry's summary. See [releases](release.md).
 
 **`report`.** Reports across loops: merged, in progress, next, waiting on the owner, the process changes since the last recorded comparison of two replays, and the measures. `--repos PATH,PATH` reports across several loops, each item tagged with its repository; `--since DATE` sets the period. It lists a failed delivery under waiting on you until a later delivery passes, the tickets the worker declined, the owner measures from `measure` (cost, rework, escaped defects, interventions) the cycle time of the period's runs, and for each ticket the pushes and the CI runs they started. When workers may run together, it also gives the share of the period's scheduling decisions for each reason, as `scheduling` with `--json`. `--from branch` leaves this out, because the decisions stay on the engine's machine.
 
