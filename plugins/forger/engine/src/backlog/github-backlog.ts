@@ -12,7 +12,7 @@
 import type {LinkResult} from './link-blockers';
 import {blockersToLink, dependencyAnomalies, heldByClosedAnomalies, parseBlockedBy} from './blocked-by';
 import {type Backlog, type BacklogData, type Ticket, backlogFrom} from './backlog';
-import {type WorkloopConfig, loopAccounts} from '../config';
+import {type WorkloopConfig, labelMatches, loopAccounts} from '../config';
 import {MERGED_LABEL, type CapturingRunner} from '../ports';
 import {
   OPEN_PRS_COMMAND,
@@ -90,10 +90,6 @@ function ticketId(issue: number): string {
 
 function labelsOf(issue: IssueNode): string[] {
   return (issue.labels?.nodes ?? []).map(l => l.name);
-}
-
-export function labelMatches(label: string, pattern: string): boolean {
-  return pattern.endsWith('*') ? label.startsWith(pattern.slice(0, -1)) : label === pattern;
 }
 
 function isIgnored(labels: string[], tracker: TrackerSettings): boolean {
