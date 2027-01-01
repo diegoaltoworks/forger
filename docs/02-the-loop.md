@@ -172,7 +172,9 @@ request open also says `at_deadline: true`. `measure --json` gives both for each
 run, under `run_phases`. A pull request the engine finishes before any worker
 starts has no run log, so no phases.
 
-A worker's `stop` is a verdict on its one ticket, not on the loop. The engine
+A worker's `stop` is a verdict on its one ticket, not on the loop. A `stop deadline` with
+its pull request open and not failing is no such verdict: the ticket waits for
+`verify` ([An open pull request](#an-open-pull-request)). For any other stop the engine
 labels the issue `needs-human`, posts the reason (or, for a `stop conflict`,
 the options), records a `set_aside` event and picks again. The next pick also
 skips every ticket that shares a footprint with one set aside in this run.
@@ -223,8 +225,14 @@ update does, and never rebases or force-pushes it. It records a
 head. `events --json` lists the event and the run goes on. A conflict, a failed
 update, a failed check or a verdict that is not a pass starts a worker told
 what refused it. A run that ends with its pull request pushed, open and not failing
-is recorded as `waiting-verify`: not a failure, and it does not count towards the halt
-on consecutive failures. A ticket whose Merge section says `owner reviews` is never
+is recorded as `waiting-verify` with a `waiting_for_verify` event. This holds for a run
+killed at its deadline and for a worker that ends with `stop deadline`. It is not a
+failure, a stall or a set-aside, and the ticket stays in the backlog. A later run that
+leaves the same head waiting does count towards a stall, so a pull request `verify`
+keeps refusing cannot take workers without end. A deadline with no open pull request,
+or with a failed check, is not a wait: a stop then sets the ticket aside.
+
+A ticket whose Merge section says `owner reviews` is never
 merged this way unless the owner approved it ahead of time with `approve <n>`; the
 `merged` event then says it was approved, and **Merged** in the report marks it.
 `docs/04-managing-the-loop.md` says whose pull requests this covers.

@@ -1,5 +1,8 @@
 import {describe, expect, test} from 'bun:test';
 
+import {readFileSync} from 'fs';
+import {join} from 'path';
+
 import {mergeConfig} from '../config';
 import {buildPrompt} from './prompt';
 
@@ -24,6 +27,7 @@ describe('buildPrompt', () => {
     expect(out).toContain('Deadline: 2030-01-02T03:04:05.000Z');
     expect(out).toContain('FORGER_DEADLINE');
     expect(out).toContain('45s');
+    expect(out).toContain('<process>stop deadline</process>');
     expect(buildPrompt(cfg, 1, [], 'issue-1')).not.toContain('Deadline:');
   });
 
@@ -90,4 +94,13 @@ describe('buildPrompt', () => {
     expect(out).toContain('no actionable tasks');
     expect(out).not.toContain('Build ticket');
   });
+});
+
+test('the deadline section of auto-ticket adds no needs-human when checks are not failing', () => {
+  const text = readFileSync(join(import.meta.dir, '../../../commands/auto-ticket.md'), 'utf-8');
+  const section = (/^### Deadline\n([\s\S]*?)^### /m.exec(text)?.[1] ?? '').replace(/\s+/g, ' ');
+  expect(section).toContain('no check has failed');
+  expect(section).toContain('Do not add `needs-human`');
+  expect(section).toContain('waiting for verify');
+  expect(section).toContain('<process>stop deadline</process>');
 });

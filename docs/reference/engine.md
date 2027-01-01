@@ -18,7 +18,12 @@ recovery. The ticket a run is held to is the one the worker took,
 read from its branch, which the log names when it differs from the engine's
 pick.
 
-A worker's `stop`, plain or `stop conflict`, sets its ticket aside and does not
+A run that reaches its deadline with its pull request pushed, open and not failing
+waits for `verify` instead of being set aside: a `waiting_for_verify` event names the
+pull request and its head, no counter moves, and the next pick finishes it with no
+worker. A ticket the owner merges is not covered.
+
+Any other `stop`, plain or `stop conflict`, sets its ticket aside and does not
 halt: the issue is labelled `needs-human` with the reason commented, a
 `set_aside` event is recorded and the next pick skips tickets that share a
 footprint with it. Each set-aside has a kind. `ticket`: the ticket is too large or

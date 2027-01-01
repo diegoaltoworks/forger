@@ -30,6 +30,8 @@ export interface RunFacts {
   /** What the worker's own completion signal said, if anything. */
   claim: Claim['claim'];
   stopReason: string | null;
+  /** The worker's stop says its deadline was near, and nothing else. */
+  deadlineStop?: boolean;
   exitCode: number;
   /** The model the worker was started with; null or absent when not known. */
   model?: string | null;
@@ -80,6 +82,8 @@ export interface Outcome {
   approvedPr?: number;
   /** The PR left open for the owner; set with the `owner-review` status. */
   ownerReviewPr?: number;
+  /** The open PR the engine's next pick verifies and merges; absent for a ticket the owner merges. */
+  waitingPr?: {number: number; head: string | null};
   /** The PR was already with the owner before this run, so the run is no progress and no new hand-over. */
   alreadyWithOwner?: boolean;
   /** The terminal event the halt is recorded as; the runner's default when absent. */
@@ -281,6 +285,21 @@ export function decideOutcome(f: RunFacts): Outcome {
     };
   }
 
+  const waiting = waitingForVerify(f.pushed, f.merged, f.pr);
+  const outOfTime = (f.timedOut || f.deadlineStop === true) && !f.conflictStop && !f.ownerReviews;
+  if (waiting && f.pr && (f.claim !== 'stop' || outOfTime)) {
+    const ended = f.timedOut ? `${timeoutText(f)}; ` : f.deadlineStop ? 'Stopped near its deadline; ' : '';
+    return {
+      status: 'waiting-verify',
+      result: 'neutral',
+      merged: false,
+      error: null,
+      warning: `${ended}${waiting}`,
+      halt: null,
+      ...(f.ownerReviews ? {} : {waitingPr: {number: f.pr.number, head: f.pr.head}}),
+    };
+  }
+
   if (f.claim === 'stop' && f.conflictStop) {
     const issue = /^issue-(\d+)$/.exec(f.ticket ?? '');
     const halt = conflictHalt(issue ? Number(issue[1]) : null, f.conflictStop);
@@ -290,11 +309,6 @@ export function decideOutcome(f: RunFacts): Outcome {
   if (f.claim === 'stop') {
     const reason = f.stopReason ?? 'the worker stopped and gave no reason';
     return {status: 'set-aside', result: 'neutral', merged: false, error: reason, warning: null, halt: null, setAside: reason};
-  }
-
-  const waiting = waitingForVerify(f.pushed, f.merged, f.pr);
-  if (waiting) {
-    return {status: 'waiting-verify', result: 'neutral', merged: false, error: null, warning: f.timedOut ? `${timeoutText(f)}; ${waiting}` : waiting, halt: null};
   }
 
   const pushedNote = f.pushed && f.branch ? `${f.branch} pushed, not merged` : null;

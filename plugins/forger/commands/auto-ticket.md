@@ -61,6 +61,16 @@ The engine signals you then and ends your process group after a grace period.
 Check `FORGER_DEADLINE` before any long wait (a slow gate, a CI wait), and push
 the moment the gates are green; a pushed branch survives a kill, a local one does not.
 
+When the deadline is near and the ticket is not merged, read the checks of your pull request.
+
+- It is open, its branch is pushed and no check has failed (pending is not failed): say
+  "waiting for verify" in a comment on the pull request and end with
+  `<process>stop deadline</process>`. Do not add `needs-human`, do not ask for the
+  ticket to be set aside and do not wait for CI. The engine verifies and merges the
+  pull request on its next pick, with no worker.
+- There is no pull request, or a check failed: end with a plain `stop` that says what is left.
+- Something other than time blocks the ticket: use the plain `stop` or `stop conflict` for it.
+
 ### 2. Read the ticket named in the prompt
 The prompt names the ticket to build: the engine's pick. Do not choose another
 and do not re-derive the order. Ticket `issue-<n>` is
@@ -269,6 +279,7 @@ End your response with exactly one:
 - `<process>complete</process>` - ticket done, gates green, merged (for an `owner reviews` ticket: PR open and verified).
 - `<process>stop</process>` then the reason on the same or next line - blocked /
   needs human input / no actionable ticket.
+- `<process>stop deadline</process>` then one line - the deadline is near, the pull request is pushed and no check has failed (see Deadline).
 - `<process>stop conflict</process>` - a design rule and a guarantee cannot both hold. Follow the tag with
   `constraint:`, `measured:` (the gap, a number and a unit), two or three `option:` lines each followed by a
   `tradeoff:` line, and one `recommend:` naming a listed option. The engine rejects an incomplete block and asks

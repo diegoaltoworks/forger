@@ -27,7 +27,8 @@ The engine never merges it, and a verdict for the head sent back does not count.
 - `update.ts` - reads whether the branch is behind or conflicts, updates it
   and waits for the checks of the updated head.
 - `waiting.ts` - whether a run left a pushed, open pull request that is not
-  failing: waiting for verify, not a failure. Pure.
+  failing: waiting for verify, not a failure. It also tells whether that head
+  already waited, which counts towards a stall. Pure.
 
 ## May import
 

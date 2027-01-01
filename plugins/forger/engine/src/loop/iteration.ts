@@ -38,7 +38,7 @@ import {actualOf, failedProbe, parseProbes, probeFailureComment, probePromptSect
 import {probeHandBack} from './probe-io';
 import {buildPrompt} from './prompt';
 import {clearMarks, SYSTEM_CLOCK, watchPhases, type PhaseClock} from './phases';
-import {beforeWorker, handedOverPr, sentBackOf, verdictSinceSendBack, type OpenPrPorts} from './open-pr';
+import {beforeWorker, handedOverPr, sentBackOf, verdictSinceSendBack, waitedBefore, type OpenPrPorts} from './open-pr';
 import {workerEnv} from './worker-env';
 import {closingPrOf, gatherFacts, takeSnapshot, ticketFromBranch, type GitRunFacts, type RunSnapshot} from './run-facts';
 import {type InFlightRun, endRun, type LoopStore, stallUpdate, startRun, updateRun} from './state';
@@ -291,6 +291,7 @@ export async function runIteration(
     declined: record?.ticket ?? null,
     claim: claim.claim,
     stopReason: claim.stopReason,
+    deadlineStop: claim.deadline === true,
     exitCode: result.exitCode,
     model,
     harnessError: result.harnessError ?? null,
@@ -547,7 +548,10 @@ function settle(
   // The first iteration after a start has no earlier run in this session to
   // have stalled behind, so it is never counted.
   const handedOver = outcome.status === 'owner-review' && !outcome.alreadyWithOwner;
-  const stall = countStall
+  // A head that already waited says the run between added nothing: that one counts,
+  // or a pull request `verify` keeps refusing would take workers without end.
+  const newlyWaiting = outcome.waitingPr !== undefined && !waitedBefore(ctx.events?.() ?? [], ticket, outcome.waitingPr.head);
+  const stall = countStall && !newlyWaiting
     ? stallUpdate(state.stall_count, outcome.merged || handedOver, maxStallIterations)
     : {stall_count: state.stall_count, stalled: false};
   state.stall_count = stall.stall_count;
@@ -574,6 +578,10 @@ function settle(
 
   if (outcome.ownerReviewPr !== undefined) handToOwner(ctx, iteration, ticket, outcome.ownerReviewPr, outcome.alreadyWithOwner === true);
 
+  if (newlyWaiting && outcome.waitingPr) {
+    ctx.emit('waiting_for_verify', iteration, ticket, `PR #${outcome.waitingPr.number}`, outcome.waitingPr.head === null ? undefined : {head: outcome.waitingPr.head});
+  }
+
   if (outcome.status === 'timeout') {
     ctx.emit('timed_out', iteration, ticket, outcome.error);
   }
@@ -590,7 +598,7 @@ function settle(
     const reason = `Stalled: nothing merged in ${maxStallIterations} iterations`;
     ctx.logger.log('ERROR', reason);
     ctx.halt(reason, 'stalled');
-  } else if (!outcome.merged && !handedOver && countStall) {
+  } else if (!outcome.merged && !handedOver && !newlyWaiting && countStall) {
     ctx.logger.log('WARN', `Nothing merged (stall ${stall.stall_count}/${maxStallIterations})`);
   }
 

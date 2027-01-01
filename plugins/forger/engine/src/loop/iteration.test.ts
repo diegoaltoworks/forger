@@ -203,3 +203,77 @@ describe('a ticket handed to the owner', () => {
     expect(loop.state()).toMatchObject({status: 'failed', consecutive_failures: 1});
   });
 });
+
+/** One ticket whose worker reaches its deadline with its PR pushed and checks pending; the engine's own `verify` passes or not. */
+function deadlineLoop(opts: {decision?: 'pass' | 'block'} = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'forger-iteration-'));
+  dirs.push(root);
+  const config = mergeConfig({});
+  const pr = {head: 'h1'};
+  const calls = {workers: 0, steps: [] as string[]};
+  const git = (cmd: string): string => {
+    if (cmd === "git rev-parse 'origin/main'") return 'aaa';
+    if (cmd === 'git branch --show-current') return calls.workers > 0 ? 'feat/the_ticket' : 'main';
+    if (cmd.startsWith('git ls-remote --heads origin')) return 'ccc';
+    if (!cmd.startsWith('gh pr view feat/the_ticket') || calls.workers === 0) return '';
+    return JSON.stringify({number: 75, state: 'OPEN', headRefOid: pr.head, statusCheckRollup: [{__typename: 'CheckRun', name: 'gates', status: 'IN_PROGRESS'}]});
+  };
+  const decision = opts.decision ?? 'pass';
+  const runner = new AutomationRunner(root, config, backlogFrom(() => data, config), {
+    stateStore: localStateFor(root, config),
+    gitRunner: git,
+    agent: {
+      run: async () => {
+        calls.workers++;
+        return {exitCode: 0, signal: null, output: '<process>stop deadline</process> waiting for verify', timedOut: false};
+      },
+    },
+    openPr: {
+      find: () => (calls.workers === 0 ? null : {number: 75, author: 'loop', checks: 'pending', failing_checks: [], behind: false, conflicting: false}),
+      loopAccounts: () => ['loop'],
+      update: () => ({updated: false, reason: 'not behind'}),
+      newHeadChecks: async () => ({checks: 'success', failing_checks: []}),
+      verify: async () => (calls.steps.push('verify'), {decision, open: []}),
+      merge: async () => (calls.steps.push('merge'), {merged: true, reason: null}),
+    },
+  });
+  const state = () => JSON.parse(readFileSync(join(root, config.paths.state), 'utf-8'));
+  const setCounters = (stall: number, failures: number): void => {
+    writeFileSync(join(root, config.paths.state), JSON.stringify({...state(), stall_count: stall, consecutive_failures: failures}));
+  };
+  const waits = () => parseAllEvents(readFileSync(join(root, config.paths.events), 'utf-8')).filter(e => e.event === 'waiting_for_verify');
+  const eventText = () => readFileSync(join(root, config.paths.events), 'utf-8');
+  return {runner, state, setCounters, waits, eventText, calls, pr};
+}
+
+describe('a run that waits for verify', () => {
+  test('waiting for verify writes its event and leaves the stall and failure counters unchanged', async () => {
+    const loop = deadlineLoop({decision: 'block'});
+    await loop.runner.runIteration(1);
+    expect(loop.state()).toMatchObject({status: 'waiting-verify', stall_count: 0, consecutive_failures: 0, failed_iterations: 0, set_aside_tasks: []});
+    expect(loop.waits()).toMatchObject([{iteration: 1, ticket: 'the_ticket', reason: 'PR #75', head: 'h1'}]);
+    expect(loop.eventText()).not.toContain('"set_aside"');
+
+    loop.setCounters(1, 2);
+    loop.pr.head = 'h2';
+    await loop.runner.runIteration(2);
+    expect(loop.state()).toMatchObject({status: 'waiting-verify', stall_count: 1, consecutive_failures: 2});
+    expect(loop.waits().map(e => e.head)).toEqual(['h1', 'h2']);
+  });
+
+  test('a worker that leaves the head it was given counts as a stall, so the loop ends', async () => {
+    const loop = deadlineLoop({decision: 'block'});
+    await loop.runner.runIteration(1);
+    await loop.runner.runIteration(2);
+    expect(loop.state()).toMatchObject({status: 'waiting-verify', stall_count: 1, consecutive_failures: 0});
+    expect(loop.waits()).toHaveLength(1);
+  });
+
+  test('the next pick of a waiting ticket verifies and merges with no worker started', async () => {
+    const loop = deadlineLoop();
+    await loop.runner.runIteration(1);
+    expect(loop.calls).toEqual({workers: 1, steps: []});
+    expect(await loop.runner.runIteration(2)).toBe(true);
+    expect(loop.calls).toEqual({workers: 1, steps: ['verify', 'merge']});
+  });
+});
