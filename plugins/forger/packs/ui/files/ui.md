@@ -181,7 +181,10 @@ The built-in step needs no design tool. Copy `docs/design/example/` to
 `docs/design/<ticket>/` and replace the boxes: static HTML linking the shared
 `docs/design/wireframe.css`, greys and boxes, no brand. Then run
 `screenshot --wireframe <ticket>`, which serves `docs/design/` itself and writes
-`<ticket>-<viewport>-light.png` beside the page. The ticket's Design review
+`<ticket>-<viewport>-light.png` beside the page. It then runs the `check a11y`
+audit on the page: a blocking finding exits 1, with the images still written.
+Fix the findings before you show the frame. Without `axe-core` the command says
+that the frame was not audited. The ticket's Design review
 section links the page and the images. Diagrams are for processes (the docs
 pack); wireframes are for screens.
 

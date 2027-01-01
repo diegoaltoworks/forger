@@ -1,6 +1,6 @@
 {
   "id": "ui",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "description": "A UI change is reviewable only when it can be seen: screenshots come from a command, a branch that changes UI files updates them, and accessibility and design tokens are checked.",
   "detect": ["dep:react", "dep:vue", "dep:svelte", "dep:next", "dep:@angular/core", "file:index.html"],
   "files": [
