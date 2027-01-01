@@ -347,6 +347,25 @@ as for an `owner reviews` ticket. An approval ahead of time does not lift the
 hold. A pull request whose changed files cannot be read is held too. The held
 pull request is the owner's to read with the threat note in front of them.
 
+## What the state branch makes public
+
+With `state.home` set to `branch`, anyone who can read the repository can read the state branch. In a public
+repository that is everyone. The branch holds:
+
+- `state.json`: the counters, the tickets done, declined and set aside, the last error, and each run in progress with its
+  ticket, process id, session id and pipeline plan;
+- `events/`: one line for each event, with its time, its ticket and its reason. The reason of a refused call can hold the
+  command of the worker;
+- `lease.json` and `supervisor-lease.json`: the random id of the machine, a process id, the times of the lease, and
+  `state.host_name` when the project sets it.
+
+Forger takes the machine out of these files before each push. The lease holds no host name. In every text, the project folder
+becomes `.` and the home folder becomes `~`. The same is done to each text forger writes to the tracker.
+
+**What this does not stop.** Forger replaces folders, not words: a user name or a host name that a command holds outside the
+path of the home folder stays. The history of the branch is not changed, so a commit made by an earlier version
+of forger still holds what it held.
+
 ## Access is reviewed
 
 No check can decide who may read or change whose data. With the safety pack, set

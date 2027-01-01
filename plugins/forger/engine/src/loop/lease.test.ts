@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'bun:test';
 
-import {decideLease, holderPid, viewLease, type Lease, type LocalProbe} from './lease';
+import {decideLease, holderPid, leaseFor, viewLease, type Lease, type LocalProbe} from './lease';
 
 const lease: Lease = {
   holder: 'a',
@@ -107,4 +107,31 @@ describe('viewLease', () => {
       expires_at: '2026-01-01T00:25:00.000Z',
     });
   });
+});
+
+describe('a lease in the old form', () => {
+  const old: Lease = {...lease, holder: 'desk:4242:ab12cd34', host: 'desk'};
+  const now = at('2026-01-01T00:11:00.000Z');
+  const here = (alive: boolean): LocalProbe => ({host: 'm-0123456789abcdef', oldHost: 'desk', isAlive: () => alive});
+
+  test('a lease in the old form is still honoured', () => {
+    expect(decideLease(old, 'b', now, here(true)).action).toBe('refuse');
+    expect(decideLease(old, 'b', now, {...here(false), oldHost: 'laptop'}).action).toBe('refuse');
+    expect(decideLease(old, 'b', now, here(false)).action).toBe('takeover');
+    expect(decideLease(old, 'b', at('2026-01-01T00:25:00.000Z'), here(true)).action).toBe('takeover');
+  });
+
+  test('is seen as this machine\'s own, under its id', () => {
+    expect(viewLease(old, now, here(true))).toMatchObject({state: 'own', host: 'm-0123456789abcdef'});
+    expect(viewLease(old, now, here(false)).state).toBe('stale_local');
+    expect(viewLease(old, now, {...here(true), oldHost: 'laptop'})).toMatchObject({state: 'live_elsewhere', host: 'desk'});
+  });
+});
+
+test('the configured name is stored on a claim and kept in the view', () => {
+  const now = at('2026-01-01T00:11:00.000Z');
+  const made = leaseFor({action: 'acquire'}, null, {self: 'a', host: 'm', oldHost: 'desk', name: 'build box', ttlSeconds: 900, now});
+  expect(made).toMatchObject({host: 'm', name: 'build box'});
+  expect(JSON.stringify(made)).not.toContain('desk');
+  expect(viewLease(made, now, {host: 'other', isAlive: () => true})).toMatchObject({state: 'live_elsewhere', name: 'build box'});
 });

@@ -4,7 +4,9 @@ import type {LeaseView} from '../../loop';
 
 export interface SupervisorHolder {
   pid: number | null;
+  /** The machine's id, and what the project calls it when it says. */
   host: string;
+  name?: string;
 }
 
 /** Null when none is alive: no lease, one that ran out, or one a dead process on this machine left. */
@@ -12,7 +14,7 @@ export function supervisorHolder(view: LeaseView): SupervisorHolder | null {
   if (view.state !== 'own' && view.state !== 'live_elsewhere') return null;
   // The holder is `host:pid:id`.
   const pid = Number(view.holder.split(':').at(-2));
-  return {pid: Number.isInteger(pid) && pid > 0 ? pid : null, host: view.host};
+  return {pid: Number.isInteger(pid) && pid > 0 ? pid : null, host: view.host, ...(view.name === undefined ? {} : {name: view.name})};
 }
 
 /** What a manager does about the supervisor on arrival, beside the plan the supervisor's own tick reads. */
@@ -21,7 +23,7 @@ export function managerStep(s: SupervisorHolder | null): 'start_supervisor' | nu
 }
 
 export function supervisorLine(s: SupervisorHolder): string {
-  return `supervisor: holds this loop, pid ${s.pid ?? 'unknown'} on ${s.host}; it starts the engine itself`;
+  return `supervisor: holds this loop, pid ${s.pid ?? 'unknown'} on ${s.name ?? s.host}; it starts the engine itself`;
 }
 
 /** The engine a running supervisor loaded, as it recorded it at start. */

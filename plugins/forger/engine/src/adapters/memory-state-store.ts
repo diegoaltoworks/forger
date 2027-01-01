@@ -3,7 +3,7 @@
  * adapters, nothing on disk.
  */
 
-import {decideLease, leaseFor, type Lease} from '../loop';
+import {decideLease, leaseFor, probeOf, type Lease} from '../loop';
 import {eventDay, type LeaseClaim, type LeaseRequest, type StateStore} from '../ports';
 
 export function memoryStateStore(): StateStore & {lease: Lease | null} {
@@ -25,7 +25,7 @@ export function memoryStateStore(): StateStore & {lease: Lease | null} {
         .map(d => days.get(d))
         .join(''),
     claimLease(req: LeaseRequest): LeaseClaim {
-      const decision = decideLease(store.lease, req.self, req.now, req.isAlive && {host: req.host, isAlive: req.isAlive});
+      const decision = decideLease(store.lease, req.self, req.now, probeOf(req));
       if (decision.action === 'refuse') {
         return {ok: false, reason: 'held', holder: decision.holder, expiresAt: decision.expiresAt};
       }

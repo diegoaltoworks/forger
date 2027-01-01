@@ -78,6 +78,8 @@ Pure:
   checkouts of dead verifies, hourly at most for the supervisor. It tells an
   out-of-space failure (`ENOSPC`, `EDQUOT`) apart and names the folder's free
   space.
+- `machine-id/` - the random id that names this machine in a lease. It also
+  takes the machine's folders out of a text. See its README.
 - `engine-home/` - the engine's own folder outside every checkout, and the seal
   on its verdict records.
 - `verdict-store.ts` - reads verdict records and owns their one home. That home

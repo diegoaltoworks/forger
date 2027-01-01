@@ -7,11 +7,11 @@
  */
 
 import {appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'fs';
-import {homedir, hostname} from 'os';
+import {homedir} from 'os';
 import {dirname, join} from 'path';
 
 import {loadConfig} from '../../config';
-import {RunnerLock, pidAlive, viewLease, waitForExit} from '../../loop';
+import {RunnerLock, machineId, machineProbe, pidAlive, viewLease, waitForExit} from '../../loop';
 import {installedForger, isOlderVersion, readEngineVersion} from '../../packs';
 import {LAUNCHD_LABEL, UNIT_NAME, supervisorHolder, unitFile} from '../../supervisor';
 import type {CommandContext} from '../command';
@@ -143,8 +143,8 @@ function serviceArgv(m: Machine, verb: 'stop' | 'start'): string[] {
 function supervisorOf(ctx: CommandContext, repo: string): {pid: number; engine: string | null} | null {
   try {
     const sub = ctx.at(repo);
-    const holder = supervisorHolder(viewLease(supervisorLeaseStore(sub).readLease(), new Date(), {host: hostname(), isAlive: pidAlive}));
-    if (holder === null || holder.pid === null || holder.host !== hostname()) return null;
+    const holder = supervisorHolder(viewLease(supervisorLeaseStore(sub).readLease(), new Date(), machineProbe()));
+    if (holder === null || holder.pid === null || holder.host !== machineId()) return null;
     return {pid: holder.pid, engine: readSupervisorEngine(sub)?.version ?? null};
   } catch {
     return null;

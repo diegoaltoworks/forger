@@ -42,10 +42,16 @@ function escapeRegex(s: string): string {
  */
 export function postable(text: string, root: string, home: string): string {
   const strip = (s: string): string => s.replace(/\/+$/, '');
+  const nested = (s: string): boolean => s.lastIndexOf('/') > 0;
+  // `/root` or `/app` is also the end of many a URL and longer path, so a folder of one name counts only where a path
+  // starts: after no path character, or after a line break as JSON writes it.
+  const at = (s: string): string => `${nested(s) ? '' : '(?:(?<![\\w.~-])|(?<=\\\\[nrt]))'}${escapeRegex(s)}`;
   let out = text;
   const r = strip(root);
-  if (r !== '') out = out.replace(new RegExp(`${escapeRegex(r)}(?:/|(?![\\w.-]))`, 'g'), m => (m.endsWith('/') ? '' : '.'));
+  if (r !== '') out = out.replace(new RegExp(`${at(r)}(?:/|(?![\\w.-]))`, 'g'), m => (m.endsWith('/') ? '' : '.'));
   const h = strip(home);
-  if (h !== '') out = out.replace(new RegExp(`${escapeRegex(h)}(?![\\w.-])`, 'g'), '~');
-  return out;
+  if (h === '') return out;
+  out = out.replace(new RegExp(`${at(h)}(?![\\w.-])`, 'g'), '~');
+  // Some tools name a folder by its path with dashes, which carries the user's name as well.
+  return nested(h) ? out.replace(new RegExp(`(?<!\\w)${escapeRegex(h.replace(/[^A-Za-z0-9]/g, '-'))}(?![A-Za-z0-9])`, 'g'), '~') : out;
 }

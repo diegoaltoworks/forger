@@ -1,7 +1,6 @@
-import {hostname} from 'os';
 import {join} from 'path';
 
-import {pidAlive} from '../../loop';
+import {machineId, pidAlive} from '../../loop';
 import {repoNames} from '../../supervisor';
 import type {CommandContext} from '../command';
 import {startDetached} from '../detach';
@@ -30,7 +29,7 @@ export async function detachSupervisor(ctx: CommandContext): Promise<void> {
     } catch (err) {
       return refuse(ctx, `not starting: ${names[i]} could not be read: ${(err as Error).message}`);
     }
-    if (held) return refuse(ctx, `not starting: a supervisor already holds ${names[i]}, pid ${held.pid ?? 'unknown'} on ${held.host}`);
+    if (held) return refuse(ctx, `not starting: a supervisor already holds ${names[i]}, pid ${held.pid ?? 'unknown'} on ${held.name ?? held.host}`);
   }
 
   const started = startDetached(ctx, 'supervisor', [process.argv[0]!, join(ctx.pluginRoot, 'bin', 'work.ts'), 'supervise', '--repos', paths.join(',')], paths[0]!);
@@ -40,7 +39,7 @@ export async function detachSupervisor(ctx: CommandContext): Promise<void> {
   const holds = (path: string): boolean => {
     try {
       const held = readSupervisor(ctx.at(path));
-      return held?.pid === pid && held.host === hostname();
+      return held?.pid === pid && held.host === machineId();
     } catch {
       return false;
     }

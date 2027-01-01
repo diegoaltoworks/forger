@@ -1,9 +1,8 @@
 import {existsSync, readFileSync, writeFileSync} from 'fs';
-import {hostname} from 'os';
 import {join} from 'path';
 
 import {gitStateStore, localStateStore} from '../../adapters';
-import {pidAlive, viewLease} from '../../loop';
+import {machineId, machineProbe, viewLease} from '../../loop';
 import type {StateStore} from '../../ports';
 import {supervisorEngineAnomaly, supervisorHolder, supervisorScopeAnomaly, type SupervisorEngine, type SupervisorHolder} from '../../supervisor';
 import type {CommandContext} from '../command';
@@ -20,7 +19,7 @@ export function supervisorLeaseStore(ctx: CommandContext): StateStore {
 }
 
 export function readSupervisor(ctx: CommandContext): SupervisorHolder | null {
-  const view = viewLease(supervisorLeaseStore(ctx).readLease(), new Date(ctx.deps.now?.() ?? Date.now()), {host: hostname(), isAlive: pidAlive});
+  const view = viewLease(supervisorLeaseStore(ctx).readLease(), new Date(ctx.deps.now?.() ?? Date.now()), machineProbe());
   return supervisorHolder(view);
 }
 
@@ -57,7 +56,7 @@ export function supervisorAnomalies(ctx: CommandContext, holder: SupervisorHolde
 
 /** A pid means nothing on another host, so only a supervisor on this one is looked up. */
 function sharedScope(ctx: CommandContext, holder: SupervisorHolder | null): string | null {
-  if (holder === null || holder.pid === null || holder.host !== hostname()) return null;
+  if (holder === null || holder.pid === null || holder.host !== machineId()) return null;
   const service = ctx.deps.service ?? realService;
   const cgroup = (who: number | 'self'): string | null => {
     const r = service(['cat', `/proc/${who}/cgroup`]);

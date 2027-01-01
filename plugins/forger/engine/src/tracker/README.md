@@ -25,6 +25,8 @@ configured kind into a tracker. A read is a method and a write is data.
 - `open.ts` - `openTracker`, the tracker for a config's kind. The kinds on
   GitHub read GitHub and differ in where the backlog is; `jira` reads its project. The loop opens one and
   hands it to what hands a ticket back.
+- `clean-writes.ts` - wraps a tracker so each text it writes goes through a
+  cleaner first. `openTracker` applies it. Pure.
 - `worker-backlog.ts` - what the worker is told about its backlog and its pull
   request, for each kind. Pure, a `switch` with no default branch.
 - `pull-request-title.ts` - the title of a ticket's pull request and the reader of the ticket a title names, for each kind. Pure.

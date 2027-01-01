@@ -5,18 +5,22 @@
  * A write is a non-forced push: when another writer got there first the push is
  * rejected, the branch is read again and the change is made again on top, up to
  * a bound. A lease that cannot be written within the bound is lost.
+ * The branch can be public, so `push`, the one way out, cleans every text of
+ * this machine's folders.
  */
 
 import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'fs';
 import {join} from 'path';
 
 import {execCapture} from './exec';
-import {decideLease, leaseFor, stateWriteFailure} from '../loop';
+import {decideLease, leaseFor, pathCleaner, probeOf, stateWriteFailure} from '../loop';
 import {eventDay, type LeaseClaim, type LeaseRequest, type StateBranch, type StateStore} from '../ports';
 
 export interface GitStateOptions {
   /** The repository whose remote carries the state branch. */
   repo: string;
+  /** The home folder that is taken out of every pushed text; defaults to the user's own. */
+  home?: string;
   /** Where the temporary trees of a push go: under the state directory, never the system's temporary folder. */
   tmpDir: string;
   remote?: string;
@@ -41,6 +45,7 @@ export function gitStateStore(opts: GitStateOptions): StateStore & StateBranch {
   const branch = opts.branch ?? 'forger-state';
   if (!/^[A-Za-z0-9._\/-]+$/.test(branch)) throw new Error(`forger: unusable state branch name "${branch}"`);
   const run = execCapture(opts.repo);
+  const clean = pathCleaner(opts.repo, opts.home);
   const attempts = Math.max(1, opts.attempts ?? 5);
   const ref = `refs/forger/${branch}`;
   const identity = opts.identity ?? (() => {
@@ -82,7 +87,7 @@ export function gitStateStore(opts: GitStateOptions): StateStore & StateBranch {
       for (const [path, text] of Object.entries(files)) {
         const file = join(dir, 'blob');
         try {
-          writeFileSync(file, text);
+          writeFileSync(file, clean(text));
         } catch {
           return false;
         }
@@ -151,7 +156,7 @@ export function gitStateStore(opts: GitStateOptions): StateStore & StateBranch {
       let result: LeaseClaim = {ok: false, reason: 'lost'};
       const ok = update('lease', read => {
         const existing = parse(read(leaseFile));
-        const decision = decideLease(existing, req.self, req.now, req.isAlive && {host: req.host, isAlive: req.isAlive});
+        const decision = decideLease(existing, req.self, req.now, probeOf(req));
         if (decision.action === 'refuse') {
           result = {ok: false, reason: 'held', holder: decision.holder, expiresAt: decision.expiresAt};
           return null;

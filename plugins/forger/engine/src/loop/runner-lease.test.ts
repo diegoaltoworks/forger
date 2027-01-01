@@ -134,7 +134,7 @@ describe('AutomationRunner with the state local', () => {
     const dir = mkdtempSync(join(root, 'held-'));
     mkdirSync(join(dir, '.forger'));
     const store = memoryStateStore();
-    store.claimLease = () => ({ok: false, reason: 'held', holder: 'other:1:ab', expiresAt: '2026-01-01T00:15:00.000Z'});
+    store.claimLease = () => ({ok: false, reason: 'held', holder: 'm-0123456789abcdef:1:ab', expiresAt: '2026-01-01T00:15:00.000Z'});
     const runner = new AutomationRunner(dir, config, backlogFrom(() => done, config), {
       stateStore: store,
       lease: {self: 'a', host: 'h', ttlSeconds: 900},
@@ -147,8 +147,23 @@ describe('AutomationRunner with the state local', () => {
     expect(runner.endedBy).toBe('lease_held');
     const events = store.readEvents();
     expect(events).toContain('"event":"lease_held"');
-    expect(events).toContain('other:1:ab');
+    expect(events).toContain('m-0123456789abcdef:1:ab');
     expect(events).toContain('2026-01-01T00:15:00.000Z');
+  });
+
+  test('the host name of a lease in the old form stays out of the events', async () => {
+    const dir = mkdtempSync(join(root, 'old-'));
+    mkdirSync(join(dir, '.forger'));
+    const store = memoryStateStore();
+    store.claimLease({self: 'desk:1:ab', host: 'desk', ttlSeconds: 900, now: new Date(T0)});
+    const engine = (now: number) =>
+      new AutomationRunner(dir, config, backlogFrom(() => done, config), {stateStore: store, lease: {self: 'a', host: 'h', ttlSeconds: 900}, gitRunner: () => '', now: () => now, sleep: async () => {}});
+    expect(await engine(T0 + 1000).run(1)).toBe(false);
+    expect(await engine(T0 + 901_000).run(1)).toBe(true);
+    const events = store.readEvents();
+    expect(events).toContain('"event":"lease_held"');
+    expect(events).toContain('took over the lease from unnamed machine:1:ab');
+    expect(events).not.toContain('desk');
   });
 
   test('a stop signal releases the lease and exits, before the run ends', async () => {

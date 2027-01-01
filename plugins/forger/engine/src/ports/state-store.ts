@@ -7,8 +7,12 @@
 
 /** Who may run the loop now: the record kept in the store (ADR 0015). */
 export interface Lease {
+  /** `<host>:<pid>:<nonce>`. */
   holder: string;
+  /** The machine's random id; in a lease of an earlier engine, its host name. */
   host: string;
+  /** What the project calls the machine, when it says. */
+  name?: string;
   acquired_at: string;
   renewed_at: string;
   ttl_seconds: number;
@@ -25,6 +29,9 @@ export type LeaseClaim =
 export interface LeaseRequest {
   self: string;
   host: string;
+  /** This machine's host name, which marks its leases of the old form. Never stored. */
+  oldHost?: string | undefined;
+  name?: string | undefined;
   ttlSeconds: number;
   now: Date;
   /** Liveness of a pid on this machine; lets a lease held here by a dead pid be taken over. */

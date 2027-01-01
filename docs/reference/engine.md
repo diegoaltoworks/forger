@@ -528,7 +528,10 @@ another engine holds a live lease, the run refuses and starts nothing. The
 holder renews it at the top of every iteration and on a timer inside a long
 one, and releases it when the loop ends. A lease nobody renews expires after its
 TTL; the next engine takes it over and records a `lease_takeover` event naming
-the previous holder. An engine that cannot renew, because the branch could not be
+the previous holder. The lease names the machine by a random id. Forger makes the id
+once and keeps it in the engine's own folder, and `state.host_name` adds a name to
+show. A lease in the old form, which held the host name, still counts until it
+expires or its engine ends. An engine that cannot renew, because the branch could not be
 written or another engine took over, stops starting work, and leaves HALT alone,
 since the loop itself is not at fault.
 

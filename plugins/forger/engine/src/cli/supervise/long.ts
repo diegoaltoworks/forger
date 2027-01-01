@@ -1,8 +1,7 @@
 import {mkdirSync} from 'fs';
-import {hostname} from 'os';
 import {join} from 'path';
 
-import {DEFAULT_LEASE_TTL_SECONDS, Logger, pidAlive} from '../../loop';
+import {DEFAULT_LEASE_TTL_SECONDS, Logger, leaseIdentity, pidAlive} from '../../loop';
 import {formatTick, repoNames, superviseLoops, type LoopTick, type SupervisedLoop} from '../../supervisor';
 import type {CommandContext} from '../command';
 import {followedRepo, reposOf} from '../multi';
@@ -19,7 +18,7 @@ export async function superviseRepos(ctx: CommandContext, tick: (loop: CommandCo
   let signal: string | null = null;
   (ctx.deps.onStop ?? onSignals)(s => (signal = s));
   const now = ctx.deps.now ?? Date.now;
-  const self = `${hostname()}:${process.pid}:${crypto.randomUUID().slice(0, 8)}`;
+  const identity = leaseIdentity();
   const loggers = new Map<string, Logger>();
   const print = ctx.values.json ? () => {} : (line: string) => ctx.out(line);
   const note = (repo: string, raw: string): void => {
@@ -46,8 +45,8 @@ export async function superviseRepos(ctx: CommandContext, tick: (loop: CommandCo
         events: followed.read,
         pollMs: followed.pollMs,
         intervalMs: config.supervise.interval_seconds * 1000,
-        claim: () => lease.claimLease({self, host: hostname(), ttlSeconds: DEFAULT_LEASE_TTL_SECONDS, now: new Date(now()), isAlive: pidAlive}),
-        release: () => lease.releaseLease(self),
+        claim: () => lease.claimLease({...identity, name: config.state.host_name, ttlSeconds: DEFAULT_LEASE_TTL_SECONDS, now: new Date(now()), isAlive: pidAlive}),
+        release: () => lease.releaseLease(identity.self),
         // A new context each time: one keeps the config and backlog it first read.
         tick: () => tick(ctx.at(path), name),
       }];

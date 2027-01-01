@@ -6,7 +6,7 @@
  */
 
 import {countedAgent} from './spend';
-import {homedir, hostname} from 'os';
+import {homedir} from 'os';
 import {realpathSync} from 'fs';
 import {join, resolve} from 'path';
 import {parseArgs} from 'util';
@@ -17,7 +17,7 @@ import {
 } from '../adapters';
 import type {Backlog} from '../backlog';
 import {detectLayout, isProjectRoot, legacyWarning, loadConfig, resolveProjectRoot, type WorkloopConfig} from '../config';
-import {AutomationRunner, DEFAULT_LEASE_TTL_SECONDS, Logger, StatusIssueHalt, postable, type LeaseSettings} from '../loop';
+import {AutomationRunner, DEFAULT_LEASE_TTL_SECONDS, Logger, StatusIssueHalt, leaseIdentity, pathCleaner, type LeaseSettings} from '../loop';
 import {capturing, type StateStore} from '../ports';
 import {listCollectionRoots, listInstalledSkills, workerCommandsSource} from '../packs';
 import {openTracker} from '../tracker';
@@ -55,7 +55,7 @@ export function findProjectRoot(start: string = process.cwd(), home: string = ho
 /** The lease identity of this engine when the state lives on the branch; none for the local store. */
 function leaseSettingsFor(config: WorkloopConfig): LeaseSettings | undefined {
   if (config.state.home !== 'branch') return undefined;
-  return {self: `${hostname()}:${process.pid}:${crypto.randomUUID().slice(0, 8)}`, host: hostname(), ttlSeconds: DEFAULT_LEASE_TTL_SECONDS};
+  return {...leaseIdentity(config.state.host_name), ttlSeconds: DEFAULT_LEASE_TTL_SECONDS};
 }
 
 /** Timeouts are printed to stderr, so a command's `--json` answer stays clean, and kept in the work log. */
@@ -91,7 +91,7 @@ export function contextFor(base: Pick<CommandContext, 'values' | 'positionals' |
     capture: () => (base.deps.run ? capturing(base.deps.run) : execCapture(ctx.projectRoot)),
     at: path => contextFor(base, path),
     commandHelp: () => Object.fromEntries(COMMANDS.map(c => [c.name, c.help])),
-    tracker: () => openTracker(ctx.config, ctx.run(), ctx.capture()),
+    tracker: () => openTracker(ctx.config, ctx.run(), ctx.capture(), pathCleaner(ctx.projectRoot)),
     get projectRoot() {
       return (root ??= findProjectRoot());
     },
@@ -115,7 +115,7 @@ export function contextFor(base: Pick<CommandContext, 'values' | 'positionals' |
     },
     get runner() {
       const box = sandboxFor(ctx.config.sandbox, execCapture(ctx.projectRoot), sandboxSite(ctx.config, ctx.projectRoot, ctx.pluginRoot));
-      return (runner ??= new AutomationRunner(ctx.projectRoot, ctx.config, ctx.backlog, {stateStore: ctx.stateStore, lease: leaseSettingsFor(ctx.config), gitRunner: execRunner(ctx.projectRoot), gitCapture: execCapture(ctx.projectRoot), probeRunner: execProbe, sandbox: box, agent: countedAgent(ctx, agentFor(findHarness(ctx.config.harness), ctx.config.model_prices, box)), pluginRoot: ctx.pluginRoot, workerCommands: root => workerCommandsSource(findHarness(ctx.config.harness), ctx.pluginRoot, root), resolvePlan: ticket => storedPlanFor(ctx, ticket), openPr: openPrPorts(ctx), haltTracker: ctx.tracker().queue === 'tracker' ? new StatusIssueHalt(ctx.tracker(), Date.now, undefined, text => postable(text, ctx.projectRoot, homedir())) : undefined, supervised: () => readSupervisor(ctx) !== null}));
+      return (runner ??= new AutomationRunner(ctx.projectRoot, ctx.config, ctx.backlog, {stateStore: ctx.stateStore, lease: leaseSettingsFor(ctx.config), gitRunner: execRunner(ctx.projectRoot), gitCapture: execCapture(ctx.projectRoot), probeRunner: execProbe, sandbox: box, agent: countedAgent(ctx, agentFor(findHarness(ctx.config.harness), ctx.config.model_prices, box)), pluginRoot: ctx.pluginRoot, workerCommands: root => workerCommandsSource(findHarness(ctx.config.harness), ctx.pluginRoot, root), resolvePlan: ticket => storedPlanFor(ctx, ticket), openPr: openPrPorts(ctx), haltTracker: ctx.tracker().queue === 'tracker' ? new StatusIssueHalt(ctx.tracker()) : undefined, supervised: () => readSupervisor(ctx) !== null}));
     },
   };
   return ctx;
