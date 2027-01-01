@@ -30,15 +30,15 @@ export const intent: Command = {
   run(ctx) {
     const request = ctx.values.request;
     if (typeof request !== 'string' || request.trim() === '') {
-      console.error('Usage: intent --request <text> [--json]');
-      process.exitCode = 1;
+      ctx.err('Usage: intent --request <text> [--json]');
+      ctx.setExitCode(1);
       return;
     }
     const result = classifyIntent({request, dependencies: manifestDependencies(ctx.projectRoot)});
-    if (ctx.values.json) console.log(JSON.stringify(result));
+    if (ctx.values.json) ctx.out(JSON.stringify(result));
     else {
-      console.log(result.intent);
-      for (const s of result.signals) console.log(`  ${s.source}: ${s.id} (${s.match})`);
+      ctx.out(result.intent);
+      for (const s of result.signals) ctx.out(`  ${s.source}: ${s.id} (${s.match})`);
     }
   },
 };

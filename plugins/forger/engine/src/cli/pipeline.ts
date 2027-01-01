@@ -76,11 +76,11 @@ export const pipeline: Command = {
         if (!plan.stages.some(s => s.id === stage)) throw new Error(`no stage "${stage}" in the pipeline: ${plan.stages.map(s => s.id).join(', ')}`);
         plan.stages = plan.stages.filter(s => s.id === stage);
       }
-      console.log(values.json ? JSON.stringify(plan) : values.mermaid ? renderMermaid(plan) : formatPlan(plan));
-      if (plan.problems.length > 0) process.exitCode = 1;
+      ctx.out(values.json ? JSON.stringify(plan) : values.mermaid ? renderMermaid(plan) : formatPlan(plan));
+      if (plan.problems.length > 0) ctx.setExitCode(1);
     } catch (e) {
-      console.error(`pipeline: ${(e as Error).message}`);
-      process.exitCode = 1;
+      ctx.err(`pipeline: ${(e as Error).message}`);
+      ctx.setExitCode(1);
     }
   },
 };

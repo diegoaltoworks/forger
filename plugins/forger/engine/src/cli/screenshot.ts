@@ -2,10 +2,9 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync}
 import {tmpdir} from 'os';
 import {dirname, join} from 'path';
 
-import {execCapture, ffmpegGifEncoder, playwrightRecorder, playwrightScreenshotter, shellAppServer, staticAppServer} from '../adapters';
-import {UiInfrastructureError, type CapturingRunner} from '../ports';
+import {UiInfrastructureError, type CapturingRunner, type Screenshotter} from '../ports';
 import {BEFORE_SCRATCH, UI_PATH, UiConfigError, WireframeError, formatFailures, parseUiConfig, runBefore, runRecording, runScreenshots, wireframePlan} from '../ui';
-import type {Command} from './command';
+import type {Command, CommandContext} from './command';
 import {forgerPath} from '../config';
 
 async function freePort(): Promise<number> {
@@ -30,7 +29,7 @@ export async function withBaseCheckout<T>(git: CapturingRunner, ref: string, use
 }
 
 /** Captures the base branch from a worktree of its own. */
-async function beforeAndAfter(config: ReturnType<typeof parseUiConfig>, projectRoot: string, base: string, shooter: ReturnType<typeof playwrightScreenshotter>) {
+async function beforeAndAfter({execCapture, shellAppServer}: CommandContext['adapters'], config: ReturnType<typeof parseUiConfig>, projectRoot: string, base: string, shooter: Screenshotter) {
   const git = execCapture(projectRoot);
   const remote = git(`git rev-parse --verify --quiet origin/${base}`);
   const ref = remote.exitCode === 0 ? `origin/${base}` : base;
@@ -68,33 +67,33 @@ export const screenshot: Command = {
   async run(ctx) {
     const {values, projectRoot} = ctx;
     const fail = (message: string, code: number, infrastructure: boolean): void => {
-      console.error(values.json ? JSON.stringify({ok: false, infrastructure, error: message}) : message);
-      process.exitCode = code;
+      ctx.err(values.json ? JSON.stringify({ok: false, infrastructure, error: message}) : message);
+      ctx.setExitCode(code);
     };
     const path = forgerPath(projectRoot, UI_PATH);
     if (!existsSync(path)) return fail(`${UI_PATH} not found; install the ui pack with setup`, 1, false);
     try {
       const config = parseUiConfig(readFileSync(path, 'utf-8'));
-      const shooter = playwrightScreenshotter(projectRoot);
+      const shooter = ctx.adapters.playwrightScreenshotter(projectRoot);
       let report;
       if (values.capture !== undefined) {
         if (values.wireframe !== undefined) return fail('--capture and --wireframe cannot be combined', 1, false);
-        report = await runRecording(config, values.capture, projectRoot, shellAppServer(projectRoot), playwrightRecorder(projectRoot), ffmpegGifEncoder());
+        report = await runRecording(config, values.capture, projectRoot, ctx.adapters.shellAppServer(projectRoot), ctx.adapters.playwrightRecorder(projectRoot), ctx.adapters.ffmpegGifEncoder());
       } else if (values.before) {
         if (values.wireframe !== undefined) return fail('--before and --wireframe cannot be combined', 1, false);
-        report = await beforeAndAfter(config, projectRoot, ctx.config.base_branch, shooter);
+        report = await beforeAndAfter(ctx.adapters, config, projectRoot, ctx.config.base_branch, shooter);
       } else if (values.wireframe === undefined) {
-        report = await runScreenshots(config, projectRoot, shellAppServer(projectRoot), shooter);
+        report = await runScreenshots(config, projectRoot, ctx.adapters.shellAppServer(projectRoot), shooter);
       } else {
         const port = await freePort();
         const plan = wireframePlan(config, values.wireframe, port);
         if (!existsSync(join(projectRoot, plan.root, plan.page))) return fail(`${plan.root}${plan.page} not found; write the wireframe first`, 1, false);
-        report = await runScreenshots(plan.config, projectRoot, staticAppServer(join(projectRoot, plan.root), port), shooter, plan.dir);
+        report = await runScreenshots(plan.config, projectRoot, ctx.adapters.staticAppServer(join(projectRoot, plan.root), port), shooter, plan.dir);
       }
-      console.log(values.json ? JSON.stringify(report) : report.files.join('\n'));
+      ctx.out(values.json ? JSON.stringify(report) : report.files.join('\n'));
       if (!report.ok) {
-        if (!values.json) console.error(formatFailures(report.failures));
-        process.exitCode = 1;
+        if (!values.json) ctx.err(formatFailures(report.failures));
+        ctx.setExitCode(1);
       }
     } catch (e) {
       if (e instanceof UiInfrastructureError) return fail(e.message, 2, true);

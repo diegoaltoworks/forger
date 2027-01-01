@@ -17,7 +17,7 @@ export const handover: Command = {
 
     if (values.list) {
       const list = handedOver(readAllVerdicts(dir), max);
-      console.log(
+      ctx.out(
         json
           ? JSON.stringify(list)
           : list.length === 0
@@ -29,8 +29,8 @@ export const handover: Command = {
 
     const pr = parseInt((values.pr as string | undefined) ?? '', 10);
     if (Number.isNaN(pr)) {
-      console.error('Usage: handover --pr N [--json] | handover --list [--json]');
-      process.exitCode = 1;
+      ctx.err('Usage: handover --pr N [--json] | handover --list [--json]');
+      ctx.setExitCode(1);
       return;
     }
     const records = readVerdicts(dir, pr);
@@ -48,12 +48,12 @@ export const handover: Command = {
         }
         handed = handOver(tracker, h, texts, config.tracker.label);
       } catch (e) {
-        console.error(`handover: ${(e as Error).message}`);
-        process.exitCode = 1;
+        ctx.err(`handover: ${(e as Error).message}`);
+        ctx.setExitCode(1);
         return;
       }
-      process.exitCode = 1;
+      ctx.setExitCode(1);
     }
-    console.log(json ? JSON.stringify({pr, ...move, handed_over: handed}) : handed ? `PR #${pr}: ${handed}` : `PR #${pr}: ${move.move}`);
+    ctx.out(json ? JSON.stringify({pr, ...move, handed_over: handed}) : handed ? `PR #${pr}: ${handed}` : `PR #${pr}: ${move.move}`);
   },
 };

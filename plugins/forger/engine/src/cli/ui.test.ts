@@ -1,17 +1,16 @@
-import {afterEach, describe, expect, spyOn, test} from 'bun:test';
+import {afterEach, describe, expect, test} from 'bun:test';
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
 
 import {execCapture} from '../adapters';
-import type {CommandContext} from './command';
+import {fakeContext} from './fake-context.test';
 import {withBaseCheckout} from './screenshot';
 import {ui} from './ui';
 
 const dirs: string[] = [];
 afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, {recursive: true, force: true});
-  process.exitCode = 0;
 });
 
 function project(captured: boolean): string {
@@ -24,38 +23,57 @@ function project(captured: boolean): string {
   return root;
 }
 
-function ctx(root: string, args: string[], owner?: string): CommandContext {
-  return {values: {owner}, positionals: ['ui', ...args], projectRoot: root, run: () => () => 'Git User\n'} as unknown as CommandContext;
+function ui_(root: string, args: string[], owner?: string, git: () => string = () => 'Git User\n') {
+  return fakeContext({values: {owner}, positionals: ['ui', ...args], projectRoot: root, run: () => git});
 }
+
+const approved = (root: string): string => readFileSync(join(root, '.forger/ui-baselines/approved.json'), 'utf-8');
 
 describe('ui approve', () => {
   test('copies the captures to the baseline directory and records who approved', async () => {
     const root = project(true);
-    const log = spyOn(console, 'log').mockImplementation(() => {});
-    await ui.run(ctx(root, ['approve', 'empty-cart'], 'The Owner'));
-    log.mockRestore();
+    const fake = ui_(root, ['approve', 'empty-cart'], 'The Owner');
+    await ui.run(fake.ctx);
+    expect(fake.out).toEqual(['approved "empty-cart" (1 images) by The Owner']);
     expect(readFileSync(join(root, '.forger/ui-baselines/empty-cart-phone-light.png'), 'utf-8')).toBe('image');
-    expect(JSON.parse(readFileSync(join(root, '.forger/ui-baselines/approved.json'), 'utf-8'))).toEqual({
+    expect(JSON.parse(approved(root))).toEqual({
       approved: [{name: 'empty-cart', approved_by: 'The Owner', files: ['docs/screenshots/empty-cart-phone-light.png']}],
     });
   });
 
   test('without --owner the git user is recorded', async () => {
     const root = project(true);
-    const log = spyOn(console, 'log').mockImplementation(() => {});
-    await ui.run(ctx(root, ['approve', 'empty-cart']));
-    log.mockRestore();
-    expect(readFileSync(join(root, '.forger/ui-baselines/approved.json'), 'utf-8')).toContain('"approved_by": "Git User"');
+    await ui.run(ui_(root, ['approve', 'empty-cart']).ctx);
+    expect(approved(root)).toContain('"approved_by": "Git User"');
+  });
+
+  test('with no --owner and no git user, it records nothing', async () => {
+    const root = project(true);
+    const fake = ui_(root, ['approve', 'empty-cart'], undefined, () => {
+      throw new Error('no user.name');
+    });
+    await ui.run(fake.ctx);
+    expect(fake.codes).toEqual([1]);
+    expect(existsSync(join(root, '.forger/ui-baselines'))).toBe(false);
+  });
+
+  test('a baseline folder that cannot be written is reported', async () => {
+    const root = project(true);
+    writeFileSync(join(root, '.forger/ui-baselines'), 'a file');
+    const fake = ui_(root, ['approve', 'empty-cart'], 'o');
+    await ui.run(fake.ctx);
+    expect(fake.codes).toEqual([1]);
+    expect(fake.err).toHaveLength(1);
   });
 
   test('a state that was never captured, or is not declared, approves nothing', async () => {
-    const err = spyOn(console, 'error').mockImplementation(() => {});
     const root = project(false);
-    await ui.run(ctx(root, ['approve', 'empty-cart'], 'o'));
-    expect(process.exitCode).toBe(1);
-    await ui.run(ctx(root, ['approve', 'nope'], 'o'));
-    expect(err.mock.calls.map(c => String(c[0])).join('\n')).toContain('no state or route named "nope"');
-    err.mockRestore();
+    const first = ui_(root, ['approve', 'empty-cart'], 'o');
+    await ui.run(first.ctx);
+    expect(first.codes).toEqual([1]);
+    const second = ui_(root, ['approve', 'nope'], 'o');
+    await ui.run(second.ctx);
+    expect(second.err.join('\n')).toContain('no state or route named "nope"');
     expect(existsSync(join(root, '.forger/ui-baselines'))).toBe(false);
   });
 });
