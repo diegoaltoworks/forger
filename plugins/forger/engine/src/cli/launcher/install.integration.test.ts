@@ -151,6 +151,33 @@ describe('install', () => {
     expect(m.state.log.some(l => l.includes('switch'))).toBe(false);
   });
 
+  test('install leaves a project that names its engine version to its own update', async () => {
+    const m = machine();
+    const pinned = tmp();
+    mkdirSync(join(pinned, '.forger'), {recursive: true});
+    writeFileSync(join(pinned, '.forger', 'forger.lock.json'), JSON.stringify({forger: '0.4.0', packs: []}));
+    writeFileSync(join(pinned, '.forger', 'engine-version'), 'v0.4.0\n');
+    loop(pinned, join(m.home, '.forger', 'engines', 'v0.4.0', 'plugins', 'forger'));
+    recordProject(m.home, pinned);
+    const r = JSON.parse((await m.run(['install', '--repos', '--json'])).out);
+    expect(r.parts.find((p: {part: string}) => p.part === `repo ${pinned}`)).toMatchObject({after: '0.4.0', todo: 'it names engine v0.4.0; its own to update'});
+    expect(r.parts.some((p: {part: string}) => p.part === `loop ${pinned}`)).toBe(false);
+    expect(m.state.log.some(l => l.includes('switch'))).toBe(false);
+  });
+
+  test('install --engine clones that release into its own folder and leaves the shared engine', async () => {
+    const m = machine();
+    m.state.hook = line => {
+      if (!line.startsWith('git clone')) return undefined;
+      plugin(join(line.split(' ').at(-1)!, 'plugins', 'forger'), '0.4.0');
+      return {exitCode: 0, stdout: '', stderr: ''};
+    };
+    const r = JSON.parse((await m.run(['install', '--engine', 'v0.4.0', '--json'])).out);
+    expect(r).toEqual({version: '0.4.0', folder: join(m.home, '.forger', 'engines', 'v0.4.0'), action: 'installed'});
+    expect(existsSync(m.engineDir)).toBe(false);
+    expect((await m.run(['install', '--engine', 'nope'])).err).toContain('takes a release tag');
+  });
+
   test('install run twice changes nothing the second time', async () => {
     const m = machine();
     await m.run(['install']);

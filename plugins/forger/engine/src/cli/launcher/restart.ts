@@ -16,6 +16,7 @@ import type {CommandContext} from '../command';
 import {realService, startDetached} from '../detach';
 import {readSupervisorEngine, supervisorLeaseStore} from '../supervise/lease';
 import {NO_TAGS, inside, installAll, liveLoops, packsOf, realShell, table, targetTag} from './install';
+import {namedEngine} from './pinned';
 import {readProjects} from './projects';
 
 /** The halt this command makes; a halt with any other reason is somebody else's and stays. */
@@ -133,7 +134,7 @@ function discover(ctx: CommandContext, m: Machine, projects: string[]): {plan: P
   const supervisors: Supervisor[] = [];
   let stale = false;
   for (const repo of projects) {
-    const found = foreign.has(repo) ? null : supervisorOf(ctx, repo);
+    const found = foreign.has(repo) || namedEngine(repo) !== null ? null : supervisorOf(ctx, repo);
     if (found === null) continue;
     if (head !== '' && found.engine !== head) stale = true;
     const known = supervisors.find(s => s.pid === found.pid);
@@ -159,7 +160,7 @@ function behind(ctx: CommandContext, m: Machine, tag: string, projects: string[]
   if (sh(['claude', '--version']).exitCode === 0 && installedForger(m.home)?.version !== version) return 'machine';
   if (liveLoops(projects).some(l => l.folder !== null && inside(l.folder, m.engineDir) && readEngineVersion(l.folder) !== version)) return 'machine';
   const packsBehind = projects.some(repo => {
-    const packs = packsOf(repo);
+    const packs = namedEngine(repo) === null ? packsOf(repo) : null;
     return packs !== null && isOlderVersion(packs, version);
   });
   return packsBehind ? 'packs' : 'nothing';

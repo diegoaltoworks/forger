@@ -171,6 +171,8 @@ export function runArgs(input: RunInput): string[] {
     ...env.flatMap(v => ['-e', v]),
     '-e',
     `FORGER_PLUGIN_ROOT=${PLUGIN_COPY}`,
+    '-e',
+    'FORGER_ENGINE_FIXED=1',
     input.image,
     'sh',
     '-c',

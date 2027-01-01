@@ -75,7 +75,7 @@ describe('status and the engine', () => {
     process.chdir(root);
     writeFileSync(join(root, '.forger', 'forger.lock.json'), JSON.stringify({forger: '0.4.0', packs: []}));
     const probe = JSON.parse(await out(['status', '--json'], plugin));
-    expect(probe.engine).toEqual({version: '0.5.0', folder: plugin, running_folder: null, packs_version: '0.4.0', packs_older: true, hook: null, plugin: null, warning: null});
+    expect(probe.engine).toEqual({version: '0.5.0', folder: plugin, project_version: null, running_folder: null, packs_version: '0.4.0', packs_older: true, hook: null, plugin: null, warning: null});
     const text = await out(['status'], plugin);
     expect(text).toContain(`engine 0.5.0 at ${plugin}`);
     expect(text).toContain('packs installed from forger 0.4.0; run setup --upgrade');
@@ -86,6 +86,22 @@ describe('status and the engine', () => {
     writeFileSync(`${lockFile}.engine`, JSON.stringify({pid: process.pid, folder: other}));
     const running = await out(['status'], plugin);
     expect(running).toContain(`running engine at ${other} (differs from the engine this command runs from)`);
+  });
+});
+
+describe('the version the project names', () => {
+  test('status and orient say which version runs and which version the project names', async () => {
+    const plugin = pluginAt('0.5.0');
+    const root = project();
+    process.chdir(root);
+    expect(await out(['status'], plugin)).toContain('the project names no engine version');
+    writeFileSync(join(root, '.forger', 'engine-version'), '0.5.0\n');
+    for (const command of ['status', 'orient']) {
+      const text = await out([command], plugin);
+      expect(text).toContain(`engine 0.5.0 at ${plugin}`);
+      expect(text).toContain('the project names engine v0.5.0');
+      expect(JSON.parse(await out([command, '--json'], plugin)).engine.project_version).toBe('v0.5.0');
+    }
   });
 });
 
