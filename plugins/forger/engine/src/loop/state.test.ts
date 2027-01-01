@@ -196,10 +196,4 @@ describe('LoopStore with a tracker halt', () => {
     broken.clearHalt();
     expect(broken.isHalted()).toBe(false);
   });
-
-  test('publishStatus writes the generated body', () => {
-    const {store, calls} = setup(false);
-    store.publishStatus(defaultState());
-    expect(calls).toEqual(['status:r']);
-  });
 });

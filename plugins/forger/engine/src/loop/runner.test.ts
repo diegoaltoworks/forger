@@ -874,6 +874,7 @@ describe('AutomationRunner single runner', () => {
       agent: {run: async () => fail},
       gitRunner: () => '',
       haltTracker: tracker,
+      sleep: async () => {},
     });
     runner.halt('boom');
     expect(label).toBe(true);
@@ -890,7 +891,7 @@ describe('AutomationRunner single runner', () => {
     const tracker = {read: () => ({label, reason: label ? 'x' : null}), set: () => { label = true; }, clear: () => { label = false; }, writeStatus: () => {}};
     const root = mkdtempSync(join(tmpdir(), 'forger-runner-'));
     dirs.push(root);
-    const runner = new AutomationRunner(root, fast, backlogFrom(() => backlog, fast), {stateStore: localStateFor(root, fast), agent: {run: async () => fail}, gitRunner: () => '', haltTracker: tracker});
+    const runner = new AutomationRunner(root, fast, backlogFrom(() => backlog, fast), {stateStore: localStateFor(root, fast), agent: {run: async () => fail}, gitRunner: () => '', haltTracker: tracker, sleep: async () => {}});
     runner.halt('boom');
     label = false;
     await runner.run(1);

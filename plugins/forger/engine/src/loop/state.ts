@@ -10,7 +10,7 @@ import type {StateStore} from '../ports';
 import type {StoredPlan} from '../pipeline';
 import type {SetAsideEntry} from './aside/track';
 import type {DeclineEntry} from './decline';
-import {decideHalt, statusBody} from './halt-label';
+import {decideHalt} from './halt-label';
 import type {TrackerHalt} from './halt-tracker';
 import type {RunSnapshot} from './run-facts';
 
@@ -235,14 +235,6 @@ export class LoopStore {
   clearHalt(): void {
     if (existsSync(this.haltFile)) unlinkSync(this.haltFile);
     this.bestEffort(() => this.tracker?.clear());
-  }
-
-  /** Regenerates the pinned issue's body from state; the body is never read back. */
-  publishStatus(state: AutomationState, now: Date = new Date()): void {
-    const t = this.tracker;
-    if (!t) return;
-    const halted = this.isHalted() || state.status === 'halted';
-    this.bestEffort(() => t.writeStatus(statusBody(state, halted, now)));
   }
 
   // The file is the per-machine switch and already written; a tracker outage must not undo it.

@@ -1,7 +1,6 @@
 import {describe, expect, test} from 'bun:test';
 
-import {decideHalt, postable, statusBody, type HaltDecision} from './halt-label';
-import {defaultState} from './state';
+import {decideHalt, postable, type HaltDecision} from './halt-label';
 
 describe('decideHalt', () => {
   test.each<[string, boolean, string | null, string | null, HaltDecision]>([
@@ -14,22 +13,6 @@ describe('decideHalt', () => {
     ['both', true, 'why', 'Halted: x', {halted: true, source: 'both', reason: 'why'}],
   ])('%s', (_name, label, labelReason, file, expected) => {
     expect(decideHalt({label, labelReason, file})).toEqual(expected);
-  });
-});
-
-describe('statusBody', () => {
-  const now = new Date('2026-01-01T00:00:00.000Z');
-  test('running says how to halt', () => {
-    const body = statusBody(defaultState(), false, now);
-    expect(body).toContain('Loop: running');
-    expect(body).toContain('Add the `halted` label');
-    expect(body).toContain('Updated 2026-01-01T00:00:00.000Z');
-  });
-  test('halted says how to resume and shows the last error', () => {
-    const body = statusBody({...defaultState(), last_error: 'boom'}, true, now);
-    expect(body).toContain('Loop: halted');
-    expect(body).toContain('Last error: boom');
-    expect(body).toContain('Remove the `halted` label to resume');
   });
 });
 

@@ -18,6 +18,7 @@ import {type AutomationState, currentTicket, LoopStore} from './state';
 import {avoidedFootprints, markAnswered, avoidedTickets, answerCommands, describeWaiting, waitingOnOwner, carriedRun, type SetAsideEntry} from './aside';
 import type {TrackerHalt} from './halt-tracker';
 import {Logger, colors} from './logger';
+import {LoopStatus} from './loop-status';
 import {runDelivery} from './delivery';
 import {engineHash} from './engine-changed';
 import {fileAccessReview} from './reviews/access-review-io';
@@ -92,6 +93,8 @@ export interface RunnerDeps {
   terminal?: Terminal | undefined;
   /** The `halted` label on the pinned loop issue; omitted when the tracker is not GitHub. */
   haltTracker?: TrackerHalt | undefined;
+  /** Whether a live supervisor holds the loop, which the loop issue shows when no ticket is ready; absent, it says nothing about it. */
+  supervised?: (() => boolean) | undefined;
   sleep?: ((ms: number) => Promise<void>) | undefined;
   /** The pipeline plan for a ticket, stored with the run; a failure to resolve leaves the run without one. */
   resolvePlan?: ((ticket: string | null) => StoredPlan | null) | undefined;
@@ -159,6 +162,7 @@ export class AutomationRunner {
   private continuous = false;
   private logger: Logger;
   private store: LoopStore;
+  private status: LoopStatus;
   private stateStore: StateStore;
   private outputDir: string;
   private gitRunner: CommandRunner;
@@ -220,6 +224,17 @@ export class AutomationRunner {
     this.now = deps.now ?? Date.now;
     this.sleep = deps.sleep ?? (ms => new Promise(resolve => setTimeout(resolve, ms)));
 
+    this.status = new LoopStatus({
+      tracker: deps.haltTracker,
+      config,
+      store: this.store,
+      stateStore: this.stateStore,
+      supervised: deps.supervised,
+      now: () => this.now(),
+      sleep: ms => this.sleep(ms),
+      warn: message => this.logger.log('WARN', message),
+    });
+
     if (!existsSync(this.outputDir)) mkdirSync(this.outputDir, {recursive: true});
 
     this.iteration = {
@@ -237,7 +252,10 @@ export class AutomationRunner {
       refreshBacklog: () => this.refreshBacklog(),
       emit: (kind, iteration, ticket, reason, extra) => this.emit(kind, iteration, ticket, reason, extra),
       halt: (reason, kind) => this.halt(reason, kind),
+      publishStatus: () => this.status.publish(),
       afterMerge: (iteration, ticket) => {
+        // Before the delivery, which can take long.
+        this.status.publish();
         this.fileDraftedTickets(iteration, ticket);
         this.fileReviews(iteration);
         this.deliver(iteration, ticket);
@@ -418,7 +436,7 @@ export class AutomationRunner {
     state.status = 'halted';
     state.last_error = reason;
     this.store.save(state);
-    this.store.publishStatus(state);
+    this.status.publish();
     this.emit(kind, state.iteration, currentTicket(state), reason);
   }
 
@@ -446,7 +464,7 @@ export class AutomationRunner {
     state.consecutive_set_asides = 0;
     state.stall_count = 0;
     this.store.save(state);
-    this.store.publishStatus(state);
+    this.status.publish();
   }
 
   resetState(): void {
@@ -455,6 +473,7 @@ export class AutomationRunner {
   }
 
   runIteration(iteration: number, countStall = true, placement?: Placement): Promise<boolean> {
+    this.status.busy();
     return runIteration(this.iteration, iteration, countStall, placement);
   }
 
@@ -629,6 +648,8 @@ export class AutomationRunner {
       throw e;
     } finally {
       this.releaseHeld();
+      // After the release, so an engine started meanwhile is not refused; that one shows its own status.
+      await this.status.finish(() => this.lock.liveHolder() !== null);
     }
   }
 
@@ -777,6 +798,7 @@ export class AutomationRunner {
       if (decision === 'completed' && this.waiting().length === 0) {
         this.logger.log('SUCCESS', 'All tasks completed!');
         this.emit('completed', currentState.iteration, null, null);
+        this.status.idle();
         break;
       }
       if (decision !== 'spawn') {
@@ -846,6 +868,7 @@ export class AutomationRunner {
   /** Waits out the UTC day; a halt or a lost lease ends the wait. */
   private async waitForNextDay(): Promise<void> {
     const day = utcDay(this.now());
+    this.status.idleUntil(this.now() + msToNextDay(this.now()));
     while (utcDay(this.now()) === day && !this.leaseLost && !this.store.isHalted()) {
       await this.sleep(Math.min(DAY_POLL_MS, msToNextDay(this.now())));
     }
@@ -873,6 +896,7 @@ export class AutomationRunner {
     const reason = [waiting.length > 0 ? describeWaiting(waiting) : '', blocked.length > 0 || waiting.length === 0 ? describeBlocked(blocked) : ''].filter(s => s !== '').join('; ');
     this.logger.log('WARN', `Nothing workable; waiting on the owner: ${reason}`);
     this.emit('blocked_on_owner', iteration, null, reason);
+    this.status.idle();
   }
 
   /** Appends each candidate/running pair the rule judges, once, for the measures. */
@@ -1060,6 +1084,7 @@ export class AutomationRunner {
         if (remaining === 0 && running.size === 0 && this.waiting().length === 0) {
           this.logger.log('SUCCESS', 'All tasks completed!');
           this.emit('completed', state.iteration, null, null);
+          this.status.idle();
           break;
         }
         if (state.consecutive_failures >= maxConsecutiveFailures) {
@@ -1104,7 +1129,9 @@ export class AutomationRunner {
           break;
         }
         if (running.size === 0) {
-          this.logger.log('INFO', started >= iterations && !continuous ? `Completed ${iterations} iterations (limit reached)` : 'No workable ticket to start');
+          const limitReached = started >= iterations && !continuous;
+          this.logger.log('INFO', limitReached ? `Completed ${iterations} iterations (limit reached)` : 'No workable ticket to start');
+          if (!limitReached) this.status.idle();
           break;
         }
       }

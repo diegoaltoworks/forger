@@ -10,7 +10,6 @@ import {githubTracker} from '../tracker';
 import {approvalProved} from './approval/proof';
 import {APPROVAL_ENTRY} from './owner-review';
 import {haltClearCounts} from './halt-clear';
-import {statusBody} from './halt-label';
 import {handedOver} from './handover';
 import {Logger} from './logger';
 import {mergePr} from './merge';
@@ -19,7 +18,6 @@ import {waitForNewHead} from './open-pr/update';
 import {terminalEvent} from './events';
 import {splitPhases} from './phases/split';
 import {fileStructureReview} from './reviews/structure-review-io';
-import {defaultState} from './state';
 import type {VerdictRecord} from './verify-input';
 
 const dirs: string[] = [];
@@ -112,12 +110,6 @@ describe('the order of what is listed', () => {
   test('halt clear reasons are listed most frequent first, then by name', () => {
     const clear = (reason: string) => ({...terminalEvent('halt_cleared', 1, null, null), not_a_defect: reason});
     expect(haltClearCounts(['b', 'a', 'c', 'c'].map(clear)).reasons.map(r => r.reason)).toEqual(['c', 'a', 'b']);
-  });
-
-  test('the status names every ticket in flight', () => {
-    const run = {pid: null, session_id: 's', snapshot: null, started_at: 'now'};
-    const state = {...defaultState(), in_flight: [{...run, ticket: 'issue-1'}, {...run, ticket: null}]};
-    expect(statusBody(state, false, new Date('2026-01-01T00:00:00Z'))).toContain('issue-1, no ticket');
   });
 
   test('handed-over pull requests are listed by number', () => {

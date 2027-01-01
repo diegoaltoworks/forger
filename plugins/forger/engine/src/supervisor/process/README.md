@@ -12,6 +12,8 @@ owner.
 - `tell.ts` - which queued items the owner has not been told, from the loop's
   events. It sends the urgent ones at once and the rest as a digest. Pure over
   injected channels.
+- `resumed.ts` - whether the last halt ended with nobody told, and the line that
+  says so on the loop's issue. Pure over the injected channel.
 - `run.ts` - the long-running supervisor: the leases, the wake on an event and
   the interval. Pure over injected loops, clock and sleep.
 - `holder.ts` - which supervisor holds a loop, from its lease, and what `orient`

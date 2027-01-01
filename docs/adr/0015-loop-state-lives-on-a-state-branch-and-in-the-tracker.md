@@ -65,7 +65,7 @@ The owner acts from the tracker, so the owner-facing state lives there:
 
 - HALT is the label `halted` on one pinned issue titled for the loop. The engine reads it with `gh`; setting it writes the reason as a comment. The owner clears it by removing the label. A local `.forger/HALT` file stays honoured as a per-machine kill switch.
 - Human instructions are issues with the intake label, as `auto-ticket` already does with GitHub. `inbox/` stays for repositories without a tracker.
-- The pinned issue's body is a one-screen status written by the engine (running or halted, holder, last merge), regenerated from state; it is a view, never read back as data.
+- The pinned issue's body is a one-screen status written by the engine: running, idle or halted, the tickets in flight, the last merge, and the next check of an idle loop. It is regenerated from state and events when one of them changes, at most once a minute; it is a view, never read back as data. The lease names the holder; the body does not, because the tracker may be public.
 
 ### 4. How it meets #65 and CI-native
 

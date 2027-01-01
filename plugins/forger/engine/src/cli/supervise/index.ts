@@ -84,9 +84,11 @@ function sweepVerifyCheckouts(ctx: CommandContext, repo: string): void {
 /** `guarded` counts each engine start in the loop's events and stops starting past `supervise.max_restarts`. */
 function tick(ctx: CommandContext, repo: string, guarded = false): LoopTick {
   const out: LoopTick = {repo, done: [], queued: [], error: null};
+  let halted = true;
   try {
     const {facts, error} = readFacts(ctx);
     out.error = error;
+    halted = facts.halt !== null;
     const engine = ctx.deps.engine ?? spawnEngine(ctx.pluginRoot);
     const planned = planTick(facts);
     const steps = guarded ? limitRestarts(planned, parseAllEvents(ctx.stateStore.readEvents()), ctx.config.supervise.max_restarts) : planned;
@@ -123,7 +125,7 @@ function tick(ctx: CommandContext, repo: string, guarded = false): LoopTick {
     out.error = (err as Error).message;
   }
   sweepVerifyCheckouts(ctx, repo);
-  tell(ctx, repo, out.queued);
+  tell(ctx, repo, out.queued, !halted && !out.queued.some(q => q.kind === 'start_failed' || q.kind === 'restart_limit'));
   return out;
 }
 

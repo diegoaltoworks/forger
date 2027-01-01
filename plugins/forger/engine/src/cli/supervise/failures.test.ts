@@ -30,7 +30,7 @@ describe('supervisor failures', () => {
       },
     });
     mkdirSync(join(c.root, loadConfig(c.root).paths.log, '..'), {recursive: true});
-    tell(c.ctx, 'a', [{kind: 'halt', ticket: null, text: 'stopped'}]);
+    tell(c.ctx, 'a', [{kind: 'halt', ticket: null, text: 'stopped'}], false);
     expect(c.err.join('\n')).toContain('supervise [a] the owner could not be told: unreadable');
   });
 

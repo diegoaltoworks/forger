@@ -71,7 +71,7 @@ export interface TerminalEvent {
   commands?: 'engine' | 'other';
   /** On `declined`: the titles of the tickets the worker would split this one into, when it named any. */
   parts?: string[];
-  /** On `owner_told`: the kind of the item told. */
+  /** On `owner_told`: the kind of the item told, or `resumed` for the line that says a halt is over. */
   item?: string;
   /** On `structure_tickets_filed` and `deps_filed`: the numbers of the tickets filed. */
   filed?: number[];

@@ -4,7 +4,7 @@ import {join} from 'path';
 import {MIN_SECRET_LENGTH, execNotify, redact} from '../../adapters';
 import {SECRET_PATTERNS} from '../../checks';
 import {Logger, StatusIssueHalt, eventLine, parseAllEvents, postable, terminalEvent} from '../../loop';
-import {tellOwner, type QueuedItem} from '../../supervisor';
+import {RESUMED_ITEM, RESUMED_TEXT, tellOwner, tellResumed, type QueuedItem} from '../../supervisor';
 import type {CommandContext} from '../command';
 import {waitingSection} from '../supervisor';
 
@@ -31,9 +31,9 @@ export function scrubber(ctx: CommandContext, root: string): (text: string) => s
     );
 }
 
-/** Tells the owner what is new among a tick's queued items. A failure here is logged, never thrown. */
-export function tell(ctx: CommandContext, repo: string, items: QueuedItem[]): void {
-  if (items.length === 0) return;
+/** Tells the owner what is new among a tick's queued items and, when the loop is `running`, that a halt is over. A failure here is logged, never thrown. */
+export function tell(ctx: CommandContext, repo: string, items: QueuedItem[], running: boolean): void {
+  if (items.length === 0 && !running) return;
   const scrub = scrubber(ctx, ctx.projectRoot);
   const warn = (text: string): void => new Logger(join(ctx.projectRoot, ctx.config.paths.log), line => ctx.err(line)).log('WARN', scrub(`supervise [${repo}] ${text}`));
   try {
@@ -42,15 +42,19 @@ export function tell(ctx: CommandContext, repo: string, items: QueuedItem[]): vo
     const tracker = ctx.tracker();
     const issue = tracker.queue === 'tracker' ? new StatusIssueHalt(tracker, Date.now, undefined, scrub) : null;
     const now = new Date(ctx.deps.now?.() ?? Date.now());
+    const events = parseAllEvents(ctx.stateStore.readEvents());
+    const comment = issue && ((text: string): void => issue.comment(text));
+    const record = (item: string, ticket: string | null, text: string): void => ctx.stateStore.appendEvent(eventLine(terminalEvent('owner_told', 0, ticket, text, now, {item})), now);
+    if (running) tellResumed({events, comment, warn, record: () => record(RESUMED_ITEM, null, RESUMED_TEXT)});
     tellOwner({
       items: items.map(i => ({...i, text: scrub(i.text)})),
-      events: parseAllEvents(ctx.stateStore.readEvents()),
+      events,
       now,
       digestMinutes: supervise.digest_minutes,
       digest: () => scrub(waitingSection(ctx)),
-      comment: issue && (text => issue.comment(text)),
+      comment,
       notify: command === undefined ? null : text => execNotify(command, ctx.projectRoot, text),
-      record: item => ctx.stateStore.appendEvent(eventLine(terminalEvent('owner_told', 0, item.ticket, item.text, now, {item: item.kind})), now),
+      record: item => record(item.kind, item.ticket, item.text),
       warn,
     });
   } catch (err) {
