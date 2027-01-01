@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.8.1
+
+### Added
+
+- #934 feat: a run that hits its deadline with its pull request open waits for verify (PR #1000)
+- #935 feat: a halt names CI that never started, and its tickets return once CI runs (PR #1004)
+
+### Fixed
+
+- no ticket docs: plan how forger designs screens that are reliable, accessible and beautiful (PR #975)
+- #986 feat: the engine compiles with the newer Bun types (PR #996)
+- #703 feat: an owner-review hand-off is not picked again or counted as a failure (PR #999)
+- #943 feat: a ticket closed by its squash commit counts as merged, and the engine looks again before it halts (PR #1002)
+
 ## 0.8.0
 
 ### Added
