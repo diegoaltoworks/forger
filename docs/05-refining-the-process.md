@@ -69,6 +69,14 @@ after being written down earns a template section or a check.
   slow") and an engine change (count a timed-out run by its outcome), because
   the cause sat in both the worker's habit and the engine's counting.
 
+## Your own slots and skills
+
+A refinement can also change who does a judgement step. To use your own skill at
+a step, map it to the step's slot in the config. To add a judgement step that
+forger lacks, add a slot to `.forger/pipeline.json` with the contract its result
+must meet. Both are in [skill slots](reference/skill-slots.md#adding-a-slot).
+[Evals](#evals-as-evidence) show whether the change helps.
+
 ## Two loops
 
 A lesson lands in the project or upstream, and the difference is who else needs it.

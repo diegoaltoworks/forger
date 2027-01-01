@@ -1,4 +1,6 @@
 import {describe, expect, test} from 'bun:test';
+import {readFileSync} from 'fs';
+import {resolve} from 'path';
 
 import {declineRelabelProblems, ensureLabels, listIssueLabels, listRepoLabels, loopLabels, missingLabels} from './labels';
 import {leaveQueue} from './decline-io';
@@ -90,5 +92,14 @@ describe('leaveQueue verifies its relabel', () => {
   test('succeeds once the label exists', () => {
     const gh = fakeGithub(['ready-for-agent', 'needs-info'], ['ready-for-agent']);
     expect(leaveQueue(githubTracker(gh.run), target, record)).toBe('issue #7 relabelled needs-info');
+  });
+});
+
+describe('the tickets guide', () => {
+  test('the tickets guide lists every label setup creates', () => {
+    const guide = readFileSync(resolve(import.meta.dir, '../../../../../docs/03-tickets.md'), 'utf8');
+    const section = guide.split(/^## /m).find(s => s.startsWith('Labels\n')) ?? '';
+    const rows = section.split('\n').filter(l => l.startsWith('|')).map(l => l.split('|')[1] ?? '').join(' ');
+    expect(loopLabels('ready-for-agent').map(l => l.name).filter(name => !rows.includes(`\`${name}\``))).toEqual([]);
   });
 });

@@ -200,6 +200,27 @@ chain.
 | `halted` | stops the loop; set on the pinned loop issue |
 | `deferred` | parked on purpose |
 | `flaky-gate` | a gate that failed and passed on a rerun; make its test deterministic |
+| `P0`, `P1`, `P2`, `P3` | priority; `P0` is built first |
+| `effort:small`, `effort:medium`, `effort:large` | size; `effort:large` needs a reason not to split |
+| `dependencies` | dependency upkeep that `deps --file` filed |
+
+`setup` creates these labels on GitHub.
+
+### Priority and order
+
+The engine picks the workable ticket with the highest priority, `P0` first. A
+ticket with no priority label counts as `P3`. Give a ticket one priority label:
+
+```
+gh issue edit <n> --add-label P1
+```
+
+To change it, remove the old label in the same command with
+`--remove-label`. With a local backlog, set `priority` in the entry.
+
+A dependency is not a label. Set it as the issue's blocked-by on GitHub, or as
+`depends_on` in the local backlog. A blocked ticket waits, whatever its
+priority.
 
 ## The PR
 

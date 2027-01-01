@@ -172,6 +172,28 @@ interrupted, and an engine lock naming a dead process is cleared. It prints one
 line per entry it cleared (`--json`: a `cleared` list) and never touches a run
 whose process is alive.
 
+## Updating forger
+
+`/forger:update` updates one project under its own loop. When the engine must
+move, it runs `install --restart`, which does this:
+
+1. Pauses this project's loop, so the ticket in progress ends first.
+2. Stops the supervisor.
+3. Updates forger and upgrades the project's packs.
+4. Clears only the pauses it made. A halt that stood before stays.
+5. Starts the supervisor again, an installed service through its service
+   manager. For a loop that had no supervisor, it starts the engine.
+
+It changes nothing when the engine folder must move and another project's loop
+runs from it, or when this supervisor also runs another project. In that case,
+give the project [its own engine version](reference/install.md#one-engine-version-per-project).
+`--restart` never moves a project that names a version: change the tag, install
+it and run `/forger:update` there.
+
+`install --restart --dry-run` prints the steps and changes nothing. The
+[install reference](reference/install.md#update-under-a-running-loop) has the
+full behaviour.
+
 ## The manager's session
 
 The manager walks the same layers every session, in order, and reports
