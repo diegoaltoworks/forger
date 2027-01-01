@@ -350,3 +350,4 @@
 {"event":"engine_started","at":"2027-01-01T21:55:26.205Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
 {"event":"engine_started","at":"2027-01-01T21:55:46.931Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
 {"event":"picked","at":"2027-01-01T21:56:01.385Z","iteration":605,"ticket":"issue-1087","reason":null,"commands":"engine"}
+{"event":"lease_held","at":"2027-01-01T21:56:02.768Z","iteration":605,"ticket":null,"reason":"the loop lease is held by m-dc24eb52c2447747:1699400:84875ee5 until 2027-01-01T22:10:47.742Z"}
