@@ -46,6 +46,15 @@ a file, so a second run prints only `kept`.
 </details>
 
 <details>
+<summary><b>If the product has screens</b></summary>
+
+Choose the `product` flavour and the `ui` pack (`setup --flavour product --packs base,ui`).
+The plan step then shows you a finished frame to approve, not a grey wireframe.
+[Design skills](skills/design-skills.md) lists the skills it uses and how to install them.
+
+</details>
+
+<details>
 <summary><b>Which packs it installs</b></summary>
 
 By default it installs the `base` and `structure` packs. The structure pack keeps

@@ -13,7 +13,7 @@ judgement work are named **skill slots**, and each has a built-in forger step:
 | `interview` | `plan` | numbered rounds of open decisions, each with a recommendation |
 | `glossary` | `plan` | terms into `GLOSSARY.md`, decisions into `docs/adr/` |
 | `prototype` | `plan` | creative intent only: two or three throwaway single-file HTML concepts that differ on the axis the brief leaves open; the owner's pick is recorded in the plan doc and the chosen one archived under `docs/progress/` |
-| `design` | `plan` | a grey-box HTML wireframe under `docs/design/<ticket>/`, captured by `screenshot --wireframe` (with the ui pack); the `creative` flavour draws a finished style frame instead (with the creative pack) |
+| `design` | `plan` | a grey-box HTML wireframe under `docs/design/<ticket>/`, captured by `screenshot --wireframe` (with the ui pack); the `creative` and `product` flavours draw a finished style frame instead |
 | `triage` | `plan` | the manager is given a report that is not yet a ticket: confirm it in the code, decide fix, already fixed, not a defect or needs more, draft tickets under `## Drafted tickets` and a reply to the reporter; nothing is filed, labelled, posted or closed |
 | `test_first` | `auto-ticket` | failing test, then pass, then refactor |
 | `review` | `auto-ticket` | the diff against the base, on standards and spec |
@@ -181,6 +181,13 @@ reason: which candidate won, or why each one before the built-in did not.
 `skills --json` resolves the flavour for a ticket with no labels and no paths.
 
 **The `creative` flavour** maps no collection: it resolves the `design` slot to forger's own style-frame step, for games, demos and animation (see the creative pack).
+
+**The `product` flavour** is for a product with screens. It maps `prototype` and
+`design` to `frontend-design`, and `design_review` to `web-design-guidelines`.
+Without `frontend-design`, the `design` slot runs forger's style-frame step, which
+has a part for a task screen. Without their skill, `prototype` and `design_review`
+fall back to their built-in steps. The `prototype` slot still runs only for creative intent, and
+`design_review` only with the `ui` pack. See [design skills](../skills/design-skills.md).
 
 **Shipped collection flavours.** `agent-skills`, `mattpocock-skills` and `pstack`
 each map one collection onto the slots it fits, and `mixed` takes the strongest fit

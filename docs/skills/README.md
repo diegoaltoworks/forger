@@ -6,6 +6,7 @@ there, and one request through all of it.
 
 The collections have a page each: [agent-skills](agent-skills.md),
 [mattpocock-skills](mattpocock-skills.md) and [pstack](pstack.md).
+The skills for screens have their own page: [design skills](design-skills.md).
 
 ## The rules
 

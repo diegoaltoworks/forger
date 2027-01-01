@@ -1,0 +1,15 @@
+{
+  "name": "product",
+  "version": 1,
+  "description": "For a product with screens: the design slot draws one finished frame in place of a grey wireframe, with frontend-design when it is installed, and web-design-guidelines reviews the screen. Every other slot uses forger's built-in step.",
+  "slots": {
+    "prototype": [{"skill": "frontend-design:frontend-design"}, {"skill": "example-skills:frontend-design"}, {"skill": "frontend-design"}],
+    "design": [
+      {"skill": "frontend-design:frontend-design"},
+      {"skill": "example-skills:frontend-design"},
+      {"skill": "frontend-design"},
+      {"file": "skills/style-frame/SKILL.md"}
+    ],
+    "design_review": [{"skill": "web-design-guidelines"}]
+  }
+}
