@@ -342,7 +342,7 @@ Joins the requirement IDs the branch's issue names, the head report and the base
 - `check models` fails on a model the config can pick (each tier of `model_by_priority` and the verifier's, resolved through `models`) that is not in the form the harness takes, naming the id, the config key and the listing command. It reads no catalogue, while `run` also reads the harness's catalogue and refuses to start on an id missing from it. A harness that says nothing about models is not checked.
 - `check commands` fails on a command file the harness reads from the repository that is missing, ignored by git or not tracked, each with what to do. `run` refuses to start while it fails, and a harness that loads the plugin for the session has none.
 - `check tracker` prints one line per question on a Jira tracker (variables set, credential accepted, project exists, each configured status exists) and one line for the other kinds.
-- `check sandbox` tests the docker sandbox image against the image contract, one line per item, and exits 0 only when all pass.
+- `check sandbox` starts the docker sandbox image as a real run does and tests it against the image contract, one line per item, and exits 0 only when all pass.
 
 ## What `measure` reports
 

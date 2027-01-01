@@ -4,6 +4,7 @@
  * docker, the disk or the environment.
  */
 
+import {DEFAULT_AUTHOR, type CommitAuthor} from '../config';
 import type {ReturnedFile} from '../ports';
 
 export type ImagePlan =
@@ -142,15 +143,32 @@ export interface RunInput {
   /** Files the container makes empty before the command starts, so one that is missing at the end was lost and not merely unused. */
   returns?: string[] | undefined;
   limits?: ContainerLimits | undefined;
+  /** The author of the commits the run makes. */
+  author?: CommitAuthor | undefined;
 }
+
+/**
+ * Git's settings before the first git command that needs them. The helper holds the name of the variable, never
+ * its value, and answers for the host of origin alone, so a submodule elsewhere is not sent the token. The empty
+ * helper first drops any the image set for that host.
+ */
+export const GIT_SETUP = [
+  'if [ -n "${GH_TOKEN:-}${GITHUB_TOKEN:-}" ]; then case "$FORGER_ORIGIN" in https://*)',
+  '  host="${FORGER_ORIGIN#https://}"; host="${host%%/*}"; host="${host##*@}"',
+  '  git config --global --replace-all "credential.https://$host.helper" ""',
+  `  git config --global --add "credential.https://$host.helper" '!f() { if [ "$1" = get ]; then printf "username=x-access-token\\npassword=%s\\n" "\${GH_TOKEN:-$GITHUB_TOKEN}"; fi; }; f';;`,
+  'esac; fi',
+  'git config --global user.name "$FORGER_AUTHOR_NAME"',
+  'git config --global user.email "$FORGER_AUTHOR_EMAIL"',
+].join('\n');
 
 const SCRIPT = [
   'set -e',
+  GIT_SETUP,
   'git clone --quiet --branch "$FORGER_BASE" "$FORGER_ORIGIN" ' + WORKDIR,
   'cd ' + WORKDIR,
   'if [ -n "${FORGER_REF:-}" ]; then git fetch --quiet origin "$FORGER_REF" && git checkout -q --detach FETCH_HEAD;',
   'else git checkout -q -B "$FORGER_BRANCH" "origin/$FORGER_BRANCH" 2>/dev/null || git checkout -q -B "$FORGER_BRANCH"; fi',
-  'if command -v gh >/dev/null 2>&1 && [ -n "${GH_TOKEN:-}${GITHUB_TOKEN:-}" ]; then gh auth setup-git; fi',
   'for f in ${FORGER_RETURNS:-}; do : > "$f"; done',
   'exec "$@"',
 ].join('\n');
@@ -158,14 +176,9 @@ const SCRIPT = [
 /** Where the engine's own plugin directory is copied to in a container. */
 export const PLUGIN_COPY = '/opt/forger';
 
-/** The `docker create` arguments: the image, the limits, the clone, the caches, and no mount of the host. The plugin is copied in before the start. */
-export function runArgs(input: RunInput): string[] {
-  const env = [...new Set([...input.passthrough, 'FORGER_BASE', 'FORGER_ORIGIN', 'FORGER_BRANCH', ...(input.ref ? ['FORGER_REF'] : []), ...(input.returns?.length ? ['FORGER_RETURNS'] : []), ...CACHES.map(c => c.env)])];
+/** What a container may do and where it runs: the same for a worker and for `check sandbox`, so a check that passes is true of a run. */
+export function containerFlags(input: Pick<RunInput, 'repoKey' | 'readOnly' | 'limits'>): string[] {
   return [
-    'create',
-    '-i',
-    '--name',
-    input.name,
     '--cap-drop',
     'ALL',
     '--security-opt',
@@ -174,6 +187,18 @@ export function runArgs(input: RunInput): string[] {
     '-w',
     WORKDIR,
     ...CACHES.flatMap(c => ['--mount', `type=volume,source=${cacheVolume(input.repoKey, c.name, input.readOnly)},target=${c.path}`]),
+  ];
+}
+
+/** The `docker create` arguments: the image, the limits, the clone, the caches, and no mount of the host. The plugin is copied in before the start. */
+export function runArgs(input: RunInput): string[] {
+  const env = [...new Set([...input.passthrough, 'FORGER_BASE', 'FORGER_ORIGIN', 'FORGER_BRANCH', 'FORGER_AUTHOR_NAME', 'FORGER_AUTHOR_EMAIL', ...(input.ref ? ['FORGER_REF'] : []), ...(input.returns?.length ? ['FORGER_RETURNS'] : []), ...CACHES.map(c => c.env)])];
+  return [
+    'create',
+    '-i',
+    '--name',
+    input.name,
+    ...containerFlags(input),
     ...env.flatMap(v => ['-e', v]),
     '-e',
     `FORGER_PLUGIN_ROOT=${PLUGIN_COPY}`,
@@ -190,12 +215,14 @@ export function runArgs(input: RunInput): string[] {
 }
 
 /** The environment the docker client is started with, so `-e NAME` has a value to pass on. */
-export function runEnv(input: Pick<RunInput, 'origin' | 'baseBranch' | 'branch' | 'ref' | 'returns'>, extra: Record<string, string> | undefined): Record<string, string> {
+export function runEnv(input: Pick<RunInput, 'origin' | 'baseBranch' | 'branch' | 'ref' | 'returns' | 'author'>, extra: Record<string, string> | undefined): Record<string, string> {
   return {
     ...(extra ?? {}),
     FORGER_BASE: input.baseBranch,
     FORGER_ORIGIN: cloneUrl(input.origin),
     FORGER_BRANCH: input.branch,
+    FORGER_AUTHOR_NAME: (input.author ?? DEFAULT_AUTHOR).name,
+    FORGER_AUTHOR_EMAIL: (input.author ?? DEFAULT_AUTHOR).email,
     ...(input.ref ? {FORGER_REF: input.ref} : {}),
     ...(input.returns?.length ? {FORGER_RETURNS: input.returns.join(' ')} : {}),
     ...Object.fromEntries(CACHES.map(c => [c.env, c.path])),

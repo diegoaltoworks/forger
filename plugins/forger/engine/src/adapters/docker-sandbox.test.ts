@@ -1,8 +1,10 @@
 import {afterEach, describe, expect, test} from 'bun:test';
+import {generateKeyPairSync} from 'crypto';
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
 
+import {mergeConfig} from '../config';
 import type {CommandResult} from '../ports';
 import {cloneUrl, dockerCheck, imagePlan, parseJsonc, PLUGIN_COPY, readCopiedFile, repoKey, runArgs, WORKDIR} from './docker-plan';
 import {classifyExit, VERIFY_RUN_VAR, verifyPr, type VerifyOptions} from '../loop';
@@ -169,6 +171,52 @@ describe('the docker sandbox', () => {
     const box = dockerSandbox(cmd => (cmd.startsWith('docker build') ? {stdout: '', stderr: 'no space', exitCode: 1} : ok('https://x/y.git')), {projectRoot: root, pluginRoot: '/p', baseBranch: 'main'});
     const w = box.prepare({ticket: 'issue-7', baseBranch: 'main', stateDir: root});
     expect(w).toEqual({ok: false, ticket: 'issue-7', error: expect.stringContaining('no space')});
+  });
+});
+
+describe('the author of a container\'s commits', () => {
+  /** The author variables a container is created with, for a GitHub App or a token from the environment. */
+  async function authorOf(source: 'env' | 'app', user: {status: number; body: unknown} | Error) {
+    const root = mkdtempSync(join(tmpdir(), 'forger-author-'));
+    dirs.push(root);
+    const bin = join(root, 'bin');
+    for (const d of [bin, join(root, 'issue-7')]) mkdirSync(d);
+    writeFileSync(join(bin, 'docker'), `#!/bin/sh\n[ "$1" = create ] && echo "$FORGER_AUTHOR_NAME <$FORGER_AUTHOR_EMAIL>" > ${root}/author\ncat >/dev/null\n`, {mode: 0o755});
+    const {privateKey} = generateKeyPairSync('rsa', {modulusLength: 2048});
+    const asked: string[] = [];
+    const api = {
+      async request(_method: 'GET' | 'POST', path: string, bearer: string) {
+        asked.push(`${path} ${bearer}`);
+        if (path.endsWith('/installation')) return {status: 200, body: {id: 5, app_slug: 'acme-loop'}};
+        if (path.startsWith('/app/')) return {status: 201, body: {token: 'ghs_minted'}};
+        if (user instanceof Error) throw user;
+        return user;
+      },
+    };
+    const github = {...mergeConfig({}).credentials.github, source};
+    const env = {[github.app_id_variable]: '1', [github.app_key_variable]: privateKey.export({type: 'pkcs1', format: 'pem'}).toString()};
+    const box = dockerSandbox(cmd => (cmd.startsWith('git remote') ? ok(SSH_REMOTE) : ok()), {projectRoot: root, pluginRoot: '/plugin', baseBranch: 'main', image: 'img:1', credentials: {github, variables: [], error: null}, env, api, author: {name: 'from config', email: 'config@example.invalid'}});
+    const path = process.env.PATH;
+    process.env.PATH = `${bin}:${path}`;
+    try {
+      await box.start({command: 'claude', args: [], cwd: join(root, 'issue-7'), input: 'p', timeoutMs: 5000, graceMs: 100}).result;
+    } finally {
+      process.env.PATH = path;
+    }
+    return {author: readFileSync(join(root, 'author'), 'utf-8').trim(), asked};
+  }
+
+  test('the start script sets the author from the app or the config', async () => {
+    const app = await authorOf('app', {status: 200, body: {id: 42}});
+    expect(app.author).toBe('acme-loop[bot] <42+acme-loop[bot]@users.noreply.github.com>');
+    expect(app.asked).toContain('/users/acme-loop%5Bbot%5D ghs_minted');
+    expect((await authorOf('env', {status: 200, body: {id: 42}})).author).toBe('from config <config@example.invalid>');
+  });
+
+  test('an app whose account number cannot be read still commits as the app', async () => {
+    const expected = 'acme-loop[bot] <acme-loop[bot]@users.noreply.github.com>';
+    expect((await authorOf('app', {status: 500, body: null})).author).toBe(expected);
+    expect((await authorOf('app', new Error('no network'))).author).toBe(expected);
   });
 });
 

@@ -24,7 +24,7 @@ A `Sandbox` adapter sits beside `Harness` in `adapters/`. It owns how a worker's
 
 ### The image
 
-The repository provides the image. It comes from the repository's `.devcontainer/` (the Development Container specification, https://containers.dev/implementors/spec/) or from `sandbox_image` in the config. Forger provides samples to copy under `examples/sandbox/` and a contract check, `check sandbox`: `git`, `bun`, the harness CLI on the `PATH` and a non-root user. Forger publishes no images. CI builds the samples to keep them working and pushes them nowhere. The engine copies its own plugin into each container, so the image carries no forger.
+The repository provides the image. It comes from the repository's `.devcontainer/` (the Development Container specification, https://containers.dev/implementors/spec/) or from `sandbox_image` in the config. Forger provides samples to copy under `examples/sandbox/` and a contract check, `check sandbox`: `git`, `gh`, `bun`, the harness CLI on the `PATH`, and a non-root user that can write the work folder and the cache folders. The image prepares those folders; the container does not start as root to repair them. Forger publishes no images. CI builds the samples to keep them working and pushes them nowhere. The engine copies its own plugin into each container, so the image carries no forger.
 
 ### The repository inside
 

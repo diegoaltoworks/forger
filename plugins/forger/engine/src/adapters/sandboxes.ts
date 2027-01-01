@@ -1,6 +1,6 @@
 /** The sandbox backends forger ships, by the id the config's `sandbox` key names. */
 
-import type {WorkloopConfig} from '../config';
+import type {CommitAuthor, WorkloopConfig} from '../config';
 import type {CapturingRunner, Sandbox} from '../ports';
 import {credentialPlan, type CredentialPlan} from './credentials';
 import {FORGER_PREFIX, HOST_VARIABLES, REDACTED_VARIABLES, type ContainerLimits} from './docker-plan';
@@ -23,11 +23,13 @@ export interface SandboxSite {
   limits?: ContainerLimits | undefined;
   /** The project's extra variables for a worker, from `worker.env`. */
   workerEnv?: string[];
+  /** The author of the commits a container makes, from `worker.author`. */
+  author?: CommitAuthor | undefined;
 }
 
 /** The site for the configured harness and credentials. */
 export function sandboxSite(config: Pick<WorkloopConfig, 'base_branch' | 'sandbox_image' | 'harness' | 'credentials' | 'sandbox_limits' | 'worker'>, projectRoot: string, pluginRoot: string): SandboxSite {
-  return {projectRoot, pluginRoot, baseBranch: config.base_branch, image: config.sandbox_image, credentials: credentialPlan(config, findHarness(config.harness)), limits: config.sandbox_limits, workerEnv: config.worker.env};
+  return {projectRoot, pluginRoot, baseBranch: config.base_branch, image: config.sandbox_image, credentials: credentialPlan(config, findHarness(config.harness)), limits: config.sandbox_limits, workerEnv: config.worker.env, author: config.worker.author};
 }
 
 /**

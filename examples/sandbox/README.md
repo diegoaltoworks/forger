@@ -20,9 +20,14 @@ None of the samples installs forger. The engine copies its own plugin into each 
 An image must provide:
 
 - `git`
+- `gh`, which opens the pull request
 - `bun`
 - the harness CLI on the `PATH`
-- a non-root default user
+- a non-root default user with a home folder it can write
+- the work folder `/work`, which that user can write
+- the cache folders `/cache/bun`, `/cache/uv` and `/cache/npm`, which that user can write
+
+The container never starts as root, so forger cannot repair a folder. The image prepares them, as each sample does.
 
 Add a headless browser if your workers produce UI evidence. `check sandbox` tests each item and prints one line for it.
 

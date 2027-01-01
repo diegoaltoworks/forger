@@ -43,7 +43,7 @@ import {
   runUiCheck,
   updateCoverageBaseline,
 } from '../checks';
-import {checkContract, ownerTokenWarning, contractItems, formatContract, resolveSandboxImage} from '../adapters';
+import {checkContract, containerFlags, ownerTokenWarning, contractItems, formatContract, repoKey, resolveSandboxImage} from '../adapters';
 import {existsSync, readFileSync} from 'fs';
 import {resolve} from 'path';
 
@@ -102,7 +102,7 @@ export const check: Command = {
   check spec [--json] Fail when a requirement the issue names is unsatisfied or a MUST regresses; the slcr binary is the provider; none is a gap, not a pass
   check drafts FILE [--json] Fail when a draft under "## Drafted tickets" of FILE lacks a part, names no existing phase, is blocked by what is not a draft in the file or has a criterion check ticket would refuse
   check ticket N [--json] Fail when an acceptance criterion of issue N is not a named test, a command with its result, a sourced number or a named UI state, or uses a subjective word, or when it shares a footprint with another open ticket and neither is ordered against the other; warn, when parallelism is more than 1, that a ticket with no path or module under Knock-on runs alone
-  check sandbox [--json] Start the configured docker image with the image contract probes (git, bun, the harness CLI, a non-root user) and print one line per item; exit 0 only when every item passes, and 0 with nothing to check under the host sandbox
+  check sandbox [--json] Start the configured docker image as a real run does, with the image contract probes (git, gh, bun, the harness CLI, a non-root user, a work folder and cache folders the user can write, git's credential and commit author), and print one line per item; exit 0 only when every item passes, and 0 with nothing to check under the host sandbox
   check structure [--json] [--baseline | --update] Fail on a new folder over the size limit, prefix cluster, name that repeats its folder, file in a frozen folder, re-export shim, server file without its guard import, client file importing a server module, import across a declared boundary or import cycle; recorded ones in .forger/structure-baseline.json warn; --baseline writes the record once, --update drops entries that no longer hold
   check ci [--json] [--baseline | --update] Report runtime versions that disagree or float across version files, workflows, install scripts and Dockerfiles, a cache key that changes only with a lockfile and has no restore-keys, a job run again on the merge push and a suite two jobs of one event call; each warns until .forger/ci-baseline.json exists, then a new one fails; a provider it cannot read is a gap; --baseline writes the record once, --update drops entries that no longer hold
   check tracker [--json] On a Jira tracker, say per line whether the credential variables are set, the site accepts the credential, the project exists and each configured status is one the project has; one passing line for the other kinds; never prints a credential
@@ -239,13 +239,14 @@ export const check: Command = {
         return;
       }
       const run = ctx.capture();
-      const found = resolveSandboxImage(run, projectRoot, config.sandbox_image, run('git remote get-url origin').stdout.trim());
+      const origin = run('git remote get-url origin').stdout.trim();
+      const found = resolveSandboxImage(run, projectRoot, config.sandbox_image, origin);
       if ('error' in found) {
         ctx.err(values.json ? JSON.stringify({sandbox: 'docker', ok: false, error: found.error}) : found.error);
         ctx.setExitCode(1);
         return;
       }
-      const results = checkContract(run, found.image, contractItems(config.harness));
+      const results = checkContract(run, found.image, contractItems(config.harness, repoKey(origin)), containerFlags({repoKey: repoKey(origin), limits: config.sandbox_limits}));
       const ok = results.every(r => r.ok);
       const warning = ownerTokenWarning(config.credentials.github, ctx.deps.env ?? process.env);
       ctx.out(values.json ? JSON.stringify({sandbox: 'docker', image: found.image, ok, items: results, warnings: warning ? [warning] : []}) : [...formatContract(found.image, results), ...(warning ? [`warning: ${warning}`] : [])].join('\n'));
