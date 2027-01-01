@@ -316,6 +316,17 @@ describe('check journeys', () => {
     const missing = await checked(['journeys']);
     expect([missing.code, missing.err === '']).toEqual([1, false]);
   });
+
+  test('a journey measured again is printed with each earlier time', async () => {
+    const root = project({'.forger/journeys.json': {journeys: [{name: 'a', command: 'x', paths: ['src/**']}]}, '.forger/journeys-baseline.json': {a: 0}});
+    const run: CommandRunner = () => {
+      Bun.sleepSync(20);
+      return 'forger-journey-exit:0\n';
+    };
+    const slow = await checked(['journeys'], {root, run});
+    expect(slow.out).toMatch(/journey "a": [\d.]+s, measured again after [\d.]+s, [\d.]+s/);
+    expect(slow.code).toBe(1);
+  });
 });
 
 describe('check budgets', () => {

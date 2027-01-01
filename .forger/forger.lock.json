@@ -1,5 +1,5 @@
 {
-  "forger": "0.8.2",
+  "forger": "0.9.0",
   "packs": [
     {
       "id": "base",
@@ -127,7 +127,7 @@
     },
     {
       "id": "journeys",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "files": [
         {
           "path": ".forger/journeys.json",
@@ -135,7 +135,7 @@
         },
         {
           "path": ".forger/opinions/journeys.md",
-          "sha256": "eef019cc3291c6e2ba2cfafae22a8b016b1ffa92d5194c239b939b119a2ffabb"
+          "sha256": "375427758c565781386a7c5d3be7eefae82a1438e30827119f4a0f1fbfea2f7f"
         }
       ]
     }

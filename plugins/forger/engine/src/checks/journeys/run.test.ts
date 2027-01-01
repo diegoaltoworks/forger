@@ -145,7 +145,7 @@ describe('journey timing', () => {
 
   test('a journey slower than its record by more than the tolerance is a finding with both numbers', () => {
     const root = withTimes({journeys: [j('sign up', 'run-a')]}, {'sign up': 10});
-    const {findings} = runJourneysCheck(root, shell({}), clockOf(15.5));
+    const {findings} = runJourneysCheck(root, shell({}), clockOf(15.5, 15.5, 15.5));
     expect(findings).toHaveLength(1);
     expect(findings[0]).toMatchObject({opinion: 'journeys.timed', rule: 'journey-slower'});
     expect(findings[0]?.detail).toContain('"sign up"');
@@ -157,7 +157,7 @@ describe('journey timing', () => {
     const root = withTimes({journeys: [j('a', 'run-a')]}, {a: 10});
     expect(runJourneysCheck(root, shell({}), clockOf(15))).toMatchObject({findings: [], gaps: []});
     const tight = withTimes({journeys: [j('a', 'run-a')], time_tolerance: 0.1}, {a: 10});
-    expect(runJourneysCheck(tight, shell({}), clockOf(11.5)).findings).toHaveLength(1);
+    expect(runJourneysCheck(tight, shell({}), clockOf(11.5, 11.5, 11.5)).findings).toHaveLength(1);
   });
 
   test('a journey with no recorded time is a gap', () => {
@@ -198,5 +198,43 @@ describe('journey timing', () => {
     const calls: string[] = [];
     runJourneysCheck(withTimes({journeys: [j('a', 'run-a')]}, {a: 1}), shell({}, calls), clockOf(1));
     expect(calls.filter(c => c.includes('run-a'))).toHaveLength(1);
+  });
+
+  const runsOf = (calls: string[]) => calls.filter(c => c.includes('run-a')).length;
+
+  test('a journey that is over its time once and then within it passes', () => {
+    const calls: string[] = [];
+    const out = runJourneysCheck(withTimes({journeys: [j('a', 'run-a')]}, {a: 10}), shell({}, calls), clockOf(16, 11));
+    expect(out).toEqual({findings: [], gaps: [], timings: [{name: 'a', seconds: 11, slow: [16]}]});
+    expect(runsOf(calls)).toBe(2);
+  });
+
+  test('a journey that is over its time at each try fails and prints each time', () => {
+    const calls: string[] = [];
+    const {findings} = runJourneysCheck(withTimes({journeys: [j('a', 'run-a')]}, {a: 10}), shell({}, calls), clockOf(16, 18.5, 17, 1));
+    expect(findings.map(f => f.detail)).toEqual(['journey "a" took 16s, 18.5s, 17s, each more than 50% over its recorded 10s']);
+    expect(runsOf(calls)).toBe(3);
+  });
+
+  test('a journey within its time is measured once', () => {
+    const calls: string[] = [];
+    const out = runJourneysCheck(withTimes({journeys: [j('a', 'run-a')]}, {a: 10}), shell({}, calls), clockOf(15));
+    expect(out.timings).toEqual([{name: 'a', seconds: 15}]);
+    expect(runsOf(calls)).toBe(1);
+  });
+
+  test('a journey that fails when it is measured again is a failed journey', () => {
+    let runs = 0;
+    const run: CommandRunner = () => `forger-journey-exit:${runs++}\n`;
+    const out = runJourneysCheck(withTimes({journeys: [j('a', 'run-a')]}, {a: 10}), run, clockOf(16, 11));
+    expect(out.findings.map(f => f.rule)).toEqual(['journey-failed']);
+    expect(out.timings).toEqual([{name: 'a', seconds: null, slow: [16]}]);
+    expect(runs).toBe(2);
+  });
+
+  test('an update measures a slower journey once', () => {
+    const calls: string[] = [];
+    updateJourneyTimes(withTimes({journeys: [j('a', 'run-a')]}, {a: 1}), shell({}, calls), true, clockOf(9, 1));
+    expect(runsOf(calls)).toBe(1);
   });
 });

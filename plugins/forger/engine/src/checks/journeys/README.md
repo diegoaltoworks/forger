@@ -4,7 +4,7 @@
 project's own command against a running build. A failing journey is a finding;
 no journey named is a gap.
 
-A journey much slower than its record is a finding too.
+Three measurements in a row much slower than the record are a finding too.
 
 ## Files
 

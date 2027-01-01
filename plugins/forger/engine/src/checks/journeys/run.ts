@@ -22,11 +22,13 @@ import {
   startShellCommand,
   stopShellCommand,
   waitShellCommand,
+  type Journey,
   type JourneysConfig,
 } from './journeys';
 import {
   JOURNEYS_BASELINE_PATH,
   judgeTime,
+  measuresAgain,
   parseJourneyTimes,
   renderJourneyTimes,
   roundSeconds,
@@ -61,7 +63,22 @@ interface Run {
   timings: JourneyTiming[];
 }
 
-function runJourneys(config: JourneysConfig, run: CommandRunner, clock: Clock): Run {
+type Again = (journey: Journey, measured: number[]) => boolean;
+
+function measureJourney(journey: Journey, run: CommandRunner, clock: Clock, again: Again): {findings: Finding[]; timing: JourneyTiming} {
+  const measured: number[] = [];
+  let findings: Finding[];
+  do {
+    const began = clock();
+    findings = judgeJourney(journey, run(exitShellCommand(journey.command)));
+    const seconds = roundSeconds(clock() - began);
+    if (findings.length === 0) measured.push(seconds);
+  } while (findings.length === 0 && again(journey, measured));
+  const seconds = findings.length === 0 ? (measured.pop() ?? null) : null;
+  return {findings, timing: {name: journey.name, seconds, ...(measured.length > 0 ? {slow: measured} : {})}};
+}
+
+function runJourneys(config: JourneysConfig, run: CommandRunner, clock: Clock, again: Again): Run {
   let pid: number | null = null;
   try {
     if (config.start !== undefined) {
@@ -74,11 +91,9 @@ function runJourneys(config: JourneysConfig, run: CommandRunner, clock: Clock): 
     }
     const out: Run = {findings: [], timings: []};
     for (const j of config.journeys) {
-      const began = clock();
-      const verdict = judgeJourney(j, run(exitShellCommand(j.command)));
-      const seconds = roundSeconds(clock() - began);
-      out.findings.push(...verdict);
-      out.timings.push({name: j.name, seconds: verdict.length === 0 ? seconds : null});
+      const {findings, timing} = measureJourney(j, run, clock, again);
+      out.findings.push(...findings);
+      out.timings.push(timing);
     }
     return out;
   } finally {
@@ -96,10 +111,10 @@ export function runJourneysCheck(projectRoot: string, run: CommandRunner, clock:
   const config = loadJourneysConfig(projectRoot);
   if (config.journeys.length === 0) return {findings: [], gaps: namedGaps(config), timings: []};
   const record = loadTimes(projectRoot);
-  const {findings, timings} = runJourneys(config, run, clock);
+  const {findings, timings} = runJourneys(config, run, clock, (j, measured) => measuresAgain(measured, record[j.name], config.time_tolerance));
   const verdicts = timings.flatMap(t => {
     const journey = config.journeys.find(j => j.name === t.name);
-    return journey && t.seconds !== null ? [judgeTime(journey, t.seconds, record[t.name], config.time_tolerance)] : [];
+    return journey && t.seconds !== null ? [judgeTime(journey, [...(t.slow ?? []), t.seconds], record[t.name], config.time_tolerance)] : [];
   });
   return {findings: [...findings, ...verdicts.flatMap(v => v.findings)], gaps: verdicts.flatMap(v => v.gaps), timings};
 }
@@ -107,7 +122,7 @@ export function runJourneysCheck(projectRoot: string, run: CommandRunner, clock:
 /** Records new and faster times; a slower one only when `slower` is given. */
 export function updateJourneyTimes(projectRoot: string, run: CommandRunner, slower: boolean, clock: Clock = Date.now): TimesUpdate & {findings: Finding[]} {
   const config = loadJourneysConfig(projectRoot);
-  const {findings, timings} = config.journeys.length === 0 ? {findings: [], timings: []} : runJourneys(config, run, clock);
+  const {findings, timings} = config.journeys.length === 0 ? {findings: [], timings: []} : runJourneys(config, run, clock, () => false);
   const update = updateTimes(timings, loadTimes(projectRoot), slower);
   if (update.moved.length > 0) writeFileSync(forgerPath(projectRoot, JOURNEYS_BASELINE_PATH), renderJourneyTimes(update.times));
   return {...update, findings};

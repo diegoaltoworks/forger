@@ -1,6 +1,6 @@
 {
   "id": "journeys",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "The few things a person must be able to do in the app, each run by its own command against a running build: check journeys.",
   "detect": [],
   "files": [
@@ -10,7 +10,7 @@
   "opinions": [
     {"id": "journeys.named", "rung": "check", "summary": "At least one journey is named; with none the check reads unmeasured, never a pass.", "check": "journeys"},
     {"id": "journeys.pass", "rung": "check", "summary": "Each journey's command exits zero against the running app; a failure names the journey and the end of its output.", "check": "journeys"},
-    {"id": "journeys.timed", "rung": "check", "summary": "Each journey's time is recorded, and one more than the tolerance slower than its record is a finding.", "check": "journeys"}
+    {"id": "journeys.timed", "rung": "check", "summary": "Each journey's time is recorded, and one more than the tolerance slower than its record at each of three measurements is a finding.", "check": "journeys"}
   ],
   "checks": ["journeys"],
   "slots": []

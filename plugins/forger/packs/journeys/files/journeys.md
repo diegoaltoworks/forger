@@ -22,13 +22,17 @@ when a journey fails.
 ## Journeys are timed (check: journeys.timed)
 
 A journey that still works but takes far longer has got worse. `check journeys`
-measures the seconds each journey takes, once for each run. `check journeys
+measures the seconds each journey takes. `check journeys
 --update` records the times in `.forger/journeys-baseline.json`; it writes a new
 or a faster time and refuses a slower one unless `--slower` is given, which
 says so in its output. A journey slower than its record by more than
 `time_tolerance` in `.forger/journeys.json` (a share of the recorded time, one
-half by default) is a finding with both numbers. A journey with no recorded
-time is a gap until it is recorded. The baseline is a guard file.
+half by default) is measured again, at most twice. It is a finding only when
+every measurement is too slow, and the finding gives each one and the record. A
+busy machine is slow once; a slower journey is slow each time. So a journey's
+`command` must be safe to run again in the same run of the app: one that fails
+when it is measured again is a failed journey. A journey with no recorded time
+is a gap until it is recorded. The baseline is a guard file.
 
 ## Guards
 
