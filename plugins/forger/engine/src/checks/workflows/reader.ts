@@ -9,6 +9,9 @@ interface Step {
   run: string;
   /** The `with` inputs that are single values, as text. */
   with: Record<string, string>;
+  if: string;
+  /** The step's working directory, else the job's or the workflow's default; empty at the root. */
+  dir: string;
   /** The line of the step's `uses`, or of the first line of its `run`. */
   line: number;
 }
@@ -23,14 +26,26 @@ interface Job {
   id: string;
   /** The image the job runs in; empty when it runs on the runner. */
   container: string;
+  if: string;
+  needs: string[];
+  line: number;
   env: Record<string, string>;
   steps: Step[];
   caches: Cache[];
 }
 
+/** What narrows an event under `on`; a list that is absent narrows nothing. */
+interface EventFilter {
+  branches?: string[] | undefined;
+  branchesIgnore?: string[] | undefined;
+  tags?: string[] | undefined;
+  types?: string[] | undefined;
+}
+
 export interface Workflow {
   file: string;
   events: string[];
+  filters: Record<string, EventFilter>;
   jobs: Job[];
 }
 
@@ -64,6 +79,19 @@ function eventsOf(on: unknown): string[] {
   return Object.keys(asMap(on));
 }
 
+const list = (v: unknown): string[] | undefined => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : undefined);
+
+function filtersOf(on: unknown): Record<string, EventFilter> {
+  return Object.fromEntries(
+    Object.entries(asMap(on)).map(([event, raw]) => {
+      const f = asMap(raw);
+      return [event, {branches: list(f.branches), branchesIgnore: list(f['branches-ignore']), tags: list(f.tags), types: list(f.types)}];
+    })
+  );
+}
+
+const defaultDir = (v: unknown): string => text(asMap(asMap(asMap(v).defaults).run)['working-directory']);
+
 /** Null when the text is not a workflow the parser can read. */
 export function readWorkflow(file: string, source: string): Workflow | null {
   let doc: unknown;
@@ -78,6 +106,7 @@ export function readWorkflow(file: string, source: string): Workflow | null {
   const jobs = Object.entries(asMap(root.jobs)).map(([id, raw]): Job => {
     const job = asMap(raw);
     from = lineOf(source, `${id}:`, from);
+    const line = from;
     const caches: Cache[] = [];
     const steps = (Array.isArray(job.steps) ? job.steps : []).map((s): Step => {
       const step = asMap(s);
@@ -89,10 +118,10 @@ export function readWorkflow(file: string, source: string): Workflow | null {
         const key = inputs.key ?? '';
         caches.push({key, restoreKeys: inputs['restore-keys'] ?? '', line: lineOf(source, key, from)});
       }
-      return {uses, run, with: inputs, line: from};
+      return {uses, run, with: inputs, if: String(step.if ?? ''), dir: text(step['working-directory']) || defaultDir(job) || defaultDir(root), line: from};
     });
     const container = typeof job.container === 'string' ? job.container : text(asMap(job.container).image);
-    return {id, container, env: {...scalars(root.env), ...scalars(job.env)}, steps, caches};
+    return {id, container, if: String(job.if ?? ''), needs: list(job.needs) ?? [], line, env: {...scalars(root.env), ...scalars(job.env)}, steps, caches};
   });
-  return {file, events: eventsOf(root.on), jobs};
+  return {file, events: eventsOf(root.on), filters: filtersOf(root.on), jobs};
 }

@@ -1,6 +1,6 @@
 # CI
 
-`check ci` enforces the first two opinions. Keep the others by judgement.
+`check ci` enforces the first four opinions. Keep the others by judgement.
 
 ## One runtime version
 
@@ -14,6 +14,20 @@ If a service needs its own version on purpose, add its files to `ignore` in `.fo
 A cache is saved only when its key is new.
 If the key changes only with the lockfile, the first cache saved is never replaced.
 Add a part to the key that changes, and add `restore-keys` with the stable prefix.
+
+## Tested once
+
+Do not run the same job on a pull request and again on the push that merges it.
+On the push, look up the result of the pull request and reuse it.
+For example, give the job an `if` that reads the answer of that lookup.
+
+## Each suite once
+
+On one event, call each test, lint or typecheck script from one job.
+To run it on several versions, use a matrix.
+If another job needs the result, pass it on.
+
+Never remove a required check to fix either finding.
 
 ## One provider
 

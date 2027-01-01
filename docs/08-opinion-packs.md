@@ -171,16 +171,18 @@ The app is stopped afterwards even when a journey fails. The baseline is a guard
 
 ## The ci pack
 
-Files: [`plugins/forger/packs/ci/`](../plugins/forger/packs/ci/files/ci.md). The pack holds the CI faults that a command can decide. A repository with `.github/workflows` or `.circleci` is offered it. [`check ci`](reference/commands.md#check-ci) enforces the first two opinions.
+Files: [`plugins/forger/packs/ci/`](../plugins/forger/packs/ci/files/ci.md). The pack holds the CI faults that a command can decide. A repository with `.github/workflows` or `.circleci` is offered it. [`check ci`](reference/commands.md#check-ci) enforces the first four opinions.
 
 | Opinion | What it holds |
 |---|---|
 | `ci.one-runtime-version` | the version file, the workflows, the install scripts and the images name the same runtime version, and none uses a floating tag |
 | `ci.cache-refreshes` | a cache key changes with more than the lockfile, or has a restore prefix |
+| `ci.tested-once` | the merge push into an integration branch reuses the pull request result and does not run the job again |
+| `ci.suite-once` | on one event, one job calls each test, lint or typecheck package script |
 | `ci.one-provider` | one provider runs the pull request checks (a rule, kept by judgement) |
 | `ci.no-cut-checks` | no required check is weakened or removed to save money (a rule) |
 
-`setup` writes no baseline for this pack, so a finding warns until `check ci --baseline` records today's. The check reads GitHub workflows only. A project whose provider it cannot read gets the rules and a gap.
+`setup` writes no baseline for this pack, so a finding warns until `check ci --baseline` records today's. The check reads GitHub workflows only. An integration branch is the `base_branch`, `main`, `master` or `develop`. The check sees a reused result only when a job looks it up and an `if` reads the answer; waive a reuse that a script hides. A project whose provider it cannot read gets the rules and a gap.
 
 ## The delivery pack
 

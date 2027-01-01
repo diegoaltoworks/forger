@@ -1,18 +1,21 @@
-/** The two checks of the ci pack, over what the reader and the version sites found. Pure. */
+/** The runtime and cache checks of the ci pack, and the opinions and finding shape all its checks share. Pure. */
 
 import type {Finding} from '../waivers';
 import type {Workflow} from './reader';
 import type {Runtime, Site} from './versions';
 
-export const RUNTIME_OPINION = 'ci.one-runtime-version';
-export const CACHE_OPINION = 'ci.cache-refreshes';
+const RUNTIME_OPINION = 'ci.one-runtime-version';
+const CACHE_OPINION = 'ci.cache-refreshes';
+export const TESTED_ONCE_OPINION = 'ci.tested-once';
+export const SUITE_ONCE_OPINION = 'ci.suite-once';
+export const CI_OPINIONS: readonly string[] = [RUNTIME_OPINION, CACHE_OPINION, TESTED_ONCE_OPINION, SUITE_ONCE_OPINION];
 
 /** A finding with what tells it from another in the same file, which the baseline records. */
 export interface Observation extends Finding {
   key: string;
 }
 
-const observation = (opinion: string, file: string, line: number, key: string, detail: string): Observation => ({file, line, rule: opinion, opinion, detail, key});
+export const observation = (opinion: string, file: string, line: number, key: string, detail: string): Observation => ({file, line, rule: opinion, opinion, detail, key});
 
 /** The site the others are compared with: the version file's, else the version named most, the first on a tie. */
 function reference(sites: Site[]): Site | undefined {
