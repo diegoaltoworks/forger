@@ -377,6 +377,29 @@ describe('the ticket of a merged PR', () => {
     expect(writes[3]).toEqual({kind: 'labels', ticket: 4, add: [], remove: ['ready-for-agent', 'needs-human']});
   });
 
+  test('a ticket label that already exists does not stop the close', async () => {
+    const {run, writes, options} = delivery('main');
+    const tracker = options.delivered.tracker();
+    const apply = ((w: TrackerWrite) => {
+      if (w.kind === 'createLabel') throw new Error('already exists');
+      return tracker.apply(w);
+    }) as Tracker['apply'];
+    const r = await mergePr(run, {...options, delivered: {...options.delivered, tracker: () => ({...tracker, apply})}});
+    expect(r.ticket_warning).toBeUndefined();
+    expect(writes.map(w => w.kind)).toEqual(['labels', 'close', 'labels']);
+  });
+
+  test('a base branch that cannot be read is not merged into', async () => {
+    const gh = fakeGh([['SUCCESS']]);
+    const run: CommandRunner = cmd => {
+      if (cmd === BASE) throw new Error('gh down');
+      return gh.run(cmd);
+    };
+    const r = await mergePr(run, opts);
+    expect(r.merged).toBe(false);
+    expect(gh.calls).not.toContain(MERGE);
+  });
+
   test('merge into the default branch leaves the closing to the code host and writes nothing more', async () => {
     const {run, writes, options} = delivery('develop');
     expect((await mergePr(run, options)).merged).toBe(true);

@@ -103,6 +103,14 @@ describe('a failed gate is run once more', () => {
     expect(f.flaky).toEqual([]);
   });
 
+  test('Gates green waits when the rerun has not finished within the limit', async () => {
+    const running = {__typename: 'CheckRun', name: 'test', status: 'IN_PROGRESS', conclusion: null};
+    const f = setup([[bad('test')], [running]]);
+    const e = gateEntry(await verifyPr(f.run, f.agent, f.opts));
+    expect(e).toMatchObject({verdict: 'cannot_tell', missing: 'pending'});
+    expect(f.flaky).toEqual([]);
+  });
+
   test('a head whose failed check was already rerun is not rerun again', async () => {
     const f = setup([[bad('test')], [bad('test')]]);
     await verifyPr(f.run, f.agent, f.opts);
