@@ -5,7 +5,7 @@ export const events: Command = {
   name: 'events',
   needs: 'loop',
   flags: ['json'],
-  help: '  events [--json]  Terminal and mid-run (worker_denied) events so far',
+  help: '  events [--json]  Terminal and mid-run events so far (docs/reference/engine.md#events)',
   run(ctx) {
     const {values, stateStore} = ctx;
     const events = parseWatchedEvents(stateStore.readEvents());

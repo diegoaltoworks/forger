@@ -134,6 +134,62 @@ merged for `maxStallIterations` runs in a row), or it hits
 `maxConsecutiveFailures`.
 
 
+## Events
+
+The engine appends one JSON line for each event to the file at `paths.events`, or to the state branch. This table lists every event.
+
+- A `terminal` event says why a run ended or needs attention. `events` lists it, and `await-event` and `watch` wake on it.
+- A `mid-run` event happens while a run continues. `events`, `await-event` and `watch` show it.
+- A `recorded` event is a fact for `measure`, `report` and the engine itself. `events`, `await-event` and `watch` skip it.
+
+| Event | Kind | When |
+|---|---|---|
+| `completed` | terminal | The backlog is done. |
+| `blocked_on_owner` | terminal | Nothing is workable until the owner acts. |
+| `merged_red` | terminal | A merge landed with a red result. |
+| `unverified` | terminal | A merged pull request head has no passing verdict. |
+| `halted` | terminal | A halt stopped the loop. |
+| `stalled` | terminal | Nothing merged in `maxStallIterations` runs in a row. |
+| `timed_out` | terminal | A run passed its deadline and was counted against the loop. |
+| `too_many_failures` | terminal | The loop hit `maxConsecutiveFailures`. |
+| `runner_gone` | terminal | The engine process ended without closing its run. |
+| `unreachable` | terminal | The wait for the tracker or state branch ended without an answer. |
+| `lease_held` | terminal | Another engine holds the lease; `reason` carries the holder and the expiry. |
+| `stopped` | terminal | A termination signal ended the engine, with no halt; `reason` is the signal. |
+| `worker_denied` | mid-run | The hook refused a worker's call, or a worker ran `verify` or `merge` from another engine. |
+| `recovered` | mid-run | The engine recovered a halt by itself. |
+| `engine_changed` | mid-run | `verify` or `merge` refused because the engine's source had uncommitted changes. |
+| `waiting` | mid-run | A wait for an unreachable tracker or state branch started. |
+| `branch_updated` | mid-run | The engine brought a pull request's branch up to date with its base. |
+| `owner_merged` | mid-run | `merge` run outside a worker merged a pull request. |
+| `sent_back` | mid-run | `send-back` returned a pull request to the loop. |
+| `approved` | mid-run | `approve` recorded the owner's approval ahead of time. |
+| `picked` | recorded | The engine picked a ticket. |
+| `approval_asked` | recorded | Someone asked who may do an action. |
+| `halt_cleared` | recorded | A person cleared a halt. |
+| `lease_takeover` | recorded | An engine took over a lease. |
+| `contract_attempt` | recorded | A slot's result was checked against its output contract. |
+| `owner_review` | recorded | A pull request was left open for the owner. |
+| `probe_failed` | recorded | A failed probe handed a ticket back. |
+| `merged` | recorded | A ticket merged. |
+| `structure_review_filed` | recorded | A structure review was filed. |
+| `access_review_filed` | recorded | An access review was filed. |
+| `structure_tickets_filed` | recorded | The drafted tickets of a merged structure review were filed. |
+| `structure_review_held` | recorded | A structure review that was due was not filed. |
+| `deps_filed` | recorded | `deps --file` filed dependency tickets. |
+| `set_aside` | recorded | A ticket was set aside after a worker's stop. |
+| `answered` | recorded | The owner's answer returned a set-aside ticket to the Backlog. |
+| `delivered` | recorded | A delivery after a merge passed. |
+| `delivery_failed` | recorded | A delivery after a merge failed. |
+| `rolled_back` | recorded | A failed delivery was rolled back. |
+| `rollback_failed` | recorded | The rollback of a failed delivery failed. |
+| `flaky_gate` | recorded | A gate failed, then passed on a rerun with no change. |
+| `engine_started` | recorded | The supervisor started an engine. |
+| `declined` | recorded | A worker declined its ticket. |
+| `owner_told` | recorded | The supervisor told the owner an item. |
+| `waiting_for_verify` | recorded | A run ended with its pull request pushed and not failing. |
+| `fix_round` | recorded | The engine refused a pull request, which a later run fixes. |
+
 ## Verifying a PR
 
 After a worker exits, the engine runs `verify` and then `merge` on the run's open pull request

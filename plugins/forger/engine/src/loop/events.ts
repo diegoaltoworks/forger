@@ -48,7 +48,7 @@ type RecordedEventKind = (typeof RECORDED_EVENTS)[number];
  * and the owner's approval of a ticket ahead of time, recorded by `approve` (`reason` carries who).
  * The terminal kinds `unreachable` (the wait ended without an answer; same `reason`) `lease_held` (`reason` carries the holder and the expiry) and `stopped` (a termination signal ended the engine, with no halt; `reason` is the signal) say why a run ended.
  */
-const MIDRUN_EVENTS = ['worker_denied', 'recovered', 'engine_changed', 'waiting', 'branch_updated', 'owner_merged', 'sent_back', 'approved'] as const;
+export const MIDRUN_EVENTS = ['worker_denied', 'recovered', 'engine_changed', 'waiting', 'branch_updated', 'owner_merged', 'sent_back', 'approved'] as const;
 
 type MidrunEventKind = (typeof MIDRUN_EVENTS)[number];
 

@@ -345,8 +345,7 @@ one's sections, then label it.
   every loop it manages only while it holds an owner approval that waits on an
   event (merge when green, close once merged, release when the Backlog is done);
   with none, it runs none and reads `report`. The watcher follows
-  terminal events (completed, HALT, stalled, timed out, too many failures,
-  engine gone, stopped) and mid-run ones (`worker_denied`, `recovered`, `owner_merged`, `sent_back`), and reads event
+  the terminal and mid-run [events](reference/engine.md#events), and reads event
   files, so it has no command line to match itself.
 
 ## 5. Watch and verify

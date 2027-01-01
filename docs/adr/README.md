@@ -29,6 +29,7 @@ Every decision record, in order, with a note where a later record overrides part
 | 0023 | [The tracker is a port with an adapter per kind](0023-the-tracker-is-a-port-with-an-adapter-per-kind.md) | Accepted | |
 | 0024 | [The supervisor is a process and the manager is a session](0024-the-supervisor-is-a-process-and-the-manager-is-a-session.md) | Accepted | Record 0025 adds a third role to the two it names. |
 | 0025 | [A lead proposes and the owner bets](0025-a-lead-proposes-and-the-owner-bets.md) | Accepted | Adds a third role to the two that 0024 names. |
+| 0026 | [A linter and a dead-code check run inside check](0026-a-linter-and-a-dead-code-check-run-inside-check.md) | Accepted | |
 | 0027 | [The engine verifies and merges after the worker exits](0027-the-engine-verifies-and-merges-after-the-worker-exits.md) | Accepted | Overrides the part of 0010 where the worker runs `verify` and `merge`. |
 
 The shape of a record is in `plugins/forger/packs/architecture/files/adr.md`. `bun plugins/forger/bin/work.ts check decisions` checks them.
