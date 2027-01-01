@@ -18,6 +18,7 @@ judgement work are named **skill slots**, and each has a built-in forger step:
 | `test_first` | `auto-ticket` | failing test, then pass, then refactor |
 | `review` | `auto-ticket` | the diff against the base, on standards and spec |
 | `ci_review` | `auto-ticket` | beside `review`, when the `ci` pack is installed and the ticket changes CI: read the output of `check ci`, judge only what it cannot, never weaken or remove a required check (input to the worker, never a verdict) |
+| `design_review` | `auto-ticket` | beside `review`, when the `ui` pack is installed and the change touches a screen: read the changed captures, the approved frame and the design direction file for hierarchy, states, copy, focus order and motion (input to the worker, never a verdict) |
 | `diagnose` | `auto-ticket` | reproduce the red gate, one hypothesis, test it |
 | `merge_conflicts` | `auto-ticket` | resolve by hand, re-run the gates |
 | `risk` | `auto-ticket` | list what the change touches beyond the diff, run the tests for it, and write the `## Threat note` for the pull request when the diff is on a sensitive path (input to the worker, never a verdict) |
@@ -34,7 +35,7 @@ critique feeds the backlog. The `triage` slot reads the report as data, and its 
 person, employer or other project; `contract --slot triage` validates the result, and filing,
 labelling, posting and closing stay with the manager and the owner.
 
-`test_first`, `review`, `ci_review`, `diagnose`, `risk`, `triage`, `prototype`, `style-frame` and `critique` ship as full skills under
+`test_first`, `review`, `ci_review`, `design_review`, `diagnose`, `risk`, `triage`, `prototype`, `style-frame` and `critique` ship as full skills under
 `skills/<slot>/SKILL.md`, with steps, red flags, exit criteria and the slot's
 output contract, written for unattended runs. With nothing mapped, `skills --json`
 and `pipeline --json` report them as `invoke: file`; if the file is missing the

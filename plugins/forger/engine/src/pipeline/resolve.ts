@@ -3,7 +3,7 @@ import {globToRegExp} from '../checks';
 import {resolveSlot, SLOTS, withBuiltinFile, type ResolvedSlot, type ResolveEnv, type SlotDefinition} from '../packs';
 import {mergeOverlay} from './overlay';
 import {pickCandidate, flavourRef} from './flavour';
-import type {Condition, Definition, Flavour, StageSlot, TicketFacts} from './types';
+import type {Definition, Flavour, StageCondition, StageSlot, TicketFacts} from './types';
 
 export interface PlannedSlot {
   slot: string;
@@ -39,7 +39,7 @@ function list(items: readonly string[]): string {
 }
 
 /** The first condition key that fails for the ticket, as a sentence, or null when every key holds. */
-export function failedCondition(when: Condition | undefined, ticket: TicketFacts): string | null {
+export function failedCondition(when: StageCondition | undefined, ticket: TicketFacts): string | null {
   if (!when) return null;
   const has = (l: string): boolean => ticket.labels.includes(l);
   if (when.labels_any && !when.labels_any.some(has)) return `when labels_any ${list(when.labels_any)} does not hold`;
@@ -49,12 +49,13 @@ export function failedCondition(when: Condition | undefined, ticket: TicketFacts
     if (!ticket.paths.some(p => res.some(re => re.test(p)))) return `when paths_any ${list(when.paths_any)} does not hold`;
   }
   if (when.packs_all && !when.packs_all.every(p => ticket.packs.includes(p))) return `when packs_all ${list(when.packs_all)} does not hold`;
+  if (when.screen && !has('ui') && !ticket.screen) return 'when screen does not hold';
   return null;
 }
 
-function holds(when: Condition | undefined): string {
+function holds(when: StageCondition | undefined): string {
   if (!when) return '';
-  const keys = Object.entries(when).map(([k, v]) => `${k} ${list(v as string[])}`);
+  const keys = Object.entries(when).map(([k, v]) => (v === true ? k : `${k} ${list(v as string[])}`));
   return keys.length > 0 ? `; when ${keys.join(' and ')} holds` : '';
 }
 

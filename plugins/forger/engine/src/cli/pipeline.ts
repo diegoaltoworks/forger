@@ -1,9 +1,13 @@
 import {existsSync, readFileSync} from 'fs';
+import {join} from 'path';
 
 import {parseFootprint} from '../backlog';
+import {globToRegExp} from '../checks';
 import {forgerPath} from '../config';
 import {LOCK_PATH, loadPresets, parseLock} from '../packs';
 import {loadDefinition, loadFlavour, loadOverlay, issueOfTicket, NO_TICKET, resolvePipeline, storedPlan, renderMermaid, type PipelinePlan, type StoredPlan, type TicketFacts} from '../pipeline';
+import {quote} from '../tracker';
+import {parseUiConfig, UI_PATH} from '../ui';
 import type {Command, CommandContext} from './command';
 
 function ticketFacts(ctx: CommandContext, issue: number): TicketFacts {
@@ -21,10 +25,32 @@ function installedPacks(ctx: CommandContext): string[] {
   return existsSync(lock) ? parseLock(readFileSync(lock, 'utf-8')).packs.map(p => p.id) : [];
 }
 
+/** What the branch changes, committed or not; nothing when git cannot say. */
+function changedPaths(ctx: CommandContext): string[] {
+  try {
+    const run = ctx.run();
+    const out = [run(`git diff --name-only --merge-base ${quote(`origin/${ctx.config.base_branch}`)}`), run('git ls-files --others --exclude-standard')];
+    return out.join('\n').split('\n').map(l => l.trim()).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+/** Whether one of the paths is a UI file by the globs `ui.json` declares. */
+function touchesScreen(ctx: CommandContext, paths: string[]): boolean {
+  const file = join(ctx.projectRoot, UI_PATH);
+  if (!existsSync(file)) return false;
+  const globs = parseUiConfig(readFileSync(file, 'utf-8')).paths.map(globToRegExp);
+  return paths.some(p => globs.some(g => g.test(p)));
+}
+
 /** The plan for one ticket, or for a ticket with no labels and no paths when `issue` is null. */
-function planFor(ctx: CommandContext, issue: number | null): PipelinePlan {
+function planFor(ctx: CommandContext, issue: number | null, changed: () => string[] = () => []): PipelinePlan {
   const {config, pluginRoot, projectRoot} = ctx;
-  const ticket = issue === null ? {...NO_TICKET, packs: installedPacks(ctx)} : {...ticketFacts(ctx, issue), packs: installedPacks(ctx)};
+  const facts = issue === null ? NO_TICKET : ticketFacts(ctx, issue);
+  const packs = installedPacks(ctx);
+  const screen = packs.includes('ui') && touchesScreen(ctx, [...facts.paths, ...changed()]);
+  const ticket = {...facts, packs, screen};
   return resolvePipeline(loadDefinition(pluginRoot), loadOverlay(forgerPath(projectRoot, '.forger')), loadFlavour(pluginRoot, forgerPath(projectRoot, '.forger'), config.flavour), config.skills, ctx.installedSkills(), ticket, {
     projectRoot,
     roots: [...ctx.collectionRoots(), pluginRoot],
@@ -70,7 +96,7 @@ export const pipeline: Command = {
       const issueArg = values.issue as string | undefined;
       const issue = issueArg === undefined ? null : Number(issueArg);
       if (issue !== null && !Number.isInteger(issue)) throw new Error(`--issue must be an issue number, got "${issueArg}"`);
-      const plan = planFor(ctx, issue);
+      const plan = planFor(ctx, issue, issue === null ? undefined : () => changedPaths(ctx));
       const stage = values.stage as string | undefined;
       if (stage !== undefined) {
         if (!plan.stages.some(s => s.id === stage)) throw new Error(`no stage "${stage}" in the pipeline: ${plan.stages.map(s => s.id).join(', ')}`);

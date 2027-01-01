@@ -30,6 +30,7 @@ export const SLOTS: readonly SlotDefinition[] = [
   {slot: 'test_first', usedBy: 'auto-ticket', builtinFile: 'skills/test_first/SKILL.md', builtin: 'Write the failing test, make it pass, then refactor'},
   {slot: 'review', usedBy: 'auto-ticket', builtinFile: 'skills/review/SKILL.md', builtin: 'Review the diff against the base on standards and spec'},
   {slot: 'ci_review', usedBy: 'auto-ticket', builtinFile: 'skills/ci_review/SKILL.md', builtin: 'Read the output of check ci, judge only what it cannot, and never weaken or remove a required check'},
+  {slot: 'design_review', usedBy: 'auto-ticket', builtinFile: 'skills/design_review/SKILL.md', builtin: 'Read the changed captures as screens: hierarchy, states, copy, focus order and motion; cite a capture or a line for each finding'},
   {slot: 'diagnose', usedBy: 'auto-ticket', builtinFile: 'skills/diagnose/SKILL.md', builtin: 'Reproduce the red gate, form one hypothesis, test it'},
   {slot: 'merge_conflicts', usedBy: 'auto-ticket', builtin: 'Resolve the conflict by hand and re-run the gates'},
   {slot: 'risk', usedBy: 'auto-ticket', output: 'risk_report', builtinFile: 'skills/risk/SKILL.md', builtin: 'List what the change touches beyond the diff and run the tests for it'},

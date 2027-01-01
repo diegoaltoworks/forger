@@ -9,13 +9,19 @@ export interface Condition {
   packs_all?: string[];
 }
 
+/** A stage's condition may also ask for a screen, which a flavour's candidate cannot. */
+export interface StageCondition extends Condition {
+  /** The change touches a screen: the ticket is labelled `ui`, or a path of it is a UI file. */
+  screen?: true;
+}
+
 export interface StageSlot {
   slot: string;
   contract: string;
   /** Runs only when this event happens in the stage (a red gate, a conflicting rebase). */
   on?: string;
   /** Runs only for the tickets this condition matches. */
-  when?: Condition;
+  when?: StageCondition;
 }
 
 export interface Stage {
@@ -37,6 +43,8 @@ export interface TicketFacts {
   labels: string[];
   paths: string[];
   packs: string[];
+  /** A knock-on or changed path is one of the project's UI files. */
+  screen?: boolean;
 }
 
 export const NO_TICKET: TicketFacts = {id: null, labels: [], paths: [], packs: []};
