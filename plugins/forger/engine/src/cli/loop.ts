@@ -8,6 +8,7 @@ import {processTitle, currentTicket, greenPrLine, parseWatchedEvents, RunnerLock
 import {detectLayout, publishesVerifyStatus} from '../config';
 import {cancelledReleaseLine, cancelledReleases, supervisorLine} from '../supervisor';
 import {gitignoreLines} from '../packs';
+import {runOneTicket} from './one-ticket';
 import {detachEngine, engineStartLine, readEngineStart} from './detach';
 import type {AutomationState} from '../loop';
 import type {Command} from './command';
@@ -24,9 +25,13 @@ function restartSelf(): number {
 export const run: Command = {
   name: 'run',
   needs: 'loop',
-  flags: ['iterations', 'continuous', 'detach'],
+  flags: ['iterations', 'continuous', 'detach', 'ticket', 'deadline'],
   help: `  run [N]          Run N iterations (default: 1); first fast-forwards a base branch that is behind its remote
   run --continuous Run until all tasks complete
+  run --ticket N [--deadline TIME]
+                   Build one named ticket, verify, merge and end; for a CI job in a new clone, with state.home set to branch
+                   Exit 0 merged, 1 failed, 3 waiting for the owner, 4 set aside, 5 another engine holds the lease (nothing changed)
+                   --deadline is when the host ends the job; the worker is ended early enough to save its work
   run --continuous --detach
                    Start the engine so it outlives this session: a container with a restart policy under the docker sandbox, else a systemd scope
                    of its own on Linux where a user scope can start, else a new session; it says which
@@ -77,6 +82,10 @@ export const run: Command = {
         ctx.setExitCode((ctx.deps.restart ?? restartSelf)());
         return;
       }
+    }
+    if (values.ticket !== undefined) {
+      await runOneTicket(ctx);
+      return;
     }
     if (values.detach) {
       detachEngine(ctx);

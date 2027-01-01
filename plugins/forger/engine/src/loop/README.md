@@ -19,6 +19,8 @@ Pure:
   summarised. See its README.
 - `aside/` - a worker's stop sets its ticket aside (ADR 0020). See its README.
 - `deps/` - the version each dependency should move to. See its README.
+- `one-ticket/` - the run that builds one named ticket, and its exit codes. See
+  its README.
 - `ticket-size/` - what a ticket's text and the tree show before a worker is
   spent on it. See its README.
 - `split/` - the draft tickets of the parts a decline named. See its README.

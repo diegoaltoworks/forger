@@ -33,6 +33,7 @@ export const FLAGS = {
   guards: {type: 'string'},
   product: {type: 'boolean', default: false},
   ticket: {type: 'string'},
+  deadline: {type: 'string'},
   stage: {type: 'string'},
   slot: {type: 'string'},
   skill: {type: 'string'},

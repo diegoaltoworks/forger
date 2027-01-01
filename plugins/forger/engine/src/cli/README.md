@@ -12,6 +12,7 @@ the real `CommandRunner` and agent spawn from `adapters/` to the core.
 - A command reaches the terminal through `ctx.out` and `ctx.err`.
   It sets its exit code with `ctx.setExitCode` and builds from `ctx.adapters`.
   So a test calls its `run` with fakes. Use these in each command you add or change.
+- `one-ticket/` - `run --ticket <n>`: checks the flags, runs the one ticket and sets the exit code of its end.
 - `registry.ts` - every command in usage order; the usage text is generated
   from it. Pure.
 - `command.ts`, `flags.ts` - the command shape, the stages and the flag table.
