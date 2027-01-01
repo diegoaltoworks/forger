@@ -75,11 +75,12 @@ describe('contract checks a result against the files in the repository', () => {
 });
 
 describe('critique text', () => {
-  async function run(answer: unknown) {
+  async function run(answer: unknown, onBase = '') {
     const root = project({'.forger/ui.json': JSON.stringify({paths: ['src/ui/**'], start: 'bun dev'})});
     const runner: CommandRunner = cmd => {
       if (cmd.startsWith('gh pr diff')) return 'src/ui/App.tsx';
-      if (cmd.startsWith('gh pr view')) return JSON.stringify({headRefOid: 'abc1234'});
+      if (cmd.startsWith('gh pr view')) return JSON.stringify({headRefOid: 'abc1234', baseRefOid: 'def5678', baseRefName: 'main', closingIssuesReferences: [{number: 4}]});
+      if (cmd.startsWith('gh issue view')) return JSON.stringify({body: 'the ticket', labels: []});
       if (cmd.startsWith('git worktree add')) {
         const dir = /--detach '([^']+)'/.exec(cmd)?.[1] as string;
         mkdirSync(join(dir, 'docs/screenshots'), {recursive: true});
@@ -89,6 +90,7 @@ describe('critique text', () => {
       }
       if (cmd.includes("ls-files 'docs/plan*.md'")) return 'docs/plan-a.md';
       if (cmd.includes("ls-files 'docs/screenshots/'")) return 'docs/screenshots/home.png';
+      if (cmd.includes('ls-tree') || cmd.includes('diff --name-only')) return onBase;
       return '';
     };
     const agent: AgentRunner = {
@@ -103,10 +105,15 @@ describe('critique text', () => {
   }
 
   test('a finding under the threshold is reported and not filed', async () => {
-    const dimensions = ['feel', 'readability', 'feedback', 'fidelity'].map(name => ({name, score: 4, reason: 'fine'}));
-    const fake = await run({dimensions, findings: [{severity: 'low', dimension: 'feel', title: 'Soften the step', body: 'b', evidence: 'docs/screenshots/home.png'}]});
+    const fake = await run({dimensions: [], findings: [{severity: 'low', dimension: 'feel', title: 'Soften the step', body: 'b', evidence: 'docs/screenshots/home.png'}]});
     expect(fake.out.join('')).toContain('reported (low, feel): Soften the step');
     expect(fake.out.join('')).not.toContain('filed ');
+  });
+
+  test('a comparison says which version is closer on each dimension', async () => {
+    const dimensions = ['feel', 'readability', 'feedback', 'fidelity'].map(name => ({name, closer: 'neither', reason: 'alike'}));
+    const fake = await run({dimensions, findings: []}, 'docs/screenshots/home.png');
+    expect(fake.out.join('')).toContain('feel: neither version is closer - alike');
   });
 
   test('an answer that breaks the contract is listed and exits 1', async () => {

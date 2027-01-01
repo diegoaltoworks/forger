@@ -76,11 +76,12 @@ export const SHAPES: Readonly<Record<ContractName, Shape>> = {
   critique: {
     format: 'json',
     example: {
-      dimensions: [{name: 'feel|readability|feedback|fidelity', score: 3, reason: 'text'}],
+      dimensions: [{name: 'feel|readability|feedback|fidelity', closer: 'a|b|neither', reason: 'text'}],
       findings: [{severity: 'high|medium|low', dimension: 'feel', title: 'one line', body: 'a proposed ticket: the change and why it serves the brief', evidence: 'docs/screenshots/name.png'}],
     },
     rules: [
-      'Score each of the four dimensions once, from 1 to 5, with the reason.',
+      'Given versions A and B, say for each of the four dimensions once which is closer to the brief, or neither, and leave findings empty. The reason says what the closer one does that the other does not, and names neither A nor B.',
+      'Given one set of captures, leave dimensions empty and list the findings.',
       'List findings most severe first; each cites an existing capture or screenshot and is phrased as a proposed ticket.',
       'Judge against the verbatim brief, not against taste; an empty findings list is a valid answer.',
     ],

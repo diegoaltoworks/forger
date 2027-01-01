@@ -191,23 +191,24 @@ const cases: Case[] = [
   {name: 'entry not an object', contract: 'retro_proposals', value: ['x'], problems: ['retro_proposals[0] must be an object', 'retro_proposals[0] has no lesson', 'retro_proposals[0] rung must be one of check, test, tool, doc', 'retro_proposals[0] names no target path']},
 ];
 
-const dims = (score = 3) => ['feel', 'readability', 'feedback', 'fidelity'].map(name => ({name, score, reason: 'because'}));
+const dims = (closer = 'a') => ['feel', 'readability', 'feedback', 'fidelity'].map(name => ({name, closer, reason: 'because'}));
 const finding = (over: Record<string, unknown> = {}) => ({severity: 'high', dimension: 'feel', title: 'Make the hero a character', body: 'Give it a face.', evidence: 'docs/screenshots/home.png', ...over});
 
 const critiqueCases: Case[] = [
   {name: 'critique good', contract: 'critique', value: {dimensions: dims(), findings: [finding(), finding({severity: 'medium', evidence: 'docs/screenshots/play.webm'}), finding({severity: 'low'})]}, problems: []},
-  {name: 'critique with no findings', contract: 'critique', value: {dimensions: dims(5), findings: []}, problems: []},
+  {name: 'critique with no findings', contract: 'critique', value: {dimensions: dims('neither'), findings: []}, problems: []},
+  {name: 'critique of one version compares nothing', contract: 'critique', value: {dimensions: [], findings: [finding()]}, problems: []},
   {name: 'critique not an object', contract: 'critique', value: [], problems: ['critique must be an object with dimensions and findings']},
   {
     name: 'critique dimension problems',
     contract: 'critique',
-    value: {dimensions: [{name: 'feel', score: 3, reason: 'r'}, {name: 'feel', score: 3, reason: 'r'}, {name: 'taste', score: 9, reason: ''}, {name: 'readability', score: 2.5, reason: 'r'}], findings: []},
+    value: {dimensions: [{name: 'feel', closer: 'a', reason: 'r'}, {name: 'feel', closer: 'a', reason: 'r'}, {name: 'taste', closer: 'c', reason: ''}, {name: 'readability', reason: 'r'}], findings: []},
     problems: [
       'critique.dimensions[1] repeats the dimension feel',
       'critique.dimensions[2] name must be one of feel, readability, feedback, fidelity',
-      'critique.dimensions[2] score must be a whole number from 1 to 5',
+      'critique.dimensions[2] closer must be one of a, b, neither',
       'critique.dimensions[2] has no reason',
-      'critique.dimensions[3] score must be a whole number from 1 to 5',
+      'critique.dimensions[3] closer must be one of a, b, neither',
       'critique.dimensions has no feedback dimension',
       'critique.dimensions has no fidelity dimension',
     ],

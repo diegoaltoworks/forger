@@ -1725,7 +1725,7 @@ describe('critique', () => {
     const run: CommandRunner = cmd => {
       calls.push(cmd);
       if (cmd.startsWith('gh pr diff')) return 'src/ui/App.tsx';
-      if (cmd.startsWith('gh pr view')) return JSON.stringify({headRefOid: 'abc1234'});
+      if (cmd.startsWith('gh pr view')) return JSON.stringify({headRefOid: 'abc1234', baseRefOid: 'def5678', baseRefName: 'main'});
       if (cmd.startsWith('git worktree add')) {
         const dir = /--detach '([^']+)'/.exec(cmd)?.[1] as string;
         mkdirSync(join(dir, 'docs/screenshots'), {recursive: true});
@@ -1738,11 +1738,10 @@ describe('critique', () => {
       if (cmd.startsWith('gh issue create')) return 'https://example.test/issues/9\n';
       return '';
     };
-    const dims = ['feel', 'readability', 'feedback', 'fidelity'].map(name => ({name, score: 2, reason: 'flat'}));
     const agent = {
       async run(o: {prompt: string}) {
         const path = /write your result to (\S+) as JSON/.exec(o.prompt)?.[1] as string;
-        writeFileSync(path, JSON.stringify({dimensions: dims, findings: [{severity: 'high', dimension: 'feel', title: "Make the hero's step audible", body: 'Add a sound.', evidence: 'docs/screenshots/home.png'}]}));
+        writeFileSync(path, JSON.stringify({dimensions: [], findings: [{severity: 'high', dimension: 'feel', title: "Make the hero's step audible", body: 'Add a sound.', evidence: 'docs/screenshots/home.png'}]}));
         return {exitCode: 0, signal: null, output: '', timedOut: false};
       },
     };
