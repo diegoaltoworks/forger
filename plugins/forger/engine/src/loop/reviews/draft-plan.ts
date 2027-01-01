@@ -5,8 +5,6 @@
 
 import {DRAFT_SECTIONS, PHASES, type Draft} from '../../checks';
 
-export const STRUCTURE_REVIEW_DOCUMENT = 'docs/review-code-structure.md';
-
 export interface PlannedDraft {
   draft: Draft;
   /** Titles it waits on: the drafts it names and every draft of the phase before it. */
@@ -32,10 +30,10 @@ export function planDrafts(drafts: Draft[]): PlannedDraft[] {
   return planned;
 }
 
-export function filedBody(draft: Draft, review: number, blockers: number[]): string {
+export function filedBody(draft: Draft, review: number, blockers: number[], document: string): string {
   const sections = DRAFT_SECTIONS.map(name => {
     const text = name === 'Blocked by' ? blockers.map(n => `- #${n}`).join('\n') || 'none' : draft.sections[name];
     return `## ${name}\n\n${text}`;
   });
-  return [`Drafted by the structure review #${review} (\`${STRUCTURE_REVIEW_DOCUMENT}\`), phase ${draft.phase}.`, ...sections].join('\n\n') + '\n';
+  return [`Drafted by the structure review #${review} (\`${document}\`), phase ${draft.phase}.`, ...sections].join('\n\n') + '\n';
 }

@@ -2,7 +2,7 @@ import {join, resolve} from 'path';
 
 import {jiraSettingsOf} from '../../config';
 import {hourlyVerifySweep, Logger, loopRootOf, processAlive, processTitle, eventLine, mergedPrOf, parseAllEvents, setAsideReasons, standingHalt, terminalEvent, waitingOnOwner} from '../../loop';
-import {failedStepItem, formatTick, limitRestarts, planTick, repoNames, setAsideItems, tickSucceeded, waitingItems, type EngineStepName, type TickFacts, type LoopTick, type QueuedItem, type ReviewPr} from '../../supervisor';
+import {failedStepItem, formatTick, limitRestarts, planTick, repoNames, setAsideItems, tickSucceeded, unfiledDraftItems, waitingItems, type EngineStepName, type TickFacts, type LoopTick, type QueuedItem, type ReviewPr} from '../../supervisor';
 import {jiraTicketLabel} from '../../tracker';
 import type {Command, CommandContext} from '../command';
 import {reposOf} from '../multi';
@@ -36,6 +36,12 @@ function revertFiled(ctx: CommandContext, pr: number | null): boolean {
   }
 }
 
+/** Jira's tickets are shown by their keys. */
+function labelled(ctx: CommandContext, items: QueuedItem[]): QueuedItem[] {
+  const jira = jiraSettingsOf(ctx.config);
+  return jira ? items.map(i => ({...i, ticket: i.ticket === null ? null : jiraTicketLabel(jira, i.ticket)})) : items;
+}
+
 /** The items parked for the owner. */
 function readWaiting(ctx: CommandContext, reasons: ReadonlyMap<number, string>): QueuedItem[] {
   const tracker = ctx.tracker();
@@ -43,9 +49,7 @@ function readWaiting(ctx: CommandContext, reasons: ReadonlyMap<number, string>):
   const issues = ['needs-info', 'needs-human'].flatMap(label => tracker.tickets({state: 'open', label, limit: 100}));
   const unique = [...new Map(issues.map(i => [i.number, i])).values()];
   const prs = JSON.parse(ctx.run()('gh pr list --state open --label owner-review --limit 100 --json number,title,url,headRefName')) as ReviewPr[];
-  const jira = jiraSettingsOf(ctx.config);
-  const items = waitingItems(unique, prs, reasons);
-  return jira ? items.map(i => ({...i, ticket: i.ticket === null ? null : jiraTicketLabel(jira, i.ticket)})) : items;
+  return labelled(ctx, waitingItems(unique, prs, reasons));
 }
 
 function readFacts(ctx: CommandContext): {facts: TickFacts; error: string | null} {
@@ -58,6 +62,7 @@ function readFacts(ctx: CommandContext): {facts: TickFacts; error: string | null
   } catch (err) {
     error = `the items waiting on the owner: ${(err as Error).message}`;
   }
+  waiting = [...labelled(ctx, unfiledDraftItems(events)), ...waiting];
   let halt: TickFacts['halt'] = null;
   if (plan.action === 'surface_halt') {
     const event = standingHalt(events);
