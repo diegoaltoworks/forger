@@ -32,6 +32,9 @@ the real `CommandRunner` and agent spawn from `adapters/` to the core.
   `send-back --pr N` returns an owner-review pull request to the loop.
   A last one lists what waits for the owner, as `desk`, and records nothing.
 - `split/` - `split <n>`: files a declined ticket's parts as drafts through `loop/split`.
+- `launcher/` - `install`, `link` and `unlink`.
+  `pinned.ts` picks the engine version the project names.
+  `bin/work.ts` calls it before `main`.
 - `intent.ts` - `intent --request`: reads the repo's manifest dependencies and prints the `intent/` classification.
 - `eval.ts` - `eval --slot`: loads a slot's cases and runs the skill on each
   through the harness agent. It scores the results in `pipeline/` and writes the report.

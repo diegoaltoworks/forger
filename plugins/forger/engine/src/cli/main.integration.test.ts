@@ -2295,12 +2295,28 @@ describe('the entry point', () => {
     try {
       await entry(async () => {
         throw new Error('boom');
-      }, {});
+      }, {}, async () => false);
       expect(process.exitCode).toBe(1);
     } finally {
       console.error = original;
       process.exitCode = before ?? 0;
     }
     expect(printed).toEqual(['forger: boom']);
+  });
+
+  test('runs nothing here when the engine the project names took over', async () => {
+    let ran = false;
+    await entry(async () => {
+      ran = true;
+    }, {}, async () => true);
+    expect(ran).toBe(false);
+  });
+
+  test('runs the command here when the project names no other engine', async () => {
+    let ran = false;
+    await entry(async () => {
+      ran = true;
+    });
+    expect(ran).toBe(true);
   });
 });

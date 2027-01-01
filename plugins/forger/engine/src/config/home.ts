@@ -28,6 +28,7 @@ const HOMES: Readonly<Record<string, Home>> = {
   'budgets-baseline.json': 'main',
   'journeys-baseline.json': 'main',
   'forger.lock.json': 'main',
+  'engine-version': 'main',
   'human.md': 'main',
   inbox: 'main',
   'backlog.json': 'main',

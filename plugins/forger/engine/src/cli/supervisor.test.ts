@@ -106,7 +106,7 @@ describe('orient and report over a loop with work waiting', () => {
     Object.defineProperties(c.ctx, {
       values: {value: values},
       pluginRoot: {value: join(root, 'plugin')},
-      runner: {value: {statusReport: () => (STATUS), reconcile: () => ['a stale run of issue-9']}},
+      runner: {value: {statusReport: () => (STATUS), reconcile: () => ['a stale run of issue-9'], runningEngineFolder: () => null}},
       backlog: {value: {report: () => ({anomalies: []}), blocked: () => [{id: 'issue-2', blockedBy: [{id: 'issue-1', status: 'not_started'}]}]}},
       stateStore: {value: {readEvents: () => EVENTS, readState: () => null, readLease: () => null}},
     });
