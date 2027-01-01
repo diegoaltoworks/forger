@@ -188,6 +188,15 @@ that the frame was not audited. The ticket's Design review
 section links the page and the images. Diagrams are for processes (the docs
 pack); wireframes are for screens.
 
+## A screen is reviewed as a screen (slot: design_review)
+
+A diff review does not show how a screen looks. When a ticket changes a screen,
+the worker runs the `design_review` slot in the review stage. A change touches a
+screen when the ticket is labelled `ui`, or a file it names or changes matches
+`paths` in `.forger/ui.json`. The step reads the changed captures, the approved
+frame and the design direction file. Its findings are input to the worker and
+never a verdict.
+
 ## Colours come from tokens (check: ui.tokens)
 
 `check ui` also fails a raw colour literal - hex, `rgb()`, `hsl()` and their

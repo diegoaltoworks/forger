@@ -6,9 +6,9 @@ import {loadDefinition, resolvePipeline, NO_TICKET, loadFlavour, CONTRACT_FOR_SL
 import {resolveSkills, SLOTS} from './skills';
 
 const PLUGIN_ROOT = resolve(import.meta.dir, '../../..');
-const SHIPPED = ['test_first', 'review', 'diagnose', 'prototype', 'critique', 'triage', 'risk', 'ci_review'];
-// resolve.test.ts covers the slot that needs a pack and a path
-const UNCONDITIONAL = SHIPPED.filter(s => s !== 'ci_review');
+const SHIPPED = ['test_first', 'review', 'diagnose', 'prototype', 'critique', 'triage', 'risk', 'ci_review', 'design_review'];
+// resolve.test.ts covers the slots with a condition
+const UNCONDITIONAL = SHIPPED.filter(s => s !== 'ci_review' && s !== 'design_review');
 
 function plan(env: {exists?: (p: string) => boolean}) {
   return resolvePipeline(loadDefinition(PLUGIN_ROOT), undefined, loadFlavour(PLUGIN_ROOT, '/nonexistent', 'default'), {}, [], NO_TICKET, {pluginRoot: PLUGIN_ROOT, roots: [PLUGIN_ROOT], ...env});

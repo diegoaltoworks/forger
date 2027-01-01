@@ -1,6 +1,6 @@
 {
   "id": "ui",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "description": "A UI change is reviewable only when it can be seen: screenshots come from a command, a branch that changes UI files updates them, and accessibility and design tokens are checked.",
   "detect": ["dep:react", "dep:vue", "dep:svelte", "dep:next", "dep:@angular/core", "file:index.html"],
   "files": [
@@ -32,5 +32,5 @@
     {"id": "ui.wireframe", "rung": "template", "summary": "A ticket that changes a screen gets a wireframe under docs/design/<ticket>/ first, captured with screenshot --wireframe and approved by the owner before the build ticket starts.", "check": null}
   ],
   "checks": ["ui", "a11y"],
-  "slots": ["design"]
+  "slots": ["design", "design_review"]
 }

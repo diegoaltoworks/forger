@@ -16,7 +16,8 @@ the real `CommandRunner` and agent spawn from `adapters/` to the core.
   from it. Pure.
 - `command.ts`, `flags.ts` - the command shape, the stages and the flag table.
   Pure.
-- `pipeline.ts` - `pipeline --json`: reads the ticket's labels and knock-on through `gh`, hands them to `pipeline/`.
+- `pipeline.ts` - `pipeline --json`: reads the ticket's labels and knock-on through `gh`.
+  It reads the branch's changed files against the paths of `ui.json`. It hands these to `pipeline/`.
 - `critique.ts` - `critique --pr`: wires the PR, the tracker (`gh issue create`) and the agent into `critique/`.
 - `replay.ts` - `replay --file`: reads a requests file and files its issues in order through `replay/`.
 - `contract.ts` - `contract --slot`: gathers the diff, the ticket's criteria

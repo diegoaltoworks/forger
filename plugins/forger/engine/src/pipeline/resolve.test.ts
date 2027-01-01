@@ -123,7 +123,7 @@ describe('the ci_review slot', () => {
   test('ci_review is skipped without the ci pack or a workflow path', () => {
     for (const p of [plan(['.github/workflows/ci.yml'], []), plan(['src/a.ts'], ['ci']), plan([], ['ci'])]) {
       expect(names(p)).toEqual(['review']);
-      expect(review(p).skipped.map(s => s.slot)).toEqual(['ci_review']);
+      expect(review(p).skipped.map(s => s.slot)).toEqual(['design_review', 'ci_review']);
     }
   });
 
@@ -131,6 +131,30 @@ describe('the ci_review slot', () => {
     const p = plan(['.circleci/config.yml'], ['ci'], {ci_review: 'ci:audit'}, ['ci:audit']);
     expect(review(p).slots[1]).toMatchObject({invoke: 'skill', target: 'ci:audit', reason: expect.stringContaining('skills map')});
     expect(review(p).slots[0]).toMatchObject({slot: 'review', invoke: 'file'});
+  });
+});
+
+describe('the design_review slot', () => {
+  const root = join(import.meta.dir, '..', '..', '..');
+  const review = (facts: {labels?: string[]; packs?: string[]; screen?: boolean}) =>
+    resolvePipeline(loadDefinition(root), undefined, NONE, {}, [], {...NO_TICKET, ...facts}, {pluginRoot: root}).stages.find(s => s.id === 'review')!;
+
+  test('a ui change resolves the design_review slot', () => {
+    for (const facts of [{labels: ['ui'], packs: ['ui']}, {screen: true, packs: ['ui']}]) {
+      const slot = review(facts).slots.find(s => s.slot === 'design_review');
+      expect(slot).toMatchObject({contract: 'review_findings', invoke: 'file', target: join(root, 'skills/design_review/SKILL.md')});
+      expect(slot?.reason).toEndWith('when packs_all [ui] and screen holds');
+    }
+  });
+
+  test('a change with no screen skips design_review', () => {
+    const stage = review({labels: ['bug'], packs: ['ui']});
+    expect(stage.slots.map(s => s.slot)).toEqual(['review']);
+    expect(stage.skipped).toContainEqual({slot: 'design_review', reason: 'when screen does not hold'});
+  });
+
+  test('a project without the ui pack skips design_review', () => {
+    expect(review({labels: ['ui']}).skipped).toContainEqual({slot: 'design_review', reason: 'when packs_all [ui] does not hold'});
   });
 });
 
