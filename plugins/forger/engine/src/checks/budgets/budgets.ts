@@ -298,7 +298,7 @@ export function updateBaseline(budgets: Budget[], measures: (Measure | SetMeasur
   const write = (name: string, value: number) => {
     if (recordedIn(next, name) === value) return;
     next[name] = value;
-    moved.push(name);
+    if (!moved.includes(name)) moved.push(name);
   };
   const record = (name: string, direction: BudgetDirection, value: number, old: number | undefined) => {
     if (old !== undefined && isWorse(direction, value, old)) refused.push(`budget "${name}" not updated: ${value} is worse than the recorded ${old} (${direction} is better)`);
