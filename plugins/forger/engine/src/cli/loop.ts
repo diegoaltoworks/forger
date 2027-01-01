@@ -98,7 +98,7 @@ export const status: Command = {
   name: 'status',
   needs: 'loop',
   flags: ['json', 'from'],
-  help: '  status [--json] [--from local|branch] Show current status, runner pid and liveness, a supervisor holding the loop, and an open release PR whose checks were cancelled; --from branch reads the state branch of a clone',
+  help: '  status [--json] [--from local|branch] Show current status, runner pid and liveness, why a free worker slot is not used, a supervisor holding the loop, and an open release PR whose checks were cancelled; --from branch reads the state branch of a clone',
   run(ctx) {
     const {values, runner, config} = ctx;
     const releases = cancelledReleases(ctx.run(), config.release, config.base_branch);

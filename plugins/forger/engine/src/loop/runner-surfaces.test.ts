@@ -511,3 +511,50 @@ describe('a runner with nothing but its required ports', () => {
     expect(t.kinds()).toContain('runner_gone');
   });
 });
+
+describe('free worker slots', () => {
+  const ticket = (body: string) => ({priority: 'P1', status: 'not_started' as const, depends_on: [], body});
+  const touching = (path: string) => ticket(`## Knock-on\n- \`${path}\`\n`);
+  const data: BacklogData = {features: {a: touching('src/a.ts'), b: touching('src/a.ts'), c: ticket('no section')}};
+  const running = {ticket: 'a', pid: 7, session_id: 's', started_at: '2026-01-01T00:00:00.000Z', snapshot: null};
+
+  function looking(parallelism: number, o: {data?: BacklogData; dailyBudget?: number; setAside?: boolean} = {}) {
+    const limits = o.dailyBudget === undefined ? quick : {...quick, dailyBudget: o.dailyBudget};
+    const t = setup({pid: 5, isAlive: () => true}, {config: mergeConfig({parallelism, limits}), data: o.data ?? data, files: {[mergeConfig({}).paths.lock]: '5'}});
+    const aside = {ticket: 'b', reason: 'x', iteration: 1, footprint: {paths: ['src/b.ts'], modules: []}, kind: 'ticket' as const};
+    t.save({in_flight: [running], ...(o.setAside ? {set_aside_tasks: [aside]} : {})});
+    return t;
+  }
+
+  test('status names the reason for a free worker slot', () => {
+    const t = looking(2);
+    expect(t.runner.statusReport().free_slots).toEqual({
+      free: 1,
+      held: [
+        {ticket: 'b', reason: 'same-path', other: 'a'},
+        {ticket: 'c', reason: 'unknown-footprint', other: 'a'},
+      ],
+    });
+    t.runner.showStatus();
+    expect(t.text()).toContain('b waits: same-path with a');
+    expect(t.text()).toContain('c waits: unknown-footprint with a');
+  });
+
+  test('a set-aside ticket and the daily limit are reasons too', () => {
+    const disjoint: BacklogData = {features: {a: touching('src/a.ts'), b: touching('src/b.ts'), d: touching('src/d.ts'), e: touching('src/b.ts')}};
+    const t = looking(2, {data: disjoint, dailyBudget: 0.01, setAside: true});
+    expect(t.runner.statusReport().free_slots?.held).toEqual([
+      {ticket: 'b', reason: 'set-aside', other: null},
+      {ticket: 'd', reason: 'daily-limit', other: null},
+      {ticket: 'e', reason: 'set-aside', other: null},
+    ]);
+  });
+
+  test('says when no other ticket is workable, and nothing when the slots are taken', () => {
+    const alone = looking(2, {data: {features: {a: touching('src/a.ts')}}});
+    alone.runner.showStatus();
+    expect(alone.text()).toContain('Free worker slots: 1 - no other workable ticket');
+    expect(looking(2, {data: {features: {a: touching('src/a.ts'), b: touching('src/b.ts')}}}).runner.statusReport().free_slots).toBeNull();
+    expect(looking(1).runner.statusReport().free_slots).toBeNull();
+  });
+});

@@ -13,11 +13,12 @@ import {engineStartLine, readEngineStart} from './detach';
 import {engineFacts, projectVersionLine} from './version/command';
 import {quote} from '../tracker';
 import {buildReport, formatReport, formatWaiting, mergedInPeriod, orient as orientPlan, failedDeliveryItems, proposedAdrs, reportPeriod, uncausedClearItems, deskIssues, deskItem, deskReviewPrs, ownerItem, planWaiting, OWNER_LABELS, lastComparedCommit, computeCiUse, supervisorLine, managerStep, processChangeItems, processChangesFromLog, readComparisons, type ProcessChangesRead, type RemoteFailure, type AdrText, type OwnerReviewPr, type MergedPrFact, type DeskItem, type WaitingIssue} from '../supervisor';
+import {scheduleShares} from '../backlog';
 import {hooksGateProblems, hooksGateRefusal} from '../checks';
 import type {Command, CommandContext} from './command';
 import {readSupervisor, supervisorAnomalies} from './supervise/lease';
 import {harnessOfRoot} from './harness-of';
-import {gatherCycleTime, gatherMeasures, readCiRuns, CI_RUN_LIMIT} from './measure';
+import {gatherCycleTime, gatherMeasures, readCiRuns, CI_RUN_LIMIT, readScheduleDecisions} from './measure';
 import {reportRepos} from './multi';
 
 const LAST_REPORT = 'last-report.json';
@@ -286,11 +287,14 @@ function supervise(which: 'orient' | 'report') {
     const anomalies = which === 'orient' ? [...plan.anomalies, ...supervisorAnomalies(ctx, supervisor)] : plan.anomalies;
     const ciRuns = which === 'report' ? readCiRuns(ctx) : null;
     const engine = which === 'orient' ? engineFacts(ctx, ctx.runner.runningEngineFolder()) : null;
+    const decisions = which === 'report' ? readScheduleDecisions(ctx) : [];
+    const scheduling = values.from !== 'branch' && (config.parallelism > 1 || decisions.length > 0) ? scheduleShares(decisions, period.since) : undefined;
     const out = engine !== null ? {engine, ...plan, anomalies, green_prs: greenPrList ?? [], cleared, engine_start: readEngineStart(ctx), supervisor, manager_step: managerStep(supervisor)} : buildReport({
           ...waitingInputs(ctx, oriented, processChanges),
           processChanges: processChanges.kind === 'changes' ? processChanges.value : null,
           merged,
           period,
+          scheduling,
           measures: gatherMeasures(ctx, ciRuns),
           ciUse: ciRuns === null ? null : computeCiUse(ciRuns, period, CI_RUN_LIMIT),
           cycleTime: gatherCycleTime(ctx, period),
@@ -320,7 +324,7 @@ export const report: Command = {
   name: 'report',
   needs: 'none',
   flags: ['json', 'since', 'from', 'repos'],
-  help: '  report [--json] [--since DATE] [--from local|branch] [--repos PATH,PATH]  One report across the loops at those paths, every item tagged by repository. Merged since the last report (or --since), in progress (real branch), next, waiting on the owner (needs-info, needs-human, needs-triage issues and Proposed ADRs); cost per merged ticket, rework rate, escaped defects, owner interventions; the cycle time of the period\'s runs and the commands one run repeated; per ticket, the pushes that started CI and the runs they started; the process changes (packs, templates, commands) merged since the last recorded comparison of two replays',
+  help: '  report [--json] [--since DATE] [--from local|branch] [--repos PATH,PATH]  One report across the loops at those paths, every item tagged by repository. Merged since the last report (or --since), in progress (real branch), next, waiting on the owner (needs-info, needs-human, needs-triage issues and Proposed ADRs); cost per merged ticket, rework rate, escaped defects, owner interventions; the cycle time of the period\'s runs and the commands one run repeated; per ticket, the pushes that started CI and the runs they started; the share of the period\'s scheduling decisions by reason; the process changes (packs, templates, commands) merged since the last recorded comparison of two replays',
   run(ctx) {
     if (ctx.values.repos !== undefined) return reportRepos(ctx);
     void ctx.runner;

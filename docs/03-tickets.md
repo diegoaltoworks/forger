@@ -76,6 +76,13 @@ check before a pick: a failing ticket swaps the intake label for `needs-info`,
 gets a comment naming the criteria, and is skipped. A manager runs it before
 filing, and the build tickets `auto-plan` writes must pass it.
 
+## What a ticket touches
+
+The Knock-on section is the ticket's footprint: backticked paths and
+`<name> module` phrases. The loop reads it to decide which tickets may run
+together. A ticket that names neither there runs alone. When `parallelism`
+is more than 1, `check ticket` warns about such a ticket and does not fail it.
+
 ## What costs a run before it fails
 
 Three more things are refused, each decided from the ticket's text and the tree:

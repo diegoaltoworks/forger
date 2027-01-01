@@ -155,6 +155,23 @@ describe('check drafts', () => {
 describe('check ticket', () => {
   const BODY = '## Acceptance\n- [ ] `bun run check` exits 0\n';
 
+  const warned = async (parallelism: number, body = BODY): Promise<string> => {
+    const tracker = {text: () => body, openTickets: () => [], labels: () => []};
+    const root = project({'.forger/workloop.config.json': {parallelism}});
+    const r = await checked(['ticket', '5'], {root, values: {json: true}, parts: {tracker: () => tracker}});
+    return (JSON.parse(r.out).warnings as string[]).join('\n');
+  };
+
+  test('a ticket with no knock-on path gets a warning when workers can run together', async () => {
+    expect(await warned(2)).toContain('no path or module under Knock-on');
+    expect(await warned(2, `${BODY}## Knock-on\n- none\n`)).toContain('no path or module under Knock-on');
+    expect(await warned(2, `${BODY}## Knock-on\n- \`src/a.ts\`\n`)).not.toContain('Knock-on');
+  });
+
+  test('a ticket with no knock-on path gets no warning when one worker runs', async () => {
+    expect(await warned(1)).not.toContain('Knock-on');
+  });
+
   test('refuses a number that is not one and an issue that cannot be read', async () => {
     expect((await checked(['ticket', 'x'])).err).toContain('give the issue number');
     const r = await checked(['ticket', '5'], {run: failing('offline')});
