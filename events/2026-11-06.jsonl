@@ -1,0 +1,24 @@
+{"event":"picked","at":"2026-11-06T04:29:39.276Z","iteration":150,"ticket":"issue-297","reason":null}
+{"event":"picked","at":"2026-11-06T04:34:49.396Z","iteration":151,"ticket":"issue-298","reason":null}
+{"event":"picked","at":"2026-11-06T04:38:17.957Z","iteration":152,"ticket":"issue-303","reason":null}
+{"event":"picked","at":"2026-11-06T04:41:01.440Z","iteration":153,"ticket":"issue-305","reason":null}
+{"event":"picked","at":"2026-11-06T04:44:33.679Z","iteration":154,"ticket":"issue-306","reason":null}
+{"event":"picked","at":"2026-11-06T04:49:12.422Z","iteration":155,"ticket":"issue-307","reason":null}
+{"event":"picked","at":"2026-11-06T04:55:39.543Z","iteration":156,"ticket":"issue-308","reason":null}
+{"event":"worker_denied","at":"2026-11-06T05:03:19.426Z","iteration":156,"ticket":"issue-308","reason":"push-base: cd ~/work/forger/.forger/worktrees/issue-308; git commit -qam \"feat: credentials for a sandboxed run, one scoped GitHub token and an api key or subscription token for the model (#308)\" ; git reset -q --soft HEAD~2 && git commit -q -m \"feat: credentials for a sandboxed run, one scoped GitHub token and an api key or subscription token for the model (#308)\"; bun plugins/forger/bin/work.ts rebase --ticket issue-308 --json | tail -1; git push -f origin feat/issue-308 2>&1 | tail -2; bun plugins/forger/bin/work.ts verify --pr 317 --json 2>&1 | tail -1 | cut -c1-400"}
+{"event":"halted","at":"2026-11-06T05:05:13.895Z","iteration":156,"ticket":null,"reason":"Ticket #308 is handed over as `needs-human`: criterion c4 names a file that doesn't exist (`docs/reference/config.md` instead of `configuration.md`), so the verifier can't decide it."}
+{"event":"halt_cleared","at":"2026-11-06T05:07:10.303Z","iteration":156,"ticket":null,"reason":"Ticket #308 is handed over as `needs-human`: criterion c4 names a file that doesn't exist (`docs/reference/config.md` instead of `configuration.md`), so the verifier can't decide it."}
+{"event":"picked","at":"2026-11-06T05:07:54.710Z","iteration":157,"ticket":"issue-310","reason":null}
+{"event":"picked","at":"2026-11-06T05:11:37.018Z","iteration":158,"ticket":"issue-293","reason":null}
+{"event":"picked","at":"2026-11-06T05:14:40.988Z","iteration":159,"ticket":"issue-294","reason":null}
+{"event":"picked","at":"2026-11-06T05:18:07.169Z","iteration":160,"ticket":"issue-295","reason":null}
+{"event":"picked","at":"2026-11-06T05:29:29.260Z","iteration":161,"ticket":"issue-309","reason":null}
+{"event":"picked","at":"2026-11-06T05:33:15.348Z","iteration":162,"ticket":"issue-296","reason":null}
+{"event":"completed","at":"2026-11-06T05:45:39.056Z","iteration":162,"ticket":null,"reason":null}
+{"event":"picked","at":"2026-11-06T05:47:18.713Z","iteration":163,"ticket":"issue-324","reason":null}
+{"event":"completed","at":"2026-11-06T05:53:24.261Z","iteration":163,"ticket":null,"reason":null}
+{"event":"picked","at":"2026-11-06T06:18:14.394Z","iteration":164,"ticket":"issue-326","reason":null}
+{"event":"picked","at":"2026-11-06T06:21:24.782Z","iteration":165,"ticket":"issue-327","reason":null}
+{"event":"completed","at":"2026-11-06T06:24:27.209Z","iteration":165,"ticket":null,"reason":null}
+{"event":"picked","at":"2026-11-06T07:52:11.656Z","iteration":166,"ticket":"issue-330","reason":null}
+{"event":"completed","at":"2026-11-06T07:58:26.527Z","iteration":166,"ticket":null,"reason":null}

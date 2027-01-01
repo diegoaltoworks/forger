@@ -1,0 +1,52 @@
+{"event":"owner_review","at":"2026-12-08T00:01:00.301Z","iteration":328,"ticket":"issue-640","reason":"PR #659"}
+{"event":"blocked_on_owner","at":"2026-12-08T00:01:19.320Z","iteration":328,"ticket":null,"reason":"issue-641 blocked by issue-640 (owner_review); issue-645 blocked by issue-640 (owner_review); issue-646 blocked by issue-645 (not_started); issue-647 blocked by issue-645 (not_started)"}
+{"event":"engine_started","at":"2026-12-08T00:06:45.342Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-08T00:07:19.064Z","iteration":329,"ticket":"issue-641","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-08T00:13:10.653Z","iteration":329,"ticket":"issue-641","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-641/plugins/forger"}
+{"event":"merged","at":"2026-12-08T00:15:44.517Z","iteration":329,"ticket":"issue-641","reason":null}
+{"event":"picked","at":"2026-12-08T00:16:02.605Z","iteration":330,"ticket":"issue-645","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-08T00:21:37.507Z","iteration":330,"ticket":"issue-645","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-645/plugins/forger"}
+{"event":"owner_review","at":"2026-12-08T00:24:14.647Z","iteration":330,"ticket":"issue-645","reason":"PR #664"}
+{"event":"blocked_on_owner","at":"2026-12-08T00:24:35.006Z","iteration":330,"ticket":null,"reason":"issue-646 blocked by issue-645 (owner_review); issue-647 blocked by issue-645 (owner_review)"}
+{"event":"engine_started","at":"2026-12-08T00:29:48.404Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-08T00:30:20.288Z","iteration":331,"ticket":"issue-646","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-08T00:35:50.380Z","iteration":331,"ticket":"issue-646","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-646/plugins/forger"}
+{"event":"owner_review","at":"2026-12-08T00:38:04.082Z","iteration":331,"ticket":"issue-646","reason":"PR #672"}
+{"event":"picked","at":"2026-12-08T00:38:28.139Z","iteration":332,"ticket":"issue-647","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-08T00:43:22.972Z","iteration":332,"ticket":"issue-647","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-647/plugins/forger"}
+{"event":"owner_review","at":"2026-12-08T00:45:42.372Z","iteration":332,"ticket":"issue-647","reason":"PR #674"}
+{"event":"completed","at":"2026-12-08T00:46:01.434Z","iteration":332,"ticket":null,"reason":null}
+{"event":"engine_started","at":"2026-12-08T00:51:27.037Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-08T00:51:58.255Z","iteration":333,"ticket":"issue-675","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-08T00:53:53.836Z","iteration":333,"ticket":"issue-675","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-675/plugins/forger"}
+{"event":"merged","at":"2026-12-08T00:57:18.014Z","iteration":333,"ticket":"issue-675","reason":null}
+{"event":"completed","at":"2026-12-08T00:57:32.535Z","iteration":333,"ticket":null,"reason":null}
+{"event":"engine_started","at":"2026-12-08T01:02:47.941Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-08T01:03:17.561Z","iteration":334,"ticket":"issue-669","reason":null,"commands":"engine"}
+{"event":"owner_review","at":"2026-12-08T01:13:53.229Z","iteration":334,"ticket":"issue-669","reason":"PR #677"}
+{"event":"picked","at":"2026-12-08T01:14:16.492Z","iteration":335,"ticket":"issue-665","reason":null,"commands":"engine"}
+{"event":"owner_told","at":"2026-12-08T01:17:49.444Z","iteration":0,"ticket":"issue-669","reason":"PR #677 feat: /forger:work starts the supervisor, which keeps the loops running after the session closes: https://github.com/diegoaltoworks/forger/pull/677","item":"owner_review"}
+{"event":"merged","at":"2026-12-08T01:21:56.723Z","iteration":335,"ticket":"issue-665","reason":null}
+{"event":"picked","at":"2026-12-08T01:22:22.803Z","iteration":336,"ticket":"issue-666","reason":null,"commands":"engine"}
+{"event":"merged","at":"2026-12-08T01:30:15.143Z","iteration":336,"ticket":"issue-666","reason":null}
+{"event":"picked","at":"2026-12-08T01:30:33.585Z","iteration":337,"ticket":"issue-671","reason":null,"commands":"engine"}
+{"event":"merged","at":"2026-12-08T01:35:09.944Z","iteration":337,"ticket":"issue-671","reason":null}
+{"event":"picked","at":"2026-12-08T01:35:28.978Z","iteration":338,"ticket":"issue-667","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-08T01:41:48.778Z","iteration":338,"ticket":"issue-667","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-667/plugins/forger"}
+{"event":"owner_review","at":"2026-12-08T01:44:12.013Z","iteration":338,"ticket":"issue-667","reason":"PR #681"}
+{"event":"picked","at":"2026-12-08T01:44:37.108Z","iteration":339,"ticket":"issue-668","reason":null,"commands":"engine"}
+{"event":"owner_review","at":"2026-12-08T01:56:49.923Z","iteration":339,"ticket":"issue-668","reason":"PR #682"}
+{"event":"blocked_on_owner","at":"2026-12-08T01:57:09.140Z","iteration":339,"ticket":null,"reason":"issue-670 blocked by issue-669 (owner_review), issue-668 (owner_review), issue-667 (owner_review)"}
+{"event":"owner_told","at":"2026-12-08T02:22:49.855Z","iteration":0,"ticket":"issue-667","reason":"PR #681 feat: send-back returns an owner-review pull request to a worker, and orient flags a stranded owner-review label: https://github.com/diegoaltoworks/forger/pull/681","item":"owner_review"}
+{"event":"owner_told","at":"2026-12-08T02:22:49.855Z","iteration":0,"ticket":"issue-668","reason":"PR #682 feat: approve records the owner's approval of a ticket ahead of time, and the engine merges it once green and verified: https://github.com/diegoaltoworks/forger/pull/682","item":"owner_review"}
+{"event":"engine_started","at":"2026-12-08T09:57:12.028Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-08T09:57:45.379Z","iteration":340,"ticket":"issue-668","reason":null,"commands":"engine"}
+{"event":"owner_told","at":"2026-12-08T10:02:13.208Z","iteration":0,"ticket":"issue-668","reason":"PR #682 feat: approve records the owner's approval of a ticket ahead of time, and the engine merges it once green and verified: https://github.com/diegoaltoworks/forger/pull/682","item":"owner_review"}
+{"event":"worker_denied","at":"2026-12-08T10:02:27.518Z","iteration":340,"ticket":"issue-668","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-668/plugins/forger"}
+{"event":"owner_review","at":"2026-12-08T10:04:59.136Z","iteration":340,"ticket":"issue-668","reason":"PR #682"}
+{"event":"blocked_on_owner","at":"2026-12-08T10:05:18.804Z","iteration":340,"ticket":null,"reason":"issue-670 blocked by issue-668 (owner_review)"}
+{"event":"owner_merged","at":"2026-12-08T10:06:29.781Z","iteration":0,"ticket":"issue-668","reason":"PR #682"}
+{"event":"engine_started","at":"2026-12-08T10:10:41.797Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-08T10:11:14.534Z","iteration":341,"ticket":"issue-670","reason":null,"commands":"engine"}
+{"event":"merged","at":"2026-12-08T10:16:45.806Z","iteration":341,"ticket":"issue-670","reason":null}
+{"event":"completed","at":"2026-12-08T10:16:58.315Z","iteration":341,"ticket":null,"reason":null}

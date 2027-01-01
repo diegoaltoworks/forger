@@ -1,0 +1,12 @@
+{"event":"picked","at":"2026-11-12T14:10:30.505Z","iteration":205,"ticket":"issue-412","reason":null}
+{"event":"picked","at":"2026-11-12T14:10:40.643Z","iteration":206,"ticket":"issue-413","reason":null}
+{"event":"merged","at":"2026-11-12T14:15:03.079Z","iteration":205,"ticket":"issue-412","reason":null}
+{"event":"picked","at":"2026-11-12T14:15:21.211Z","iteration":207,"ticket":"issue-414","reason":null}
+{"event":"merged","at":"2026-11-12T14:19:25.173Z","iteration":206,"ticket":"issue-413","reason":null}
+{"event":"picked","at":"2026-11-12T14:19:41.241Z","iteration":208,"ticket":"issue-415","reason":null}
+{"event":"merged","at":"2026-11-12T14:24:51.488Z","iteration":208,"ticket":"issue-415","reason":null}
+{"event":"merged","at":"2026-11-12T14:29:10.176Z","iteration":207,"ticket":"issue-414","reason":null}
+{"event":"picked","at":"2026-11-12T14:29:25.705Z","iteration":209,"ticket":"issue-416","reason":null}
+{"event":"worker_denied","at":"2026-11-12T14:31:02.202Z","iteration":209,"ticket":"issue-416","reason":"merge: cd ~/work/forger/.forger/worktrees/issue-416; gh pr merge 421 --squash --auto 2>&1 | tail -2; sleep 60; gh pr view 421 --json state,statusCheckRollup --jq '.state, [.statusCheckRollup[]?|.conclusion]'"}
+{"event":"merged","at":"2026-11-12T14:33:46.551Z","iteration":209,"ticket":"issue-416","reason":null}
+{"event":"completed","at":"2026-11-12T14:33:57.054Z","iteration":209,"ticket":null,"reason":null}

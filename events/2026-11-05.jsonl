@@ -1,0 +1,40 @@
+{"event":"picked","at":"2026-11-05T00:02:15.484Z","iteration":121,"ticket":"issue-233","reason":null}
+{"event":"picked","at":"2026-11-05T00:08:49.295Z","iteration":122,"ticket":"issue-234","reason":null}
+{"event":"picked","at":"2026-11-05T00:22:39.604Z","iteration":123,"ticket":"issue-238","reason":null}
+{"event":"picked","at":"2026-11-05T00:27:55.452Z","iteration":124,"ticket":"issue-107","reason":null}
+{"event":"picked","at":"2026-11-05T00:36:28.204Z","iteration":125,"ticket":"issue-158","reason":null}
+{"event":"picked","at":"2026-11-05T00:41:27.658Z","iteration":126,"ticket":"issue-185","reason":null}
+{"event":"worker_denied","at":"2026-11-05T00:42:51.405Z","iteration":126,"ticket":"issue-185","reason":"merge: gh pr merge 253 --squash --delete-branch 2>&1 | tail -3; gh pr view 253 --json state -q .state"}
+{"event":"picked","at":"2026-11-05T00:44:24.910Z","iteration":127,"ticket":"issue-186","reason":null}
+{"event":"picked","at":"2026-11-05T00:50:37.590Z","iteration":128,"ticket":"issue-197","reason":null}
+{"event":"picked","at":"2026-11-05T01:01:48.096Z","iteration":129,"ticket":"issue-191","reason":null}
+{"event":"picked","at":"2026-11-05T01:05:35.004Z","iteration":130,"ticket":"issue-194","reason":null}
+{"event":"picked","at":"2026-11-05T01:12:51.156Z","iteration":131,"ticket":"issue-195","reason":null}
+{"event":"picked","at":"2026-11-05T01:20:48.815Z","iteration":132,"ticket":"issue-199","reason":null}
+{"event":"picked","at":"2026-11-05T01:26:03.128Z","iteration":133,"ticket":"issue-207","reason":null}
+{"event":"picked","at":"2026-11-05T01:34:07.682Z","iteration":134,"ticket":"issue-235","reason":null}
+{"event":"blocked_on_owner","at":"2026-11-05T01:36:54.975Z","iteration":134,"ticket":null,"reason":"issue-209 blocked by issue-208 (closed); issue-210 blocked by issue-208 (closed)"}
+{"event":"blocked_on_owner","at":"2026-11-05T06:47:03.779Z","iteration":134,"ticket":null,"reason":"issue-209 blocked by issue-208 (closed); issue-210 blocked by issue-208 (closed)"}
+{"event":"picked","at":"2026-11-05T07:35:40.265Z","iteration":135,"ticket":"issue-262","reason":null}
+{"event":"picked","at":"2026-11-05T07:47:07.421Z","iteration":136,"ticket":"issue-209","reason":null}
+{"event":"picked","at":"2026-11-05T07:57:39.065Z","iteration":137,"ticket":"issue-264","reason":null}
+{"event":"halted","at":"2026-11-05T08:05:15.856Z","iteration":137,"ticket":null,"reason":"forger/verify cannot run (disk quota error `EDQUOT`, no verdict from the verifier); PR #267 is green locally and ready to verify and merge once space is freed"}
+{"event":"halt_cleared","at":"2026-11-05T08:22:26.259Z","iteration":137,"ticket":null,"reason":"forger/verify cannot run (disk quota error `EDQUOT`, no verdict from the verifier); PR #267 is green locally and ready to verify and merge once space is freed"}
+{"event":"lease_takeover","at":"2026-11-05T08:22:46.183Z","iteration":137,"ticket":null,"reason":"took over the lease from host:3379849:e83a6f07 on host"}
+{"event":"picked","at":"2026-11-05T08:23:04.913Z","iteration":138,"ticket":"issue-268","reason":null}
+{"event":"picked","at":"2026-11-05T08:35:24.520Z","iteration":139,"ticket":"issue-266","reason":null}
+{"event":"worker_denied","at":"2026-11-05T08:47:23.744Z","iteration":139,"ticket":"issue-266","reason":"merge: git commit -qam \"feat: the failure catalogue follows the tracker\" && bun plugins/forger/bin/work.ts rebase --ticket issue-266 --json | tail -1 && git push -q 2>&1|tail -1; gh pr merge 276 --squash --subject \"feat: the nearest .forger/ inside a repository wins, for monorepos (#266) (#276)\" 2>&1|tail -2; gh pr view 276 --json state -q .state"}
+{"event":"picked","at":"2026-11-05T08:54:15.894Z","iteration":140,"ticket":"issue-271","reason":null}
+{"event":"picked","at":"2026-11-05T09:00:06.215Z","iteration":141,"ticket":"issue-272","reason":null}
+{"event":"picked","at":"2026-11-05T09:07:06.416Z","iteration":142,"ticket":"issue-273","reason":null}
+{"event":"picked","at":"2026-11-05T09:14:13.636Z","iteration":143,"ticket":"issue-274","reason":null}
+{"event":"picked","at":"2026-11-05T09:19:11.999Z","iteration":144,"ticket":"issue-210","reason":null}
+{"event":"completed","at":"2026-11-05T09:34:36.553Z","iteration":144,"ticket":null,"reason":null}
+{"event":"picked","at":"2026-11-05T20:53:46.899Z","iteration":145,"ticket":"issue-283","reason":null}
+{"event":"picked","at":"2026-11-05T21:05:34.953Z","iteration":146,"ticket":"issue-284","reason":null}
+{"event":"picked","at":"2026-11-05T21:09:33.086Z","iteration":147,"ticket":"issue-285","reason":null}
+{"event":"picked","at":"2026-11-05T21:16:41.958Z","iteration":148,"ticket":"issue-286","reason":null}
+{"event":"halted","at":"2026-11-05T21:19:52.038Z","iteration":148,"ticket":null,"reason":"acceptance criteria 1 and 2 (grep counts of 2 and 1) conflict with the generated catalogue index that `check docs` requires, so PR #291 cannot pass verify. The owner must restate those counts."}
+{"event":"halt_cleared","at":"2026-11-05T21:22:12.763Z","iteration":148,"ticket":null,"reason":"acceptance criteria 1 and 2 (grep counts of 2 and 1) conflict with the generated catalogue index that `check docs` requires, so PR #291 cannot pass verify. The owner must restate those counts."}
+{"event":"picked","at":"2026-11-05T21:22:56.526Z","iteration":149,"ticket":"issue-288","reason":null}
+{"event":"completed","at":"2026-11-05T21:26:23.274Z","iteration":149,"ticket":null,"reason":null}

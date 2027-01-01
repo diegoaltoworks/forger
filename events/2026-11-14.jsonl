@@ -1,0 +1,31 @@
+{"event":"picked","at":"2026-11-14T03:52:23.224Z","iteration":222,"ticket":"issue-446","reason":null}
+{"event":"picked","at":"2026-11-14T03:52:38.661Z","iteration":223,"ticket":"issue-447","reason":null}
+{"event":"merged","at":"2026-11-14T03:57:39.535Z","iteration":222,"ticket":"issue-446","reason":null}
+{"event":"merged","at":"2026-11-14T04:01:53.189Z","iteration":223,"ticket":"issue-447","reason":null}
+{"event":"picked","at":"2026-11-14T04:02:08.488Z","iteration":224,"ticket":"issue-444","reason":null}
+{"event":"merged","at":"2026-11-14T04:10:50.304Z","iteration":224,"ticket":"issue-444","reason":null}
+{"event":"picked","at":"2026-11-14T04:11:06.063Z","iteration":225,"ticket":"issue-445","reason":null}
+{"event":"merged","at":"2026-11-14T04:22:24.080Z","iteration":225,"ticket":"issue-445","reason":null}
+{"event":"completed","at":"2026-11-14T04:22:34.339Z","iteration":225,"ticket":null,"reason":null}
+{"event":"picked","at":"2026-11-14T05:55:00.173Z","iteration":226,"ticket":"issue-452","reason":null}
+{"event":"merged","at":"2026-11-14T05:59:17.731Z","iteration":226,"ticket":"issue-452","reason":null}
+{"event":"picked","at":"2026-11-14T05:59:32.995Z","iteration":227,"ticket":"issue-453","reason":null}
+{"event":"merged","at":"2026-11-14T06:09:04.325Z","iteration":227,"ticket":"issue-453","reason":null}
+{"event":"completed","at":"2026-11-14T06:09:14.343Z","iteration":227,"ticket":null,"reason":null}
+{"event":"picked","at":"2026-11-14T07:25:26.156Z","iteration":228,"ticket":"issue-456","reason":null}
+{"event":"worker_denied","at":"2026-11-14T07:26:06.549Z","iteration":228,"ticket":"issue-456","reason":"leave-worktree: cd ~/work/forger; sed -n 214,220p docs/05-refining-the-process.md; grep -n \"interventions\" docs/reference/engine.md; tail -5 docs/06-failure-catalogue.md; grep -n \"catalogue\" plugins/forger/engine/src/cli/*.ts | head -3"}
+{"event":"set_aside","at":"2026-11-14T07:27:33.066Z","iteration":228,"ticket":"issue-456","reason":"constraint: `the five measures from one run` (events for one of three runs, expects known counts) and `interventions are unknown while the events file misses a run` (events-only input with a gap, expects unknown) must both pass unchanged. The ticket also requires the comparison report to carry th..."}
+{"event":"blocked_on_owner","at":"2026-11-14T07:27:52.717Z","iteration":228,"ticket":null,"reason":"issue-457 blocked by issue-456 (needs_human); issue-458 blocked by issue-457 (not_started), issue-456 (needs_human); issue-459 blocked by issue-458 (not_started), issue-457 (not_started), issue-456 (needs_human)"}
+{"event":"picked","at":"2026-11-14T07:33:16.368Z","iteration":229,"ticket":"issue-461","reason":null}
+{"event":"merged","at":"2026-11-14T07:37:54.967Z","iteration":229,"ticket":"issue-461","reason":null}
+{"event":"picked","at":"2026-11-14T07:38:10.298Z","iteration":230,"ticket":"issue-457","reason":null}
+{"event":"merged","at":"2026-11-14T07:43:07.095Z","iteration":230,"ticket":"issue-457","reason":null}
+{"event":"picked","at":"2026-11-14T07:43:22.209Z","iteration":231,"ticket":"issue-458","reason":null}
+{"event":"merged","at":"2026-11-14T07:48:32.225Z","iteration":231,"ticket":"issue-458","reason":null}
+{"event":"picked","at":"2026-11-14T07:48:47.405Z","iteration":232,"ticket":"issue-459","reason":null}
+{"event":"merged","at":"2026-11-14T07:58:12.621Z","iteration":232,"ticket":"issue-459","reason":null}
+{"event":"completed","at":"2026-11-14T07:58:22.055Z","iteration":232,"ticket":null,"reason":null}
+{"event":"picked","at":"2026-11-14T20:58:41.784Z","iteration":233,"ticket":"issue-466","reason":null}
+{"event":"worker_denied","at":"2026-11-14T20:59:35.956Z","iteration":233,"ticket":"issue-466","reason":"leave-worktree: cd ~/work/forger; sed -n 24,60p docs/06-failure-catalogue.md; grep -n -i \"github-backlog\\|tracker read\\|blocked-by\" docs/reference/engine.md plugins/forger/engine/src/backlog/README.md | head"}
+{"event":"merged","at":"2026-11-14T21:05:54.852Z","iteration":233,"ticket":"issue-466","reason":null}
+{"event":"completed","at":"2026-11-14T21:06:04.905Z","iteration":233,"ticket":null,"reason":null}

@@ -1,0 +1,199 @@
+{"event":"owner_merged","at":"2026-12-12T02:40:16.139Z","iteration":0,"ticket":"issue-690","reason":"PR #699"}
+{"event":"engine_started","at":"2026-12-12T02:44:05.619Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-12T02:44:36.632Z","iteration":345,"ticket":"issue-691","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T02:52:45.351Z","iteration":345,"ticket":"issue-691","reason":"merge: cd ~/work/forger/.forger/worktrees/issue-691; bun plugins/forger/bin/work.ts rebase --ticket issue-691 --json 2>&1 | tail -1; gh pr merge 701 --squash --delete-branch 2>&1 | tail -3; gh pr view 701 --json state --jq .state"}
+{"event":"worker_denied","at":"2026-12-12T02:52:48.939Z","iteration":345,"ticket":"issue-691","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-691/plugins/forger"}
+{"event":"worker_denied","at":"2026-12-12T02:52:51.005Z","iteration":345,"ticket":"issue-691","reason":"other-engine: merge from ~/work/forger/.forger/worktrees/issue-691/plugins/forger"}
+{"event":"merged","at":"2026-12-12T02:53:51.933Z","iteration":345,"ticket":"issue-691","reason":null}
+{"event":"blocked_on_owner","at":"2026-12-12T02:54:04.591Z","iteration":345,"ticket":null,"reason":"issue-693 blocked by issue-692 (owner_review); issue-694 blocked by issue-693 (not_started); issue-695 blocked by issue-694 (not_started); issue-696 blocked by issue-695 (not_started); issue-697 blocked by issue-696 (not_started)"}
+{"event":"owner_merged","at":"2026-12-12T02:58:46.534Z","iteration":0,"ticket":"issue-692","reason":"PR #700"}
+{"event":"engine_started","at":"2026-12-12T02:59:30.163Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-12T03:00:02.529Z","iteration":346,"ticket":"issue-693","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T03:04:22.357Z","iteration":346,"ticket":"issue-693","reason":"merge: cd ~/work/forger/.forger/worktrees/issue-693; python3 - <<'EOF'\np='plugins/forger/engine/src/checks/ui/README.md'\ns=open(p).read()\na=s.index(\"- `a11y-check.ts`\")\nb=s.index(\"## Entry point\")\ns=s[:a]+\"\"\"- `a11y-check.ts` - serves the app and stops it. It audits every route x\n  viewport x theme. It also walks the keyboard through every route x\n  viewport. Both go through the `AppServer` and `AccessibilityAuditor`\n  ports. In the umbrella `check` an unavailable environment becomes a gap.\n\n\"\"\"+s[b:]\nopen(p,'w').write(s)\nEOF\nbun plugins/forger/bin/work.ts check 2>&1 | grep -c failed; git commit -qam \"fix: shorten readme sentences\" ; git push -q 2>&1|tail -1; gh pr merge 702 --squash --delete-branch 2>&1 | tail -2"}
+{"event":"worker_denied","at":"2026-12-12T03:05:21.173Z","iteration":346,"ticket":"issue-693","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-693/plugins/forger"}
+{"event":"owner_review","at":"2026-12-12T03:07:39.318Z","iteration":346,"ticket":"issue-693","reason":"PR #702"}
+{"event":"blocked_on_owner","at":"2026-12-12T03:07:58.080Z","iteration":346,"ticket":null,"reason":"issue-694 blocked by issue-693 (owner_review); issue-695 blocked by issue-694 (not_started); issue-696 blocked by issue-695 (not_started); issue-697 blocked by issue-696 (not_started)"}
+{"event":"owner_told","at":"2026-12-12T03:08:21.935Z","iteration":0,"ticket":"issue-693","reason":"PR #702 feat: the accessibility check has a keyboard pass: https://github.com/diegoaltoworks/forger/pull/702","item":"owner_review"}
+{"event":"engine_started","at":"2026-12-12T10:04:03.106Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-12T10:04:34.950Z","iteration":347,"ticket":"issue-704","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T10:09:44.297Z","iteration":347,"ticket":"issue-704","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-704/plugins/forger"}
+{"event":"owner_review","at":"2026-12-12T10:12:08.914Z","iteration":347,"ticket":"issue-704","reason":"PR #711"}
+{"event":"picked","at":"2026-12-12T10:12:32.829Z","iteration":348,"ticket":"issue-705","reason":null,"commands":"engine"}
+{"event":"owner_merged","at":"2026-12-12T10:13:11.684Z","iteration":0,"ticket":"spikes-seeing-serving-input","reason":"PR #710"}
+{"event":"worker_denied","at":"2026-12-12T10:14:47.951Z","iteration":348,"ticket":"issue-705","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-705/plugins/forger"}
+{"event":"worker_denied","at":"2026-12-12T10:14:50.130Z","iteration":348,"ticket":"issue-705","reason":"other-engine: merge from ~/work/forger/.forger/worktrees/issue-705/plugins/forger"}
+{"event":"owner_told","at":"2026-12-12T10:15:03.176Z","iteration":0,"ticket":"issue-704","reason":"PR #711 feat: README shows one picture of the path from a request to a merge, with the owner's decision points: https://github.com/diegoaltoworks/forger/pull/711","item":"owner_review"}
+{"event":"merged","at":"2026-12-12T10:17:18.535Z","iteration":348,"ticket":"issue-705","reason":null}
+{"event":"picked","at":"2026-12-12T10:17:36.086Z","iteration":349,"ticket":"issue-706","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T10:19:53.178Z","iteration":349,"ticket":"issue-706","reason":"merge: gh pr merge 713 --squash --delete-branch 2>&1 | tail -3; gh pr view 713 --json state -q .state"}
+{"event":"worker_denied","at":"2026-12-12T10:19:56.882Z","iteration":349,"ticket":"issue-706","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-706/plugins/forger"}
+{"event":"worker_denied","at":"2026-12-12T10:19:58.868Z","iteration":349,"ticket":"issue-706","reason":"other-engine: merge from ~/work/forger/.forger/worktrees/issue-706/plugins/forger"}
+{"event":"merged","at":"2026-12-12T10:22:12.791Z","iteration":349,"ticket":"issue-706","reason":null}
+{"event":"blocked_on_owner","at":"2026-12-12T10:22:25.095Z","iteration":349,"ticket":null,"reason":"issue-694 blocked by issue-693 (owner_review); issue-695 blocked by issue-694 (not_started); issue-696 blocked by issue-695 (not_started); issue-697 blocked by issue-696 (not_started)"}
+{"event":"owner_merged","at":"2026-12-12T10:26:35.635Z","iteration":0,"ticket":"spike-686-lightweight-decisions","reason":"PR #688"}
+{"event":"owner_merged","at":"2026-12-12T10:30:19.961Z","iteration":0,"ticket":"issue-693","reason":"PR #702"}
+{"event":"engine_started","at":"2026-12-12T10:32:43.450Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-12T10:33:15.068Z","iteration":350,"ticket":"issue-694","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T10:38:07.859Z","iteration":350,"ticket":"issue-694","reason":"merge: gh pr checks 714 2>&1 | grep -vc pass; bun plugins/forger/bin/work.ts rebase --ticket issue-694 --json | tail -1; gh pr merge 714 --squash --delete-branch 2>&1 | tail -2; gh issue view 694 --json state --jq .state"}
+{"event":"worker_denied","at":"2026-12-12T10:38:11.745Z","iteration":350,"ticket":"issue-694","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-694/plugins/forger"}
+{"event":"worker_denied","at":"2026-12-12T10:38:15.186Z","iteration":350,"ticket":"issue-694","reason":"other-engine: merge from ~/work/forger/.forger/worktrees/issue-694/plugins/forger"}
+{"event":"merged","at":"2026-12-12T10:39:18.515Z","iteration":350,"ticket":"issue-694","reason":null}
+{"event":"picked","at":"2026-12-12T10:39:38.428Z","iteration":351,"ticket":"issue-695","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T10:41:32.208Z","iteration":351,"ticket":"issue-695","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-695/plugins/forger"}
+{"event":"worker_denied","at":"2026-12-12T10:41:34.318Z","iteration":351,"ticket":"issue-695","reason":"other-engine: merge from ~/work/forger/.forger/worktrees/issue-695/plugins/forger"}
+{"event":"merged","at":"2026-12-12T10:44:10.924Z","iteration":351,"ticket":"issue-695","reason":null}
+{"event":"picked","at":"2026-12-12T10:44:28.782Z","iteration":352,"ticket":"issue-696","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T10:51:01.739Z","iteration":352,"ticket":"issue-696","reason":"merge: cd ~/work/forger/.forger/worktrees/issue-696; gh pr checks 717 --watch 2>&1 | tail -8; gh pr merge 717 --squash 2>&1 | tail -3"}
+{"event":"worker_denied","at":"2026-12-12T10:51:06.430Z","iteration":352,"ticket":"issue-696","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-696/plugins/forger"}
+{"event":"worker_denied","at":"2026-12-12T10:51:08.696Z","iteration":352,"ticket":"issue-696","reason":"other-engine: merge from ~/work/forger/.forger/worktrees/issue-696/plugins/forger"}
+{"event":"merged","at":"2026-12-12T10:53:22.558Z","iteration":352,"ticket":"issue-696","reason":null}
+{"event":"picked","at":"2026-12-12T10:53:40.626Z","iteration":353,"ticket":"issue-697","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T11:00:46.699Z","iteration":353,"ticket":"issue-697","reason":"merge: cd ~/work/forger/.forger/worktrees/issue-697; bun plugins/forger/bin/work.ts rebase --ticket issue-697 --json; gh pr merge 718 --squash --delete-branch 2>&1 | tail -3"}
+{"event":"picked","at":"2026-12-12T11:01:25.782Z","iteration":354,"ticket":"issue-697","reason":null,"commands":"engine"}
+{"event":"merged","at":"2026-12-12T11:03:02.631Z","iteration":354,"ticket":"issue-697","reason":null}
+{"event":"structure_review_filed","at":"2026-12-12T11:03:09.652Z","iteration":354,"ticket":null,"reason":"25 tickets merged since the last review (every_merged 25)"}
+{"event":"completed","at":"2026-12-12T11:03:18.089Z","iteration":354,"ticket":null,"reason":null}
+{"event":"sent_back","at":"2026-12-12T15:26:04.836Z","iteration":0,"ticket":"issue-704","reason":"PR #711: The owner replaced the mermaid chart with a drawn diagram. The two files are on this branch under assets/diagrams and must not be edited. Put them in the README under the heading 'How forger forges ahead' with a picture element for light and dark, remove the mermaid chart, and follow the updated ticket #704 for the text under the picture and the acceptance criteria.","head":"2b3f6e84e71a6b2ac93e5fa1a25c64a28676fc9f"}
+{"event":"engine_started","at":"2026-12-12T15:29:07.642Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-12T15:29:38.557Z","iteration":355,"ticket":"issue-704","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T15:32:21.370Z","iteration":355,"ticket":"issue-704","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-704/plugins/forger"}
+{"event":"owner_merged","at":"2026-12-12T15:40:34.642Z","iteration":0,"ticket":"accept-adr-0025","reason":"PR #716"}
+{"event":"owner_review","at":"2026-12-12T15:44:31.973Z","iteration":355,"ticket":"issue-704","reason":"PR #711"}
+{"event":"completed","at":"2026-12-12T15:44:54.926Z","iteration":355,"ticket":null,"reason":null}
+{"event":"owner_told","at":"2026-12-12T15:45:09.700Z","iteration":0,"ticket":"issue-704","reason":"PR #711 feat: README shows one picture of the path from a request to a merge, with the owner's decision points: https://github.com/diegoaltoworks/forger/pull/711","item":"owner_review"}
+{"event":"engine_started","at":"2026-12-12T15:55:10.483Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-12T15:55:37.778Z","iteration":356,"ticket":"issue-720","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T15:56:50.233Z","iteration":356,"ticket":"issue-720","reason":"leave-worktree: cd ~/work/forger; grep -n \"work.ts\" docs/getting-started.md | head -30; sed -n 1,50p docs/reference/commands.md; grep -n \"^#\" docs/reference/commands.md | head -40; grep -n -i \"role\" GLOSSARY.md | head"}
+{"event":"worker_denied","at":"2026-12-12T16:01:42.969Z","iteration":356,"ticket":"issue-720","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-720/plugins/forger"}
+{"event":"merged","at":"2026-12-12T16:03:57.901Z","iteration":356,"ticket":"issue-720","reason":null}
+{"event":"completed","at":"2026-12-12T16:04:11.671Z","iteration":356,"ticket":null,"reason":null}
+{"event":"sent_back","at":"2026-12-12T16:30:00.572Z","iteration":0,"ticket":"issue-704","reason":"PR #711: The owner revised the overview diagram (colour-coded tags) and added a commands diagram. All four files are on this branch under assets/diagrams and must not be edited. Follow the updated ticket #704: the overview stays in the README under 'How forger forges ahead', and the commands diagram goes at the top of docs/reference/commands.md. The checksums in the acceptance criteria are new.","head":"ded7de56be24e87dff2f35d25c7c7a120640d5bc"}
+{"event":"engine_started","at":"2026-12-12T16:34:35.900Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-12T16:35:07.027Z","iteration":357,"ticket":"issue-704","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T16:37:04.315Z","iteration":357,"ticket":"issue-704","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-704/plugins/forger"}
+{"event":"owner_review","at":"2026-12-12T16:39:45.292Z","iteration":357,"ticket":"issue-704","reason":"PR #711"}
+{"event":"completed","at":"2026-12-12T16:40:03.807Z","iteration":357,"ticket":null,"reason":null}
+{"event":"owner_told","at":"2026-12-12T16:45:26.682Z","iteration":0,"ticket":"issue-704","reason":"PR #711 feat: README shows one picture of the path from a request to a merge, with the owner's decision points: https://github.com/diegoaltoworks/forger/pull/711","item":"owner_review"}
+{"event":"sent_back","at":"2026-12-12T16:53:30.109Z","iteration":0,"ticket":"issue-704","reason":"PR #711: The owner revised the commands diagram and added an events diagram. All six files are on this branch under assets/diagrams and must not be edited. Follow the updated ticket #704: the commands diagram stays at the top of docs/reference/commands.md, and the events diagram goes under the opening paragraph of docs/04-supervising.md. The checksums in the acceptance criteria are new.","head":"cb14d188909965487411cd3a6a4df7c5e310298a"}
+{"event":"engine_started","at":"2026-12-12T16:55:26.080Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-12T16:56:03.073Z","iteration":358,"ticket":"issue-704","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T16:56:21.646Z","iteration":358,"ticket":"issue-704","reason":"leave-worktree: cd ../; pwd; grep -n \"diagrams\" README.md docs/reference/commands.md docs/04-supervising.md; sed -n 1,22p docs/reference/commands.md; echo ----; sed -n 1,16p docs/04-supervising.md"}
+{"event":"worker_denied","at":"2026-12-12T16:58:39.726Z","iteration":358,"ticket":"issue-704","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-704/plugins/forger"}
+{"event":"owner_review","at":"2026-12-12T17:01:03.533Z","iteration":358,"ticket":"issue-704","reason":"PR #711"}
+{"event":"completed","at":"2026-12-12T17:01:23.130Z","iteration":358,"ticket":null,"reason":null}
+{"event":"sent_back","at":"2026-12-12T17:02:12.185Z","iteration":0,"ticket":"issue-704","reason":"PR #711: The owner dropped the overview diagram and named the two that remain Forger Commands and Forger Events. The four files are on this branch under assets/diagrams and must not be edited; the overview files are deleted. Follow the updated ticket #704: the README section 'How forger forges ahead' is replaced by two sections, 'Forger Commands' and 'Forger Events', and that heading goes from the section list, ABOUT.md and the README test. The checksums in the acceptance criteria are new.","head":"f152859b85a05de53a07621e4c21e060178184a3"}
+{"event":"engine_started","at":"2026-12-12T17:06:47.570Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-12T17:07:16.594Z","iteration":359,"ticket":"issue-704","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T17:10:58.221Z","iteration":359,"ticket":"issue-704","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-704/plugins/forger"}
+{"event":"owner_review","at":"2026-12-12T17:13:55.873Z","iteration":359,"ticket":"issue-704","reason":"PR #711"}
+{"event":"completed","at":"2026-12-12T17:14:14.204Z","iteration":359,"ticket":null,"reason":null}
+{"event":"owner_merged","at":"2026-12-12T17:14:14.774Z","iteration":0,"ticket":"spike-722","reason":"PR #723"}
+{"event":"owner_told","at":"2026-12-12T17:19:37.872Z","iteration":0,"ticket":null,"reason":"the engine is not started again: the supervisor's limit of 3 starts with no merge between them is reached (supervise.max_restarts); find why nothing merges, then start the engine by hand","item":"restart_limit"}
+{"event":"owner_merged","at":"2026-12-12T17:20:41.529Z","iteration":0,"ticket":"issue-704","reason":"PR #711"}
+{"event":"picked","at":"2026-12-12T18:47:48.277Z","iteration":360,"ticket":"issue-724","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T18:50:25.406Z","iteration":360,"ticket":"issue-724","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-724/plugins/forger"}
+{"event":"owner_review","at":"2026-12-12T18:52:57.939Z","iteration":360,"ticket":"issue-724","reason":"PR #727"}
+{"event":"picked","at":"2026-12-12T18:53:23.082Z","iteration":361,"ticket":"issue-726","reason":null,"commands":"engine"}
+{"event":"sent_back","at":"2026-12-12T18:54:28.111Z","iteration":0,"ticket":"issue-724","reason":"PR #727: The skill fails at the tag it names: release v0.3.0 has no link command and no launcher (bun plugins/forger/bin/work.ts link errors there), so step 4 stops a real install. Follow the updated ticket #724: the skill must work at the named tag. When the engine does not know link, the skill says so, runs setup through the long path and tells the owner the launcher comes with a later release. Keep the rest as it is.","head":"bc14388dd5f1c49524b95f02ba3bde4798d72824"}
+{"event":"worker_denied","at":"2026-12-12T18:59:36.634Z","iteration":361,"ticket":"issue-726","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-726/plugins/forger"}
+{"event":"owner_review","at":"2026-12-12T19:02:03.526Z","iteration":361,"ticket":"issue-726","reason":"PR #728"}
+{"event":"picked","at":"2026-12-12T19:02:30.214Z","iteration":362,"ticket":"issue-724","reason":null,"commands":"engine"}
+{"event":"owner_merged","at":"2026-12-12T19:04:20.012Z","iteration":0,"ticket":"issue-726","reason":"PR #728"}
+{"event":"worker_denied","at":"2026-12-12T19:04:44.551Z","iteration":362,"ticket":"issue-724","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-724/plugins/forger"}
+{"event":"owner_review","at":"2026-12-12T19:17:16.629Z","iteration":362,"ticket":"issue-724","reason":"PR #727"}
+{"event":"blocked_on_owner","at":"2026-12-12T19:17:34.932Z","iteration":362,"ticket":null,"reason":"issue-725 blocked by issue-724 (owner_review)"}
+{"event":"owner_told","at":"2026-12-12T19:17:54.582Z","iteration":0,"ticket":"issue-724","reason":"PR #727 feat: npx skills add offers one forger skill that installs a working forger: https://github.com/diegoaltoworks/forger/pull/727","item":"owner_review"}
+{"event":"owner_merged","at":"2026-12-12T19:18:42.603Z","iteration":0,"ticket":"issue-724","reason":"PR #727"}
+{"event":"owner_told","at":"2026-12-12T19:22:55.572Z","iteration":0,"ticket":null,"reason":"the engine is not started again: the supervisor's limit of 3 starts with no merge between them is reached (supervise.max_restarts); find why nothing merges, then start the engine by hand","item":"restart_limit"}
+{"event":"picked","at":"2026-12-12T19:27:57.326Z","iteration":363,"ticket":"issue-725","reason":null,"commands":"engine"}
+{"event":"picked","at":"2026-12-12T19:34:26.994Z","iteration":364,"ticket":"issue-729","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T19:37:18.166Z","iteration":364,"ticket":"issue-729","reason":"other-engine: merge from ~/work/forger/.forger/worktrees/issue-729/plugins/forger"}
+{"event":"merged","at":"2026-12-12T19:40:13.924Z","iteration":364,"ticket":"issue-729","reason":null}
+{"event":"picked","at":"2026-12-12T19:40:32.939Z","iteration":365,"ticket":"issue-725","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T19:42:08.642Z","iteration":365,"ticket":"issue-725","reason":"merge: git push --force-with-lease origin feat/issue-725 2>&1 | tail -2; gh pr merge 730 --squash --delete-branch 2>&1 | tail -3; gh pr view 730 --json state"}
+{"event":"worker_denied","at":"2026-12-12T19:42:15.666Z","iteration":365,"ticket":"issue-725","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-725/plugins/forger"}
+{"event":"owner_review","at":"2026-12-12T19:44:54.079Z","iteration":365,"ticket":"issue-725","reason":"PR #730"}
+{"event":"completed","at":"2026-12-12T19:45:13.073Z","iteration":365,"ticket":null,"reason":null}
+{"event":"sent_back","at":"2026-12-12T19:45:29.066Z","iteration":0,"ticket":"issue-725","reason":"PR #730: Two statements in the harness blocks do not match skills/forger/SKILL.md. (1) In README.md and docs/reference/install.md the OpenCode, Codex and Copilot blocks show 'npx skills add diegoaltoworks/forger' followed directly by 'bun ~/.forger/engine/plugins/forger/bin/work.ts setup --harness <id>'. That folder exists only after a session has run the forger skill (its step 3 fetches it), so a reader who runs the two lines in order gets a missing file. The skill also runs setup itself. Say in each block that the reader asks the session to run the forger skill between the two, and that the setup line is only for running setup again by hand. (2) 'To update, run the forger skill again' is wrong in README.md, docs/getting-started.md and docs/reference/install.md: the skill keeps ~/.forger/engine when it is at the pinned tag and stops on any other tag, so running it again updates nothing. Describe the update the skill itself points at (the update command and the update guide), or the real steps for the fetched engine folder, and check the claim against the skill text. Keep the tests in step, and add an assertion that no page says running the skill again updates forger.","head":"3f1733faf7ef91a4bcf9802ba2a2f65d97e1123a"}
+{"event":"picked","at":"2026-12-12T19:48:48.408Z","iteration":366,"ticket":"issue-725","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T19:50:55.251Z","iteration":366,"ticket":"issue-725","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-725/plugins/forger"}
+{"event":"owner_review","at":"2026-12-12T19:53:11.673Z","iteration":366,"ticket":"issue-725","reason":"PR #730"}
+{"event":"completed","at":"2026-12-12T19:53:30.471Z","iteration":366,"ticket":null,"reason":null}
+{"event":"owner_merged","at":"2026-12-12T19:54:55.286Z","iteration":0,"ticket":"issue-725","reason":"PR #730"}
+{"event":"engine_started","at":"2026-12-12T20:21:19.934Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-12T20:21:50.844Z","iteration":367,"ticket":"issue-732","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T20:26:12.448Z","iteration":367,"ticket":"issue-732","reason":"merge: gh pr merge 747 --squash --delete-branch 2>&1 | tail -2; gh pr view 747 --json state -q .state"}
+{"event":"worker_denied","at":"2026-12-12T20:26:16.033Z","iteration":367,"ticket":"issue-732","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-732/plugins/forger"}
+{"event":"worker_denied","at":"2026-12-12T20:26:19.232Z","iteration":367,"ticket":"issue-732","reason":"other-engine: merge from ~/work/forger/.forger/worktrees/issue-732/plugins/forger"}
+{"event":"merged","at":"2026-12-12T20:27:15.295Z","iteration":367,"ticket":"issue-732","reason":null}
+{"event":"picked","at":"2026-12-12T20:27:32.204Z","iteration":368,"ticket":"issue-733","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T20:29:40.762Z","iteration":368,"ticket":"issue-733","reason":"merge: gh pr merge 748 --squash --delete-branch 2>&1 | tail -3; gh pr view 748 --json state -q .state"}
+{"event":"worker_denied","at":"2026-12-12T20:29:44.376Z","iteration":368,"ticket":"issue-733","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-733/plugins/forger"}
+{"event":"worker_denied","at":"2026-12-12T20:29:46.515Z","iteration":368,"ticket":"issue-733","reason":"other-engine: merge from ~/work/forger/.forger/worktrees/issue-733/plugins/forger"}
+{"event":"merged","at":"2026-12-12T20:32:05.405Z","iteration":368,"ticket":"issue-733","reason":null}
+{"event":"picked","at":"2026-12-12T20:32:23.964Z","iteration":369,"ticket":"issue-734","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T20:34:38.733Z","iteration":369,"ticket":"issue-734","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-734/plugins/forger"}
+{"event":"merged","at":"2026-12-12T20:37:06.510Z","iteration":369,"ticket":"issue-734","reason":null}
+{"event":"picked","at":"2026-12-12T20:37:23.844Z","iteration":370,"ticket":"issue-735","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T20:39:30.406Z","iteration":370,"ticket":"issue-735","reason":"merge: bun plugins/forger/bin/work.ts rebase --ticket issue-735 --json; gh pr merge 750 --squash --auto 2>&1 | tail -2; gh pr checks 750 --watch 2>&1 | tail -5; gh pr view 750 --json state"}
+{"event":"worker_denied","at":"2026-12-12T20:39:36.457Z","iteration":370,"ticket":"issue-735","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-735/plugins/forger"}
+{"event":"merged","at":"2026-12-12T20:46:23.461Z","iteration":370,"ticket":"issue-735","reason":null}
+{"event":"picked","at":"2026-12-12T20:46:40.328Z","iteration":371,"ticket":"issue-736","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T20:49:12.587Z","iteration":371,"ticket":"issue-736","reason":"merge: bun plugins/forger/bin/work.ts rebase --ticket issue-736 --json | tail -2; git status -sb | head -3; gh pr merge 751 --squash --delete-branch 2>&1 | tail -3"}
+{"event":"worker_denied","at":"2026-12-12T20:49:17.019Z","iteration":371,"ticket":"issue-736","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-736/plugins/forger"}
+{"event":"merged","at":"2026-12-12T20:51:49.942Z","iteration":371,"ticket":"issue-736","reason":null}
+{"event":"picked","at":"2026-12-12T20:52:07.172Z","iteration":372,"ticket":"issue-737","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T21:00:20.759Z","iteration":372,"ticket":"issue-737","reason":"other-engine: merge from ~/work/forger/.forger/worktrees/issue-737/plugins/forger"}
+{"event":"merged","at":"2026-12-12T21:03:14.747Z","iteration":372,"ticket":"issue-737","reason":null}
+{"event":"picked","at":"2026-12-12T21:03:32.790Z","iteration":373,"ticket":"issue-738","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T21:08:16.565Z","iteration":373,"ticket":"issue-738","reason":"other-engine: merge from ~/work/forger/.forger/worktrees/issue-738/plugins/forger"}
+{"event":"merged","at":"2026-12-12T21:11:06.761Z","iteration":373,"ticket":"issue-738","reason":null}
+{"event":"picked","at":"2026-12-12T21:11:24.482Z","iteration":374,"ticket":"issue-739","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T21:13:46.660Z","iteration":374,"ticket":"issue-739","reason":"merge: bun plugins/forger/bin/work.ts rebase --ticket issue-739 --json; gh pr merge 754 --squash --delete-branch 2>&1 | tail -3; gh pr view 754 --json state -q .state"}
+{"event":"worker_denied","at":"2026-12-12T21:13:53.252Z","iteration":374,"ticket":"issue-739","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-739/plugins/forger"}
+{"event":"worker_denied","at":"2026-12-12T21:13:55.475Z","iteration":374,"ticket":"issue-739","reason":"other-engine: merge from ~/work/forger/.forger/worktrees/issue-739/plugins/forger"}
+{"event":"merged","at":"2026-12-12T21:16:27.130Z","iteration":374,"ticket":"issue-739","reason":null}
+{"event":"picked","at":"2026-12-12T21:16:44.527Z","iteration":375,"ticket":"issue-740","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T21:19:33.693Z","iteration":375,"ticket":"issue-740","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-740/plugins/forger"}
+{"event":"worker_denied","at":"2026-12-12T21:19:35.868Z","iteration":375,"ticket":"issue-740","reason":"other-engine: merge from ~/work/forger/.forger/worktrees/issue-740/plugins/forger"}
+{"event":"merged","at":"2026-12-12T21:21:52.963Z","iteration":375,"ticket":"issue-740","reason":null}
+{"event":"picked","at":"2026-12-12T21:22:12.886Z","iteration":376,"ticket":"issue-741","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T21:25:15.914Z","iteration":376,"ticket":"issue-741","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-741/plugins/forger"}
+{"event":"merged","at":"2026-12-12T21:27:43.130Z","iteration":376,"ticket":"issue-741","reason":null}
+{"event":"picked","at":"2026-12-12T21:27:59.113Z","iteration":377,"ticket":"issue-742","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T21:30:28.329Z","iteration":377,"ticket":"issue-742","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-742/plugins/forger"}
+{"event":"worker_denied","at":"2026-12-12T21:30:31.498Z","iteration":377,"ticket":"issue-742","reason":"other-engine: merge from ~/work/forger/.forger/worktrees/issue-742/plugins/forger"}
+{"event":"merged","at":"2026-12-12T21:32:53.078Z","iteration":377,"ticket":"issue-742","reason":null}
+{"event":"picked","at":"2026-12-12T21:33:11.444Z","iteration":378,"ticket":"issue-743","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T21:38:18.975Z","iteration":378,"ticket":"issue-743","reason":"merge: gh pr merge 758 --squash --delete-branch 2>&1 | tail -2; gh pr view 758 --json state -q .state"}
+{"event":"worker_denied","at":"2026-12-12T21:38:22.301Z","iteration":378,"ticket":"issue-743","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-743/plugins/forger"}
+{"event":"worker_denied","at":"2026-12-12T21:38:25.922Z","iteration":378,"ticket":"issue-743","reason":"other-engine: merge from ~/work/forger/.forger/worktrees/issue-743/plugins/forger"}
+{"event":"merged","at":"2026-12-12T21:39:16.985Z","iteration":378,"ticket":"issue-743","reason":null}
+{"event":"picked","at":"2026-12-12T21:39:33.312Z","iteration":379,"ticket":"issue-744","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T21:41:16.798Z","iteration":379,"ticket":"issue-744","reason":"merge: gh pr merge 759 --squash --delete-branch 2>&1 | tail -3; gh pr view 759 --json state -q .state"}
+{"event":"worker_denied","at":"2026-12-12T21:41:20.233Z","iteration":379,"ticket":"issue-744","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-744/plugins/forger"}
+{"event":"worker_denied","at":"2026-12-12T21:41:26.961Z","iteration":379,"ticket":"issue-744","reason":"other-engine: merge from ~/work/forger/.forger/worktrees/issue-744/plugins/forger"}
+{"event":"merged","at":"2026-12-12T21:43:35.283Z","iteration":379,"ticket":"issue-744","reason":null}
+{"event":"picked","at":"2026-12-12T21:43:52.387Z","iteration":380,"ticket":"issue-745","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T21:46:08.850Z","iteration":380,"ticket":"issue-745","reason":"merge: gh pr merge 760 --squash --delete-branch 2>&1 | tail -3; gh pr view 760 --json state -q .state"}
+{"event":"worker_denied","at":"2026-12-12T21:46:12.245Z","iteration":380,"ticket":"issue-745","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-745/plugins/forger"}
+{"event":"worker_denied","at":"2026-12-12T21:46:15.582Z","iteration":380,"ticket":"issue-745","reason":"other-engine: merge from ~/work/forger/.forger/worktrees/issue-745/plugins/forger"}
+{"event":"merged","at":"2026-12-12T21:48:35.226Z","iteration":380,"ticket":"issue-745","reason":null}
+{"event":"picked","at":"2026-12-12T21:48:53.271Z","iteration":381,"ticket":"issue-746","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T21:53:28.173Z","iteration":381,"ticket":"issue-746","reason":"other-engine: merge from ~/work/forger/.forger/worktrees/issue-746/plugins/forger"}
+{"event":"merged","at":"2026-12-12T21:56:19.298Z","iteration":381,"ticket":"issue-746","reason":null}
+{"event":"completed","at":"2026-12-12T21:56:31.423Z","iteration":381,"ticket":null,"reason":null}
+{"event":"engine_started","at":"2026-12-12T22:01:48.327Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-12T22:02:18.963Z","iteration":382,"ticket":"issue-762","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T22:04:31.894Z","iteration":382,"ticket":"issue-762","reason":"merge: bun plugins/forger/bin/work.ts rebase --ticket issue-762 --json 2>&1 | tail -1; gh pr merge 763 --squash 2>&1 | tail -3; gh pr view 763 --json state -q .state"}
+{"event":"worker_denied","at":"2026-12-12T22:04:37.888Z","iteration":382,"ticket":"issue-762","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-762/plugins/forger"}
+{"event":"worker_denied","at":"2026-12-12T22:04:41.528Z","iteration":382,"ticket":"issue-762","reason":"other-engine: merge from ~/work/forger/.forger/worktrees/issue-762/plugins/forger"}
+{"event":"merged","at":"2026-12-12T22:06:46.752Z","iteration":382,"ticket":"issue-762","reason":null}
+{"event":"completed","at":"2026-12-12T22:06:59.761Z","iteration":382,"ticket":null,"reason":null}
+{"event":"engine_started","at":"2026-12-12T23:22:27.135Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2026-12-12T23:22:55.854Z","iteration":383,"ticket":"issue-764","reason":null,"commands":"engine"}
+{"event":"worker_denied","at":"2026-12-12T23:28:03.270Z","iteration":383,"ticket":"issue-764","reason":"merge: bun plugins/forger/bin/work.ts rebase --ticket issue-764 --json 2>&1 | tail -1; gh pr merge 765 --squash --delete-branch 2>&1 | tail -3; gh pr view 765 --json state -q .state"}
+{"event":"worker_denied","at":"2026-12-12T23:28:06.714Z","iteration":383,"ticket":"issue-764","reason":"other-engine: verify from ~/work/forger/.forger/worktrees/issue-764/plugins/forger"}
+{"event":"worker_denied","at":"2026-12-12T23:28:08.712Z","iteration":383,"ticket":"issue-764","reason":"other-engine: merge from ~/work/forger/.forger/worktrees/issue-764/plugins/forger"}
+{"event":"merged","at":"2026-12-12T23:30:27.652Z","iteration":383,"ticket":"issue-764","reason":null}
+{"event":"completed","at":"2026-12-12T23:30:40.035Z","iteration":383,"ticket":null,"reason":null}
