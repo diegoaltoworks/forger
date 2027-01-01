@@ -93,6 +93,8 @@ describe('recorded events', () => {
     [['owner_told', 0, 'issue-9', 'why', at, {item: 'halt'}], '{"event":"owner_told","at":"2000-01-02T03:04:05.000Z","iteration":0,"ticket":"issue-9","reason":"why","item":"halt"}\n'],
     [['fix_round', 13, 'issue-9', 'PR #12: verify said block', at, {head: 'h1'}], '{"event":"fix_round","at":"2000-01-02T03:04:05.000Z","iteration":13,"ticket":"issue-9","reason":"PR #12: verify said block","head":"h1"}\n'],
     [['waiting_for_verify', 13, 'issue-9', 'PR #12', at, {head: 'h1'}], '{"event":"waiting_for_verify","at":"2000-01-02T03:04:05.000Z","iteration":13,"ticket":"issue-9","reason":"PR #12","head":"h1"}\n'],
+    [['spend_started', 14, 'issue-9', null, at, {run: 'r1', session: 's1', budget_usd: 18}], '{"event":"spend_started","at":"2000-01-02T03:04:05.000Z","iteration":14,"ticket":"issue-9","reason":null,"run":"r1","session":"s1","budget_usd":18}\n'],
+    [['spend_settled', 14, 'issue-9', null, at, {run: 'r1', cost_usd: null}], '{"event":"spend_settled","at":"2000-01-02T03:04:05.000Z","iteration":14,"ticket":"issue-9","reason":null,"run":"r1","cost_usd":null}\n'],
   ];
   test.each(cases)('%j is written as one fixed line', (args, line) => {
     expect(eventLine(terminalEvent(...args))).toBe(line);

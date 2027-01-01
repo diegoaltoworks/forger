@@ -74,3 +74,4 @@ export * from './split';
 export * from './verify-progress';
 export {copyRecord} from './verify';
 export {evidenceHolds} from './evidence-check';
+export {meterAgent, spentOn} from './spend';

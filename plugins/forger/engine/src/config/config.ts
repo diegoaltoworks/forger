@@ -75,6 +75,8 @@ export interface WorkloopConfig {
    */
   verify: {setup: string | null; ci_proves: CiProof[]; generated: string[]};
   limits: {
+    /** The most the loop's agent runs may cost in one UTC day, in USD; absent, there is no daily limit. */
+    dailyBudget?: number;
     timeoutMinutes: number;
     /** Seconds between SIGTERM and SIGKILL to the worker's process group on timeout. */
     killGraceSeconds: number;
@@ -460,6 +462,10 @@ export function mergeConfig(
   validateWorker(worker);
   const deps = {...base.deps, ...(user.deps ?? {})};
   validateDeps(deps);
+  const daily: unknown = user.limits?.dailyBudget;
+  if (daily !== undefined && !(typeof daily === 'number' && Number.isFinite(daily) && daily > 0)) {
+    throw new Error(`limits.dailyBudget must be a number of US dollars above 0, got ${JSON.stringify(daily)}`);
+  }
   const supervise = {...base.supervise, ...(user.supervise ?? {})};
   validateSupervise(supervise);
   const measures = {...base.measures, ...(user.measures ?? {})};

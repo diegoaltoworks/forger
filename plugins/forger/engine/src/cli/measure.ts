@@ -4,48 +4,15 @@ import {forgerPath, jiraSettingsOf, type WorkloopConfig} from '../config';
 import {jiraClosingTicket} from '../tracker';
 import {JOURNEYS_PATH, loadJourneysConfig} from '../checks';
 import {existsSync, readdirSync, readFileSync} from 'fs';
-import {homedir} from 'os';
 import {join} from 'path';
 
 import {parseAllEvents, parseEvents, loopRootOf, readAllVerdicts, readSchedule, verdictsHome, parseCommandLog, runCommandsFile, type CommandRun} from '../loop';
 import {LOCK_PATH, listOpinions, loadPacks, parseLock} from '../packs';
 import {computeNoneSections, computeOpinionFailures, formatNoneSections, formatOpinionFailures, sectionNames, type FailureRecord} from '../supervisor';
-import {buildComparisonReport, MixedCommandsError, DEFAULT_PRICES, mergePrices, sessionCostUsd, type PriceTable, type Measures, computeMeasures, diffReports, parseDiffRanges, parseReplacedRanges, picksToPrs, DEFAULT_REWORK_WINDOW, type MergedPr, type TrackerIssue, type ReworkInputs, type ComparisonReport, formatMeasures, parseBudgets, parseIterationLog, type CiRun, type IterationRecord, type OpinionFailures, computeCycleTime, type CycleTime, type Period} from '../supervisor';
+import {buildComparisonReport, MixedCommandsError, sessionCostUsd, type Measures, computeMeasures, diffReports, parseDiffRanges, parseReplacedRanges, picksToPrs, DEFAULT_REWORK_WINDOW, type MergedPr, type TrackerIssue, type ReworkInputs, type ComparisonReport, formatMeasures, parseBudgets, parseIterationLog, type CiRun, type IterationRecord, type OpinionFailures, computeCycleTime, type CycleTime, type Period} from '../supervisor';
 import type {Rung} from '../packs';
 import type {Command, CommandContext} from './command';
-
-/** The transcript a session left, searched under every project folder of the harness's config dir; null when there is none. */
-function readTranscript(sessionId: string): string | null {
-  const projects = join(process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), '.claude'), 'projects');
-  if (!existsSync(projects)) return null;
-  for (const dir of readdirSync(projects)) {
-    const file = join(projects, dir, `${sessionId}.jsonl`);
-    if (existsSync(file)) return readFileSync(file, 'utf-8');
-  }
-  // The work log of older runs holds only the first characters of the id.
-  if (sessionId.length >= 8) {
-    for (const dir of readdirSync(projects)) {
-      const found = readdirSync(join(projects, dir)).filter(f => f.startsWith(sessionId) && f.endsWith('.jsonl'));
-      const [only] = found;
-      if (found.length === 1 && only !== undefined) return readFileSync(join(projects, dir, only), 'utf-8');
-    }
-  }
-  return null;
-}
-
-function readPrices(projectRoot: string): PriceTable {
-  const file = join(projectRoot, '.forger/prices.json');
-  if (!existsSync(file)) return DEFAULT_PRICES;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(readFileSync(file, 'utf-8'));
-  } catch {
-    throw new Error('.forger/prices.json is not valid JSON');
-  }
-  const merged = mergePrices(DEFAULT_PRICES, parsed);
-  if (merged === null) throw new Error('.forger/prices.json must map a model name to {input, output, cache_read, cache_write} dollars per million tokens');
-  return merged;
-}
+import {readPrices, readTranscript} from './spend';
 
 interface GhPr {
   number: number;

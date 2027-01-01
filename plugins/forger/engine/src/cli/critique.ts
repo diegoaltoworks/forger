@@ -2,6 +2,7 @@ import {existsSync, readFileSync} from 'fs';
 import {dirname, join} from 'path';
 import {randomUUID} from 'crypto';
 
+import {countedAgent} from './spend';
 import {agentFor, execCapture, findHarness, sandboxFor, sandboxSite} from '../adapters';
 import {resolveModel, forgerPath} from '../config';
 import {critiquePr, DEFAULT_THRESHOLD, isSeverity, type CritiqueResult} from '../critique';
@@ -54,7 +55,7 @@ export const critique: Command = {
       const tracker = ctx.tracker();
       const result = await critiquePr(
         ctx.run(),
-        ctx.deps.agent ?? agentFor(findHarness(config.harness), config.model_prices, sandboxFor(config.sandbox, execCapture(ctx.projectRoot), sandboxSite(config, ctx.projectRoot, ctx.pluginRoot))),
+        countedAgent(ctx, ctx.deps.agent ?? agentFor(findHarness(config.harness), config.model_prices, sandboxFor(config.sandbox, execCapture(ctx.projectRoot), sandboxSite(config, ctx.projectRoot, ctx.pluginRoot)))),
         {ticketText: n => tracker.facts(n).body, fileTicket: (title, body) => tracker.apply({kind: 'file', title, body, labels: filedLabels(tracker.queue, config.tracker.label)}).trim()},
         {
           pr,

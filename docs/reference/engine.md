@@ -164,6 +164,7 @@ The engine appends one JSON line for each event to the file at `paths.events`, o
 | `owner_merged` | mid-run | `merge` run outside a worker merged a pull request. |
 | `sent_back` | mid-run | `send-back` returned a pull request to the loop. |
 | `approved` | mid-run | `approve` recorded the owner's approval ahead of time. |
+| `daily_limit` | mid-run | The [daily limit](#the-daily-spending-limit) held a run back, the first time on a UTC day. |
 | `picked` | recorded | The engine picked a ticket. |
 | `approval_asked` | recorded | Someone asked who may do an action. |
 | `halt_cleared` | recorded | A person cleared a halt. |
@@ -189,6 +190,30 @@ The engine appends one JSON line for each event to the file at `paths.events`, o
 | `owner_told` | recorded | The supervisor told the owner an item. |
 | `waiting_for_verify` | recorded | A run ended with its pull request pushed and not failing. |
 | `fix_round` | recorded | The engine refused a pull request, which a later run fixes. |
+| `spend_started` | recorded | An agent run started under a daily limit; it carries the budget. |
+| `spend_settled` | recorded | That run ended; it carries the cost, or null when it is not known. |
+
+## The daily spending limit
+
+`limits.dailyBudget` is the most the agent runs of one loop may cost in a UTC
+day, in USD. It has no default: without it the engine counts nothing and holds
+nothing back.
+
+Each worker, verify and critique run counts, including a `verify` you run
+yourself. The engine records the run's budget when it starts and its cost when
+it ends. The cost is what the harness reports, or else what the session
+transcripts show at the prices of `measure`. A run with no known cost counts at
+its full budget, and so does a run that is still going. A run counts on the day
+it started. A sandbox whose transcripts stay in its container leaves a
+Claude Code run with no known cost.
+
+Before a pick, the engine adds up the day. If the next worker's budget does not
+fit, it starts nothing and records `daily_limit`. This is not a failure and not
+a halt. A `--continuous` run waits for the next UTC day and continues. A counted
+run ends, and the next `run` after the day changes starts work. The limit is
+checked only before a pick, so the verify and critique runs of a ticket already
+started can take the day past it. A budget larger than the whole limit never
+fits.
 
 ## Who may start work from an issue
 

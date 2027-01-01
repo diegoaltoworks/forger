@@ -65,6 +65,10 @@ Each key of `limits`. A key you leave out keeps its default. Mind the units: the
 | `engineChangedWaitSeconds` | seconds | `180` | How long `verify` and `merge` wait for the engine's uncommitted changes to go before they refuse. |
 | `networkGitTimeoutSeconds` | seconds | `120` | How long a git command that talks to a remote (`fetch`, `ls-remote`, `push`, `pull`, `clone`) may run. Past it, the command and its processes are ended and it is tried once more, then it counts as failed. Other git commands have no limit. |
 
+`limits.dailyBudget` has no default. It is the most the agent runs may cost in one
+UTC day, in USD. At the limit the engine starts no new ticket until the next day;
+see [the daily spending limit](engine.md#the-daily-spending-limit).
+
 ## Budgets
 
 `.forger/budgets.json` holds `budgets`, a list that `check budgets` reads.
