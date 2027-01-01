@@ -5,7 +5,7 @@ import {join} from 'path';
 
 import type {CommandRunner} from '../../ports';
 import {BudgetsConfigError, parseBudgetBaseline, parseBudgets} from './budgets';
-import {runBudgetsCheck, updateBudgetsBaseline} from './run';
+import {runBudgetsCheck, runBudgetsReport, updateBudgetsBaseline} from './run';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -121,5 +121,111 @@ describe('parsing', () => {
     expect(() => parseBudgetBaseline('{"x": "1"}')).toThrow('must be a number');
     expect(() => parseBudgets('nope')).toThrow('not valid JSON');
     expect(() => parseBudgets('{}')).toThrow('"budgets"');
+  });
+});
+
+describe('budget sets', () => {
+  const set = {name: 'trips', members: 'list-entries', command: 'count-trips', direction: 'down'};
+  const recorded = {'trips/a': 5, 'trips/b': 5, 'trips/total': 10};
+  const measured = (members: string, lines: string) => shell({'list-entries': {out: members}, 'count-trips': {out: lines}});
+  const written = (root: string) => JSON.parse(readFileSync(join(root, '.forger/budgets-baseline.json'), 'utf-8'));
+  const check = (baseline: object | null, members: string, lines: string) => runBudgetsCheck(repo([set], baseline), measured(members, lines));
+
+  test('a set member worse than its recorded number is a finding with the key and both numbers', () => {
+    const {findings} = check(recorded, 'a\nb', 'a 7\nb 3');
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.detail).toContain('"trips/a" is 7, above its recorded 5');
+  });
+
+  test('a member listed by members and missing from the measure output is a finding', () => {
+    const {findings} = check(recorded, 'a\nb\nGET /users', 'a 5\nb 5');
+    expect(findings.map(f => f.rule)).toEqual(['budget-member-unmeasured']);
+    expect(findings[0]?.detail).toContain('GET /users');
+  });
+
+  test('a new measured member with no recorded number is a gap', () => {
+    const {gaps} = check(recorded, 'a\nb\nGET /users', 'a 5\nb 5\nGET /users 2');
+    expect(gaps).toHaveLength(1);
+    expect(gaps[0]?.modality).toBe('SHOULD');
+    expect(gaps[0]?.detail).toContain('"trips/GET /users" has no recorded number');
+    expect(gaps[0]?.detail).toContain('--update');
+  });
+
+  test('update drops a recorded member that members no longer lists and reports it', () => {
+    const root = repo([set], recorded);
+    const update = updateBudgetsBaseline(root, measured('a', 'a 5'));
+    expect(update.removed).toEqual(['trips/b']);
+    expect(update.refused).toEqual([]);
+    expect(written(root)).toEqual({'trips/a': 5, 'trips/total': 5});
+  });
+
+  test('removing a member is not worse when larger is better', () => {
+    const up = {...set, direction: 'up'};
+    expect(runBudgetsCheck(repo([up], recorded), measured('a', 'a 5')).findings).toEqual([]);
+    const root = repo([up], recorded);
+    const update = updateBudgetsBaseline(root, measured('a', 'a 4'));
+    expect(update.refused).toHaveLength(2);
+    expect(written(root)).toEqual({'trips/a': 5, 'trips/total': 5});
+  });
+
+  test('a set total worse than its recorded total is a finding while every member holds', () => {
+    const {findings} = check(recorded, 'a\nb\nc', 'a 5\nb 5\nc 2');
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.detail).toContain('"trips/total" is 12, above its recorded 10');
+  });
+
+  test('update records members and total, and never a worse one', () => {
+    const fresh = repo([set]);
+    expect(updateBudgetsBaseline(fresh, measured('a\nb', 'a 2\nb 3')).moved).toEqual(['trips/a', 'trips/b', 'trips/total']);
+    expect(written(fresh)).toEqual({'trips/a': 2, 'trips/b': 3, 'trips/total': 5});
+    const root = repo([set], recorded);
+    expect(updateBudgetsBaseline(root, measured('a\nb\nc', 'a 6\nb 5\nc 1')).refused).toHaveLength(2);
+    expect(written(root)).toEqual({...recorded, 'trips/c': 1});
+  });
+
+  test('an unmeasured member leaves the total unjudged and unrecorded', () => {
+    const root = repo([set], recorded);
+    const update = updateBudgetsBaseline(root, measured('a\nb', 'a 1'));
+    expect(update.refused).toHaveLength(1);
+    expect(written(root)).toEqual({...recorded, 'trips/a': 1});
+  });
+
+  test('a measure line that is not a key and a number is a finding', () => {
+    for (const line of ['warming up', '7', 'a 5']) {
+      const {findings} = check(recorded, 'a\nb', `a 5\nb 5\n${line}`);
+      expect(findings.map(f => f.rule)).toEqual(['budget-unmeasurable']);
+      expect(findings[0]?.detail).toContain(line);
+    }
+    expect(updateBudgetsBaseline(repo([set], recorded), measured('a\nb', 'a 5\nb 5\noops')).refused[0]).toContain('oops');
+  });
+
+  test('a members command that fails, lists nothing or lists "total" is a finding', () => {
+    for (const out of [{out: '', code: 1}, {out: ''}, {out: 'total'}]) {
+      const root = repo([set], recorded);
+      const run = shell({'list-entries': out, 'count-trips': {out: 'a 5'}});
+      expect(runBudgetsCheck(root, run).findings.map(f => f.rule)).toEqual(['budget-unmeasurable']);
+      expect(updateBudgetsBaseline(root, run).removed).toEqual([]);
+    }
+  });
+
+  test('the report gives each member its number', () => {
+    const root = repo([set, b('bundle', 'size')], recorded);
+    const run = shell({'list-entries': {out: 'a\nb'}, 'count-trips': {out: 'a 5'}, size: {out: '9'}});
+    expect(runBudgetsReport(root, run).budgets).toEqual([
+      {name: 'trips', members: {a: 5, b: null}, total: null},
+      {name: 'bundle', value: 9},
+    ]);
+  });
+
+  test('a single-number budget is judged as before', () => {
+    const {findings, gaps} = check(null, 'a', 'a 1');
+    expect([findings, gaps.length]).toEqual([[], 2]);
+    const single = runBudgetsCheck(repo([b('bundle', 'size')], {bundle: 100}), shell({size: {out: '120'}}));
+    expect(single.findings[0]?.detail).toBe('budget "bundle" is 120, above its recorded 100 (down is better)');
+  });
+
+  test('a budget may not take a name a set records under', () => {
+    expect(() => parseBudgets(JSON.stringify({budgets: [set, b('trips/a', 'c')]}))).toThrow('takes a name');
+    expect(() => parseBudgets(JSON.stringify({budgets: [{...set, members: 3}]}))).toThrow('"members"');
   });
 });

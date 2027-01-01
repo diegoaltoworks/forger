@@ -1,3 +1,9 @@
 {
-  "budgets": []
+  "budgets": [],
+  "example_set": {
+    "name": "database round trips",
+    "members": "node scripts/list-entry-points.js",
+    "command": "node scripts/count-round-trips.js",
+    "direction": "down"
+  }
 }
