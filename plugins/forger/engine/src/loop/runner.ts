@@ -84,6 +84,10 @@ export interface RunnerDeps {
   exit?: (code: number) => void;
   /** Clock and wait, injectable so a rate-limit wait runs in a test without waiting. */
   now?: () => number;
+  /** Calls a handler every `ms` until the returned function is called; defaults to `setInterval`. */
+  repeat?: (handler: () => void, ms: number) => () => void;
+  /** Where the log lines, the status and the watch display are written; the console when absent. */
+  terminal?: Terminal | undefined;
   /** The `halted` label on the pinned loop issue; omitted when the tracker is not GitHub. */
   haltTracker?: TrackerHalt | undefined;
   sleep?: ((ms: number) => Promise<void>) | undefined;
@@ -98,6 +102,18 @@ export interface RunnerDeps {
   /** The clock a run's phases are timed on; absent, the system's. */
   clock?: PhaseClock | undefined;
 }
+
+export interface Terminal {
+  write: (text: string) => void;
+  clear: () => void;
+}
+
+const consoleTerminal: Terminal = {write: text => console.log(text), clear: () => console.clear()};
+
+const repeatEvery = (handler: () => void, ms: number): (() => void) => {
+  const timer = setInterval(handler, ms);
+  return () => clearInterval(timer);
+};
 
 /** How often a parallel loop looks for a finished worker or a HALT when none has finished. */
 const PARALLEL_POLL_MS = 1000;
@@ -161,7 +177,9 @@ export class AutomationRunner {
   private pluginRoot: string | undefined;
   /** The terminal event that ended the run without an answer from the tracker or the lease; null when the run ended on its own. */
   endedBy: TerminalEventKind | null = null;
-  private leaseTimer: ReturnType<typeof setInterval> | undefined;
+  private stopLeaseTimer: (() => void) | undefined;
+  private repeat: (handler: () => void, ms: number) => () => void;
+  private terminal: Terminal;
   private released = false;
   private onSignal: (signal: 'SIGTERM' | 'SIGINT', handler: () => void) => void;
   private exit: (code: number) => void;
@@ -173,7 +191,9 @@ export class AutomationRunner {
     deps: RunnerDeps
   ) {
     const p = (rel: string): string => join(projectRoot, rel);
-    this.logger = new Logger(p(config.paths.log));
+    this.terminal = deps.terminal ?? consoleTerminal;
+    this.repeat = deps.repeat ?? repeatEvery;
+    this.logger = new Logger(p(config.paths.log), line => this.terminal.write(line));
     this.stateStore = deps.stateStore;
     this.store = new LoopStore(this.stateStore, p(config.paths.halt), deps.haltTracker ?? null);
     this.outputDir = p(config.paths.output);
@@ -317,7 +337,7 @@ export class AutomationRunner {
   }
 
   private emit(kind: EventKind, iteration: number, ticket: string | null, reason: string | null, extra: EventExtra = {}): void {
-    const now = new Date();
+    const now = new Date(this.now());
     this.stateStore.appendEvent(eventLine(terminalEvent(kind, iteration, ticket, reason, now, extra)), now);
   }
 
@@ -553,7 +573,7 @@ export class AutomationRunner {
     if (this.leaseSettings) {
       // A long iteration outlives the TTL, so the lease is renewed on a timer as well.
       const every = Math.max(1000, (this.leaseSettings.ttlSeconds * 1000) / 3);
-      this.leaseTimer = setInterval(() => {
+      this.stopLeaseTimer = this.repeat(() => {
         if (this.leaseLost) return;
         const claim = this.tryClaim();
         if (!claim.ok && claim.reason === 'held') {
@@ -635,7 +655,7 @@ export class AutomationRunner {
   private releaseHeld(): void {
     if (this.released) return;
     this.released = true;
-    clearInterval(this.leaseTimer);
+    this.stopLeaseTimer?.();
     if (this.leaseSettings && !this.leaseLost) this.stateStore.releaseLease(this.leaseSettings.self);
     this.lock.release();
   }
@@ -1050,32 +1070,32 @@ export class AutomationRunner {
       ].join('\n');
 
     const refresh = () => {
-      console.clear();
+      this.terminal.clear();
       const state = this.store.load();
-      console.log(format(state));
+      this.terminal.write(format(state));
       if (state.last_error) {
-        console.log(`\n${colors.red}Last error: ${state.last_error}${colors.reset}`);
+        this.terminal.write(`\n${colors.red}Last error: ${state.last_error}${colors.reset}`);
       }
       if (state.completed_tasks.length > 0) {
-        console.log(`\n${colors.green}Completed tasks:${colors.reset}`);
-        for (const t of state.completed_tasks) console.log(`  - ${t}`);
+        this.terminal.write(`\n${colors.green}Completed tasks:${colors.reset}`);
+        for (const t of state.completed_tasks) this.terminal.write(`  - ${t}`);
       }
-      console.log('\nPress Ctrl+C to exit');
+      this.terminal.write('\nPress Ctrl+C to exit');
     };
 
     let redraws = 0;
     const tick = () => {
       const unread = this.watchRefresh(++redraws);
       refresh();
-      if (unread) console.log(`${colors.yellow}Backlog not refreshed: ${unread}${colors.reset}`);
+      if (unread) this.terminal.write(`${colors.yellow}Backlog not refreshed: ${unread}${colors.reset}`);
     };
 
     refresh();
-    const interval = setInterval(tick, 2000);
-    process.on('SIGINT', () => {
-      clearInterval(interval);
-      console.log('\nExiting watch mode');
-      process.exit(0);
+    const stop = this.repeat(tick, 2000);
+    this.onSignal('SIGINT', () => {
+      stop();
+      this.terminal.write('\nExiting watch mode');
+      this.exit(0);
     });
     await new Promise(() => {});
   }
@@ -1113,34 +1133,34 @@ export class AutomationRunner {
     const halted = this.store.isHalted() || state.status === 'halted';
     const maxStall = this.config.limits.maxStallIterations;
 
-    console.log('\n=== Automation Status ===');
-    if (halted) console.log(`${colors.red}*** HALTED ***${colors.reset}`);
+    this.terminal.write('\n=== Automation Status ===');
+    if (halted) this.terminal.write(`${colors.red}*** HALTED ***${colors.reset}`);
     const holder = this.lock.holder();
     const live = this.lock.liveHolder() !== null;
-    console.log(`Runner: ${holder === null ? 'none' : `pid ${holder} (${live ? 'alive' : 'dead'})`}`);
-    console.log(`Status: ${state.status}${state.status === 'running' && !live ? ' (no runner is alive)' : ''}`);
-    console.log(`Iteration: ${state.iteration}`);
-    console.log(`Completed: ${state.completed_iterations}`);
-    console.log(`Failed: ${state.failed_iterations}`);
-    console.log(`Consecutive failures: ${state.consecutive_failures}`);
-    console.log(`Stall count: ${state.stall_count || 0}/${maxStall}`);
-    console.log(`Remaining tasks: ${remaining} (${this.getWorkableCount()} workable now)`);
-    console.log(`Next task: ${this.getNextTaskName() || 'none'}`);
+    this.terminal.write(`Runner: ${holder === null ? 'none' : `pid ${holder} (${live ? 'alive' : 'dead'})`}`);
+    this.terminal.write(`Status: ${state.status}${state.status === 'running' && !live ? ' (no runner is alive)' : ''}`);
+    this.terminal.write(`Iteration: ${state.iteration}`);
+    this.terminal.write(`Completed: ${state.completed_iterations}`);
+    this.terminal.write(`Failed: ${state.failed_iterations}`);
+    this.terminal.write(`Consecutive failures: ${state.consecutive_failures}`);
+    this.terminal.write(`Stall count: ${state.stall_count || 0}/${maxStall}`);
+    this.terminal.write(`Remaining tasks: ${remaining} (${this.getWorkableCount()} workable now)`);
+    this.terminal.write(`Next task: ${this.getNextTaskName() || 'none'}`);
     for (const run of state.in_flight) {
       const stale = run.pid !== null && !this.isAliveFn(run.pid);
-      console.log(`In flight: ${run.ticket ?? 'no ticket'} (pid ${run.pid ?? 'unknown'})${stale ? ' - stale: its pid is dead; run `orient` to close it out' : ''}`);
+      this.terminal.write(`In flight: ${run.ticket ?? 'no ticket'} (pid ${run.pid ?? 'unknown'})${stale ? ' - stale: its pid is dead; run `orient` to close it out' : ''}`);
     }
     for (const worker of this.statusReport().orphan_workers) {
-      console.log(`${colors.yellow}Worker with no engine: ${worker.ticket ?? 'no ticket'} (pid ${worker.pid}) - end it with \`${worker.end_with}\`${colors.reset}`);
+      this.terminal.write(`${colors.yellow}Worker with no engine: ${worker.ticket ?? 'no ticket'} (pid ${worker.pid}) - end it with \`${worker.end_with}\`${colors.reset}`);
     }
     if (state.last_error) {
-      console.log(`${colors.yellow}Last error: ${state.last_error}${colors.reset}`);
+      this.terminal.write(`${colors.yellow}Last error: ${state.last_error}${colors.reset}`);
     }
     if (state.completed_tasks.length > 0) {
-      console.log(`Completed tasks: ${state.completed_tasks.join(', ')}`);
+      this.terminal.write(`Completed tasks: ${state.completed_tasks.join(', ')}`);
     }
     if (halted) {
-      console.log(`\n${colors.yellow}To resume: run the runner with "resume"${colors.reset}`);
+      this.terminal.write(`\n${colors.yellow}To resume: run the runner with "resume"${colors.reset}`);
     }
   }
 }

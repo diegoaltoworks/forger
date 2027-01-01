@@ -38,3 +38,12 @@ describe('the restart guard', () => {
     expect(text).toContain(`${counted[2]!.at} (why): no end recorded`);
   });
 });
+
+describe('the restart limit and the other steps', () => {
+  test('a step that starts no engine is kept as it is', () => {
+    const events = [start(), start(), start()];
+    const [kept, queued] = limitRestarts([{step: 'recover'}, {step: 'restart'}], events, 3);
+    expect(kept).toEqual({step: 'recover'});
+    expect(queued).toMatchObject({step: 'queue', item: {kind: 'restart_limit'}});
+  });
+});
