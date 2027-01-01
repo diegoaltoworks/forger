@@ -152,6 +152,16 @@ as the reference and name its path in the `reuse` of every visual ticket.
 Prototype code is never merged into the product source: tickets rebuild it on
 the project's architecture.
 
+### Keep the design direction
+
+Only when the ui pack is installed (`.forger/ui.json` exists) and the owner
+picked a look, write the pick and their reasons into the design direction file:
+the file `direction` names in `.forger/ui.json`, or a new `DESIGN.md` that you
+then name there. Its shape is in the `ui` opinions (`.forger/opinions/ui.md`,
+"The design direction is written down"). Take colour values from the pick and
+the token files. Later, when the owner corrects a look, add the correction and
+its reason only in the owner's words. Add no reason or rule of your own.
+
 ## 3. Grill until the plan is clear
 
 Run the interview in the `interview` slot, or yourself when it is `builtin`, in this shape:

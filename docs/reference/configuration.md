@@ -62,6 +62,10 @@ What each rule is for is in the pack's `structure.md`; see also [structure](../0
 | `file_length_indicator` | `{ source, tests }`, in lines, each a whole number of at least `1`. Default `300` and `600`. A longer file is a warning, never a failure. |
 | `file_length_exempt` | A list of `{ glob, reason }` for files that are rightly long; an entry with no reason is refused. Default none. |
 
+## UI
+
+`.forger/ui.json` comes with the ui pack. The [`ui` opinions](../../plugins/forger/packs/ui/files/ui.md) explain its keys. The optional `direction` names the design direction file, as a path inside the repository; `check ui` reads it for `ui.direction`, and the worker of a ticket labelled `ui` is told to read it.
+
 ## Credentials
 
 ```json

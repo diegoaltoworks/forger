@@ -1,14 +1,17 @@
 # checks/ui
 
 `check ui` finds a branch that changes UI files without updating their
-screenshots (`ui.evidence`), raw colour literals (`ui.tokens`) and drifted
-captures (`ui.baselines`). The `check a11y` audit (`ui.a11y`) runs axe on the
+screenshots (`ui.evidence`). It also finds raw colour literals (`ui.tokens`)
+and drifted captures (`ui.baselines`). It fails a design direction file that
+disagrees with the tokens or fails contrast (`ui.direction`).
+The `check a11y` audit (`ui.a11y`) runs axe on the
 served app, by name and in the umbrella `check`.
 
 ## Files
 
 - `ui.ts` - the rule over a parsed diff. Pure.
 - `tokens.ts` - finds colour literals in file contents, comments blanked. Pure.
+- `direction.ts` - `ui.direction`: reads DESIGN.md, compares its colours with the token files and computes the contrast of its text pairs. Pure.
 - `a11y.ts` - maps axe results to findings; serious and critical block. Pure.
 - `keyboard.ts` - maps a Tab walk to findings: a focus trap, an
   unreachable control, a focus that does not show. Pure.

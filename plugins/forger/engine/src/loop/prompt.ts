@@ -36,6 +36,17 @@ function deadlineLine(deadline: Date, graceSeconds: number): string {
   return `- Deadline: ${deadline.toISOString()} (also in the FORGER_DEADLINE environment variable). The engine signals you then and ends your process group ${graceSeconds}s later. Check it before any long wait, and push as soon as the gates are green. When it is near and your pull request is open with no failed check, end with <process>stop deadline</process> in place of a plain stop: the engine verifies and merges it.`;
 }
 
+/** Names the design direction file in the prompt of a `ui` ticket, so each worker reads it and guesses no look. */
+export function directionSection(direction: {path: string; headings: string[]} | null): string {
+  if (direction === null) return '';
+  const sections = direction.headings.length > 0 ? ` Its sections: ${direction.headings.join(', ')}.` : '';
+  return [
+    '## Design direction',
+    `- Read \`${direction.path}\` before you change a screen. It holds the colours, the type and the reasons for the look.${sections}`,
+    '- Do not add a correction or a reason of your own to it. It records only what the owner said, in the owner\'s words.',
+  ].join('\n');
+}
+
 export function buildPrompt(
   config: WorkloopConfig,
   iteration: number,

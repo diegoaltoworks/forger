@@ -67,6 +67,8 @@ export interface UiConfig {
   locales: Locale[];
   /** A branch that holds the screenshots; a PR body linking images on it is evidence, as files under docs/screenshots/ are. */
   screenshots_branch?: string;
+  /** The design direction file (DESIGN.md), from the repository root; `ui.direction` reads it. */
+  direction?: string;
   /** Seconds to wait for the app to answer. */
   ready_timeout: number;
   /** How far a capture may drift from its approved baseline before `check ui` fails. */
@@ -99,6 +101,12 @@ function strings(v: unknown, name: string): string[] {
 function text(v: unknown, name: string): string {
   if (typeof v !== 'string' || v.trim() === '') throw new UiConfigError(`"${name}" must be a non-empty string`);
   return v.trim();
+}
+
+function repositoryPath(v: unknown, name: string): string {
+  const path = text(v, name);
+  if (path.startsWith('/') || path.split('/').includes('..')) throw new UiConfigError(`"${name}" must be a path inside the repository`);
+  return path;
 }
 
 function viewport(v: unknown, i: number): Viewport {
@@ -250,6 +258,7 @@ export function parseUiConfig(raw: string): UiConfig {
     themes: themes as Theme[],
     locales,
     ...(o.screenshots_branch === undefined ? {} : {screenshots_branch: text(o.screenshots_branch, 'screenshots_branch')}),
+    ...(o.direction === undefined ? {} : {direction: repositoryPath(o.direction, 'direction')}),
     ready_timeout: timeout as number,
     tolerance: tolerance(o.tolerance),
     captures,

@@ -193,6 +193,43 @@ alpha forms - in a text file under `paths`, unless the file matches `tokens` in
 everywhere else. Comments are ignored. A deliberate exception is a waiver, in
 the open.
 
+## The design direction is written down (check: ui.direction)
+
+Tokens hold values and no reasons. Keep both in one optional file, in the
+[DESIGN.md](https://github.com/google-labs-code/design.md) format, and name it in
+`.forger/ui.json` with `"direction": "DESIGN.md"`:
+
+```markdown
+---
+colors:
+  ink: "#1a1c1e"
+  paper: "#ffffff"
+components:
+  card:
+    textColor: "{colors.ink}"
+    backgroundColor: "{colors.paper}"
+---
+
+## Colors
+
+Why the product looks this way.
+```
+
+Forger reads the colours, the type, the component colour pairs and the `##`
+headings. `check ui` then fails:
+
+- a colour whose value differs from the token of the same name in the files
+  named by `tokens`. CSS custom properties and SCSS variables are read, and
+  `onSurface`, `on-surface` and `--color-on-surface` are one name. When a theme
+  defines a token again, one matching definition is enough.
+- a component with `textColor` and `backgroundColor` below WCAG AA contrast:
+  4.5:1, or 3:1 when its `typography` is large.
+
+A colour with no token, or in a form that cannot be compared or computed, is a
+warning. So is a named file that is not there. The worker of a ticket labelled
+`ui` is told to read the file. The plan step writes the owner's pick there, and
+adds a correction only in the owner's words.
+
 ## Approved baselines (check: ui.baselines)
 
 The owner approves a state's screenshots once: `ui approve <state>` copies the
