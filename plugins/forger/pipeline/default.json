@@ -22,6 +22,7 @@
     {"id": "review", "command": "auto-ticket", "inputs": ["diff", "ticket"],
      "slots": [
        {"slot": "review", "contract": "review_findings"},
+       {"slot": "design_review", "contract": "review_findings", "when": {"packs_all": ["ui"], "screen": true}},
        {"slot": "ci_review", "contract": "review_findings", "when": {"packs_all": ["ci"], "paths_any": [".github/workflows", ".github/workflows/**", ".circleci", ".circleci/**"]}}
      ],
      "gate": "contract review_findings"},

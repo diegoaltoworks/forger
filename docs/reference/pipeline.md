@@ -38,7 +38,9 @@ outcome decision are drawn in [`docs/02-the-loop.md`](../02-the-loop.md).
 The stages and their order are a definition shipped with the plugin
 (`pipeline/default.json`): for each stage its command, inputs, slots (each with
 the contract name of its output, an optional `on` event and an optional `when`
-condition on the ticket's labels and knock-on paths) and the gate after it.
+condition on the ticket's labels, knock-on paths and the installed packs) and the
+gate after it. The `screen` condition holds when the ticket is labelled `ui`, or a
+knock-on or changed path matches `paths` in `.forger/ui.json`.
 `pipeline --json [--issue N] [--stage ID]` resolves it for a ticket against the
 `skills` mapping and what is installed, and gives the reason for every choice.
 

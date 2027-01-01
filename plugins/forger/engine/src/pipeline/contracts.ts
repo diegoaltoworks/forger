@@ -31,6 +31,7 @@ export const CONTRACT_FOR_SLOT: Readonly<Record<string, ContractName>> = {
   diagnose: 'diagnosis',
   review: 'review_findings',
   ci_review: 'review_findings',
+  design_review: 'review_findings',
   risk: 'risk_report',
   pr_body: 'pr_body',
   merge_conflicts: 'rebase_clean',
