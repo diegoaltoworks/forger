@@ -89,9 +89,8 @@ hold an owner approval that waits on an event: merge a pull request once it is
 green, close a report once its tickets merge, cut a release once the Backlog is
 done. With no such approval, attach none and read `work report`.
 
-Terminal events (completed, blocked_on_owner, halted, stalled, timed_out, too_many_failures,
-runner_gone, `unreachable`, `lease_held`, `stopped`) and mid-run ones (`worker_denied`, `recovered`, `waiting`, `owner_merged`, `approved`) are JSON lines in
-the file at `paths.events`. Do not tail the log, match a process name or build
+Terminal and mid-run events are JSON lines in the file at `paths.events`;
+[the events table](../../../docs/reference/engine.md#events) lists every one. Do not tail the log, match a process name or build
 a pipeline of your own.
 
 - To watch, run `work watch --repos <path>,<path>` in the background, one command for

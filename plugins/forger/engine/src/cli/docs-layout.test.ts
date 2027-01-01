@@ -3,6 +3,8 @@ import {readdirSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 
 import {splitFences} from '../checks';
+import {DEFAULT_CONFIG} from '../config';
+import {MIDRUN_EVENTS, RECORDED_EVENTS, TERMINAL_EVENTS} from '../loop';
 import {HARNESSES} from '../adapters';
 import {COMMANDS} from './registry';
 
@@ -352,4 +354,46 @@ describe('the moved README sections', () => {
 test('the release and tracker pages state their limits', () => {
   expect(read('docs/reference/release.md').replace(/\s+/g, ' ')).toContain('only at the first install');
   expect(read('docs/reference/tracker.md').replace(/\s+/g, ' ')).toContain('Jira does not prove an approval');
+});
+
+/** The cells of each table row of a text, code ticks removed; the header and rule rows are left out. */
+const tableRows = (text: string): string[][] =>
+  text
+    .split('\n')
+    .filter(l => l.startsWith('| `'))
+    .map(l => l.split('|').slice(1, -1).map(c => c.trim().replace(/^`|`$/g, '')));
+
+test('the events table lists every event the engine writes', () => {
+  const written = [
+    ...TERMINAL_EVENTS.map(e => [e, 'terminal']),
+    ...MIDRUN_EVENTS.map(e => [e, 'mid-run']),
+    ...RECORDED_EVENTS.map(e => [e, 'recorded']),
+  ];
+  const listed = tableRows(section(read('docs/reference/engine.md'), 'Events')).map(([name, kind]) => [name, kind]);
+  expect(listed.sort()).toEqual(written.sort());
+  for (const page of ['docs/reference/commands.md', 'docs/04-managing-the-loop.md', 'plugins/forger/commands/work.md']) {
+    expect([page, /engine\.md#events\)/.test(read(page))]).toEqual([page, true]);
+  }
+  expect(COMMANDS.find(c => c.name === 'events')?.help).toContain('docs/reference/engine.md#events');
+});
+
+test('the configuration page gives each limit its default', () => {
+  const rows = tableRows(section(read('docs/reference/configuration.md'), 'Limits'));
+  expect(Object.fromEntries(rows.map(([key, , value]) => [key, Number(value)]))).toEqual({...DEFAULT_CONFIG.limits});
+  const units: Record<string, RegExp> = {Minutes: /^minutes$/, Seconds: /^seconds$/, Other: /^(milliseconds|runs|refusals|picks|tickets)$/};
+  for (const [key = '', unit = ''] of rows) {
+    const kind = key.endsWith('Minutes') ? 'Minutes' : key.endsWith('Seconds') ? 'Seconds' : 'Other';
+    expect([key, units[kind]?.test(unit)]).toEqual([key, true]);
+  }
+});
+
+test('the glossary defines the words of the first run', () => {
+  const terms = [...read('GLOSSARY.md').matchAll(/^\*\*(.+?)\*\*:$/gm)].map(m => m[1]);
+  expect(terms).toEqual(expect.arrayContaining(['Gate', 'Halt', 'Verdict', 'Waiver', 'Baseline', 'Set-aside', 'Harness']));
+});
+
+test('the decision index lists every record', () => {
+  const records = readdirSync(join(REPO, 'docs/adr')).filter(f => /^\d.*\.md$/.test(f));
+  const linked = [...read('docs/adr/README.md').matchAll(/\]\((\d[^)]*\.md)\) \| /g)].map(m => m[1]);
+  expect(linked.sort()).toEqual(records.sort());
 });

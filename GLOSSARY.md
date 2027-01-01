@@ -71,6 +71,27 @@ A throwaway single-file concept built before tickets on creative work, so the ow
 **Critique**:
 A fresh-context look at a visual change against the owner's verbatim brief, after the ticket's own criteria have passed. On named dimensions it says which of the version before, or the approved frame for a new screen, and the version after is closer to the brief. A dimension that got worse, or a gap in a single version, is a finding phrased as a proposed ticket; findings above a threshold are filed, and a critique never blocks a merge.
 
+**Gate**:
+A command that must pass before work goes on, such as the project's `gates` command or an installed check.
+
+**Verdict**:
+The verifier's recorded judgement of each acceptance criterion on one pull request head.
+
+**Halt**:
+A stop of the whole loop that stays until it is cleared; the reason sits in the HALT file or on the tracker.
+
+**Set-aside**:
+A ticket the loop takes out of its picks and hands on, without halting.
+
+**Waiver**:
+A recorded exception to one opinion for one path, with the reason and who approved it, in `.forger/waivers.json`.
+
+**Baseline**:
+A committed record of what a check measured, which may get better and may not get worse.
+
+**Harness**:
+The program that runs a model session, its tools and its hooks; each one has an adapter.
+
 **Skill slot**:
 A named point where a model does judgement work, with a built-in forger step that an installed skill can replace through the `skills` section of the config.
 _Avoid_: hook (when meaning a skill slot), plugin point

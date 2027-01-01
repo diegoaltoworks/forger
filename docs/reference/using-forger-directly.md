@@ -31,7 +31,9 @@ When `FORGER_PLUGIN_ROOT` is set, the launcher runs the engine under that root, 
 
 [The commands reference](commands.md) lists every engine command with what it does. This page adds which of them change something.
 
-**Look at a loop with no session.** These read and change nothing: `status`, `watch`, `events`, `await-event`, `orient`, `desk`, `pipeline`, `skills`, `backlog`, `ticket`, `facts`, `packs`, `opinions`, `measure`, `contract`, `slice`, `intent` and `pr-body`. `version` prints which engine this is and where it runs from. `status` shows liveness, which engine and packs, any halt, the counters, the current ticket and the next pick; `watch` follows several loops. `report` changes only the marker of the report it printed, and `retro` writes the record or draft it is asked for.
+**Look at a loop with no session.** These read and change nothing: `status`, `watch`, `events`, `await-event`, `desk`, `pipeline`, `skills`, `backlog`, `ticket`, `facts`, `packs`, `opinions`, `measure`, `slice` and `intent`. `version` prints which engine this is and where it runs from. `status` shows liveness, which engine and packs, any halt, the counters, the current ticket and the next pick; `watch` follows several loops. `report` changes only the marker of the report it printed, and `retro` writes the record or draft it is asked for.
+
+**Read, and sometimes write.** `orient` settles the runs and the lock a dead engine left behind. `contract` checks a result and, with `--ticket`, records the attempt as an event. `pr-body` checks a body and, with `--fix`, adds a missing closing line to the file.
 
 **Answer the loop.** `approve`, `send-back`, `decide`, `resume`, `halt`, `reset` and `recover` record an answer or change the halt, so each changes the loop's state.
 
