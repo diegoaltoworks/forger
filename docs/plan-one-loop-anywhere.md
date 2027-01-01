@@ -13,7 +13,7 @@ The outcome of the spike [#942](https://github.com/diegoaltoworks/forger/issues/
 | Where an unattended engine runs | [A long-lived machine first](#3-where-it-runs). Add CI jobs for a repository that has little work. |
 | Who may write the state branch | [Only the engine's own identity](#4-secrets-and-sign-in). Do this before a verdict moves there. |
 | Which GitHub credential a worker gets | [A GitHub App installation token](#4-secrets-and-sign-in), with only the permissions a worker needs. |
-| The mission line | [Add the proposed line](#7-the-mission) to the product brief. |
+| The mission line | [Add the proposed line](#7-the-mission) to the product brief. The brief now holds it. |
 
 ## 1. The order
 
@@ -21,8 +21,8 @@ The outcome of the spike [#942](https://github.com/diegoaltoworks/forger/issues/
 |---|---|---|
 | 1. Trust | The worker starts its own verify and merge. Each later step takes the worker further from the owner's sight, so the engine must decide first. | [#813](https://github.com/diegoaltoworks/forger/issues/813) |
 | 2. Isolation | A worker on a shared or unattended host must not reach that host. The `docker` sandbox exists but no merged ticket proves it. | [#311](https://github.com/diegoaltoworks/forger/issues/311) |
-| 3. CI | It is the first host with nobody present. It needs trust for its merges and isolation for a pull request's code. | [#300](https://github.com/diegoaltoworks/forger/issues/300) |
-| 4. Many machines | CI shows which local files a second host cannot see. Remote workers need the same answer. | none |
+| 3. CI | It is the first host with nobody present. It needs trust for its merges and isolation for a pull request's code. | [#1054](https://github.com/diegoaltoworks/forger/issues/1054) |
+| 4. Many machines | CI shows which local files a second host cannot see. Remote workers need the same answer. | [#1051](https://github.com/diegoaltoworks/forger/issues/1051) |
 | 5. Many repositories | A campaign spreads a fault of any loop to every repository. It needs loops that are already safe to leave. | none; drafts in [its plan](plan-many-repositories.md) |
 
 What exists for the later steps:
@@ -78,7 +78,7 @@ The supervisor today is one long process beside the engine, on one disk.
 | A push that starts CI | Events from the job's `GITHUB_TOKEN` do not start runs, or wait for approval ([token](https://docs.github.com/en/actions/concepts/security/github_token)). Use an App token | Holds | Holds |
 | A Docker daemon for the `docker` sandbox | Present on the hosted Linux image; not proven with forger | Present | Fargate gives no privileged containers ([differences](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-tasks-services.html)), so each worker must be its own task |
 
-**Recommendation: a long-lived machine first.** It breaks none of these. CI comes next, with one scheduled job for the tick and one dispatched job for each ticket, as [#300](https://github.com/diegoaltoworks/forger/issues/300) plans. A container service needs the `remote` backend, so it comes last.
+**Recommendation: a long-lived machine first.** It breaks none of these. CI comes next, with one scheduled job for the tick and one dispatched job for each ticket. The CI tickets end at [#1054](https://github.com/diegoaltoworks/forger/issues/1054). A container service needs the `remote` backend, so it comes last.
 
 ## 4. Secrets and sign-in
 
@@ -95,7 +95,7 @@ Nobody is present to sign in, so each credential is made before the run and pass
 Two gaps matter when nobody watches:
 
 - A run lasts up to `limits.timeoutMinutes`, and a project can raise it past the life of an installation token. The engine then needs a way to give a running worker a new token, or must refuse the setting.
-- A worker's minted token is limited to the repository, but not in its permissions. It holds every permission of the App.
+- A worker's minted token is limited to the repository. It keeps the permissions of the App, except that it cannot administer the repository and can only read statuses and checks.
 
 ### What a stolen worker could do
 
@@ -103,7 +103,7 @@ Two gaps matter when nobody watches:
 - Read the repository, and push any branch that no rule protects.
 - Push the state branch: change the state, the events or the lease, and so stop or steal the loop.
 - Edit issues: add the intake label, or write text that reads as the owner's decision.
-- Post the `forger/verify` status, if its token has the permission to write statuses.
+- Post the `forger/verify` status, if it holds a personal access token with the permission to write statuses. A token minted from the App cannot.
 
 **Recommendations:**
 
@@ -144,11 +144,11 @@ Each step passes the same test, on the [sample repository](adr/0012-a-sample-pro
    - a change that loosens a guard;
    - an owner-review ticket with no word from the owner.
 
-The first draft below makes item 5 a command. Until then it is not a proof.
+`forger replay --refusals` ([#1046](https://github.com/diegoaltoworks/forger/issues/1046)) makes item 5 a command.
 
 ## 7. The mission
 
-A proposed line for `docs/product.md`, under "What they must be able to do". The owner decides. This spike does not edit the brief.
+This line is in the [product brief](product.md), under "What they must be able to do". The owner approved it.
 
 > Run the loop where they choose (their machine, CI, several machines, several repositories) with the same gates and the same refusals.
 
@@ -169,59 +169,12 @@ The "Out" section of the brief keeps hosted services for later. This line does n
 
 ## Drafted tickets
 
-Steps 1 to 3 have tickets. These are for many machines and many repositories, with the proof that every step uses. File them after #813 merges. The [campaign plan](plan-many-repositories.md#drafted-tickets) already drafts the build of step 5, so only its proof is here.
+Two drafts of this plan are filed:
 
-### The bad merges are replayed and each is refused
-Priority: P1
-Phase: enforcement
+- The bad merges are replayed and each is refused: [#1046](https://github.com/diegoaltoworks/forger/issues/1046).
+- A second host can trust a verdict: [#1051](https://github.com/diegoaltoworks/forger/issues/1051).
 
-#### Problem
-
-Each step claims the same guarantees, and no command offers a bad merge to a loop to show that it is refused.
-
-#### What to build
-
-`forger replay --refusals [--json]`. It builds each bad merge of section 6 as data and asks the merge decision for its answer. It fails when one is accepted. The cases and the judgement are pure, in `plugins/forger/engine/src/replay/refusals.ts`, with tests in `plugins/forger/engine/src/replay/refusals.test.ts`.
-
-#### Acceptance
-
-- [ ] The test `each bad merge is refused` in `plugins/forger/engine/src/replay/refusals.test.ts` passes
-- [ ] The test `an accepted bad merge fails the replay` in `plugins/forger/engine/src/replay/refusals.test.ts` passes
-- [ ] `bun run check` in `plugins/forger/engine` exits 0
-
-#### Knock-on
-
-The command registry, the command reference and the sample repository's proof steps.
-
-#### Blocked by
-
-none
-
-### A second host can trust a verdict
-Priority: P2
-Phase: expand
-
-#### Problem
-
-A verdict is a file on one disk. A new CI job or another machine cannot read it, and a branch that a worker can push cannot hold it safely.
-
-#### What to build
-
-Store each verdict on the state branch, with the head commit that it judged. `merge` accepts it only when the branch is protected so that only the engine's identity can push it; otherwise the engine verifies again. The decision is pure, in `plugins/forger/engine/src/loop/verdict-trust.ts`, with tests in `plugins/forger/engine/src/loop/verdict-trust.test.ts`. The safety reference says how to protect the branch.
-
-#### Acceptance
-
-- [ ] The test `a verdict on an unprotected branch is verified again` in `plugins/forger/engine/src/loop/verdict-trust.test.ts` passes
-- [ ] The test `a verdict for an older head is refused` in `plugins/forger/engine/src/loop/verdict-trust.test.ts` passes
-- [ ] `bun run check` in `plugins/forger/engine` exits 0
-
-#### Knock-on
-
-The state store port and both its adapters, the home of each forger file, `setup` and the safety reference.
-
-#### Blocked by
-
-The bad merges are replayed and each is refused
+The drafts below are for many machines and many repositories. The [campaign plan](plan-many-repositories.md#drafted-tickets) already drafts the build of step 5, so only its proof is here.
 
 ### A worker runs on a Docker daemon on another machine
 Priority: P2
@@ -247,7 +200,7 @@ The configuration and adapter references, the sandbox guide, `check sandbox` and
 
 #### Blocked by
 
-A second host can trust a verdict
+[#1051](https://github.com/diegoaltoworks/forger/issues/1051)
 
 ### A campaign is proven on two copies of the sample repository
 Priority: P3
@@ -272,4 +225,4 @@ The reference index.
 
 #### Blocked by
 
-The bad merges are replayed and each is refused
+[#1046](https://github.com/diegoaltoworks/forger/issues/1046)
