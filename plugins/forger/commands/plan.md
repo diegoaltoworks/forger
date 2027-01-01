@@ -246,6 +246,11 @@ images from the ticket's Design review section. Label the build ticket `needs-hu
 that it waits for the owner to approve the wireframe; the owner removes the
 label to release it.
 
+When the slot's `invoke` is `skill` or `file`, follow it in place of the
+built-in drawing. The render, the audit, the link and the approval still apply.
+A task screen shows real content, one main action, and its empty and failed
+states, whatever step draws it.
+
 Show the user the drafted tickets and get a final confirmation before writing
 anything.
 

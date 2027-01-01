@@ -33,7 +33,9 @@ bun "${FORGER_PLUGIN_ROOT:-$([ -d "$HOME/.forger/engine/plugins/forger" ] && ech
 ```
 For each one, offer to use it as the flavour; an empty list means ask
 nothing. When two or more are listed, also offer the `mixed` flavour, which takes the
-strongest fit per slot across the collections. The user can add a flavour of their own in `.forger/flavours/` or map
+strongest fit per slot across the collections. For a product with screens, also
+offer the `product` flavour with the `ui` pack: its design step draws a finished
+frame in place of a grey wireframe. The user can add a flavour of their own in `.forger/flavours/` or map
 slots by hand later in `.forger/workloop.config.json`.
 
 Then ask about packs. List the ones the repo's own facts call for:

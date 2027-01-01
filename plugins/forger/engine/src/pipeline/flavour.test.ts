@@ -189,3 +189,28 @@ describe('loading', () => {
     }
   });
 });
+
+describe('the product flavour', () => {
+  const PRODUCT = shippedFlavour(PLUGIN_ROOT, 'product') as Flavour;
+  const SCREEN = {...NO_TICKET, id: 'issue-203', labels: ['ui'], packs: ['base', 'ui'], screen: true};
+  const slotsFor = (installed: string[]) => {
+    const out = resolvePipeline(definition, undefined, PRODUCT, {}, installed, SCREEN, {roots: [PLUGIN_ROOT], pluginRoot: PLUGIN_ROOT});
+    return new Map(out.stages.flatMap(s => s.slots).map(s => [s.slot, s]));
+  };
+
+  test('the product flavour falls back to the built-in steps when nothing is installed', () => {
+    const slots = slotsFor([]);
+    expect(slots.get('design')).toMatchObject({invoke: 'file', target: join(PLUGIN_ROOT, 'skills/style-frame/SKILL.md')});
+    expect(slots.get('prototype')?.target).toBe(join(PLUGIN_ROOT, 'skills/prototype/SKILL.md'));
+    expect(slots.get('design_review')?.target).toBe(join(PLUGIN_ROOT, 'skills/design_review/SKILL.md'));
+  });
+
+  test('the product flavour picks frontend-design for the design slot when it is installed', () => {
+    for (const name of ['frontend-design:frontend-design', 'example-skills:frontend-design', 'frontend-design']) {
+      const slots = slotsFor([name, 'web-design-guidelines']);
+      expect(slots.get('design')).toMatchObject({invoke: 'skill', target: name});
+      expect(slots.get('prototype')).toMatchObject({invoke: 'skill', target: name});
+      expect(slots.get('design_review')).toMatchObject({invoke: 'skill', target: 'web-design-guidelines'});
+    }
+  });
+});
