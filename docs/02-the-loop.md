@@ -187,6 +187,15 @@ entry that reads completed with nothing merged, too many failures in a row and
 a stall still halt, because none of those belongs to one ticket
 ([ADR 0020](adr/0020-a-stop-that-belongs-to-one-ticket-sets-the-ticket-aside.md)).
 
+GitHub can refuse to start a repository's Actions jobs, for example over
+billing. The checks of a pull request then fail with no step run. When every
+failed check reads so, and GitHub's annotation says the job was not started, the
+engine sets the ticket aside with the reason `CI did not run`, whatever the
+worker said. A halt on such set-asides names that cause, and `recover` leaves it
+to the owner. The owner acts on the repository's Actions settings, then runs
+`resume --cause <issue>`. The engine reruns the refused jobs to find out whether
+CI runs, so its token must be allowed to write to Actions. Once CI runs, these tickets return to the Backlog with no `decide`.
+
 A green merge is the only progress. Failures count toward a halt; a run that
 merged and then timed out is still a success, with a warning. A merge made on
 red or unfinished checks is never a success: the worker merges through

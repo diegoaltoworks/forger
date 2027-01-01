@@ -12,6 +12,7 @@ import type {TerminalEventKind} from './events';
 import type {PrFact} from './pr-checks';
 import type {AutomationStatus} from './state';
 import {conflictHalt, type Conflict} from './conflict';
+import {ciNotStartedReason} from './ci-start/refused';
 import {waitingForVerify} from './open-pr';
 
 export interface RunFacts {
@@ -67,6 +68,8 @@ export interface RunFacts {
   conflictStop?: Conflict | null;
   /** Why the loop halts: the run's `verify` or `merge` was refused for a changed engine. Null or absent when it was not. */
   engineChanged?: string | null;
+  /** The run's open PR whose jobs GitHub never started. Null or absent when there is none. */
+  ciNotStarted?: number | null;
 }
 
 export interface Outcome {
@@ -92,6 +95,8 @@ export interface Outcome {
   conflictStop?: Conflict;
   /** Why the ticket is set aside: a stop for one ticket, which does not end the loop (ADR 0020). */
   setAside?: string;
+  /** The PR whose jobs GitHub never started, when that is why the ticket is set aside. */
+  ciNotStartedPr?: number;
   /** The run left uncommitted work, which the engine committed to the ticket's branch. */
   keptWork?: boolean;
 }
@@ -283,6 +288,11 @@ export function decideOutcome(f: RunFacts): Outcome {
       ownerReviewPr: f.handedOver.pr.number,
       alreadyWithOwner: true,
     };
+  }
+
+  if (f.ciNotStarted) {
+    const reason = ciNotStartedReason(f.ciNotStarted);
+    return {status: 'set-aside', result: 'neutral', merged: false, error: reason, warning: null, halt: null, setAside: reason, ciNotStartedPr: f.ciNotStarted};
   }
 
   const waiting = waitingForVerify(f.pushed, f.merged, f.pr);

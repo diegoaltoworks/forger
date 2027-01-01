@@ -5,6 +5,7 @@
  */
 
 import type {Footprint} from '../../backlog';
+import {ciHaltOpening} from '../ci-start/refused';
 import type {AsideKind} from './kind';
 import {reasonSummary} from './reasons';
 
@@ -23,6 +24,8 @@ export interface SetAsideEntry {
   base?: string;
   /** The ticket's text and labels once it was handed over, as `ticketFingerprint` reads them. */
   seen?: string;
+  /** The pull request whose jobs GitHub never started; the ticket returns once it starts them. */
+  ciPr?: number;
 }
 
 export interface SetAsideUpdate {
@@ -66,7 +69,9 @@ export function setAsideUpdate(history: SetAsideEntry[], consecutive: number, as
     set_aside_tasks,
     consecutive_set_asides,
     halt: [
-      `Set aside ${consecutive_set_asides} tickets in a row for shared causes, with no merge between them. Fix what they share, then run \`recover\` or resume.`,
+      run.some(e => e.ciPr !== undefined)
+        ? ciHaltOpening(consecutive_set_asides)
+        : `Set aside ${consecutive_set_asides} tickets in a row for shared causes, with no merge between them. Fix what they share, then run \`recover\` or resume.`,
       ...run.map(e => `- ${e.ticket} (shared): ${reasonSummary(e.reason)}`),
     ].join('\n'),
   };
@@ -81,9 +86,13 @@ export function describeWaiting(waiting: SetAsideEntry[]): string {
   return waiting.map(e => `${e.ticket} set aside: ${reasonSummary(e.reason)}`).join('; ');
 }
 
-/** What a new run keeps: the entries the count of shared causes still stands on, none of them held back from the pick. */
+/**
+ * What a new run keeps: the entries the count of shared causes still stands on,
+ * and those that wait for CI to run, none of them held back from the pick.
+ */
 export function carriedRun(history: SetAsideEntry[], consecutive: number): SetAsideEntry[] {
-  return consecutive > 0 ? history.filter(isShared).slice(-consecutive).map(e => ({...e, answered: true})) : [];
+  const counted = new Set(consecutive > 0 ? history.filter(isShared).slice(-consecutive) : []);
+  return history.filter(e => counted.has(e) || e.ciPr !== undefined).map(e => ({...e, answered: true}));
 }
 
 /** The tickets the next pick must not take again until answered. */

@@ -122,11 +122,14 @@ export function failingChecks(rollup: unknown): string[] {
     .map(e => e.name ?? e.context ?? 'unnamed check');
 }
 
-/** The failing checks with the Actions job that ran each; null for another CI. */
-export function failingJobs(rollup: unknown): {name: string; job: string | null}[] {
+/** The failing checks with the Actions run and job of each; null for another CI. */
+export function failingJobs(rollup: unknown): {name: string; run: string | null; job: string | null}[] {
   return latestRuns(rollup)
     .filter(e => entryResult(e) === 'failed')
-    .map(e => ({name: e.name ?? e.context ?? 'unnamed check', job: /\/actions\/runs\/\d+\/job\/(\d+)/.exec(e.detailsUrl ?? '')?.[1] ?? null}));
+    .map(e => {
+      const ids = /\/actions\/runs\/(\d+)\/job\/(\d+)/.exec(e.detailsUrl ?? '');
+      return {name: e.name ?? e.context ?? 'unnamed check', run: ids?.[1] ?? null, job: ids?.[2] ?? null};
+    });
 }
 
 /** The checks whose latest run was cancelled, with the Actions run that held each; null for another CI. */

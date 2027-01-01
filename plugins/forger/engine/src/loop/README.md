@@ -57,6 +57,8 @@ Pure:
 - `iteration-log.ts` - the per-iteration log text.
 - `status-report.ts` - the machine-readable status a manager acts on.
 - `pr-checks.ts` - a PR's CI result, folded from its check rollup.
+- `ci-start/` - the jobs GitHub refused to start: the cause it names, and the
+  return of the tickets it held.
 - `verdict.ts` - the verifier's verdict (ADR 0010). It parses acceptance
   criteria from the issue. A validator holds a verdict to them, with evidence
   resolution injected. A reducer gives `pass`, `block` or `unclear`.

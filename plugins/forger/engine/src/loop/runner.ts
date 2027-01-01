@@ -14,7 +14,7 @@ import {describeBlocked, pick, schedule, startDecision, type Backlog, type Folde
 import {capturing, type AgentRunner, type CapturingRunner, type CommandRunner, type ProbeRunner, type StateStore, type Tracker} from '../ports';
 import {openTracker} from '../tracker';
 import {type AutomationState, currentTicket, LoopStore} from './state';
-import {avoidedFootprints, markAnswered, avoidedTickets, describeWaiting, waitingOnOwner, carriedRun, type SetAsideEntry} from './aside';
+import {avoidedFootprints, markAnswered, avoidedTickets, answerCommands, describeWaiting, waitingOnOwner, carriedRun, type SetAsideEntry} from './aside';
 import type {TrackerHalt} from './halt-tracker';
 import {Logger, colors} from './logger';
 import {runDelivery} from './delivery';
@@ -33,6 +33,9 @@ import {inWorktree} from './worktree';
 import {sandboxCopyCommand} from './copy-command';
 import {worktreeWorkspace, type WorkspaceSandbox} from './worktree-workspace';
 import {pidAlive, RunnerLock} from './lock';
+import {releaseCiHeld} from './ci-start';
+import {issueNumber} from './decline';
+import {NEEDS_HUMAN_LABEL} from './handover-io';
 import {gcVerifyCheckouts} from './scratch';
 import {loopRootOf} from './verdict-store';
 import {draftAcceptanceRule} from './criteria';
@@ -652,11 +655,45 @@ export class AutomationRunner {
     const state = this.store.load();
     if (state.set_aside_tasks.every(e => e.answered)) return;
     const marked = markAnswered(state.set_aside_tasks, parseAllEvents(this.stateStore.readEvents()));
-    if (marked === null) return;
-    state.set_aside_tasks = marked;
+    if (marked !== null) await this.holdOnly(marked);
+  }
+
+  private waitsForCi(): boolean {
+    return this.store.load().set_aside_tasks.some(e => e.ciPr !== undefined);
+  }
+
+  /** Lets the pick take the tickets set aside because CI never started, once it runs. */
+  private async releaseCiRuns(): Promise<void> {
+    const held = await releaseCiHeld(this.store.load().set_aside_tasks, {run: this.gitRunner, sleep: ms => this.sleep(ms), requeue: ticket => this.requeue(ticket), warn: message => this.logger.log('WARN', message)});
+    if (held === null) return;
+    const {iteration} = this.store.load();
+    for (const ticket of held.released) {
+      this.logger.log('INFO', `CI runs again; ${ticket} is back in the queue`);
+      this.emit('answered', iteration, ticket, 'CI runs again');
+    }
+    await this.holdOnly(held.entries);
+  }
+
+  private async holdOnly(entries: SetAsideEntry[]): Promise<void> {
+    const state = this.store.load();
+    state.set_aside_tasks = entries;
     this.store.save(state);
-    this.backlog.avoid(avoidedFootprints(marked), avoidedTickets(marked));
+    this.backlog.avoid(avoidedFootprints(entries), avoidedTickets(entries));
     await this.refreshBacklog();
+  }
+
+  /** Undoes the hand-over. A ticket the owner took back is left as they put it. */
+  private requeue(ticket: string): boolean {
+    const issue = issueNumber(ticket);
+    if (issue === null || this.tracker.queue !== 'tracker') return true;
+    try {
+      if (!this.tracker.labels(issue).includes(NEEDS_HUMAN_LABEL)) return true;
+      for (const write of answerCommands(issue, this.config.tracker.label)) this.tracker.apply(write);
+      return true;
+    } catch (e) {
+      this.logger.log('WARN', `${ticket} stays set aside: ${(e as Error).message}`);
+      return false;
+    }
   }
 
   private async loop(iterations: number, continuous: boolean): Promise<void> {
@@ -703,6 +740,7 @@ export class AutomationRunner {
       }
 
       await this.releaseAnswered();
+      if (this.waitsForCi()) await this.releaseCiRuns();
       await this.refuseUncheckable();
       const remaining = this.getRemainingTasks();
 
@@ -937,6 +975,7 @@ export class AutomationRunner {
         }
       } else {
         await this.releaseAnswered();
+        if (this.waitsForCi()) await this.releaseCiRuns();
         await this.refuseUncheckable();
         const state = this.store.load();
         const remaining = this.getRemainingTasks();

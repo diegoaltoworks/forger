@@ -26,7 +26,7 @@ function failingLogs(run: CommandRunner, pr: number): FailingLog[] {
   return quiet(() => {
     const rollup = (JSON.parse(run(`gh pr view ${pr} --json statusCheckRollup`)) as {statusCheckRollup?: unknown}).statusCheckRollup;
     return failingJobs(rollup)
-      .filter((c): c is {name: string; job: string} => c.job !== null)
+      .filter((c): c is typeof c & {job: string} => c.job !== null)
       .slice(0, LOGGED_CHECKS)
       .flatMap(c => {
         const tail = quiet(() => logTail(run(`gh run view --job ${c.job} --log-failed`)), []);
