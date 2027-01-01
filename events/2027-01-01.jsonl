@@ -372,3 +372,4 @@
 {"event":"engine_started","at":"2027-01-01T22:36:11.307Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
 {"event":"completed","at":"2027-01-01T22:36:40.271Z","iteration":609,"ticket":null,"reason":null}
 {"event":"engine_started","at":"2027-01-01T22:42:02.806Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
+{"event":"picked","at":"2027-01-01T22:42:35.969Z","iteration":610,"ticket":"issue-1095","reason":null,"commands":"engine"}
