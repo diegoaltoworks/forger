@@ -488,7 +488,10 @@
       "ticket": "issue-1087",
       "pid": null,
       "session_id": "22527aa2-1bf9-4c9c-bf0e-31d8fd3536d7",
-      "snapshot": null,
+      "snapshot": {
+        "baseSha": "",
+        "reflogLength": 1
+      },
       "started_at": "2027-01-01T21:55:54.699Z",
       "plan": {
         "stages": [
