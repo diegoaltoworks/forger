@@ -5,6 +5,7 @@
  */
 
 import type {ElementModel, PageModel, Probe} from '../ports';
+import {TEXT_SCALES} from './text-scales';
 
 /** A hue arc in degrees, clockwise from `from` to `to`; it may wrap past 360. */
 type HueArc = [number, number];
@@ -25,6 +26,7 @@ export interface StateAssertions {
   visible: string[];
   hidden: string[];
   colour: ColourAssertion[];
+  fits: string[];
 }
 
 export interface AssertionFailure {
@@ -44,9 +46,9 @@ const HUE_NAMES: Record<string, HueArc> = {
   magenta: [300, 345],
 };
 
-export const DEFAULT_ASSERTIONS: StateAssertions = {no_console_errors: true, not_blank: [], in_viewport: [], visible: [], hidden: [], colour: []};
+export const DEFAULT_ASSERTIONS: StateAssertions = {no_console_errors: true, not_blank: [], in_viewport: [], visible: [], hidden: [], colour: [], fits: []};
 
-const KEYS = ['no_console_errors', 'not_blank', 'in_viewport', 'visible', 'hidden', 'colour'];
+const KEYS = ['no_console_errors', 'not_blank', 'in_viewport', 'visible', 'hidden', 'colour', 'fits'];
 const MAX_TOLERANCE = 90;
 
 function selectors(v: unknown, where: string, fail: (m: string) => never): string[] {
@@ -91,7 +93,7 @@ export function parseAssertions(v: unknown, where: string, fail: (message: strin
   const o = v as Record<string, unknown>;
   for (const k of Object.keys(o)) if (!KEYS.includes(k)) return fail(`${where}.${k} is not an assertion; use ${KEYS.join(', ')}`);
   if (o.no_console_errors !== undefined && typeof o.no_console_errors !== 'boolean') return fail(`${where}.no_console_errors must be true or false`);
-  const list = (k: 'not_blank' | 'in_viewport' | 'visible' | 'hidden'): string[] => (o[k] === undefined ? [] : selectors(o[k], `${where}.${k}`, fail));
+  const list = (k: 'not_blank' | 'in_viewport' | 'visible' | 'hidden' | 'fits'): string[] => (o[k] === undefined ? [] : selectors(o[k], `${where}.${k}`, fail));
   const colours = o.colour === undefined ? [] : Array.isArray(o.colour) ? o.colour : [o.colour];
   const out: StateAssertions = {
     no_console_errors: o.no_console_errors !== false,
@@ -100,8 +102,9 @@ export function parseAssertions(v: unknown, where: string, fail: (message: strin
     visible: list('visible'),
     hidden: list('hidden'),
     colour: colours.map((c, i) => colour(c, `${where}.colour[${i}]`, fail)),
+    fits: list('fits'),
   };
-  const shown = [...out.visible, ...out.not_blank, ...out.in_viewport, ...out.colour.map(c => c.selector)];
+  const shown = [...out.visible, ...out.not_blank, ...out.in_viewport, ...out.fits, ...out.colour.map(c => c.selector)];
   for (const s of out.hidden) if (shown.includes(s)) return fail(`${where}: "${s}" cannot be both hidden and shown`);
   return out;
 }
@@ -110,7 +113,7 @@ export function parseAssertions(v: unknown, where: string, fail: (message: strin
 export function probeFor(a: StateAssertions): Probe {
   const pixels = [...new Set([...a.not_blank, ...a.colour.map(c => c.selector)])];
   const boxes = [...new Set([...pixels, ...a.in_viewport, ...a.visible, ...a.hidden])];
-  return {boxes, pixels};
+  return {boxes, pixels, ...(a.fits.length > 0 ? {fits: {selectors: a.fits, scales: [...TEXT_SCALES]}} : {})};
 }
 
 const FLAT = 2;
@@ -171,6 +174,29 @@ function distanceToArc(h: number, [from, to]: HueArc): number {
 
 const EDGE = 1;
 
+/** The first clipped match of each selector, and the page's sideways scroll, at each text scale. */
+function evaluateFits(selectors: string[], page: PageModel, fail: (assertion: string, detail: string) => void): void {
+  if (selectors.length === 0) return;
+  const scaled = page.scaled ?? [];
+  if (scaled.length === 0) {
+    for (const s of selectors) fail(`fits "${s}"`, 'the text was not measured');
+    return;
+  }
+  for (const {scale, sideways, fits} of scaled) {
+    const at = `at ${Math.round(scale * 100)}% text`;
+    if (sideways > EDGE) fail('fits', `the page scrolls sideways by ${Math.round(sideways)}px ${at}`);
+    for (const s of selectors) {
+      const shown = (fits[s] ?? []).map((fit, match) => ({...fit, match})).filter(f => f.shown !== false);
+      if (shown.length === 0) {
+        fail(`fits "${s}"`, `no shown element matches ${at}`);
+        continue;
+      }
+      const cut = shown.find(f => f.clipped);
+      if (cut !== undefined) fail(`fits "${s}"`, `match ${cut.match} has text cut off or spilling out ${at}, in a box ${cut.availableWidth}px wide`);
+    }
+  }
+}
+
 export function evaluateAssertions(a: StateAssertions, page: PageModel): AssertionFailure[] {
   const failures: AssertionFailure[] = [];
   const fail = (assertion: string, detail: string): void => void failures.push({assertion, detail});
@@ -221,5 +247,6 @@ export function evaluateAssertions(a: StateAssertions, page: PageModel): Asserti
       else if (distanceToArc(hue, c.arc) > c.tolerance) fail(name, `the dominant hue is ${Math.round(hue)} degrees; expected ${c.label} (${c.arc[0]}-${c.arc[1]}, tolerance ${c.tolerance})`);
     }
   }
+  evaluateFits(a.fits, page, fail);
   return failures;
 }

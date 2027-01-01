@@ -111,6 +111,20 @@ state an `assert` object and these defects fail before any model looks:
   (`red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `magenta`) or
   `[from, to]` degrees, plus an optional `tolerance` in degrees. Greys, black
   and white have no hue and fail.
+- `fits`: a selector, or a list, names the elements that hold text. It fails
+  when a shown match has clipped or spilling text, or when the page scrolls
+  sideways, at a text scale of 100% and 200% (the page's root font size, so
+  sizes in `rem` follow). Text that wraps inside its box passes.
+
+Short sample data hides a bad fit. Give the state the worst believable data:
+the longest name, the largest number, a long word with no spaces, in the
+longest locale. Load it with a `route` the app reads as a fixture
+(`/people?sample=worst`), or type it with `fill` steps.
+
+```json
+{"states": [{"name": "long-names", "route": "/people?sample=worst",
+  "assert": {"fits": [".card-title", ".card-total"]}}]}
+```
 
 ```json
 {"states": [{"name": "desert", "route": "/world?biome=desert",

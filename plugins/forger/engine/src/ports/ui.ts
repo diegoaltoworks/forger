@@ -41,6 +41,17 @@ export interface ElementFit {
   wraps: boolean;
   /** Some of the text is cut off or spills out of the element. */
   clipped: boolean;
+  /** False for a match the page does not render. */
+  shown?: boolean;
+}
+
+/** The page measured at one text scale. */
+export interface ScaledFit {
+  scale: number;
+  /** CSS pixels the page can scroll sideways; 0 when it cannot. */
+  sideways: number;
+  /** One entry per match of each selector. */
+  fits: Record<string, ElementFit[]>;
 }
 
 /** The selectors a page model must describe. */
@@ -49,6 +60,8 @@ export interface Probe {
   boxes: string[];
   /** Selectors whose pixels are sampled; a subset of `boxes` in practice. */
   pixels: string[];
+  /** Selectors whose text is measured at each scale; the answer is `PageModel.scaled`. */
+  fits?: {selectors: string[]; scales: number[]};
 }
 
 export interface Box {
@@ -75,6 +88,8 @@ export interface PageModel {
   elements: Record<string, ElementModel>;
   /** Set for a shot that asked for a `fit`: one entry per matched element. */
   fits?: ElementFit[];
+  /** Set for a probe that asked for `fits`. */
+  scaled?: ScaledFit[];
 }
 
 export interface Screenshotter {

@@ -94,7 +94,7 @@ export const check: Command = {
   check coverage --uncovered PATH  Print the uncovered lines plus the functions never called over the files under PATH
   check coverage --files           List each file below full coverage with its line and function counts
   check ui [--json] Fail when a branch changes UI files and updates no screenshot under docs/screenshots/, or a UI file holds a raw colour literal
-  check ui --states [--json] Serve the app, load every named state at every viewport and theme, and fail on a state assertion in ui.json (console errors, not_blank, in_viewport, visible, hidden, colour); exit 2 when Playwright or the app is unavailable
+  check ui --states [--json] Serve the app, load every named state at every viewport and theme, and fail on a state assertion in ui.json (console errors, not_blank, in_viewport, visible, hidden, colour, fits); exit 2 when Playwright or the app is unavailable
   check a11y [--json] Serve the app and fail on serious or critical axe violations on every route, viewport and theme (exit 2 when Playwright, axe-core or the app is unavailable)
   check spec [--json] Fail when a requirement the issue names is unsatisfied or a MUST regresses; the slcr binary is the provider; none is a gap, not a pass
   check drafts FILE [--json] Fail when a draft under "## Drafted tickets" of FILE lacks a part, names no existing phase, is blocked by what is not a draft in the file or has a criterion check ticket would refuse

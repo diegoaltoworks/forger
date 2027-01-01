@@ -11,7 +11,7 @@ import {tmpdir} from 'os';
 import {dirname, join} from 'path';
 
 import {decodePng, samplePixels} from '../ui';
-import {UiInfrastructureError, type AccessibilityAuditor, type AuditRequest, type AuditedPage, type AxeResults, type Box, type CaptureStep, type ElementFit, type ElementModel, type FitRequest, type GifEncoder, type KeyboardWalk, type FocusStop, type PageModel, type Probe, type Recorder, type RecordRequest, type Screenshotter, type ShotRequest} from '../ports';
+import {UiInfrastructureError, type AccessibilityAuditor, type AuditRequest, type AuditedPage, type AxeResults, type Box, type CaptureStep, type ElementFit, type ElementModel, type FitRequest, type GifEncoder, type KeyboardWalk, type FocusStop, type PageModel, type Probe, type Recorder, type RecordRequest, type ScaledFit, type Screenshotter, type ShotRequest} from '../ports';
 
 export const PLAYWRIGHT_HINT = 'Playwright is not installed in this project; add it with `bun add -d playwright && bunx playwright install chromium`';
 
@@ -213,7 +213,8 @@ export function visibleClip(box: Box, width: number, height: number): Box | null
 /**
  * Evaluated in the page: the width each matched element's text wants on one
  * line (measured with wrapping off, then restored) against its content width.
- * Wrapping is read from the line boxes of the text as laid out.
+ * Wrapping is read from the line boxes of the text as laid out. Text is clipped
+ * when a box hides part of it, across or down, or when it spills past the sides.
  */
 const READ_FITS = `(selector, scale, text) => {
   document.documentElement.style.fontSize = (scale * 100) + '%';
@@ -232,9 +233,37 @@ const READ_FITS = `(selector, scale, text) => {
     el.style.whiteSpace = before;
     const wraps = tops.size > 1;
     const hidden = cs.overflowX !== 'visible' || cs.textOverflow === 'ellipsis';
-    const clipped = (!wraps && textWidth > content + 0.5 && hidden) || (el.scrollWidth > el.clientWidth + 0.5 && hidden);
-    return {textWidth: Math.round(textWidth * 10) / 10, availableWidth: Math.round(content * 10) / 10, wraps, clipped};
+    const box = el.getBoundingClientRect();
+    const laid = range.getBoundingClientRect();
+    const spills = el.clientWidth > 0 && laid.width > 0 && (laid.left < box.left - 1 || laid.right > box.right + 1);
+    const cutBelow = (cs.overflowY === 'hidden' || cs.overflowY === 'clip') && el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 1;
+    const clipped = (!wraps && textWidth > content + 0.5 && hidden) || (el.scrollWidth > el.clientWidth + 0.5 && hidden) || spills || cutBelow;
+    const shown = el.getClientRects().length > 0 && cs.visibility !== 'hidden';
+    return {textWidth: Math.round(textWidth * 10) / 10, availableWidth: Math.round(content * 10) / 10, wraps, clipped, shown};
   });
+}`;
+
+/**
+ * Evaluated in the page: every selector's fit, and how far the page scrolls
+ * sideways, at each text scale. Transitions are off so a size is read at rest,
+ * and the page is put back so a later image shows it as loaded.
+ */
+const READ_SCALED = `(selectors, scales) => {
+  const read = ${READ_FITS};
+  const root = document.documentElement;
+  const before = root.style.fontSize;
+  const still = document.createElement('style');
+  still.textContent = '*, *::before, *::after { transition: none !important; }';
+  document.head.appendChild(still);
+  const out = scales.map(scale => {
+    root.style.fontSize = (scale * 100) + '%';
+    const fits = Object.fromEntries(selectors.map(s => [s, read(s, scale, null)]));
+    const locked = [root, document.body].some(e => ['hidden', 'clip'].includes(getComputedStyle(e).overflowX));
+    return {scale, sideways: locked ? 0 : Math.max(0, root.scrollWidth - root.clientWidth), fits};
+  });
+  root.style.fontSize = before;
+  still.remove();
+  return out;
 }`;
 
 async function fitPage(page: PlaywrightPage, fit: FitRequest): Promise<ElementFit[]> {
@@ -251,7 +280,11 @@ async function probePage(page: PlaywrightPage, probe: Probe, width: number, heig
     if (clip !== null) model.pixels = samplePixels(decodePng((await page.screenshot({clip, type: 'png'})) as Uint8Array));
     elements[selector] = model;
   }
-  return {viewport: {width, height}, console: lines, elements};
+  const model: PageModel = {viewport: {width, height}, console: lines, elements};
+  if (probe.fits !== undefined) {
+    model.scaled = (await page.evaluate(`(${READ_SCALED})(${JSON.stringify(probe.fits.selectors)}, ${JSON.stringify(probe.fits.scales)})`)) as ScaledFit[];
+  }
+  return model;
 }
 
 export function playwrightScreenshotter(projectRoot: string, load: (root: string) => PlaywrightModule = loadPlaywright): Screenshotter {
