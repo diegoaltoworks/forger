@@ -1,4 +1,3 @@
-import {playwrightScreenshotter, shellAppServer} from '../adapters';
 import {UiInfrastructureError, type Tracker} from '../ports';
 import {UI_PATH, UiConfigError, formatFitReport, longestString, parseUiConfig, runFit} from '../ui';
 import {forgerPath, jiraSettingsOf, type WorkloopConfig} from '../config';
@@ -177,21 +176,21 @@ export const measure: Command = {
       const [a, b] = [positionals[1], positionals[2]];
       if (a === undefined || b === undefined) throw new Error('measure --diff needs two report files: measure --diff A.json B.json');
       const read = (f: string) => JSON.parse(readFileSync(f, 'utf-8')) as ComparisonReport;
-      console.log(JSON.stringify(diffReports(read(a), read(b))));
+      ctx.out(JSON.stringify(diffReports(read(a), read(b))));
       return;
     }
     const measures = gatherMeasures(ctx);
     if (values.report) {
       try {
-        console.log(JSON.stringify(buildComparisonReport(measures)));
+        ctx.out(JSON.stringify(buildComparisonReport(measures)));
       } catch (e) {
         if (!(e instanceof MixedCommandsError)) throw e;
-        console.error(e.message);
-        process.exitCode = 1;
+        ctx.err(e.message);
+        ctx.setExitCode(1);
       }
       return;
     }
-    console.log(values.json ? JSON.stringify(measures) : formatMeasures(measures));
+    ctx.out(values.json ? JSON.stringify(measures) : formatMeasures(measures));
   },
 };
 
@@ -199,8 +198,8 @@ export const measure: Command = {
 async function measureFit(ctx: CommandContext): Promise<void> {
   const {values, projectRoot, positionals} = ctx;
   const fail = (message: string, code: number): void => {
-    console.error(values.json ? JSON.stringify({ok: false, error: message}) : message);
-    process.exitCode = code;
+    ctx.err(values.json ? JSON.stringify({ok: false, error: message}) : message);
+    ctx.setExitCode(code);
   };
   const [target, selector] = [positionals[1], positionals[2]];
   if (target === undefined || selector === undefined) return fail('measure: give a route or state and a selector, as in: measure /settings ".title"', 1);
@@ -210,9 +209,9 @@ async function measureFit(ctx: CommandContext): Promise<void> {
     const config = parseUiConfig(readFileSync(path, 'utf-8'));
     if (values.text !== undefined && !existsSync(values.text)) return fail(`measure: ${values.text} not found`, 1);
     const text = values.text === undefined ? undefined : longestString(readFileSync(values.text, 'utf-8'));
-    const report = await runFit(config, target, selector, shellAppServer(projectRoot), playwrightScreenshotter(projectRoot), text);
-    console.log(values.json ? JSON.stringify(report) : formatFitReport(report));
-    if (!report.fits) process.exitCode = 1;
+    const report = await runFit(config, target, selector, ctx.adapters.shellAppServer(projectRoot), ctx.adapters.playwrightScreenshotter(projectRoot), text);
+    ctx.out(values.json ? JSON.stringify(report) : formatFitReport(report));
+    if (!report.fits) ctx.setExitCode(1);
   } catch (e) {
     if (e instanceof UiInfrastructureError) return fail(e.message, 2);
     if (e instanceof UiConfigError) return fail(e.message, 1);
@@ -270,9 +269,9 @@ function measureOpinions(ctx: CommandContext): void {
   const {values} = ctx;
   const loaded = loadOpinionFailures(ctx);
   if (loaded === null) {
-    console.log(values.json ? JSON.stringify({recorded: false}) : 'nothing is recorded yet: no check run inside a worker has written records');
+    ctx.out(values.json ? JSON.stringify({recorded: false}) : 'nothing is recorded yet: no check run inside a worker has written records');
     return;
   }
   const {rows, sections} = loaded;
-  console.log(values.json ? JSON.stringify({recorded: true, opinions: rows, sections}) : [formatOpinionFailures(rows), formatNoneSections(sections)].filter(Boolean).join('\n\n'));
+  ctx.out(values.json ? JSON.stringify({recorded: true, opinions: rows, sections}) : [formatOpinionFailures(rows), formatNoneSections(sections)].filter(Boolean).join('\n\n'));
 }

@@ -21,10 +21,6 @@ The pack installs `.forger/templates/ticket-creative.md`, the base ticket with f
 
 Colours come from tokens, and a palette is a set of tokens. A test that asserts every pixel is one of four shades locks a look in and makes the next improvement a test failure. Assert behaviour: the token file exists, the screen reads from it, contrast holds. Review flags a test that locks a style choice. With the `ui` pack installed, `check ui` already fails raw colour literals outside the token files.
 
-## Motion is respected (creative.reduced-motion)
-
-Animation and screen shake stop or soften under the viewer's `prefers-reduced-motion` setting, and the work is still playable without them.
-
 ## Nothing is copied (creative.original)
 
 A reference sets a mood. Names, characters, sprites, music and layouts from an existing work are not reproduced.

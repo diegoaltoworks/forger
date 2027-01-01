@@ -9,6 +9,9 @@ the real `CommandRunner` and agent spawn from `adapters/` to the core.
 - `main.ts` - `main` and `findProjectRoot` (the git top-level, else the
   nearest forger folder, never home). It builds the command context. Touches
   the world (cwd, home, files).
+- A command reaches the terminal through `ctx.out` and `ctx.err`.
+  It sets its exit code with `ctx.setExitCode` and builds from `ctx.adapters`.
+  So a test calls its `run` with fakes. Use these in each command you add or change.
 - `registry.ts` - every command in usage order; the usage text is generated
   from it. Pure.
 - `command.ts`, `flags.ts` - the command shape, the stages and the flag table.

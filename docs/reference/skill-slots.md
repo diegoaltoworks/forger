@@ -184,5 +184,5 @@ relative to the plugin install. The pages under
 server for boards, a prototype skill from an installed collection, or artifacts
 in an interactive session. Unmapped, the built-in step needs no tool: a static
 grey-box wireframe in `docs/design/<ticket>/`, captured with
-`screenshot --wireframe <ticket>`.
+`screenshot --wireframe <ticket>`, which also audits the frame for accessibility.
 

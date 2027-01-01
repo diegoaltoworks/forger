@@ -12,8 +12,8 @@ export const slice: Command = {
   run(ctx) {
     const ids = ctx.positionals.slice(1);
     if (ids.length === 0) {
-      console.error('Usage: slice <ID...> [--json]');
-      process.exitCode = 1;
+      ctx.err('Usage: slice <ID...> [--json]');
+      ctx.setExitCode(1);
       return;
     }
     const provider = specProvider(ctx);
@@ -26,9 +26,9 @@ export const slice: Command = {
         slices.push({id, slice: null, error: e.message});
       }
     }
-    if (ctx.values.json) console.log(JSON.stringify(slices));
-    else console.log(slices.map(s => (s.slice === null ? `${s.id}: ${s.error ?? 'no spec provider is installed'}` : s.slice)).join('\n'));
-    if (slices.some(s => s.error !== undefined)) process.exitCode = 1;
-    else if (slices.some(s => s.slice === null)) process.exitCode = 2;
+    if (ctx.values.json) ctx.out(JSON.stringify(slices));
+    else ctx.out(slices.map(s => (s.slice === null ? `${s.id}: ${s.error ?? 'no spec provider is installed'}` : s.slice)).join('\n'));
+    if (slices.some(s => s.error !== undefined)) ctx.setExitCode(1);
+    else if (slices.some(s => s.slice === null)) ctx.setExitCode(2);
   },
 };

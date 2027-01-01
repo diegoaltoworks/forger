@@ -1,5 +1,5 @@
 {
-  "forger": "0.8.1",
+  "forger": "0.8.2",
   "packs": [
     {
       "id": "base",
@@ -109,11 +109,11 @@
     },
     {
       "id": "structure",
-      "version": "1.4.1",
+      "version": "1.5.0",
       "files": [
         {
           "path": ".forger/opinions/structure.md",
-          "sha256": "5b76c9528f35f062d629828b76285d8e4ed5f8d2025de67ee9502d7fd8915a61"
+          "sha256": "87d849a2dd749d14f5ca0343759cb26dbdb5b7bac90d06a4037fdb61f519649f"
         },
         {
           "path": ".forger/structure.json",

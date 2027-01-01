@@ -137,3 +137,26 @@ describe('supervise --uninstall', () => {
     expect(calls).toContain('systemctl --user disable --now forger-supervisor');
   });
 });
+
+describe('supervise --install and --uninstall on other hosts', () => {
+  test('a container is not installed as a service', async () => {
+    const root = loop();
+    writeFileSync(join(root, '.forger', 'workloop.config.json'), JSON.stringify({tracker: {kind: 'local'}, sandbox: 'docker', sandbox_image: 'w:1', sandbox_engine_image: 'engine:1'}));
+    const {deps, home} = host('yes');
+    for (const flag of ['--install', '--uninstall']) {
+      const {errors, code} = await work(['supervise', flag, '--repos', root], deps);
+      expect(errors).toContain('a container is not installed as a service');
+      expect(code).toBe(1);
+    }
+    expect(existsSync(join(home, '.config'))).toBe(false);
+  });
+
+  test('on macOS the agent is reloaded with launchctl, and a bootout of nothing is not a failure', async () => {
+    const {deps, calls} = host('yes');
+    const service = deps.service!;
+    const mac: CliDeps = {...deps, platform: 'darwin', service: argv => (service(argv), {exitCode: argv[1] === 'bootout' ? 3 : 0, stdout: '', stderr: ''})};
+    const {code} = await work(['supervise', '--install', '--repos', loop()], mac);
+    expect(code).toBe(0);
+    expect(calls.map(c => c.split(' ').slice(0, 2).join(' '))).toEqual(['launchctl bootout', 'launchctl bootstrap']);
+  });
+});

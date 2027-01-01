@@ -41,8 +41,8 @@ export const critique: Command = {
     const pr = parseInt((values.pr as string | undefined) ?? '', 10);
     const threshold = (values.threshold as string | undefined) ?? DEFAULT_THRESHOLD;
     if (Number.isNaN(pr) || !isSeverity(threshold)) {
-      console.error(`Usage: critique --pr N [--threshold ${CRITIQUE_SEVERITIES.join('|')}] [--force] [--json]`);
-      process.exitCode = 1;
+      ctx.err(`Usage: critique --pr N [--threshold ${CRITIQUE_SEVERITIES.join('|')}] [--force] [--json]`);
+      ctx.setExitCode(1);
       return;
     }
     try {
@@ -68,11 +68,11 @@ export const critique: Command = {
           sessionId: randomUUID(),
         }
       );
-      if (result.status === 'invalid') process.exitCode = 1;
-      console.log(values.json ? JSON.stringify(result) : format(result));
+      if (result.status === 'invalid') ctx.setExitCode(1);
+      ctx.out(values.json ? JSON.stringify(result) : format(result));
     } catch (e) {
-      console.error(`critique: ${(e as Error).message}`);
-      process.exitCode = 1;
+      ctx.err(`critique: ${(e as Error).message}`);
+      ctx.setExitCode(1);
     }
   },
 };

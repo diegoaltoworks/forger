@@ -1,4 +1,3 @@
-import {slcrProvider} from '../adapters';
 import type {SpecProvider} from '../ports';
 import type {CommandContext} from './command';
 
@@ -10,5 +9,5 @@ export function specProvider(ctx: CommandContext): SpecProvider {
   } catch {
     // a project without a config still checks against main
   }
-  return slcrProvider({projectRoot: ctx.projectRoot, baseBranch});
+  return ctx.adapters.slcrProvider({projectRoot: ctx.projectRoot, baseBranch});
 }

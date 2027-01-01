@@ -306,16 +306,16 @@ export const install: Command = {
   run(ctx) {
     const json = ctx.values.json === true;
     const fail = (message: string): void => {
-      if (json) console.log(JSON.stringify({error: message}));
-      else console.error(message);
-      process.exitCode = 1;
+      if (json) ctx.out(JSON.stringify({error: message}));
+      else ctx.err(message);
+      ctx.setExitCode(1);
     };
     const tag = targetTag(ctx.deps.shell ?? realShell, ctx.values.version);
     if (tag === null) return fail(NO_TAGS);
     const done = installAll(ctx, tag, ctx.values.repos !== undefined);
     if (!done.ok) return fail(done.error);
     const {version, engine, parts} = done;
-    if (json) console.log(JSON.stringify({version, engine, parts}));
-    else console.log([`forger ${version}`, ...table(parts)].join('\n'));
+    if (json) ctx.out(JSON.stringify({version, engine, parts}));
+    else ctx.out([`forger ${version}`, ...table(parts)].join('\n'));
   },
 };

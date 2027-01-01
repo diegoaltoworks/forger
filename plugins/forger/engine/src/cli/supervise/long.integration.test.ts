@@ -161,3 +161,56 @@ describe('supervise --repos', () => {
     expect(mergeConfig({supervise: {notify_command: 'notify'}}).supervise.notify_command).toBe('notify');
   });
 });
+
+describe('the supervisor process', () => {
+  test('a repository that cannot be read is left out and named, and the others are supervised', async () => {
+    const broken = loop();
+    writeFileSync(join(broken, '.forger', 'workloop.config.json'), 'not json');
+    const {errors, code} = await run([broken, loop()], 1);
+    expect(errors).toContain(`supervise [${basename(broken)}] left out: `);
+    expect(code).toBe(0);
+  });
+
+  test('SIGTERM stops it when the caller registers nothing else', async () => {
+    const root = loop();
+    const before = {SIGTERM: process.listeners('SIGTERM'), SIGINT: process.listeners('SIGINT')};
+    const log = spyOn(console, 'log').mockImplementation(() => {});
+    let sleeps = 0;
+    try {
+      await main(['supervise', '--repos', root], {
+        engine: () => ({exitCode: 0, stdout: '', stderr: ''}),
+        sleep: async () => {
+          sleeps++;
+          // Only the supervisor's own listener: other suites in this process listen for the signal too.
+          for (const l of process.listeners('SIGTERM')) if (!before.SIGTERM.includes(l)) l('SIGTERM');
+        },
+      });
+    } finally {
+      log.mockRestore();
+      for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+        for (const l of process.listeners(signal)) if (!before[signal].includes(l)) process.removeListener(signal, l);
+      }
+    }
+    expect(sleeps).toBe(1);
+    expect(existsSync(lease(root))).toBe(false);
+  });
+});
+
+describe('the supervisor process with --json', () => {
+  test('prints each tick as one line of JSON, and pauses on the real clock', async () => {
+    const root = loop();
+    const lines: string[] = [];
+    const log = spyOn(console, 'log').mockImplementation((...a: unknown[]) => void lines.push(a.join(' ')));
+    let stop: (signal: string) => void = () => {};
+    try {
+      await main(['supervise', '--repos', root, '--json'], {
+        engine: () => (setTimeout(() => stop('SIGTERM'), 20), {exitCode: 0, stdout: 'started', stderr: ''}),
+        onStop: handler => (stop = handler),
+      });
+    } finally {
+      log.mockRestore();
+    }
+    const ticks = lines.map(l => JSON.parse(l) as {repo: string; done?: unknown[]});
+    expect(ticks[0]?.done).toHaveLength(1);
+  });
+});

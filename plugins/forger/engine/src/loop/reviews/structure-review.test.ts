@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {githubTracker} from '../../tracker';
 import {checkTicketCriteria} from '../criteria';
 import {eventLine, terminalEvent, type EventKind} from '../events';
-import {mergesSinceReview, reviewDue, reviewHeld, STRUCTURE_REVIEW} from './structure-review';
+import {mergesSinceReview, reviewBody, reviewDue, reviewHeld, STRUCTURE_REVIEW} from './structure-review';
 import {fileStructureReview} from './structure-review-io';
 import {createReviewIssue} from './schedule';
 
@@ -201,5 +201,12 @@ describe('the hold on the tickets of the last review', () => {
     expect(body).toContain('## Open from the last review');
     expect(body).toContain('- #12 Ticket 12');
     expect(body).not.toContain('#11');
+  });
+});
+
+describe('the review ticket text', () => {
+  test('names the configured document path', () => {
+    const body = reviewBody('Write `docs/review-code-structure.md`.\n- [ ] `ls docs/review-code-structure.md` exits 0', [], 'docs/process/review.md');
+    expect(body).toBe('Write `docs/process/review.md`.\n- [ ] `ls docs/process/review.md` exits 0');
   });
 });

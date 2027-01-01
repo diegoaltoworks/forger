@@ -3,9 +3,10 @@ import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync}
 import {tmpdir} from 'os';
 import {dirname, join, resolve} from 'path';
 
-import {staticAppServer} from '../adapters';
+import {playwrightAuditor, staticAppServer} from '../adapters';
 import {runDocsCheck} from '../checks';
-import type {Screenshotter} from '../ports';
+import {COMMANDS, type CommandContext} from '../cli';
+import type {AccessibilityAuditor, Screenshotter} from '../ports';
 import {runScreenshots} from './capture';
 import {parseUiConfig} from './ui-config';
 import {WireframeError, wireframePlan} from './wireframe';
@@ -24,6 +25,10 @@ describe('wireframePlan', () => {
     expect(plan).toMatchObject({dir: 'docs/design/issue-44/', root: 'docs/design/', page: 'issue-44/index.html'});
     expect(plan.config).toMatchObject({url: 'http://127.0.0.1:4100', routes: ['/issue-44/'], themes: ['light']});
     expect(plan.config.viewports).toEqual(base.viewports);
+  });
+  test('captures the ticket page only, not the states of the app', () => {
+    const app = parseUiConfig(JSON.stringify({paths: ['a'], start: 's', url: 'http://localhost:1', states: [{name: 'empty', assert: {visible: '.x'}}]}));
+    expect(wireframePlan(app, 'issue-44', 4100).config.states).toEqual([]);
   });
   for (const bad of ['', '../x', 'a/b', '-x', 'A', 'a..b/', '.hidden']) {
     test(`rejects "${bad}"`, () => expect(() => wireframePlan(base, bad, 1)).toThrow(WireframeError));
@@ -67,6 +72,82 @@ describe('the shipped example wireframe', () => {
     const root = project();
     const files = 'docs/design/wireframe.css\ndocs/design/example/index.html';
     expect(runDocsCheck(root, () => files, ['base', 'docs'])).toEqual([]);
+  });
+});
+
+/** Runs `screenshot --wireframe example` over a real static server, with the given auditor. */
+async function shootExample(auditor: AccessibilityAuditor, json = false) {
+  const root = project();
+  mkdirSync(join(root, '.forger'));
+  writeFileSync(join(root, '.forger/ui.json'), JSON.stringify({paths: ['src/**'], start: 'bun run dev', url: 'http://localhost:3000'}));
+  const out: string[] = [];
+  const err: string[] = [];
+  const codes: number[] = [];
+  const ctx = {
+    values: {wireframe: 'example', json},
+    projectRoot: root,
+    adapters: {staticAppServer, playwrightScreenshotter: () => pageWriter, playwrightAuditor: () => auditor},
+    out: (text: string) => void out.push(text),
+    err: (text: string) => void err.push(text),
+    setExitCode: (code: number) => void codes.push(code),
+  } as unknown as CommandContext;
+  const screenshot = COMMANDS.find(c => c.name === 'screenshot');
+  if (!screenshot) throw new Error('no screenshot command');
+  await screenshot.run(ctx);
+  return {out, err, codes, root};
+}
+
+/** Stands in for axe: fetches the served frame and reports a contrast violation on each capture. */
+const lowContrast: AccessibilityAuditor = {
+  async audit(pages) {
+    return Promise.all(
+      pages.map(async request => {
+        expect((await fetch(request.url)).status).toBe(200);
+        const violation = {id: 'color-contrast', impact: 'serious' as const, help: 'Elements must meet contrast', nodes: [{target: ['.wf-note']}]};
+        return {request, results: {violations: [violation], incomplete: [{...violation, id: 'target-size'}]}};
+      })
+    );
+  },
+  keyboard: async () => [], motion: async () => [],
+};
+
+const IMAGES = ['docs/design/example/example-phone-light.png', 'docs/design/example/example-desktop-light.png'];
+
+describe('screenshot --wireframe audits the frame', () => {
+  test('a frame with low contrast exits 1 and still writes its images', async () => {
+    const fake = await shootExample(lowContrast);
+    expect(fake.codes).toEqual([1]);
+    for (const image of IMAGES) expect(existsSync(join(fake.root, image))).toBe(true);
+    const printed = fake.err.join('\n');
+    expect(printed).toContain('color-contrast');
+    expect(printed).toContain('390px, light');
+    expect(printed).toContain('1280px, light');
+    expect(printed).toContain('warning /example/');
+    expect(fake.out.join('')).toBe(IMAGES.join('\n'));
+  });
+
+  test('--json carries the findings and is not ok', async () => {
+    const fake = await shootExample(lowContrast, true);
+    const report = JSON.parse(fake.out.join(''));
+    expect(report).toMatchObject({ok: false, audit: {audited: true}});
+    expect(report.audit.findings.map((f: {rule: string}) => f.rule)).toEqual(['color-contrast', 'color-contrast']);
+  });
+
+  test('a frame that could not be audited says so', async () => {
+    const noAxe = playwrightAuditor(tmpdir(), () => ({chromium: {launch: () => Promise.reject(new Error('never reached'))}}));
+    const fake = await shootExample(noAxe);
+    expect(fake.codes).toEqual([]);
+    expect(fake.err.join('')).toContain('not audited');
+    expect(fake.err.join('')).toContain('axe-core is not installed');
+    for (const image of IMAGES) expect(existsSync(join(fake.root, image))).toBe(true);
+
+    const report = JSON.parse((await shootExample(noAxe, true)).out.join(''));
+    expect(report).toMatchObject({ok: true, audit: {audited: false, findings: []}});
+  });
+
+  test('an auditor that fails for another reason is not swallowed', async () => {
+    const broken: AccessibilityAuditor = {audit: () => Promise.reject(new Error('boom')), keyboard: async () => [], motion: async () => []};
+    await expect(shootExample(broken)).rejects.toThrow('boom');
   });
 });
 

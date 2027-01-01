@@ -11,7 +11,8 @@ export const skills: Command = {
                    Resolve each skill slot to its skills-map entry, else the config's flavour (for a
                    ticket with no labels and no paths), else the built-in fallback;
                    --presets lists the presets whose skill collection is installed`,
-  run({values, config, pluginRoot, projectRoot, installedSkills, collectionRoots}) {
+  run(ctx) {
+    const {values, config, pluginRoot, projectRoot, installedSkills, collectionRoots} = ctx;
     const installed = installedSkills();
     const presets = loadPresets(pluginRoot);
     const env = {projectRoot, roots: [...collectionRoots(), pluginRoot], pluginRoot, presets};
@@ -19,7 +20,7 @@ export const skills: Command = {
       try {
         return flavourMapping(loadFlavour(pluginRoot, forgerPath(projectRoot, '.forger'), config.flavour), NO_TICKET, installed, env);
       } catch (e) {
-        console.error(`skills: ${(e as Error).message}; using the built-in steps`);
+        ctx.err(`skills: ${(e as Error).message}; using the built-in steps`);
         return {};
       }
     };
@@ -31,13 +32,13 @@ export const skills: Command = {
           staged: merged.definition.stages.flatMap(s => s.slots.map(x => x.slot)),
         };
       } catch (e) {
-        console.error(`skills: ${(e as Error).message}; listing forger's own slots only`);
+        ctx.err(`skills: ${(e as Error).message}; listing forger's own slots only`);
         return {};
       }
     };
     const out = values.presets ? offerPresets(presets, installed) : resolveSkills({...flavourSkills(), ...config.skills}, installed, {...env, ...stageSlots()});
-    if (values.json) console.log(JSON.stringify(out));
-    else if (values.presets) console.log((out as ReturnType<typeof offerPresets>).map(p => `${p.name}: ${p.description}`).join('\n') || 'no preset matches an installed skill collection');
-    else console.log(formatSkills(out as ReturnType<typeof resolveSkills>));
+    if (values.json) ctx.out(JSON.stringify(out));
+    else if (values.presets) ctx.out((out as ReturnType<typeof offerPresets>).map(p => `${p.name}: ${p.description}`).join('\n') || 'no preset matches an installed skill collection');
+    else ctx.out(formatSkills(out as ReturnType<typeof resolveSkills>));
   },
 };

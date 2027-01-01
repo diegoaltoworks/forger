@@ -23,6 +23,10 @@ interface World {
   /** Set to move the clock the supervisor reads. */
   clock: number;
   env: Record<string, string>;
+  /** Overrides what a command prints. */
+  answer?: (cmd: string) => string | undefined;
+  /** Stands in for the engine's commands. */
+  engine?: CliDeps['engine'];
 }
 
 function world(supervise: Record<string, unknown> = {notify_command: NOTIFY}): World {
@@ -57,10 +61,10 @@ async function command(w: World, args: string[]): Promise<string> {
   const log = spyOn(console, 'log').mockImplementation((...a: unknown[]) => void lines.push(a.join(' ')));
   const error = spyOn(console, 'error').mockImplementation((...a: unknown[]) => void lines.push(a.join(' ')));
   const deps: CliDeps = {
-    run: cmd => gh(w, cmd),
+    run: cmd => w.answer?.(cmd) ?? gh(w, cmd),
     env: w.env,
     now: () => w.clock,
-    engine: () => ({exitCode: 0, stdout: 'engine started', stderr: ''}),
+    engine: w.engine ?? (() => ({exitCode: 0, stdout: 'engine started', stderr: ''})),
     // A long-running supervisor is stopped after its first pass.
     onStop: handler => (stop = handler),
     sleep: async () => stop('SIGTERM'),
@@ -189,5 +193,96 @@ describe('telling the owner', () => {
     halt(w, 'runner stopped on runnervm5');
     await tick(w);
     expect(notified(w)).toContain('[redacted] stopped on runnervm5');
+  });
+});
+
+describe('what a tick does with pull requests and failures', () => {
+  const green = (number: number) => ({number, headRefName: `feat/issue-${number}`, headRefOid: 'abc', author: {login: 'bot'}, labels: [], statusCheckRollup: [{__typename: 'CheckRun', name: 'gates', status: 'COMPLETED', conclusion: 'SUCCESS'}]});
+
+  test('a green pull request is verified then merged, and one verify refuses is queued and not merged', async () => {
+    const w = world();
+    w.answer = cmd => (cmd.startsWith('gh api user') ? 'bot\n' : cmd.startsWith('gh pr list --state open --limit 100') ? JSON.stringify([green(4), green(5)]) : undefined);
+    const ran: string[] = [];
+    w.engine = (_repo, args) => {
+      ran.push(args.slice(0, 3).join(' '));
+      return args[2] === '4' && args[0] === 'verify' ? {exitCode: 1, stdout: '', stderr: 'blocked'} : {exitCode: 0, stdout: 'done', stderr: ''};
+    };
+    const out = await tick(w);
+    expect(ran.filter(r => / --pr /.test(r))).toEqual(['verify --pr 4', 'verify --pr 5', 'merge --pr 5']);
+    expect(out).toContain('PR #4 is green and verify refused it: blocked');
+    expect(process.exitCode).toBe(1);
+  });
+
+  test('a merged head that was never verified is recovered, unless its revert is already filed or the tracker cannot say', async () => {
+    const search = (cmd: string) => cmd.startsWith('gh issue list') && cmd.includes('Revert or fix PR #5');
+    const answers: Array<[(cmd: string) => string | undefined, string[]]> = [
+      [() => undefined, ['recover']],
+      [cmd => (search(cmd) ? JSON.stringify([{number: 9, title: 'Revert or fix PR #5: x', labels: [], body: ''}]) : undefined), []],
+      [
+        cmd => {
+          if (search(cmd)) throw new Error('offline');
+          return undefined;
+        },
+        [],
+      ],
+    ];
+    for (const [answer, expected] of answers) {
+      const w = world({});
+      writeFileSync(join(w.root, '.forger', 'HALT'), 'PR #5 merged unverified');
+      appendFileSync(join(w.root, '.forger', 'events.jsonl'), eventLine(terminalEvent('unverified', 1, 'issue-7', 'PR #5 merged unverified')));
+      w.answer = answer;
+      const ran: string[] = [];
+      w.engine = (_repo, args) => (ran.push(args[0]!), {exitCode: 0, stdout: 'ok', stderr: ''});
+      await tick(w);
+      expect(ran.filter((r): boolean => r === 'recover')).toEqual(expected);
+    }
+  });
+
+  test('items waiting on the owner that cannot be read fail the tick with why', async () => {
+    const w = world({});
+    w.answer = cmd => {
+      if (cmd.startsWith('gh issue list') && cmd.includes('needs-info')) throw new Error('offline');
+      return undefined;
+    };
+    const out = await tick(w);
+    expect(out).toContain('the items waiting on the owner: ');
+    expect(process.exitCode).toBe(1);
+  });
+});
+
+describe('what a tick reads about work in flight', () => {
+  test('drafts left unfiled are queued, and a pull request a worker is building is left to it', async () => {
+    const w = world({});
+    writeFileSync(join(w.root, '.forger', 'workloop.config.json'), JSON.stringify({tracker: {kind: 'github', label: 'ready'}, paths: {halt: '.forger/HALT', events: '.forger/events.jsonl', state: '.forger/state.json'}}));
+    const run = {ticket: 'issue-4', pid: process.pid, iteration: 1, started_at: new Date().toISOString()};
+    writeFileSync(join(w.root, '.forger', 'state.json'), JSON.stringify({status: 'running', in_flight: [run]}));
+    appendFileSync(join(w.root, '.forger', 'events.jsonl'), eventLine(terminalEvent('structure_tickets_filed', 1, 'issue-2', 'two drafts', new Date(), {unfiled: true})));
+    const green = {number: 4, headRefName: 'feat/issue-4', headRefOid: 'abc', author: {login: 'bot'}, labels: [], statusCheckRollup: [{__typename: 'CheckRun', name: 'gates', status: 'COMPLETED', conclusion: 'SUCCESS'}]};
+    w.answer = cmd => (cmd.startsWith('gh api user') ? 'bot\n' : cmd.startsWith('gh pr list --state open --limit 100') ? JSON.stringify([green]) : undefined);
+    const ran: string[] = [];
+    w.engine = (_repo, args) => (ran.push(args[0]!), {exitCode: 0, stdout: 'ok', stderr: ''});
+    const out = await tick(w);
+    expect(out).toContain('two drafts');
+    expect(ran).not.toContain('merge');
+  });
+});
+
+describe('what a tick reads from a backlog file', () => {
+  test('a set-aside ticket is queued until it is completed', async () => {
+    const w = world({});
+    writeFileSync(join(w.root, '.forger', 'workloop.config.json'), JSON.stringify({tracker: {kind: 'local'}, paths: {halt: '.forger/HALT', events: '.forger/events.jsonl', state: '.forger/state.json'}}));
+    writeFileSync(join(w.root, '.forger', 'backlog.json'), JSON.stringify({features: {a: {status: 'not_started', priority: 'P0'}}}));
+    writeFileSync(join(w.root, '.forger', 'state.json'), JSON.stringify({status: 'idle', set_aside_tasks: [{ticket: 'a', reason: 'needs a key', at: new Date().toISOString(), kind: 'ticket', iteration: 1, footprint: null}]}));
+    expect(await tick(w)).toContain('needs a key');
+  });
+});
+
+describe('what a tick reads from Jira', () => {
+  test('a ticket is named by its key', async () => {
+    const w = world({});
+    writeFileSync(join(w.root, '.forger', 'workloop.config.json'), JSON.stringify({tracker: {kind: 'jira', jira: {site: 'https://x.atlassian.net', project: 'AB'}}, paths: {halt: '.forger/HALT', events: '.forger/events.jsonl'}}));
+    appendFileSync(join(w.root, '.forger', 'events.jsonl'), eventLine(terminalEvent('structure_tickets_filed', 1, 'issue-2', 'two drafts', new Date(), {unfiled: true})));
+    w.answer = cmd => (cmd.includes('curl ') ? '{"issues": []}\n200' : '');
+    expect(await tick(w)).toContain('AB-2');
   });
 });

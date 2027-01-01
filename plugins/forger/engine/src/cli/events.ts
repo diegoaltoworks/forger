@@ -6,9 +6,10 @@ export const events: Command = {
   needs: 'loop',
   flags: ['json'],
   help: '  events [--json]  Terminal and mid-run (worker_denied) events so far',
-  run({values, stateStore}) {
+  run(ctx) {
+    const {values, stateStore} = ctx;
     const events = parseWatchedEvents(stateStore.readEvents());
-    console.log(values.json ? JSON.stringify(events) : events.map(e => `${e.at} ${e.event}${e.ticket ? ` ${e.ticket}` : ''}${e.reason ? `: ${e.reason}` : ''}`).join('\n'));
+    ctx.out(values.json ? JSON.stringify(events) : events.map(e => `${e.at} ${e.event}${e.ticket ? ` ${e.ticket}` : ''}${e.reason ? `: ${e.reason}` : ''}`).join('\n'));
   },
 };
 
@@ -18,7 +19,8 @@ export const awaitEventCommand: Command = {
   flags: ['seen', 'timeout'],
   help: `  await-event [--seen N] [--timeout S]
                    Block until an event past the first N arrives (exit 2 on timeout)`,
-  async run({values, stateStore, config}) {
+  async run(ctx) {
+    const {values, stateStore, config} = ctx;
     // A read of the state branch is a fetch, so it is polled far less often than a local file.
     const pollMs = config.state.home === 'branch' ? 15_000 : 1000;
     const e = await awaitEvent(
@@ -29,9 +31,9 @@ export const awaitEventCommand: Command = {
       pollMs
     );
     if (!e) {
-      process.exitCode = 2;
+      ctx.setExitCode(2);
       return;
     }
-    console.log(JSON.stringify(e));
+    ctx.out(JSON.stringify(e));
   },
 };

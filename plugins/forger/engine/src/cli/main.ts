@@ -10,14 +10,17 @@ import {realpathSync} from 'fs';
 import {join, resolve} from 'path';
 import {parseArgs} from 'util';
 
-import {agentFor, execCapture, sandboxFor, sandboxSite, gitStateStore, localStateFor, execRunner, execProbe, findHarness, configureNetworkGit} from '../adapters';
+import {
+  agentFor, execCapture, execNotify, ffmpegGifEncoder, gitStateStore, localStateFor, localStateStore, playwrightAuditor, playwrightRecorder, playwrightScreenshotter, sandboxFor, shellAppServer, slcrProvider, staticAppServer,
+  sandboxSite, execRunner, execProbe, findHarness, configureNetworkGit,
+} from '../adapters';
 import type {Backlog} from '../backlog';
 import {detectLayout, isProjectRoot, legacyWarning, loadConfig, resolveProjectRoot, type WorkloopConfig} from '../config';
 import {AutomationRunner, DEFAULT_LEASE_TTL_SECONDS, Logger, StatusIssueHalt, postable, type LeaseSettings} from '../loop';
 import {capturing, type StateStore} from '../ports';
 import {listCollectionRoots, listInstalledSkills, workerCommandsSource} from '../packs';
 import {openTracker} from '../tracker';
-import {STAGES, type CliDeps, type CommandContext, type Stage} from './command';
+import {STAGES, type Adapters, type CliDeps, type CommandContext, type Stage} from './command';
 import {FLAGS} from './flags';
 import {installArgs} from './launcher';
 import {releaseArgs} from '../supervisor';
@@ -27,6 +30,10 @@ import {storedPlanFor} from './pipeline';
 import {renderCommandHelp} from './help';
 import {COMMANDS, findCommand, nearestName, renderHelp} from './registry';
 import {openPrPorts} from './recover';
+
+const ADAPTERS: Adapters = {
+  agentFor, execCapture, execNotify, ffmpegGifEncoder, gitStateStore, localStateFor, localStateStore, playwrightAuditor, playwrightRecorder, playwrightScreenshotter, sandboxFor, shellAppServer, slcrProvider, staticAppServer,
+};
 
 /** The git top-level of a directory, or null when it is not inside a repository. */
 function gitTopLevel(dir: string): string | null {
@@ -71,6 +78,12 @@ export function contextFor(base: Pick<CommandContext, 'values' | 'positionals' |
   let store: StateStore | undefined;
   const ctx: CommandContext = {
     ...base,
+    out: text => console.log(text),
+    err: text => console.error(text),
+    setExitCode: code => {
+      process.exitCode = code;
+    },
+    adapters: ADAPTERS,
     run: () => base.deps.run ?? execRunner(ctx.projectRoot),
     capture: () => (base.deps.run ? capturing(base.deps.run) : execCapture(ctx.projectRoot)),
     at: path => contextFor(base, path),

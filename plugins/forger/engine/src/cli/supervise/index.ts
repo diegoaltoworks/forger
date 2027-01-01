@@ -1,11 +1,11 @@
-import {join, resolve} from 'path';
+import {join} from 'path';
 
 import {jiraSettingsOf} from '../../config';
 import {hourlyVerifySweep, Logger, loopRootOf, processAlive, processTitle, eventLine, mergedPrOf, parseAllEvents, setAsideReasons, standingHalt, terminalEvent, waitingOnOwner} from '../../loop';
-import {failedStepItem, formatTick, limitRestarts, planTick, repoNames, setAsideItems, tickSucceeded, waitingItems, type EngineStepName, type TickFacts, type LoopTick, type QueuedItem, type ReviewPr} from '../../supervisor';
+import {failedStepItem, formatTick, limitRestarts, planTick, repoNames, setAsideItems, tickSucceeded, unfiledDraftItems, waitingItems, type EngineStepName, type TickFacts, type LoopTick, type QueuedItem, type ReviewPr} from '../../supervisor';
 import {jiraTicketLabel} from '../../tracker';
 import type {Command, CommandContext} from '../command';
-import {reposOf} from '../multi';
+import {reposOf, spawnEngine} from '../multi';
 import {readGreenPrs, readOrient} from '../supervisor';
 import {superviseRepos} from './long';
 import {installUnit, uninstallUnit} from './install';
@@ -19,13 +19,6 @@ const STEP_ARGS: Record<EngineStepName, string[]> = {
   recover: ['recover'],
 };
 
-function spawnEngine(pluginRoot: string) {
-  return (repo: string, args: string[]) => {
-    const out = Bun.spawnSync(['bun', resolve(pluginRoot, 'bin/work.ts'), ...args], {cwd: repo, stdout: 'pipe', stderr: 'pipe'});
-    return {exitCode: out.exitCode, stdout: out.stdout.toString(), stderr: out.stderr.toString()};
-  };
-}
-
 /** Whether `recover` already filed its revert ticket; an unanswered tracker counts as filed, so none is filed twice. */
 function revertFiled(ctx: CommandContext, pr: number | null): boolean {
   if (pr === null) return false;
@@ -36,6 +29,12 @@ function revertFiled(ctx: CommandContext, pr: number | null): boolean {
   }
 }
 
+/** Jira's tickets are shown by their keys. */
+function labelled(ctx: CommandContext, items: QueuedItem[]): QueuedItem[] {
+  const jira = jiraSettingsOf(ctx.config);
+  return jira ? items.map(i => ({...i, ticket: i.ticket === null ? null : jiraTicketLabel(jira, i.ticket)})) : items;
+}
+
 /** The items parked for the owner. */
 function readWaiting(ctx: CommandContext, reasons: ReadonlyMap<number, string>): QueuedItem[] {
   const tracker = ctx.tracker();
@@ -43,9 +42,7 @@ function readWaiting(ctx: CommandContext, reasons: ReadonlyMap<number, string>):
   const issues = ['needs-info', 'needs-human'].flatMap(label => tracker.tickets({state: 'open', label, limit: 100}));
   const unique = [...new Map(issues.map(i => [i.number, i])).values()];
   const prs = JSON.parse(ctx.run()('gh pr list --state open --label owner-review --limit 100 --json number,title,url,headRefName')) as ReviewPr[];
-  const jira = jiraSettingsOf(ctx.config);
-  const items = waitingItems(unique, prs, reasons);
-  return jira ? items.map(i => ({...i, ticket: i.ticket === null ? null : jiraTicketLabel(jira, i.ticket)})) : items;
+  return labelled(ctx, waitingItems(unique, prs, reasons));
 }
 
 function readFacts(ctx: CommandContext): {facts: TickFacts; error: string | null} {
@@ -58,6 +55,7 @@ function readFacts(ctx: CommandContext): {facts: TickFacts; error: string | null
   } catch (err) {
     error = `the items waiting on the owner: ${(err as Error).message}`;
   }
+  waiting = [...labelled(ctx, unfiledDraftItems(events)), ...waiting];
   let halt: TickFacts['halt'] = null;
   if (plan.action === 'surface_halt') {
     const event = standingHalt(events);
@@ -76,10 +74,10 @@ function sweepVerifyCheckouts(ctx: CommandContext, repo: string): void {
     const root = loopRootOf(run, ctx.projectRoot);
     const {removed} = hourlyVerifySweep(run, join(root, ctx.config.paths.tmp), {isAlive: processAlive, now: ctx.deps.now ?? Date.now});
     if (removed.length === 0) return;
-    const logger = new Logger(join(root, ctx.config.paths.log), line => console.error(line));
+    const logger = new Logger(join(root, ctx.config.paths.log), line => ctx.err(line));
     for (const line of removed) logger.log('INFO', `supervise [${repo}] removed ${line.what}`);
   } catch (err) {
-    console.error(`supervise [${repo}] the dead verify checkouts were not swept: ${(err as Error).message}`);
+    ctx.err(`supervise [${repo}] the dead verify checkouts were not swept: ${(err as Error).message}`);
   }
 }
 
@@ -164,16 +162,16 @@ export const supervise: Command = {
     if (ctx.values.unit) return printUnit(ctx);
     if (!ctx.values.once) {
       if (ctx.values.repos !== undefined) return superviseRepos(ctx, (loop, repo) => tick(loop, repo, true));
-      console.error('supervise: pass --once');
-      console.error('supervise: or pass --repos PATH,PATH to keep supervising');
-      process.exitCode = 1;
+      ctx.err('supervise: pass --once');
+      ctx.err('supervise: or pass --repos PATH,PATH to keep supervising');
+      ctx.setExitCode(1);
       return;
     }
     const paths = ctx.values.repos === undefined ? null : reposOf(ctx);
     const loops = paths === null
       ? [tick(ctx, repoNames([ctx.projectRoot])[0]!)]
       : repoNames(paths).map((name, i) => tick(ctx.at(paths[i]!), name));
-    console.log(ctx.values.json ? JSON.stringify({loops}) : formatTick(loops));
-    if (!tickSucceeded(loops)) process.exitCode = 1;
+    ctx.out(ctx.values.json ? JSON.stringify({loops}) : formatTick(loops));
+    if (!tickSucceeded(loops)) ctx.setExitCode(1);
   },
 };

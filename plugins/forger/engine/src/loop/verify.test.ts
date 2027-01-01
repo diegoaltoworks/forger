@@ -465,6 +465,34 @@ describe('verifyPr', () => {
   });
 });
 
+describe('verify and a read or write that fails', () => {
+  test('a base branch that cannot be fetched is noted and verify goes on', async () => {
+    const f = fixture();
+    const notes: string[] = [];
+    const run: CommandRunner = cmd => (cmd.startsWith('gh pr view') ? JSON.stringify({...JSON.parse(view), baseRefName: 'main'}) : f.run(cmd));
+    const capture: CapturingRunner = cmd => ({stdout: '', stderr: '', exitCode: cmd.startsWith('git fetch --quiet origin') ? 1 : 0});
+    const record = await verifyPr(run, f.agentSaying('x'), {...f.opts, capture, warn: note => notes.push(note)});
+    expect(record.head).toBe('deadbeef');
+    expect(notes.join('\n')).toContain('origin/main could not be fetched');
+  });
+
+  test('a temporary folder that cannot be made fails verify before any verifier starts', async () => {
+    const f = fixture();
+    const file = join(tmp(), 'not-a-folder');
+    writeFileSync(file, '');
+    await expect(verifyPr(f.run, f.agentSaying('x'), {...f.opts, tmpDir: file})).rejects.toThrow('EEXIST');
+    expect(f.prompts).toEqual([]);
+  });
+
+  test('a backlog that is not JSON holds no ticket', async () => {
+    const f = fixture();
+    const backlogFile = join(tmp(), 'backlog.json');
+    writeFileSync(backlogFile, '{broken');
+    await expect(verifyPr(f.run, f.agentSaying('x'), {...f.opts, queue: 'file', publishStatus: false, ticketNaming: 'backlog-id', backlogFile})).rejects.toThrow();
+    expect(f.prompts).toEqual([]);
+  });
+});
+
 describe('evidence the engine could not confirm', () => {
   const unrun = JSON.stringify({verdict: [{criterion: 'c1', verdict: 'met', evidence: [{kind: 'command', ref: 'bun run never-ran'}]}, {criterion: 'c2', verdict: 'met', evidence: [{kind: 'command', ref: 'bun test'}]}]});
   const fixed = JSON.stringify({verdict: [{criterion: 'c1', verdict: 'met', evidence: [{kind: 'command', ref: 'bun test'}]}]});
@@ -847,6 +875,13 @@ describe('verify and checks that are still running', () => {
     expect(w.prompts[1]).not.toContain('- c3:');
     expect(verdicts(record)).toEqual(['c1:met', 'c2:met', 'c3:met']);
     expect(record.fromChecks).toBeUndefined();
+  });
+
+  test('a wait left to its default pauses between reads of the checks', async () => {
+    const w = watched(running, [running]);
+    const {sleep: _, ...opts} = w.opts;
+    const record = await verifyPr(w.run, w.agent, opts);
+    expect(verdicts(record)).toEqual(['c1:cannot_tell:pending', 'c2:cannot_tell:pending', 'c3:met']);
   });
 
   test('with no CI the gates command runs before the verifier writes to the copy', async () => {

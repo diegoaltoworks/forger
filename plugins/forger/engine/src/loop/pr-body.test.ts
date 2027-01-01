@@ -1,4 +1,4 @@
-import {describe, expect, spyOn, test} from 'bun:test';
+import {describe, expect, test} from 'bun:test';
 import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
@@ -58,16 +58,14 @@ const plugin = resolve(import.meta.dir, '../../..');
 function runPrBody(body: string): {status: number; warnings: string[]} {
   const dir = mkdtempSync(join(tmpdir(), 'forger-pr-body-'));
   const out: string[] = [];
-  const log = spyOn(console, 'log').mockImplementation((line: string) => void out.push(line));
+  let status = 0;
   try {
     const file = join(dir, 'body.md');
     writeFileSync(file, body);
-    process.exitCode = 0;
-    void COMMANDS.find(c => c.name === 'pr-body')!.run({values: {file, issue: '7', json: true}} as unknown as CommandContext);
-    return {status: Number(process.exitCode), warnings: (JSON.parse(out.join('')) as {warnings: string[]}).warnings};
+    const ctx = {values: {file, issue: '7', json: true}, out: (text: string) => void out.push(text), setExitCode: (code: number) => void (status = code)};
+    void COMMANDS.find(c => c.name === 'pr-body')!.run(ctx as unknown as CommandContext);
+    return {status, warnings: (JSON.parse(out.join('')) as {warnings: string[]}).warnings};
   } finally {
-    process.exitCode = 0;
-    log.mockRestore();
     rmSync(dir, {recursive: true, force: true});
   }
 }
