@@ -329,3 +329,4 @@
 {"event":"merged","at":"2027-01-01T20:46:59.018Z","iteration":600,"ticket":"issue-1084","reason":null}
 {"event":"blocked_on_owner","at":"2027-01-01T20:47:12.543Z","iteration":600,"ticket":null,"reason":"issue-1052 blocked by issue-1051 (untracked)"}
 {"event":"owner_told","at":"2027-01-01T20:49:28.673Z","iteration":0,"ticket":null,"reason":"The halt is over: the loop runs again.","item":"resumed"}
+{"event":"engine_started","at":"2027-01-01T20:54:23.358Z","iteration":0,"ticket":null,"reason":"the supervisor ran start"}
