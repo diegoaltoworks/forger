@@ -64,7 +64,7 @@ function recordOwnerMerge(ctx: CommandContext, pr: number): void {
   try {
     ctx.stateStore.appendEvent(eventLine(terminalEvent('owner_merged', 0, ticket, `PR #${pr}`)), new Date());
   } catch (e) {
-    console.error(`merge: PR #${pr} merged but the event was not recorded: ${(e as Error).message}`);
+    ctx.err(`merge: PR #${pr} merged but the event was not recorded: ${(e as Error).message}`);
   }
 }
 
@@ -77,9 +77,9 @@ function removeMergedTicket(ctx: CommandContext, pr: number, head: string): void
     const worktree = workerWorktree(ctx.deps.env ?? process.env);
     const inUse = worktree ? ticketBranch(basename(worktree)) : undefined;
     const report = gcBranches(run, {root, worktreesDir: worktreesDirOf(root, ctx.config.paths.state), inUse}, {branch, mergedHead: head});
-    for (const l of [...report.removed, ...report.kept]) console.error(l.action === 'removed' ? `removed ${l.what}` : `kept ${l.what}: ${l.why}`);
+    for (const l of [...report.removed, ...report.kept]) ctx.err(l.action === 'removed' ? `removed ${l.what}` : `kept ${l.what}: ${l.why}`);
   } catch (e) {
-    console.error(`merge: PR #${pr} merged but its worktree and branch were not cleaned up: ${(e as Error).message}`);
+    ctx.err(`merge: PR #${pr} merged but its worktree and branch were not cleaned up: ${(e as Error).message}`);
   }
 }
 
@@ -98,8 +98,8 @@ export const merge: Command = {
     const {values, config} = ctx;
     const pr = parseInt((values.pr as string | undefined) ?? '', 10);
     if (Number.isNaN(pr)) {
-      console.error('Usage: merge --pr N [--json] [--timeout S]');
-      process.exitCode = 1;
+      ctx.err('Usage: merge --pr N [--json] [--timeout S]');
+      ctx.setExitCode(1);
       return;
     }
     if (refuseOtherEngine(ctx, 'merge') || (await refuseChangedEngine(ctx, 'merge'))) return;
@@ -118,12 +118,12 @@ export const merge: Command = {
         removeMergedTicket(ctx, pr, head);
       },
     });
-    if (r.ticket_warning) console.error(r.ticket_warning);
-    if (!r.merged) process.exitCode = 1;
+    if (r.ticket_warning) ctx.err(r.ticket_warning);
+    if (!r.merged) ctx.setExitCode(1);
     else {
       markRun(ctx, {step: 'merge', at: Date.now()});
       moveWorkerTicket(ctx, 'done', prAddress(ctx.run(), pr));
     }
-    console.log(values.json ? JSON.stringify(r) : r.merged ? `PR #${r.pr} merged, checks ${r.checks}` : `PR #${r.pr} not merged: ${r.reason}`);
+    ctx.out(values.json ? JSON.stringify(r) : r.merged ? `PR #${r.pr} merged, checks ${r.checks}` : `PR #${r.pr} not merged: ${r.reason}`);
   },
 };

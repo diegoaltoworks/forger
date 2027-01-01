@@ -68,7 +68,7 @@ export function openPrPorts(ctx: CommandContext): OpenPrPorts {
         guardFiles: () => guardFilesOfPr(ctx.run(), ctx.projectRoot, pr),
         delivered: {tracker: () => ctx.tracker(), intakeLabel: config.tracker.label},
       });
-      if (r.ticket_warning) console.error(r.ticket_warning);
+      if (r.ticket_warning) ctx.err(r.ticket_warning);
       return {merged: r.merged, reason: r.reason ?? null};
     },
   };
@@ -107,7 +107,7 @@ export const recover: Command = {
       mergedPrOfTicket: ticket => closingPrOf(ctx.tracker())(ticket),
       unresolved: tickets => unresolvedTickets(tickets, runner.setAsides(), ticket => ticketNow(ctx, ticket)),
     });
-    console.log(values.json ? JSON.stringify(result) : result.detail);
-    if (!result.recovered && result.kind !== 'none') process.exitCode = 1;
+    ctx.out(values.json ? JSON.stringify(result) : result.detail);
+    if (!result.recovered && result.kind !== 'none') ctx.setExitCode(1);
   },
 };

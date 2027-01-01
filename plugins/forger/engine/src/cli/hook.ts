@@ -38,7 +38,7 @@ function nearestRoot(start: string): string | null {
 }
 
 /** The main checkout of the repository `cwd` is in: a worktree's shares its git directory with it. */
-export function loopRootOf(io: HookIo, cwd: string, fallback: string): string {
+function loopRootOf(io: HookIo, cwd: string, fallback: string): string {
   const common = io.git(cwd, 'rev-parse --path-format=absolute --git-common-dir');
   const root = common ? dirname(common.trim()) : null;
   return root && isProjectRoot(root) ? root : fallback;
@@ -165,22 +165,23 @@ export const hook: Command = {
                    A worker's refusal is recorded as a worker_denied event. A worker's call the hook cannot
                    read is refused too; the harness's hook line also refuses a worker's call when the hook
                    cannot run`,
-  run() {
+  run(ctx) {
+    const env = ctx.deps.env ?? process.env;
     let input: HookInput;
     try {
-      input = JSON.parse(readFileSync(0, 'utf-8')) as HookInput;
+      input = JSON.parse(ctx.deps.stdin?.() ?? readFileSync(0, 'utf-8')) as HookInput;
     } catch {
-      if (workerIdentity(process.env)) {
-        console.error('forger hook: the tool call was not JSON, so it cannot be judged; the call is refused');
-        process.exitCode = 2;
+      if (workerIdentity(env)) {
+        ctx.err('forger hook: the tool call was not JSON, so it cannot be judged; the call is refused');
+        ctx.setExitCode(2);
       }
       return;
     }
-    const result = runHook(input, process.env, realHookIo);
-    if (result.recordError) console.error(`forger hook: the refusal was not recorded: ${result.recordError}`);
+    const result = runHook(input, env, realHookIo);
+    if (result.recordError) ctx.err(`forger hook: the refusal was not recorded: ${result.recordError}`);
     if (!result.decision.allow) {
-      console.error(result.decision.message);
-      process.exitCode = 2;
+      ctx.err(result.decision.message);
+      ctx.setExitCode(2);
     }
   },
 };

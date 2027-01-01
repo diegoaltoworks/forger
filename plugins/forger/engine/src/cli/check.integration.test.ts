@@ -11,6 +11,8 @@ import {githubTracker, openTicketsCommand} from '../tracker';
 import type {CommandContext} from './command';
 
 const dirs: string[] = [];
+/** Prints and exits as the real context does, so a test reads the console and the process code. */
+const terminal = {out: (t: string) => console.log(t), err: (t: string) => console.error(t), setExitCode: (c: number) => void (process.exitCode = c), deps: {}};
 afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, {recursive: true, force: true});
   process.exitCode = 0;
@@ -33,7 +35,7 @@ function ctx(root: string, positionals: string[], body: string | Error, json = f
     }
     return body;
   };
-  return {values: {json}, positionals: ['check', ...positionals], projectRoot: root, pluginRoot: root, run: () => run, capture: () => capturing(run), tracker: () => githubTracker(run, capturing(run)), commandHelp: () => ({})} as unknown as CommandContext;
+  return {...terminal, values: {json}, positionals: ['check', ...positionals], projectRoot: root, pluginRoot: root, run: () => run, capture: () => capturing(run), tracker: () => githubTracker(run, capturing(run)), commandHelp: () => ({})} as unknown as CommandContext;
 }
 
 async function capture(c: CommandContext): Promise<{out: string; err: string; code: number}> {
@@ -175,7 +177,7 @@ describe('check ticket', () => {
       if (cmd.startsWith('gh api graphql')) throw new Error('gh: Could not resolve to a Repository');
       return '## Acceptance\n- [ ] `bun run check` exits 0\n\n## Guards\n\nnone\n';
     };
-    const c = {values: {json: false}, positionals: ['check', 'ticket', '5'], projectRoot: project(), run: () => run, capture: () => capturing(run), tracker: () => githubTracker(run, capturing(run))} as unknown as CommandContext;
+    const c = {...terminal, values: {json: false}, positionals: ['check', 'ticket', '5'], projectRoot: project(), run: () => run, capture: () => capturing(run), tracker: () => githubTracker(run, capturing(run))} as unknown as CommandContext;
     c.pluginRoot = c.projectRoot;
     const r = await capture(c);
     expect(r.code).toBe(0);
@@ -246,7 +248,7 @@ describe('check ticket placement', () => {
       }
       return body;
     };
-    return {values: {}, positionals: ['check', 'ticket', '5'], projectRoot: root, pluginRoot: root, run: () => run, capture: () => capturing(run), tracker: () => githubTracker(run, capturing(run))} as unknown as CommandContext;
+    return {...terminal, values: {}, positionals: ['check', 'ticket', '5'], projectRoot: root, pluginRoot: root, run: () => run, capture: () => capturing(run), tracker: () => githubTracker(run, capturing(run))} as unknown as CommandContext;
   }
 
   const over = [{rule: 'structure.folder-size', path: 'src/big', count: 30}];
@@ -296,7 +298,7 @@ describe('check ticket and the open tickets the tracker gives', () => {
         return [{number: 5, body, native: []}];
       },
     };
-    const c = {values: {json: false}, positionals: ['check', 'ticket', '5'], projectRoot: project(), run: () => run, capture: () => capturing(run), tracker: () => tracker} as unknown as CommandContext;
+    const c = {...terminal, values: {json: false}, positionals: ['check', 'ticket', '5'], projectRoot: project(), run: () => run, capture: () => capturing(run), tracker: () => tracker} as unknown as CommandContext;
     c.pluginRoot = c.projectRoot;
     const r = await capture(c);
     expect(r.code).toBe(0);
@@ -348,7 +350,7 @@ describe('check ticket size', () => {
       if (cmd.includes('--json labels')) return labels.join('\n');
       return body;
     };
-    return {values: {}, positionals: ['check', 'ticket', '5'], projectRoot: root, pluginRoot: root, run: () => run, capture: () => capturing(run), tracker: () => githubTracker(run, capturing(run))} as unknown as CommandContext;
+    return {...terminal, values: {}, positionals: ['check', 'ticket', '5'], projectRoot: root, pluginRoot: root, run: () => run, capture: () => capturing(run), tracker: () => githubTracker(run, capturing(run))} as unknown as CommandContext;
   }
 
   test('check ticket refuses a criterion that names a path that does not exist and that the ticket does not create', async () => {
