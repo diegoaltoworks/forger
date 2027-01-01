@@ -15,6 +15,7 @@ import type {VerdictRecord} from './verify-input';
 import {guardHoldReason} from './held';
 import {issueOfTicket, ownerReviewLabelCommands, ownerReviewRefusal, type MergeMode} from './owner-review';
 import {ticketFromBranch} from './run-facts';
+import {sentBackOf, waitsForWorker, type SentBack} from './open-pr';
 import {closingReferenceRefusal} from './verify-subject';
 import {ciConfigured, viewPr, type ChecksConclusion, type PrFact} from './pr-checks';
 
@@ -62,6 +63,18 @@ function baseRefusal(prNumber: number, base: string | null, baseBranch: string):
   return `PR #${prNumber} targets ${base || 'an unreadable base'}, not the base branch ${baseBranch}`;
 }
 
+type Events = Parameters<typeof sentBackOf>[0];
+
+/** The send-back that still covers the open pull request's head; null when there is none. Throws when the pull request cannot be read. */
+export function standingSendBack(run: CommandRunner, events: Events, pr: number): SentBack | null {
+  if (!events.some(e => e.event === 'sent_back')) return null;
+  const view = JSON.parse(run(`gh pr view ${pr} --json state,headRefName,headRefOid`)) as {state?: string; headRefName?: string; headRefOid?: string};
+  const ticket = ticketFromBranch(view.headRefName ?? null);
+  if (view.state !== 'OPEN' || ticket === null) return null;
+  const sentBack = sentBackOf(events, ticket);
+  return waitsForWorker(sentBack, view.headRefOid) ? sentBack : null;
+}
+
 export interface MergeOptions {
   pr: number;
   baseBranch: string;
@@ -72,6 +85,8 @@ export interface MergeOptions {
   timeoutMs: number;
   /** Checks, by name, that must be posted and passed on the head. */
   requiredChecks?: readonly string[];
+  /** The owner's send-back of the head; the merge refuses and leaves the labels alone. A read that throws refuses too. */
+  sentBack?: () => SentBack | null;
   /** Who merges the ticket; `owner reviews` makes the merge refuse. */
   mode?: MergeMode;
   /** The guard files the pull request changes; a pull request that changes one is held for the owner. A read that throws holds it too. */
@@ -176,6 +191,15 @@ function labelOwnerReview(run: CommandRunner, opts: MergeOptions): void {
 export async function mergePr(run: CommandRunner, opts: MergeOptions): Promise<MergeResult> {
   const pollMs = opts.pollMs ?? 10_000;
   const sleep = opts.sleep ?? (ms => new Promise<void>(r => setTimeout(r, ms)));
+  if (opts.sentBack) {
+    let returned: SentBack | null;
+    try {
+      returned = opts.sentBack();
+    } catch (e) {
+      return result(opts.pr, null, `${UNREADABLE_PR} to tell whether the owner sent it back: ${(e as Error).message}`);
+    }
+    if (returned) return result(opts.pr, null, `PR #${opts.pr} was sent back by the owner and waits for a worker: ${returned.why}`);
+  }
   const owned = ownerReviewRefusal(opts.mode ?? 'when green', opts.pr);
   if (owned) {
     labelOwnerReview(run, opts);

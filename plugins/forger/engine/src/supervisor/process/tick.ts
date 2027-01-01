@@ -70,11 +70,11 @@ function engineStep(facts: TickFacts): EngineStepName | null {
 
 /**
  * `verify` for a green pull request with no verdict for its head, then `merge`.
- * An owner-review pull request is never touched, and a head a verdict blocked
- * is left to the engine's rework.
+ * An owner-review pull request and a head the owner sent back are never
+ * touched, and a head a verdict blocked is left to the engine's rework.
  */
 function greenPrSteps(facts: TickFacts, authority: (action: ApprovalAction) => Authority): Step[] {
-  const ready = (facts.green ?? []).filter(g => !g.owner_review && !(facts.inFlight ?? []).includes(g.ticket) && (g.verdict === null || g.verdict === 'pass'));
+  const ready = (facts.green ?? []).filter(g => !g.owner_review && !g.sent_back && !(facts.inFlight ?? []).includes(g.ticket) && (g.verdict === null || g.verdict === 'pass'));
   if (ready.length === 0) return [];
   const answer = authority('merge_green_ticket_pr');
   if (answer !== 'alone' && answer !== 'alone_and_report') return [];

@@ -5,7 +5,7 @@ import {tmpdir} from 'os';
 import {join} from 'path';
 
 import type {CommandRunner, Tracker, TrackerWrite} from '../ports';
-import {mergePr, mergeStep} from './merge';
+import {mergePr, mergeStep, standingSendBack} from './merge';
 import {checksConclusion, failingChecks, namedChecks, type PrFact} from './pr-checks';
 import type {VerdictRecord} from './verify-input';
 
@@ -309,6 +309,38 @@ describe('a refused merge and the owner-review label', () => {
     expect(calls).toContain(LABEL);
     expect(calls).not.toContain(MERGE);
     expect(writes).toEqual([{kind: 'labels', ticket: 4, add: ['owner-review'], remove: []}]);
+  });
+
+  const SENT_BACK = [{event: 'sent_back', ticket: 'issue-4', reason: 'PR #9: the wording is wrong', head: HEAD}];
+  const HEAD_NOW = 'gh pr view 9 --json state,headRefName,headRefOid';
+  const viewAt = (run: CommandRunner, head: string): CommandRunner => cmd => (cmd === HEAD_NOW ? JSON.stringify({state: 'OPEN', headRefName: 'feat/issue-4', headRefOid: head}) : run(cmd));
+
+  test('merge leaves the labels of a sent-back pull request alone', async () => {
+    const {run, calls, writes, options} = labelling(['SUCCESS']);
+    const at = viewAt(run, HEAD);
+    const r = await mergePr(at, {...options, mode: 'owner reviews', sentBack: () => standingSendBack(at, SENT_BACK, 9)});
+    expect(r.merged).toBe(false);
+    expect(r.reason).toContain('waits for a worker: the wording is wrong');
+    expect(calls).not.toContain(LABEL);
+    expect(calls).not.toContain(MERGE);
+    expect(writes).toEqual([]);
+  });
+
+  test('a sent-back pull request with a new head is handed to the owner again', async () => {
+    const {run, calls, writes, options} = labelling(['SUCCESS']);
+    const at = viewAt(run, 'fff9999');
+    const r = await mergePr(at, {...options, mode: 'owner reviews', sentBack: () => standingSendBack(at, SENT_BACK, 9)});
+    expect(r.held).toBe(true);
+    expect(calls).toContain(LABEL);
+    expect(writes).toEqual([{kind: 'labels', ticket: 4, add: ['owner-review'], remove: []}]);
+  });
+
+  test('a pull request that cannot be read after a send-back is refused and not labelled', async () => {
+    const {run, calls, writes, options} = labelling(['SUCCESS']);
+    const r = await mergePr(run, {...options, mode: 'owner reviews', sentBack: () => standingSendBack(run, SENT_BACK, 9)});
+    expect(r.reason).toStartWith('cannot read the PR');
+    expect(calls).not.toContain(LABEL);
+    expect(writes).toEqual([]);
   });
 
   test('a guard-file hold labels the pull request and the issue', async () => {

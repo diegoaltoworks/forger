@@ -82,6 +82,11 @@ export function verdictSinceSendBack<T>(verdict: T | null, head: string | null |
   return sentBack && sentBack.head === head ? null : verdict;
 }
 
+/** The head is the one the owner returned, or one of the two cannot be read: it waits for a worker. */
+export function waitsForWorker(sentBack: SentBack | null, head: string | null | undefined): sentBack is SentBack {
+  return sentBack !== null && (!head || !sentBack.head || head === sentBack.head);
+}
+
 /**
  * `finish` for a pull request the loop opened whose checks did not fail;
  * pending checks are waited for by `merge` within its own limit. One that is
@@ -92,7 +97,7 @@ export function verdictSinceSendBack<T>(verdict: T | null, head: string | null |
  */
 export function openPrMove(found: FoundPr | null, ownerReviews: boolean, accounts: string[], sentBack: SentBack | null = null): OpenPrMove {
   if (found === null) return {move: 'none'};
-  if (sentBack && (!found.head || !sentBack.head || found.head === sentBack.head)) {
+  if (waitsForWorker(sentBack, found.head)) {
     return {move: 'worker', pr: found.number, why: `the owner sent it back: ${sentBack.why}`, sentBack: true};
   }
   if (!isLoopAccount(found.author, accounts)) return {move: 'none'};
@@ -145,6 +150,8 @@ export interface GreenPr {
   verdict: Decision | null;
   /** The ticket's pull request waits for the owner, so nothing merges it but the owner. */
   owner_review: boolean;
+  /** The owner sent this head back, so a worker takes it before anything verifies or merges it. */
+  sent_back?: true;
 }
 
 /**
@@ -152,7 +159,7 @@ export interface GreenPr {
  * A pull request from another account, a branch that names no ticket and a
  * pull request with failing, pending or no checks are not listed.
  */
-export function greenPrs(prs: ListedPr[], now: number, accounts: string[], ownerReviewLabel: string, verdictOf: (pr: number, head: string, statusPassed: boolean) => Decision | null, requiredChecks: readonly string[] = []): GreenPr[] {
+export function greenPrs(prs: ListedPr[], now: number, accounts: string[], ownerReviewLabel: string, verdictOf: (pr: number, head: string, statusPassed: boolean) => Decision | null, requiredChecks: readonly string[] = [], returned: (ticket: string, head: string) => boolean = () => false): GreenPr[] {
   return [...prs]
     .sort((a, b) => a.number - b.number)
     .flatMap((p): GreenPr[] => {
@@ -167,6 +174,7 @@ export function greenPrs(prs: ListedPr[], now: number, accounts: string[], owner
         green_for_seconds: since === null ? null : Math.max(0, Math.round((now - since) / 1000)),
         verdict: verdictOf(p.number, p.headRefOid, verifyStatusPassed(p.statusCheckRollup)),
         owner_review: (p.labels ?? []).some(l => l.name === ownerReviewLabel),
+        ...(returned(ticket, p.headRefOid) ? {sent_back: true as const} : {}),
       }];
     });
 }
@@ -174,5 +182,5 @@ export function greenPrs(prs: ListedPr[], now: number, accounts: string[], owner
 export function greenPrLine(g: GreenPr): string {
   const age = g.green_for_seconds === null ? 'for an unknown time' : `for ${Math.floor(g.green_for_seconds / 60)} min`;
   const verdict = g.verdict === null ? 'no verdict for its head' : `verdict ${g.verdict}`;
-  return `PR #${g.pr} (${g.ticket}) is green ${age} and not merged: ${verdict}${g.owner_review ? '; waits for the owner' : ''}`;
+  return `PR #${g.pr} (${g.ticket}) is green ${age} and not merged: ${verdict}${g.owner_review ? '; waits for the owner' : ''}${g.sent_back ? '; sent back, waits for a worker' : ''}`;
 }
