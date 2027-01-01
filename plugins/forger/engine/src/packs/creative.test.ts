@@ -62,7 +62,7 @@ describe('creative pack opinions', () => {
   test('each is listed with its rung once installed', () => {
     const lock = {packs: [{id: 'creative', version: '1.0.0', files: []}]};
     const got = listOpinions(available, lock as never).filter(o => o.id.startsWith('creative.'));
-    expect(got.map(o => o.id)).toEqual(expect.arrayContaining(['creative.style-frame', 'creative.brief-fit', 'creative.juice', 'creative.glanceable', 'creative.palette-tokens', 'creative.no-style-locking-tests', 'creative.reduced-motion', 'creative.original']));
+    expect(got.map(o => o.id)).toEqual(expect.arrayContaining(['creative.style-frame', 'creative.brief-fit', 'creative.juice', 'creative.glanceable', 'creative.palette-tokens', 'creative.no-style-locking-tests', 'creative.original']));
     expect(got.every(o => ['template', 'rule'].includes(o.rung))).toBe(true);
   });
 });

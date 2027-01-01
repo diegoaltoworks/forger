@@ -15,7 +15,7 @@ Runs in the `design` slot under the creative flavour, in the plan session. A gre
 2. Pick the palette as named tokens (background, surface, accent, text, feedback colours) in one token file the frame and the product both read. Do not pick a palette that is greys plus one accent unless the brief asks for it.
 3. Copy `docs/design/style-frame/` to `docs/design/<ticket>/`. Replace it with one screen at the moment that sells the brief, in the real palette, with real sprites or imagery (drawn inline as SVG or CSS, no network) and the frame around the screen: the border, the device, the title treatment.
 4. Show characters, items or states in their variety: more than one kind of each thing the screen holds.
-5. Render it with `screenshot --wireframe <ticket>` and open the image yourself. Fix what is broken before showing it.
+5. Render it with `screenshot --wireframe <ticket>` and open the image yourself. The command also runs the `check a11y` audit on the frame and exits 1 on a blocking finding, such as low contrast. Fix what it reports, and what is broken, before showing it. If it says the frame was not audited, tell the owner that.
 6. Show the owner the image and the page. Record the approval, in their words, in the ticket's Design review section. The build ticket stays `needs-human` until then.
 7. Name the page in the `reuse` of every visual ticket. Screens are built to match the frame.
 

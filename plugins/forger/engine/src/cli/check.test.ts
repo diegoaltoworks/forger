@@ -63,13 +63,26 @@ describe('check ui --states and check a11y', () => {
   const adapters = (capture: () => Promise<PageModel[]>) => ({
     shellAppServer: () => server,
     playwrightScreenshotter: () => ({capture}),
-    playwrightAuditor: () => ({audit: async () => (await capture(), []), keyboard: async () => []}),
+    playwrightAuditor: () => ({audit: async () => (await capture(), []), keyboard: async () => [], motion: async () => []}),
   });
 
   test('a failed state assertion is printed and exits 1', async () => {
     const r = await checked(['ui'], {root: ui(), values: {states: true, json: true}, parts: {adapters: adapters(async () => [page])}});
     expect(JSON.parse(r.out)).toMatchObject([{file: 'world', rule: 'visible ".hud"'}]);
     expect(r.code).toBe(1);
+  });
+
+  test('check a11y prints an undecided result on stderr, and a waiver silences it', async () => {
+    const results = {violations: [], incomplete: [{id: 'color-contrast', impact: 'serious', help: 'Contrast', nodes: [{target: ['p']}]}]};
+    const parts = {adapters: {shellAppServer: () => server, playwrightAuditor: () => ({audit: async () => [{request: {url: 'http://localhost:9/', width: 400, height: 300, theme: 'light'}, results}], keyboard: async () => [], motion: async () => []})}};
+    const open = await checked(['a11y'], {root: ui(), values: {json: true}, parts});
+    expect(open.err).toContain('warning /:1: ui.a11y-undecided: color-contrast');
+    expect(JSON.parse(open.out)).toEqual([]);
+    expect(open.code).toBe(0);
+
+    const root = ui();
+    writeFileSync(join(root, '.forger', 'waivers.json'), JSON.stringify({waivers: [{opinion: 'ui.a11y-undecided', path: '/', reason: 'read by eye', approved_by: 'owner'}]}));
+    expect((await checked(['a11y'], {root, values: {json: true}, parts})).err).toBe('');
   });
 
   test('an accessibility audit with nothing to report exits 0', async () => {

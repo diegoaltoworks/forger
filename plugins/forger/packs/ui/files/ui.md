@@ -181,7 +181,10 @@ The built-in step needs no design tool. Copy `docs/design/example/` to
 `docs/design/<ticket>/` and replace the boxes: static HTML linking the shared
 `docs/design/wireframe.css`, greys and boxes, no brand. Then run
 `screenshot --wireframe <ticket>`, which serves `docs/design/` itself and writes
-`<ticket>-<viewport>-light.png` beside the page. The ticket's Design review
+`<ticket>-<viewport>-light.png` beside the page. It then runs the `check a11y`
+audit on the page: a blocking finding exits 1, with the images still written.
+Fix the findings before you show the frame. Without `axe-core` the command says
+that the frame was not audited. The ticket's Design review
 section links the page and the images. Diagrams are for processes (the docs
 pack); wireframes are for screens.
 
@@ -262,12 +265,35 @@ gap that says how to fix it: the audit did not run, which is not a pass.
 `check a11y` by name exits 2 in that case, an environment problem rather than a
 failure of the change. Run it in CI where a browser is available.
 
+The run includes the tap target rule of WCAG 2.2 (`target-size`): a target
+smaller than 24 by 24 CSS px, without enough space around it, fails.
+
+axe-core cannot decide some results, such as the contrast of text on a
+gradient. A serious or critical one is a warning that names the route, the rule
+and the elements (ui.a11y-undecided). It is not a pass. Look at each element and
+fix what fails. Then record the answer in `.forger/waivers.json`, with the route
+as the `path`. The waiver covers every undecided result on that route, and never
+a violation.
+
 The same run presses Tab from the top of each page, at every route and
 viewport, until the focus returns or comes back to an element it already
 visited, and fails on a focus trap, on a control a pointer can use that the Tab
 key never reaches, and on a focused element that looks the same as when it is
 not focused (ui.keyboard). A clean walk shows the keyboard can reach the page,
 not that the page is operable or conformant.
+
+## Motion stops when the viewer asks (check: ui.reduced-motion)
+
+Animation and screen shake stop or soften under the viewer's
+`prefers-reduced-motion` setting, and the work is still usable without them.
+`check a11y` opens every route at every viewport with reduced motion set. An
+animation that still runs after the page settles, and never ends, is a warning
+that names the element. One that ends is no finding. If a movement has to stay,
+record why as a waiver of ui.reduced-motion for the route.
+
+The check reads CSS and Web Animations only. It cannot read a canvas, video, an
+animated image or a script that moves elements frame by frame. Look at those
+yourself with the setting on.
 
 ## An absolute rule is measured first (tool: ui.measure)
 

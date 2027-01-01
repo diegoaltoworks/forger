@@ -37,6 +37,6 @@ export function wireframePlan(base: UiConfig, ticket: string, port: number): Wir
     dir,
     root: DESIGN_DIR,
     page: `${ticket}/index.html`,
-    config: {...base, start: 'static', url: `http://127.0.0.1:${port}`, routes: [`/${ticket}/`], themes: ['light']},
+    config: {...base, start: 'static', url: `http://127.0.0.1:${port}`, routes: [`/${ticket}/`], states: [], themes: ['light']},
   };
 }

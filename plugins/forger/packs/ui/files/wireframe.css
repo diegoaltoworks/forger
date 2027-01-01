@@ -3,6 +3,7 @@
 :root {
   --ink: #222;
   --line: #888;
+  --muted: #555;
   --fill: #e6e6e6;
   --paper: #fff;
 }
@@ -25,8 +26,8 @@ p { margin: 0 0 8px; }
 .wf-col { flex: 1 1 240px; min-width: 0; }
 .wf-box { border: 1px solid var(--line); padding: 12px; margin-bottom: 12px; background: var(--paper); }
 .wf-image { border: 1px solid var(--line); background: var(--fill); min-height: 120px; display: flex; align-items: center; justify-content: center; }
-.wf-image::before { content: "image"; color: var(--line); }
+.wf-image::before { content: "image"; color: var(--muted); }
 .wf-button { display: inline-block; border: 1px solid var(--ink); padding: 8px 16px; background: var(--fill); }
 .wf-input { border: 1px solid var(--line); padding: 8px; min-height: 36px; background: var(--paper); margin-bottom: 8px; }
-.wf-note { border-left: 4px solid var(--line); padding-left: 8px; color: var(--line); font-style: italic; }
+.wf-note { border-left: 4px solid var(--line); padding-left: 8px; color: var(--muted); font-style: italic; }
 .wf-state { border: 1px dashed var(--line); padding: 12px; margin-bottom: 12px; }

@@ -292,6 +292,11 @@ policy for reporting a vulnerability is `SECURITY.md`, and
 `.github/CODEOWNERS` names the owner of the hook, the merge and verify path, the
 supervisor and the workflows.
 
+The `commit-authors` job in `.github/workflows/ci.yml` runs on each pull
+request. It fails a commit whose author is not the repository's account or
+Dependabot, and a commit message with a `Co-authored-by` line, and it names each
+commit. The job holds a merge only when branch protection requires it.
+
 A dependency bot sits beside the pass. When `setup` installs the safety pack and
 finds a Renovate or Dependabot configuration, it prints the setting for the same
 cooldown and the setting that groups patch and minor updates. It writes neither.

@@ -10,7 +10,7 @@ served app, by name and in the umbrella `check`.
 - `ui.ts` - the rule over a parsed diff. Pure.
 - `tokens.ts` - finds colour literals in file contents, comments blanked. Pure.
 - `direction.ts` - `ui.direction`: reads DESIGN.md, compares its colours with the token files and computes the contrast of its text pairs. Pure.
-- `a11y.ts` - maps axe results to findings; serious and critical block. Pure.
+- `a11y.ts` - maps axe results to findings; serious and critical block, and one axe could not decide warns. An endless animation under reduced motion warns too. Pure.
 - `keyboard.ts` - maps a Tab walk to findings: a focus trap, an
   unreachable control, a focus that does not show. Pure.
 - `baseline-check.ts` - compares every approved capture with its baseline image and writes the diff image beside a changed one.
@@ -20,8 +20,8 @@ served app, by name and in the umbrella `check`.
 - `ui-check.ts` - reads `.forger/ui.json`, the branch's diff against its
   merge-base and the UI files. Touches the world.
 - `a11y-check.ts` - serves the app and stops it. It audits every route x
-  viewport x theme. It also walks the keyboard through every route x
-  viewport. Both go through the `AppServer` and `AccessibilityAuditor`
+  viewport x theme. It also walks the keyboard and reads the motion on every
+  route x viewport. All go through the `AppServer` and `AccessibilityAuditor`
   ports. In the umbrella `check` an unavailable environment becomes a gap.
 
 ## Entry point
