@@ -55,7 +55,7 @@ function sceneRunner(scene: GitScene, spawned: () => boolean) {
     if (cmd === "git merge-base --is-ancestor 'own' 'bbb' && echo yes") return 'yes';
     if (cmd === 'git reflog --format=%gs') {
       return after && scene.branch
-        ? `checkout: moving from ${scene.branch} to main\ncheckout: moving from main to ${scene.branch}\nold`
+        ? `checkout: moving from ${scene.branch} to main\ncommit: feat: the work\ncheckout: moving from main to ${scene.branch}\nold`
         : 'old';
     }
     if (scene.branch && scene.prCheck && cmd === `gh pr view ${scene.branch} --json number,state,mergedAt,statusCheckRollup,headRefOid`) {

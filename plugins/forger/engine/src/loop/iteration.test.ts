@@ -349,3 +349,65 @@ describe('a ticket that reads completed before its merge shows', () => {
     expect(loop.state().completed_tasks).toEqual(['issue-5']);
   });
 });
+
+/**
+ * One iteration where HEAD visits another ticket's branch, whose PR is open and
+ * green, as a verify beside the worker does. `built` is whether the worker
+ * merged the picked ticket's PR first.
+ */
+async function runBesideAnotherPr(built: boolean) {
+  const root = mkdtempSync(join(tmpdir(), 'forger-iteration-'));
+  dirs.push(root);
+  mkdirSync(join(root, '.forger'));
+  const config = mergeConfig({});
+  const both: BacklogData = {features: {the_ticket: {priority: 'P0', status: 'not_started', depends_on: []}, other: {priority: 'P1', status: 'not_started', depends_on: []}}};
+  const pr = (number: number, state: string, head: string) =>
+    JSON.stringify({number, state, mergedAt: state === 'MERGED' ? 'then' : null, headRefOid: head, statusCheckRollup: [{__typename: 'CheckRun', name: 'gates', status: 'COMPLETED', conclusion: 'SUCCESS'}]});
+  const visit = ['checkout: moving from feat/other to main', 'checkout: moving from main to feat/other'];
+  const work = ['checkout: moving from feat/the_ticket to main', 'commit: feat: the ticket', 'checkout: moving from main to feat/the_ticket'];
+  let spawned = false;
+  const git = (cmd: string): string => {
+    if (cmd === 'git branch --show-current') return 'main';
+    if (cmd === 'git reflog --format=%gs') return spawned ? [...visit, ...(built ? work : []), 'old'].join('\n') : 'old';
+    if (cmd.startsWith('gh pr view feat/other ')) return pr(80, 'OPEN', 'head80');
+    if (cmd.startsWith('gh pr view feat/the_ticket ') && built) return pr(75, 'MERGED', 'head75');
+    if (cmd === "git ls-remote --heads origin 'feat/other'") return 'ccc';
+    return '';
+  };
+  mkdirSync(join(root, '.forger', 'verdicts'));
+  writeFileSync(join(root, '.forger', 'verdicts', 'pr-75-head75.json'), JSON.stringify({pr: 75, head: 'head75', decision: 'pass', entries: []}));
+  const runner = new AutomationRunner(root, config, backlogFrom(() => both, config), {
+    stateStore: localStateFor(root, config),
+    gitRunner: git,
+    sleep: async () => {},
+    agent: {run: async () => ((spawned = true), {exitCode: 0, signal: null, output: '<process>complete</process>', timedOut: false})},
+  });
+  const merged = await runner.runIteration(1);
+  const read = (file: string) => readFileSync(join(root, '.forger', file), 'utf-8');
+  return {merged, state: JSON.parse(read('state.json')), log: read('work.log'), output: read('output/iteration-1.log')};
+}
+
+describe('a run beside another ticket\'s open pull request', () => {
+  test('a worker\'s result is read from the branch and pull request of the ticket it was given', async () => {
+    const r = await runBesideAnotherPr(true);
+    expect(r.merged).toBe(true);
+    expect(r.state.status).toBe('completed');
+    expect(r.output).toContain('ticket: the_ticket\nengine pick: the_ticket\n');
+    expect(r.log).not.toContain('Worker took');
+  });
+
+  test('another ticket\'s open green pull request is not read as the worker\'s output', async () => {
+    const r = await runBesideAnotherPr(false);
+    expect(r.merged).toBe(false);
+    expect(r.state.status).toBe('failed');
+    expect(r.state.last_error).toBe('Claimed complete but nothing merged into main');
+    expect(r.log).not.toContain('Worker took');
+  });
+
+  test('a merged result beside another open pull request counts no stall', async () => {
+    const r = await runBesideAnotherPr(true);
+    expect(r.state.stall_count).toBe(0);
+    expect(r.state.completed_iterations).toBe(1);
+    expect(r.log).not.toContain('Nothing merged');
+  });
+});
