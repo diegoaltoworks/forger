@@ -11,7 +11,7 @@ import {tmpdir} from 'os';
 import {dirname, join} from 'path';
 
 import {decodePng, samplePixels} from '../ui';
-import {UiInfrastructureError, type AccessibilityAuditor, type AuditRequest, type AuditedPage, type AxeResults, type Box, type CaptureStep, type ElementFit, type ElementModel, type FitRequest, type GifEncoder, type KeyboardWalk, type FocusStop, type PageModel, type Probe, type Recorder, type RecordRequest, type ScaledFit, type Screenshotter, type ShotRequest} from '../ports';
+import {UiInfrastructureError, type AccessibilityAuditor, type AuditRequest, type AuditedPage, type AxeResults, type Box, type CaptureStep, type ElementFit, type ElementModel, type FitRequest, type GifEncoder, type KeyboardWalk, type FocusStop, type MotionRead, type RunningAnimation, type PageModel, type Probe, type Recorder, type RecordRequest, type ScaledFit, type Screenshotter, type ShotRequest} from '../ports';
 
 export const PLAYWRIGHT_HINT = 'Playwright is not installed in this project; add it with `bun add -d playwright && bunx playwright install chromium`';
 
@@ -38,7 +38,7 @@ interface PlaywrightContext {
   close(): Promise<void>;
 }
 interface PlaywrightBrowser {
-  newContext(opts: {viewport: {width: number; height: number}; colorScheme: 'light' | 'dark'; locale?: string; hasTouch?: boolean; recordVideo?: {dir: string; size: {width: number; height: number}}}): Promise<PlaywrightContext>;
+  newContext(opts: {viewport: {width: number; height: number}; colorScheme: 'light' | 'dark'; reducedMotion?: 'reduce'; locale?: string; hasTouch?: boolean; recordVideo?: {dir: string; size: {width: number; height: number}}}): Promise<PlaywrightContext>;
   close(): Promise<void>;
 }
 interface PlaywrightModule {
@@ -78,6 +78,9 @@ async function launch(chromium: PlaywrightModule['chromium']): Promise<Playwrigh
 
 /** axe leaves the WCAG 2.2 tap target rule off unless a run asks for it. */
 const AXE_RUN = `axe.run(${JSON.stringify({rules: {'target-size': {enabled: true}}})})`;
+
+/** Time for a script to start what it animates after the network goes quiet. */
+const MOTION_SETTLE_MS = 500;
 
 /** Stops the page's transitions so a focus look is read at rest rather than mid-fade. */
 const FREEZE_MOTION = `(() => { const s = document.createElement('style'); s.textContent = '*, *::before, *::after { transition: none !important; animation: none !important; }'; document.head.appendChild(s); })()`;
@@ -144,6 +147,27 @@ export function playwrightAuditor(
       }
       return walks;
     },
+    async motion(requests: AuditRequest[]): Promise<MotionRead[]> {
+      const {chromium} = load(projectRoot);
+      const browser = await launch(chromium);
+      const reads: MotionRead[] = [];
+      try {
+        for (const request of requests) {
+          const context = await browser.newContext({viewport: {width: request.width, height: request.height}, colorScheme: request.theme, reducedMotion: 'reduce'});
+          try {
+            const page = (await context.newPage()) as RecordingPage;
+            await page.goto(request.url, {waitUntil: 'networkidle'});
+            await page.waitForTimeout(MOTION_SETTLE_MS);
+            reads.push({request, animations: (await page.evaluate(`(${READ_ANIMATIONS})(${PATH_FN})`)) as RunningAnimation[]});
+          } finally {
+            await context.close();
+          }
+        }
+      } finally {
+        await browser.close();
+      }
+      return reads;
+    },
   };
 }
 
@@ -160,6 +184,15 @@ const PATH_FN = `function(e) {
   }
   return parts.join(' > ');
 }`;
+
+/** The CSS and Web Animations still playing; a canvas or a script that moves styles by itself is not among them. */
+const READ_ANIMATIONS = `(pathOf) => document.getAnimations()
+  .filter(a => a.playState === 'running' && a.effect && a.effect.target)
+  .map(a => ({
+    element: pathOf(a.effect.target) + (a.effect.pseudoElement || ''),
+    name: a.animationName || a.transitionProperty || a.id || '',
+    endless: a.effect.getComputedTiming().endTime === Infinity,
+  }))`;
 
 /** The controls a pointer can use, and what the Tab key can reach. */
 const READ_CONTROLS = `(pathOf) => {

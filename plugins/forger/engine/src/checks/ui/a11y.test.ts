@@ -3,7 +3,7 @@ import {describe, expect, test} from 'bun:test';
 import {playwrightAuditor} from '../../adapters';
 import type {AuditedPage, AxeViolation} from '../../ports';
 import {applyWaivers, type Waiver} from '../waivers';
-import {axeFindings, axeUndecided, isBlocking} from './a11y';
+import {axeFindings, axeUndecided, isBlocking, motionFindings} from './a11y';
 
 /** Trimmed from a real axe-core run: contrast fails seriously, a landmark rule is only moderate. */
 const RECORDED: AxeViolation[] = [
@@ -87,5 +87,60 @@ describe('axeUndecided', () => {
   });
   test('a moderate or minor undecided result is not reported', () => {
     expect(axeUndecided([page('http://app/', [], 390, RECORDED.filter(v => !isBlocking(v)))], 'http://app')).toEqual([]);
+  });
+});
+
+/** A browser on a page with one animation that ignores the setting; the adapter's in-page script reads it. */
+function browserWithAnimation(endTime: number) {
+  const opened: Array<string | undefined> = [];
+  const body = {tagName: 'BODY'};
+  const target = {tagName: 'DIV', id: 'spinner', parentElement: body};
+  const document = {
+    body,
+    documentElement: {tagName: 'HTML'},
+    getAnimations: () => [{playState: 'running', animationName: 'spin', effect: {target, getComputedTiming: () => ({endTime})}}],
+  };
+  const page = {
+    async goto() {},
+    async waitForTimeout() {},
+    async evaluate(expression: string) {
+      return new Function('document', `return ${expression}`)(document);
+    },
+  };
+  const load = () => ({
+    chromium: {
+      launch: async () => ({
+        newContext: async (opts: {reducedMotion?: string}) => {
+          opened.push(opts.reducedMotion);
+          return {newPage: async () => page as never, close: async () => {}};
+        },
+        close: async () => {},
+      }),
+    },
+  });
+  return {opened, auditor: playwrightAuditor('/unused', load as never)};
+}
+
+const MOTION_PAGES = [{url: 'http://app/about', width: 390, height: 800, theme: 'light' as const}];
+
+describe('motion under reduced motion', () => {
+  test('an endless animation under reduced motion is a warning', async () => {
+    const {opened, auditor} = browserWithAnimation(Infinity);
+    const [warning, ...rest] = motionFindings(await auditor.motion(MOTION_PAGES), 'http://app');
+    expect(opened).toEqual(['reduce']);
+    expect(rest).toEqual([]);
+    expect(warning).toMatchObject({file: '/about', line: 1, rule: 'endless-animation', opinion: 'ui.reduced-motion'});
+    expect(warning?.detail).toContain('div#spinner (spin)');
+  });
+  test('an animation that ends is no finding', async () => {
+    const {auditor} = browserWithAnimation(2000);
+    expect(motionFindings(await auditor.motion(MOTION_PAGES), 'http://app')).toEqual([]);
+  });
+  test('one warning per route names each element once across viewports', () => {
+    const request = {url: 'http://app/', width: 390, height: 800, theme: 'light' as const};
+    const animations = [{element: 'p::after', name: '', endless: true}];
+    const warnings = motionFindings([{request, animations}, {request: {...request, width: 1280}, animations}], 'http://app');
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]?.detail).toContain('reduced motion: p::after; ');
   });
 });

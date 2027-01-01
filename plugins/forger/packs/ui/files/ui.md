@@ -282,6 +282,19 @@ key never reaches, and on a focused element that looks the same as when it is
 not focused (ui.keyboard). A clean walk shows the keyboard can reach the page,
 not that the page is operable or conformant.
 
+## Motion stops when the viewer asks (check: ui.reduced-motion)
+
+Animation and screen shake stop or soften under the viewer's
+`prefers-reduced-motion` setting, and the work is still usable without them.
+`check a11y` opens every route at every viewport with reduced motion set. An
+animation that still runs after the page settles, and never ends, is a warning
+that names the element. One that ends is no finding. If a movement has to stay,
+record why as a waiver of ui.reduced-motion for the route.
+
+The check reads CSS and Web Animations only. It cannot read a canvas, video, an
+animated image or a script that moves elements frame by frame. Look at those
+yourself with the setting on.
+
 ## An absolute rule is measured first (tool: ui.measure)
 
 A design rule such as "never shrinks", "always one line" or "same size

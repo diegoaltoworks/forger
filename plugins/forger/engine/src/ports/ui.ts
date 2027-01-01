@@ -155,6 +155,21 @@ export interface AuditedPage {
   results: AxeResults;
 }
 
+/** One animation still running after a page settled. */
+export interface RunningAnimation {
+  element: string;
+  /** The keyframes name, transition property or id; empty when it has none. */
+  name: string;
+  /** It never finishes by itself. */
+  endless: boolean;
+}
+
+/** What a page still animates when the viewer asks for reduced motion. */
+export interface MotionRead {
+  request: AuditRequest;
+  animations: RunningAnimation[];
+}
+
 /** One element that took the focus during a keyboard walk. */
 export interface FocusStop {
   /** A selector path that names the element. `body` is the focus leaving the page's controls. */
@@ -178,6 +193,8 @@ export interface AccessibilityAuditor {
   audit(pages: AuditRequest[]): Promise<AuditedPage[]>;
   /** Presses Tab from the top of each page and records what took the focus. */
   keyboard(pages: AuditRequest[], limit: number): Promise<KeyboardWalk[]>;
+  /** Opens each page with reduced motion set and reads the animations still running once it settles. */
+  motion(pages: AuditRequest[]): Promise<MotionRead[]>;
 }
 
 /**

@@ -183,7 +183,7 @@ describe('screenshot', () => {
       positionals: ['screenshot'],
       projectRoot: root,
       config: mergeConfig({}),
-      adapters: {execCapture: () => () => ({exitCode: 0, stdout: '', stderr: ''}), shellAppServer: server, staticAppServer: server, playwrightScreenshotter: () => ({capture}), playwrightAuditor: () => ({audit: async () => [], keyboard: async () => []})},
+      adapters: {execCapture: () => () => ({exitCode: 0, stdout: '', stderr: ''}), shellAppServer: server, staticAppServer: server, playwrightScreenshotter: () => ({capture}), playwrightAuditor: () => ({audit: async () => [], keyboard: async () => [], motion: async () => []})},
     });
     await screenshot.run(fake.ctx);
     return {...fake, root};
