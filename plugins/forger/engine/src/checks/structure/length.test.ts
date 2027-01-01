@@ -87,8 +87,8 @@ describe('file length', () => {
     const run: CommandRunner = cmd => {
       asked.push(cmd);
       if (cmd === 'git ls-files') return 'src/a.ts';
-      if (cmd === 'git merge-base main HEAD') return 'old';
-      if (cmd === 'git merge-base origin/main HEAD') return 'new';
+      if (cmd === "git merge-base 'main' HEAD") return 'old';
+      if (cmd === "git merge-base 'origin/main' HEAD") return 'new';
       if (cmd === 'git merge-base --independent old new') return 'new';
       return '';
     };

@@ -12,17 +12,10 @@ import {join} from 'path';
 import {FORGER_DIR, LEGACY_DIR, loadConfig, toLogical} from '../../config';
 import {ARCH_PATH} from '../arch';
 import {ADR_DIR, checkDecisionNumbers, checkDecisions, diffAgainstMoved, diffDependencies, layerMapChanged, lineOf, manifestReaderFor, parseNameStatus, type FileChange, type ManifestChange} from './decisions';
+import {mergeBase} from '../merge-base';
 import type {CommandRunner} from '../../ports';
 import {quote} from '../../tracker';
 import type {Finding} from '../waivers';
-
-export function mergeBase(run: CommandRunner, base: string): string {
-  for (const ref of [base, `origin/${base}`]) {
-    const sha = run(`git merge-base ${quote(ref)} HEAD`);
-    if (sha !== '') return sha;
-  }
-  throw new Error(`Cannot find a merge-base with ${base}; fetch the base branch first`);
-}
 
 export function runDecisionsCheck(projectRoot: string, run: CommandRunner): Finding[] {
   const mb = mergeBase(run, loadConfig(projectRoot).base_branch);

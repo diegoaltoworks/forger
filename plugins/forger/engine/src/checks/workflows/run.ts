@@ -8,7 +8,7 @@ import {join} from 'path';
 
 import {forgerPath, loadConfig} from '../../config';
 import type {CommandRunner, Tracker} from '../../ports';
-import {mergeBase} from '../decisions';
+import {mergeBase} from '../merge-base';
 import {projectFiles} from '../files';
 import type {Gap} from '../gaps';
 import {decisionsOfBranch, withoutDecided} from '../guards';

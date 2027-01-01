@@ -21,3 +21,4 @@ export * from './structure';
 export * from './workflows';
 export * from './record';
 export * from './drafts';
+export * from './merge-base';

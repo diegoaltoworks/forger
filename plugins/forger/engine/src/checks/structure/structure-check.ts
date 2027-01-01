@@ -10,7 +10,7 @@ import {join} from 'path';
 
 import {forgerPath, loadConfig} from '../../config';
 import type {CommandRunner, Tracker} from '../../ports';
-import {mergeBase} from '../decisions';
+import {mergeBase} from '../merge-base';
 import {projectFiles} from '../files';
 import {unreadGaps, unreadSources, type Gap, type UnreadSource} from '../gaps';
 import {decisionsOfBranch, withoutDecided} from '../guards';
@@ -67,24 +67,13 @@ function baselineAtBase(projectRoot: string, run: CommandRunner): StructureBasel
 }
 
 /**
- * Where the branch left the base. A local base ref that lags the remote's would
- * count other tickets' merged lines as this branch's, so of the two merge-bases
- * the later one is taken.
- */
-function branchPoint(run: CommandRunner, base: string): string {
-  const found = [base, `origin/${base}`].map(ref => run(`git merge-base ${ref} HEAD`)).filter(sha => sha !== '');
-  if (new Set(found).size < 2) return found[0] ?? mergeBase(run, base);
-  return run(`git merge-base --independent ${found.join(' ')}`).split('\n')[0] || (found[0] ?? mergeBase(run, base));
-}
-
-/**
  * How many lines each file gained on the branch, working tree included. Null
  * when the base cannot be read: a length is only ever a warning, so that must
  * not fail the check.
  */
 function branchGrowth(projectRoot: string, run: CommandRunner): ((path: string, lines: number) => number) | null {
   try {
-    const mb = branchPoint(run, loadConfig(projectRoot).base_branch);
+    const mb = mergeBase(run, loadConfig(projectRoot).base_branch);
     const growth = growthFrom(run(`git diff --numstat -M ${mb}`));
     const untracked = new Set(run('git ls-files --others --exclude-standard').split('\n'));
     return (path, lines) => (untracked.has(path) ? lines : (growth.get(path) ?? 0));

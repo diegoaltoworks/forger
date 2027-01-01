@@ -29,6 +29,7 @@ import {dropKept, judgementsFile, readKept, VERIFY_RUN_VAR, type VerifyRun} from
 import {verifierDiff} from './verify-diff';
 import {setVerifyStatus, withoutVerifyStatus, type VerifyStatusOutcome} from './verify-status';
 import {hostCopyCommand, type CopyCommand} from './copy-command';
+import {forgerCheckOf, runForgerCheck} from './engine-check';
 
 export interface VerifyOptions {
   pr: number;
@@ -66,6 +67,8 @@ export interface VerifyOptions {
   specReport?: (checkoutDir: string) => SpecReport | null;
   /** Reads the base's baselines, and sets the `forger/verify` status on the head; on a GitHub tracker the verdict is published only when given. */
   capture?: CapturingRunner;
+  /** This engine's script, which runs a criterion's `forger check` in the copy. */
+  engineScript?: string | undefined;
   /** The command prefix that records a command in the copy's log (`run-logged --file <log>` is appended); absent when no log is kept. */
   runLogged?: string | undefined;
   /** The command prefix the verifier reports one judgement with; absent when none is kept. */
@@ -327,6 +330,9 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
   if (acceptance.length === 0) throw new Error(`${ticket} has no acceptance criteria to verify`);
 
   run(`git fetch origin pull/${opts.pr}/head`);
+  if (view.baseRefName && (opts.capture ?? capturing(run))(`git fetch --quiet origin ${shellQuote(view.baseRefName)}`).exitCode !== 0) {
+    opts.warn?.(`note: origin/${view.baseRefName} could not be fetched, so the copy may read a stale base; verify goes on`);
+  }
   const outOfSpace = (e: unknown): never => {
     if (!isOutOfSpace(e)) throw e;
     const cause = e instanceof VerifyInfraError ? e.cause : e instanceof Error ? e.message : String(e);
@@ -370,8 +376,15 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
     const source = {pr: opts.pr, head, base: view.baseRefName, configPath: opts.configPath, loaded: opts.ciProves ?? []};
     const others = criteria.filter(c => !gateCriteria.includes(c));
     const {proven, proofs, rollup} = takenFromChecks(run, source, others);
-    const waiting = opts.checksTimeoutMs && rollup !== undefined ? stillProvable(others, proofs, rollup, hasCi()) : [];
-    const taken = new Set([...gateCriteria, ...proven.map(p => p.criterion), ...waiting]);
+    // Like the gates, these run before the verifier has written to the copy.
+    const engineChecks = others.filter(c => !proven.some(p => p.criterion === c) && forgerCheckOf(c.text));
+    const ran: CheckedEntry[] = [];
+    for (const c of engineChecks) {
+      ran.push(await runForgerCheck(c, forgerCheckOf(c.text)!, {inCopy: opts.inCopy ?? hostCopyCommand(run), dir, engine: opts.engineScript, branch: view.headRefName ?? ''}));
+    }
+    const unsettled = opts.checksTimeoutMs && rollup !== undefined ? stillProvable(others, proofs, rollup, hasCi()) : [];
+    const waiting = unsettled.filter(c => !engineChecks.includes(c));
+    const taken = new Set([...gateCriteria, ...proven.map(p => p.criterion), ...engineChecks, ...waiting]);
     const {mechanical: specDecided, remaining: toJudge} = partitionCriteria(criteria.filter(c => !taken.has(c)), report);
     const remaining = toJudge.filter(c => !unseen.includes(c));
     const subject = {pr: opts.pr, head, ticket, verifier: opts.model, at: (opts.now?.() ?? new Date()).toISOString()};
@@ -390,7 +403,7 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
     const ask = async (criteriaAsked: Criterion[], failed?: {criterion: string; citations: string[]}[]) => {
       const {diff, unread} = diffOnce();
       const result = await agent.run({
-        prompt: buildVerifierInput({criteria: criteriaAsked, decided: [...gateCriteria, ...waiting.filter(c => !criteriaAsked.includes(c))], fromChecks: proven.map(p => ({text: p.criterion.text, checks: p.checks})), diff, summarised: unread.length > 0, gate, setupRan: Boolean(setup), screenshots, approved, runLogged, failedCitations: failed, note: opts.verifyNote, kept}),
+        prompt: buildVerifierInput({criteria: criteriaAsked, decided: [...gateCriteria, ...engineChecks, ...waiting.filter(c => !criteriaAsked.includes(c))], fromChecks: proven.map(p => ({text: p.criterion.text, checks: p.checks})), diff, summarised: unread.length > 0, gate, setupRan: Boolean(setup), screenshots, approved, runLogged, failedCitations: failed, note: opts.verifyNote, kept}),
         // a harness refuses a session id it has already used
         sessionId: asks++ === 0 ? opts.sessionId : randomUUID(),
         tier: opts.tier,
@@ -441,7 +454,7 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, opts: Ver
     const gatesDecided = gatesFirst ?? (await gates(waiting.length > 0 ? settled : startRollup));
 
     const allProven = [...proven, ...provenLate];
-    const mechanical = [...gatesDecided, ...allProven.map(p => p.entry), ...pending.map(stillPending), ...specDecided, ...unseenStates(unseen)];
+    const mechanical = [...gatesDecided, ...ran, ...allProven.map(p => p.entry), ...pending.map(stillPending), ...specDecided, ...unseenStates(unseen)];
     const fromChecks = allProven.length > 0 ? {fromChecks: allProven.map(p => ({criterion: p.criterion.id, checks: p.checks}))} : {};
     // An attempt that gave no usable verdict leaves its judgements for the next one on this head.
     if (rounds.every(r => !r.judged.noVerdict && r.judged.problems.length === 0)) dropKept(notes);

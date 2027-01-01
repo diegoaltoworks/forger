@@ -10,6 +10,7 @@ import {basename, dirname, join} from 'path';
 
 import {loadConfig} from '../../config';
 import {parseNameStatus} from '../decisions';
+import {mergeBase} from '../merge-base';
 import type {CommandRunner} from '../../ports';
 import {
   TESTING_PATH,
@@ -39,14 +40,6 @@ function readConfig(projectRoot: string): TestingConfig {
   const path = forgerPath(projectRoot, TESTING_PATH);
   if (!existsSync(path)) throw new Error(`${TESTING_PATH} not found; the testing pack's config is required`);
   return parseTestingConfig(readFileSync(path, 'utf-8'));
-}
-
-function mergeBase(run: CommandRunner, base: string): string {
-  for (const ref of [base, `origin/${base}`]) {
-    const sha = run(`git merge-base ${ref} HEAD`);
-    if (sha !== '') return sha;
-  }
-  throw new Error(`Cannot find a merge-base with ${base}; fetch the base branch first`);
 }
 
 export function runTestsCheck(projectRoot: string, run: CommandRunner): Finding[] {

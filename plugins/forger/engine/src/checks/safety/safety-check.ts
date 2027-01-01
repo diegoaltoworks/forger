@@ -11,6 +11,7 @@ import {join} from 'path';
 
 import {loadConfig} from '../../config';
 import {parseNameStatus} from '../decisions';
+import {mergeBase} from '../merge-base';
 import type {CommandRunner, Tracker} from '../../ports';
 import {checkDependencyMerge} from './dependency-merge-check';
 import {checkThreatNote} from './threat-note';
@@ -19,14 +20,6 @@ import {SAFETY_PATH, auditGaps, auditShellCommand, checkDataForward, checkSecret
 import type {Gap} from '../gaps';
 import type {Finding} from '../waivers';
 import {forgerPath} from '../../config';
-
-function mergeBase(run: CommandRunner, base: string): string {
-  for (const ref of [base, `origin/${base}`]) {
-    const sha = run(`git merge-base ${ref} HEAD`);
-    if (sha !== '') return sha;
-  }
-  throw new Error(`Cannot find a merge-base with ${base}; fetch the base branch first`);
-}
 
 function loadSafetyConfig(projectRoot: string): SafetyConfig {
   const configPath = forgerPath(projectRoot, SAFETY_PATH);

@@ -137,6 +137,7 @@ export function verifyOne(ctx: CommandContext, pr: number): Promise<VerifyResult
     },
     checksTimeoutMs: parseInt(ctx.values.timeout as string, 10) * 1000,
     sessionId: randomUUID(),
+    engineScript: join(ctx.pluginRoot, 'bin', 'work.ts'),
     runLogged: `bun ${join(ctx.pluginRoot, 'bin', 'work.ts')} run-logged${runLogFlag(ctx)}`,
     verifyNote: `bun ${join(ctx.pluginRoot, 'bin', 'work.ts')} verify-note`,
     warn: message => console.error(message),
@@ -155,7 +156,9 @@ export const verify: Command = {
                    (exit 1 unless every criterion is met); on GitHub it also sets the forger/verify
                    status on the head: success for a pass, failure otherwise. The verifier starts without
                    waiting for the head's CI checks. "Gates green" is decided from them at the end, waiting up to the timeout
-                   for unfinished ones; so is a criterion that only says a command listed in verify.ci_proves succeeds, which
+                   for unfinished ones. A criterion that only says
+                   a forger check command passes is decided by the exit code of the engine's own run of it in the
+                   copy, after the base branch is fetched. Decided from the checks too is a criterion that only says a command listed in verify.ci_proves succeeds, which
                    is met when its named checks succeeded on the head. A binary file,
                    or one matching verify.generated, is one line in the verifier's diff (summarised in the JSON). A verdict that is not a pass
                    keeps the copy's command log beside the verdict record (commandLog in the JSON).
@@ -188,7 +191,7 @@ export const verify: Command = {
           ? JSON.stringify(record)
           : `PR #${record.pr} at ${record.head.slice(0, 7)}: ${record.decision}${record.status && !record.status.error ? ` (${record.status.context}: ${record.status.state})` : ''}\n${record.entries.map(e => {
               const taken = record.fromChecks?.find(f => f.criterion === e.criterion);
-              return `  ${e.criterion}: ${e.verdict}${taken ? ` (taken from the checks ${taken.checks.join(', ')})` : ''}`;
+              return `  ${e.criterion}: ${e.verdict}${taken ? ` (taken from the checks ${taken.checks.join(', ')})` : ''}${e.demoted ? ` (${e.demoted})` : ''}`;
             }).join('\n')}${record.summarised ? `\n  summarised, not read: ${record.summarised.join(', ')}` : ''}`
       );
     } catch (e) {
