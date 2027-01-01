@@ -398,10 +398,16 @@ export async function verifyPr(run: CommandRunner, agent: AgentRunner, given: Ve
     const others = criteria.filter(c => !gateCriteria.includes(c));
     const {proven, proofs, rollup} = takenFromChecks(run, source, others);
     // Like the gates, these run before the verifier has written to the copy.
-    const engineChecks = others.filter(c => !proven.some(p => p.criterion === c) && forgerCheckOf(c.text));
+    const engineChecks: Criterion[] = [];
     const ran: CheckedEntry[] = [];
-    for (const c of engineChecks) {
-      ran.push(await runForgerCheck(c, forgerCheckOf(c.text)!, {inCopy: opts.inCopy ?? hostCopyCommand(run), dir, engine: opts.engineScript, branch: view.headRefName ?? ''}));
+    for (const c of others) {
+      if (proven.some(p => p.criterion === c)) continue;
+      const named = forgerCheckOf(c.text);
+      if (!named) continue;
+      const entry = await runForgerCheck(c, named, {inCopy: opts.inCopy ?? hostCopyCommand(run), dir, engine: opts.engineScript, branch: view.headRefName ?? ''});
+      if (!entry) continue;
+      engineChecks.push(c);
+      ran.push(entry);
     }
     const unsettled = opts.checksTimeoutMs && rollup !== undefined ? stillProvable(others, proofs, rollup, hasCi()) : [];
     const waiting = unsettled.filter(c => !engineChecks.includes(c));

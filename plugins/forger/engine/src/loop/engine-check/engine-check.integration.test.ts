@@ -23,11 +23,14 @@ function commit(repo: string, path: string, text: string): void {
   sh(repo, `git add -f ${path} && git -c user.name=t -c user.email=t@example.com commit -qm ${path.replace(/\W/g, '-')}`);
 }
 
+const TESTING = JSON.stringify({test_paths: ['**/*.test.*'], integration_paths: [], network_modules: [], runtime_calls: [], coverage_report: 'coverage/lcov.info', coverage_baseline: '.forger/coverage-baseline.json'});
+const TESTING_LOCK = JSON.stringify({forger: '0.0.0', packs: [{id: 'testing', version: '0.0.0', files: []}]});
+
 /**
  * A clone whose `main` and `origin/main` stop at the first commit, while origin's
  * `main` has since gained a `.env` file the pull request is built on.
  */
-function repositories() {
+function repositories(files: Record<string, string>) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'forger-engine-check-')));
   dirs.push(root);
   sh(root, 'git init -q --bare -b main origin.git && git clone -q origin.git author 2>/dev/null');
@@ -36,17 +39,19 @@ function repositories() {
   sh(author, 'git push -q origin HEAD:main');
   sh(root, 'git clone -q origin.git work');
   commit(author, '.env', 'A=1\n');
+  for (const [path, text] of Object.entries(files)) commit(author, path, text);
   sh(author, 'git push -q origin HEAD:main');
   commit(author, 'feature.txt', 'done\n');
   sh(author, 'git push -q origin HEAD:refs/pull/5/head');
   return {root, work: join(root, 'work'), head: sh(author, 'git rev-parse HEAD').trim()};
 }
 
-async function verify(criterion: string, over: Partial<VerifyOptions> = {}) {
-  const {root, work, head} = repositories();
+async function verify(criterion: string, over: Partial<VerifyOptions> = {}, files: Record<string, string> = {}) {
+  const {root, work, head} = repositories(files);
   const run: CommandRunner = cmd => {
     if (cmd.startsWith('gh pr view')) return JSON.stringify({number: 5, state: 'OPEN', headRefOid: head, headRefName: 'feat/issue-9', body: '', baseRefName: 'main', statusCheckRollup: []});
     if (cmd.startsWith('gh issue view')) return `## Acceptance\n- [ ] ${criterion}\n`;
+    if (cmd.startsWith('gh pr diff')) return '';
     return sh(work, cmd).trim();
   };
   let asked = 0;
@@ -103,6 +108,22 @@ describe('engine-run forger checks', () => {
     const {record} = await verify('`forger check nonsense` exits 0');
     expect(record.entries[0]?.verdict).toBe('not_met');
     expect(record.entries[0]?.evidence[0]?.ref).toContain('forger check nonsense: exit 1');
+  }, 30_000);
+
+  test('a check whose report is not written yet is left to the verifier', async () => {
+    for (const criterion of ['`forger check coverage` exits 0', '`forger check` passes']) {
+      const {record, asked} = await verify(criterion, {}, {'.forger/testing.json': TESTING, '.forger/forger.lock.json': TESTING_LOCK});
+      expect(asked).toBeGreaterThan(0);
+      expect(record.entries[0]?.verdict).not.toBe('not_met');
+    }
+  }, 60_000);
+
+  test('a check that finds a fault is not met', async () => {
+    const report = 'SF:src/a.ts\nDA:1,0\nLF:1\nLH:0\nend_of_record\n';
+    const {record, asked} = await verify('`forger check coverage` exits 0', {}, {'.forger/testing.json': TESTING, 'coverage/lcov.info': report});
+    expect(record.entries[0]?.verdict).toBe('not_met');
+    expect(record.entries[0]?.evidence[0]?.ref).toContain('forger check coverage: exit 1');
+    expect(asked).toBe(0);
   }, 30_000);
 
   test('only a plain claim that a check passes is run', () => {

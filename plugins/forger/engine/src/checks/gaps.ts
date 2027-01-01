@@ -24,6 +24,15 @@ export interface ReportedGap extends Gap {
   waiver?: Waiver;
 }
 
+/**
+ * A check's exit code when it stops only because a report that another step
+ * writes, such as the tests' coverage, is not there yet. It is not a pass, and
+ * `verify` does not read it as a fault.
+ */
+export const MISSING_INPUT_EXIT = 3;
+
+export class MissingInputError extends Error {}
+
 /** MUST fails the check, SHOULD warns, MAY informs. */
 export function severityFor(modality: Modality): GapSeverity {
   return modality === 'MUST' ? 'fail' : modality === 'SHOULD' ? 'warn' : 'inform';

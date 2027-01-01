@@ -29,7 +29,7 @@ import {forgerPath, jiraSettingsOf, loadConfig} from '../config';
 import {trackerFacts, type TicketFacts} from '../catalogue';
 import {trackerLines} from '../tracker';
 import {capturing} from '../ports';
-import {classifyGaps, gapsFail, gapsOpen, type Gap, type ReportedGap} from './gaps';
+import {classifyGaps, gapsFail, gapsOpen, MissingInputError, type Gap, type ReportedGap} from './gaps';
 
 /** `unmeasured`: nothing failed, but something could not be measured, so it is not a pass. */
 export type CheckStatus = 'passed' | 'failed' | 'waived' | 'unmeasured';
@@ -55,6 +55,8 @@ export interface CheckReport {
   /** Every waiver in force, matched or not. */
   waivers: Waiver[];
   staleWaivers: Waiver[];
+  /** Checks that stopped on a missing input, beside others that failed; absent when every check ran. */
+  notRun?: {check: string; reason: string}[];
 }
 
 export interface CheckContext {
@@ -173,6 +175,7 @@ export function formatReport(report: CheckReport): string {
     for (const g of r.gaps) lines.push(`  ${g.waiver ? 'waived gap' : `gap (${g.severity})`} ${g.file}: ${g.opinion}: ${g.modality}: ${g.detail}`);
     for (const w of r.waived) lines.push(`  waived ${w.file}:${w.line}: ${w.opinion} (${w.waiver.reason}; approved by ${w.waiver.approved_by})`);
   }
+  for (const n of report.notRun ?? []) lines.push(`${n.check}: not run: ${n.reason}`);
   for (const w of report.staleWaivers) lines.push(`stale waiver: ${w.opinion} ${w.path} matches nothing; delete it`);
   if (report.results.length === 0) lines.push('no checks declared by the installed packs');
   return lines.join('\n');
@@ -187,14 +190,26 @@ export async function runChecks(projectRoot: string, pluginRoot: string, run: Co
   const waivers = loadWaivers(projectRoot);
   const ctx: CheckContext = {projectRoot, run, spec, harness, pluginRoot, tracker, browser, help};
   const outputs = [];
+  const notRun: {check: string; reason: string}[] = [];
   // One at a time: a check may serve the app, and the order of the report is the order of the lock.
   for (const check of ids) {
     const runCheck = CHECKS[check];
     if (!runCheck) continue;
-    const out = await runCheck(ctx);
-    outputs.push({check, ...(Array.isArray(out) ? {findings: out} : out)});
+    try {
+      const out = await runCheck(ctx);
+      outputs.push({check, ...(Array.isArray(out) ? {findings: out} : out)});
+    } catch (e) {
+      if (!(e instanceof MissingInputError)) throw e;
+      notRun.push({check, reason: e.message});
+    }
   }
-  return buildReport(outputs, waivers, listOpinions(available, lock));
+  const opinions = listOpinions(available, lock);
+  const report = buildReport(outputs, waivers, opinions);
+  if (notRun.length === 0) return report;
+  // Only a report with a fault of its own is an answer; otherwise the missing input is the whole result.
+  if (report.ok) throw new MissingInputError(notRun.map(n => n.reason).join('; '));
+  const unread = new Set(opinions.filter(o => notRun.some(n => n.check === o.check)).map(o => o.id));
+  return {...report, staleWaivers: report.staleWaivers.filter(w => !unread.has(w.opinion)), notRun};
 }
 
 /**

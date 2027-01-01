@@ -1,8 +1,8 @@
 # engine-check
 
 When a criterion only says a `forger check` command passes, `verify` runs that
-command in the pull request's copy. The exit code decides the criterion, and the
-verifier model does not judge it.
+command in the pull request's copy. The exit code decides the criterion, unless
+the check's input report is not written yet and the verifier judges it.
 
 ## Files
 
@@ -17,4 +17,4 @@ verifier model does not judge it.
 
 ## May import
 
-`copy-command/`, `verdict.ts`, `worktree.ts`.
+`copy-command/`, `verdict.ts`, `worktree.ts`, `checks/`.
