@@ -29,6 +29,7 @@ An empty cell means the collection has no genuine fit and forger's own step runs
 | build | test_first | `test-driven-development` | `tdd` | `tdd` (file) |
 | build | diagnose | `debugging-and-error-recovery` | `diagnosing-bugs` | - |
 | review | review | `code-review-and-quality` | `code-review` | `interrogate` (file) |
+| review | ci_review | `ci-cd-and-automation` | - | - |
 | risk | risk | `doubt-driven-development`, `security-and-hardening` | - | `blast-radius` (file) |
 | pr | pr_body | - | `pr` | - |
 | pr | merge_conflicts | - | - | - |
@@ -37,6 +38,9 @@ An empty cell means the collection has no genuine fit and forger's own step runs
 
 A skill that refuses model invocation, or that a human invokes by name, runs as a
 file slot: forger reads its `SKILL.md` and follows it.
+
+No shipped flavour maps `ci_review`. To use a CI skill,
+[map it yourself](../reference/skill-slots.md#a-ci-skill).
 
 ## Using it
 

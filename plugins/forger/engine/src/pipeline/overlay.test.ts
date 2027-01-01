@@ -26,6 +26,11 @@ test('an added slot is listed even when its stage is disabled', () => {
 });
 
 describe('mergeOverlay', () => {
+  test('an added slot takes the place of a shipped slot of its name', () => {
+    const m = mergeOverlay(DEF, {add: [{stage: 'review', slot: {slot: 'review', contract: 'risk_report'}}]});
+    expect(m.definition.stages[1]?.slots).toEqual([{slot: 'review', contract: 'risk_report'}]);
+  });
+
   test('no overlay is the definition untouched', () => {
     const m = mergeOverlay(DEF, undefined);
     expect(m.definition).toEqual(DEF);
