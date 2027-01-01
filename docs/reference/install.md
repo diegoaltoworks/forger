@@ -74,10 +74,10 @@ Install and update are the same command, `forger install`, and the install skill
 
 ```
 forger install [--version V] [--repos]
-forger install --restart [--dry-run] [--version V] [--timeout S]
+forger install --restart [--all] [--dry-run] [--version V] [--timeout S]
 ```
 
-With a loop running, use `forger install --restart`, or `/forger:update`, which shows the dry run, asks once and then runs it. See [Update under a running loop](#update-under-a-running-loop).
+With a loop running, use `forger install --restart` in its project, or `/forger:update`, which shows the dry run, asks once and then runs it. See [Update under a running loop](#update-under-a-running-loop).
 
 It brings every part to one version, in order, and ends with one table of each part, the version before, the version after and what is still to do:
 
@@ -90,16 +90,25 @@ It brings every part to one version, in order, and ends with one table of each p
 
 ### Update under a running loop
 
-`forger install --restart` brings the machine to one version and leaves each loop running:
+Run `forger install --restart` inside a project. It brings that project to one version and leaves its loop running. It reads no other project's tracker and writes to no other repository.
 
-1. It reads the target version. When everything is at it already, it says so and changes nothing.
-2. It names each loop whose engine or supervisor runs from the engine folder. The folder is shared, so all of them pause.
-3. It pauses each loop, so that its ticket in progress ends first, and then stops each supervisor.
-4. It does what `forger install --repos` does.
+1. It reads the target version. When everything this project uses is at it already, it says so and changes nothing.
+2. It lists the other projects on the machine by folder and version, from local files only. Each updates itself.
+3. It pauses this project's loop, so that its ticket in progress ends first, and then stops its supervisor.
+4. It does what `forger install` does, and upgrades the packs of this project. The launcher and the harness's plugin are shared by the machine.
 5. It clears only the pauses it made. A halt that stood before stays.
-6. It starts the supervisors again, an installed service through its service manager, and the engine of each loop that had no supervisor.
+6. It starts the supervisor again, an installed service through its service manager, or the engine of a loop that had no supervisor.
 
-The steps run in a process of their own. The command prints its pid and its log, and follows the log. If the session ends, the update goes on. Run the command again to follow it, or to finish an update whose process died. If a pause times out (`--timeout`) or the engine cannot move, it starts again what it stopped, names the failed step and exits 1. `--dry-run` prints the steps and names an unfinished update, and changes nothing.
+It stops before it changes anything in two cases:
+
+- The engine folder must move and another project's loop or supervisor runs from it.
+- The supervisor of this project also runs another project.
+
+To update one project then, [name its engine version](#one-engine-version-per-project). A project that names a version is moved by changing that name, and `--restart` does not move it.
+
+An owner who runs every project on the machine uses `forger install --restart --all`. It does the steps above for every project: it pauses every loop on the shared folder and does what `forger install --repos` does. It names and skips a project that it cannot read, and goes on with the others. When the loop of such a project runs from the shared folder, it stops, because it cannot pause that loop. An agent never runs `--all`.
+
+The steps run in a process of their own. The command prints its pid and its log, and follows the log. If the session ends, the update goes on. Run the same command again to follow it, or to finish an update whose process died. The record is in the project's temporary folder, or in `~/.forger` with `--all`. If a pause times out (`--timeout`) or the engine cannot move, it starts again what it stopped, names the failed step and exits 1. `--dry-run` prints the steps and names an unfinished update, and changes nothing.
 
 The plugin steps run only where the harness has plugin commands (Claude Code). To do the plugin step by hand, run the install commands in the block for your harness below.
 
@@ -124,7 +133,7 @@ claude plugin marketplace update forger
 claude plugin update forger@forger
 ```
 
-Or run `/forger:update` in a repository that is set up. It updates the machine under the running loops and upgrades each repository by pull request.
+Or run `/forger:update` in a repository that is set up. It updates that project under its running loop and upgrades its packs by pull request.
 
 Commands are named `/forger:<step>`, for example `/forger:work`.
 

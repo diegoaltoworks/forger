@@ -242,6 +242,10 @@ that touches production.
 
 ## Rules
 
+- A loop is the concern of its own project, and yours are the ones the owner
+  gave you. Never pause, update, restart or change another project's loop, and
+  never ask for access to do so. Never name another private project in an issue,
+  a pull request, a commit or a changelog.
 - Read-only on the loop's checkout. While an engine is alive, never check out,
   switch, reset, stash, pull, merge or commit in its working tree, not even to
   repair a stray state; a changed HEAD can move the worker off its branch. Read
