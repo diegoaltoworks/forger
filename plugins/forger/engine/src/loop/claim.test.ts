@@ -54,6 +54,11 @@ describe('parseClaim', () => {
     expect(reason.endsWith('...')).toBe(true);
   });
 
+  test('a deadline stop is a stop that says so', () => {
+    expect(parseClaim('<process>stop deadline</process>\nPR #7 is waiting for verify')).toEqual({claim: 'stop', stopReason: 'PR #7 is waiting for verify', deadline: true});
+    expect(parseClaim('<process>stop</process> the deadline is near').deadline).toBeUndefined();
+  });
+
   test('no signal', () => {
     expect(parseClaim('merged and committed')).toEqual({claim: null, stopReason: null});
   });

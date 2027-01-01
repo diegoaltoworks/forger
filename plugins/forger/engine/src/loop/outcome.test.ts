@@ -367,3 +367,39 @@ describe('decideOutcome on a conflict', () => {
     expect(decideOutcome({...nothing, claim: 'complete', conflict: []}).status).toBe('conflict');
   });
 });
+
+describe('decideOutcome on a run that reached its deadline', () => {
+  const open = (checks: PrFact['checks']): PrFact => ({...pr(checks), state: 'OPEN', merged: false});
+  const pushed: Partial<RunFacts> = {pushed: true, branch: 'feat/the_ticket', pr: open('pending'), verdict: null};
+  const handOver: Partial<RunFacts> = {claim: 'stop', stopReason: 'waiting for verify', deadlineStop: true};
+  const killed: Partial<RunFacts> = {claim: 'stop', stopReason: 'out of time', timedOut: true, signal: 'SIGTERM'};
+
+  test('a deadline with a pushed pull request and pending checks waits for verify and is not set aside', () => {
+    for (const end of [handOver, killed, {timedOut: true}]) {
+      for (const checks of ['pending', 'success', 'none'] as const) {
+        const o = decideOutcome({...nothing, ...pushed, ...end, pr: open(checks)});
+        expect(o).toMatchObject({status: 'waiting-verify', result: 'neutral', merged: false, halt: null, waitingPr: {number: 75, head: 'h1'}});
+        expect(o.setAside).toBeUndefined();
+      }
+    }
+  });
+
+  test('a deadline with failed checks or no pushed pull request is set aside', () => {
+    for (const facts of [{...pushed, pr: open('failure')}, {...pushed, pr: null}, {pushed: false, pr: null}, {...pushed, pr: {...open('pending'), state: 'CLOSED' as const}}]) {
+      for (const end of [handOver, killed]) {
+        expect(decideOutcome({...nothing, ...facts, ...end})).toMatchObject({status: 'set-aside', setAside: end.stopReason as string});
+      }
+    }
+  });
+
+  test('a stop for another reason is set aside even with its pull request open', () => {
+    expect(decideOutcome({...nothing, ...pushed, claim: 'stop', stopReason: 'needs a key'})).toMatchObject({status: 'set-aside', setAside: 'needs a key'});
+    const conflictStop = {constraint: 'c', measured: '1 px', options: [{option: 'A', tradeoff: 'x'}, {option: 'B', tradeoff: 'y'}], recommend: 'A'} as unknown as NonNullable<RunFacts['conflictStop']>;
+    expect(decideOutcome({...nothing, ...pushed, ...killed, conflictStop}).status).toBe('set-aside');
+  });
+
+  test('a ticket the owner merges keeps its set-aside, and its silent timeout names no pull request to finish', () => {
+    expect(decideOutcome({...nothing, ...pushed, ...handOver, ownerReviews: true}).status).toBe('set-aside');
+    expect(decideOutcome({...nothing, ...pushed, timedOut: true, ownerReviews: true}).waitingPr).toBeUndefined();
+  });
+});

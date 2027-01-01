@@ -33,7 +33,7 @@ function worktreeSection(config: WorkloopConfig, pick: string): string {
 
 /** The worker learns its deadline here and in FORGER_DEADLINE, so it can push before it is signalled. */
 function deadlineLine(deadline: Date, graceSeconds: number): string {
-  return `- Deadline: ${deadline.toISOString()} (also in the FORGER_DEADLINE environment variable). The engine signals you then and ends your process group ${graceSeconds}s later. Check it before any long wait, and push as soon as the gates are green.`;
+  return `- Deadline: ${deadline.toISOString()} (also in the FORGER_DEADLINE environment variable). The engine signals you then and ends your process group ${graceSeconds}s later. Check it before any long wait, and push as soon as the gates are green. When it is near and your pull request is open with no failed check, end with <process>stop deadline</process> in place of a plain stop: the engine verifies and merges it.`;
 }
 
 export function buildPrompt(
