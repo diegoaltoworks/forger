@@ -13,9 +13,9 @@
     "dead": "knip"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
-    "@types/bun": "1.4.5",
-    "knip": "6.56.2",
+    "@biomejs/biome": "2.6.12",
+    "@types/bun": "1.5.0",
+    "knip": "6.59.0",
     "typescript": "^7"
   }
 }
