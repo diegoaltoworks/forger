@@ -34,7 +34,7 @@ export function answerCommands(issue: number, intakeLabel: string): TrackerWrite
 
 /** The comment for a ticket set aside because CI never started; it needs no answer. */
 export function ciNotStartedComment(reason: string): string {
-  return [reason, '', 'The loop set this ticket aside. It goes back to the queue by itself once CI runs.'].join('\n');
+  return [reason, '', 'The loop set this ticket aside. It goes back to the Backlog by itself once CI runs.'].join('\n');
 }
 
 /** The comment that tells the owner why a plain stop set the ticket aside. */

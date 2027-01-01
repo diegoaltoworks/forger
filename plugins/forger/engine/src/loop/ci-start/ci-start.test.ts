@@ -151,6 +151,18 @@ describe('CI that never started', () => {
     expect(warned).toEqual(['Could not rerun the Actions run 10: HTTP 403']);
   });
 
+  test('a run that cannot be rerun does not keep the next held ticket waiting', async () => {
+    const held = [1, 2].map((n): SetAsideEntry => ({ticket: `issue-${n}`, reason: 'r', iteration: n, footprint: null, ciPr: n}));
+    const ci = {runs: false};
+    const gh = github(ci);
+    const run = (cmd: string): string => {
+      if (cmd.startsWith('gh run rerun 10 ')) throw new Error('too old');
+      return gh.run(cmd);
+    };
+    const r = await releaseCiHeld(held, {run, sleep: async () => void (ci.runs = true), requeue: () => true, warn: () => {}});
+    expect(r?.released).toEqual(['issue-2']);
+  });
+
   test('a ticket whose pull request cannot be read stays held', async () => {
     const held: SetAsideEntry = {ticket: 'issue-1', reason: 'r', iteration: 1, footprint: null, ciPr: 1};
     const run = (): string => {

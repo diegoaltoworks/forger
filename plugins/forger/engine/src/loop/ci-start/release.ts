@@ -35,14 +35,17 @@ function probe(run: CommandRunner, pr: number): Probe {
 }
 
 /** A run that cannot be rerun stays refused, so its ticket stays held. */
-function rerun(ports: CiReleasePorts, runs: string[]): void {
+function rerun(ports: CiReleasePorts, runs: string[]): boolean {
+  let all = true;
   for (const id of runs) {
     try {
       ports.run(`gh run rerun ${id} --failed`);
     } catch (e) {
+      all = false;
       ports.warn(`Could not rerun the Actions run ${id}: ${(e as Error).message}`);
     }
   }
+  return all;
 }
 
 /** The entries with each released ticket marked answered; null when nothing changed. */
@@ -55,7 +58,8 @@ export async function releaseCiHeld(entries: SetAsideEntry[], ports: CiReleasePo
     const {ciPr, ...rest} = e;
     let seen = probe(ports.run, ciPr);
     if (seen.ci === 'refused') {
-      rerun(ports, seen.runs);
+      // A run too old to rerun must not keep the next held ticket from being probed.
+      if (!rerun(ports, seen.runs)) continue;
       if (!ciRuns) {
         await ports.sleep(CI_PROBE_WAIT_MS);
         seen = probe(ports.run, ciPr);
