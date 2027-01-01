@@ -667,6 +667,27 @@ describe('the kept command log', () => {
   });
 });
 
+describe('the checkout side files', () => {
+  test('a verify that ends leaves no commands file beside its checkout', async () => {
+    const met = {verdict: 'met', evidence: [{kind: 'command', ref: 'bun test'}]};
+    const unsure = {verdict: 'cannot_tell', missing: 'no_test', evidence: []};
+    for (const second of [met, unsure]) {
+      const f = fixture();
+      await verifyPr(f.run, f.agentSaying(JSON.stringify({verdict: [{criterion: 'c1', ...met}, {criterion: 'c2', ...second}]})), f.opts);
+      expect(readdirSync(f.scratch)).toEqual([]);
+    }
+    const f = fixture();
+    const dying: AgentRunner = {
+      async run(o) {
+        await f.agentSaying('').run(o);
+        throw new Error('the verifier died');
+      },
+    };
+    await expect(verifyPr(f.run, dying, f.opts)).rejects.toThrow('the verifier died');
+    expect(readdirSync(f.scratch)).toEqual([]);
+  });
+});
+
 describe('the kept reply', () => {
   const stream = '{"type":"step_start"}\n{"type":"tool_use","input":{"command":"bun test"}}\n';
   const replying = (f: ReturnType<typeof fixture>, reply: string): AgentRunner => ({

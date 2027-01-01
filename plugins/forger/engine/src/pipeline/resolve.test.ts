@@ -79,6 +79,15 @@ describe('resolvePipeline', () => {
     expect(slotOf(bare, 'review_security')).toMatchObject({invoke: 'builtin', target: null});
   });
 
+  test('an added slot with no installed skill is a problem', () => {
+    const overlay = {add: [{stage: 'build', slot: {slot: 'house_review', contract: 'review_findings'}}]};
+    const none = resolvePipeline(DEF, overlay, NONE, {}, [], NO_TICKET);
+    expect(none.problems).toEqual(['overlay slot "house_review" has no installed skill and no built-in step: builtin: flavour default']);
+    const missing = resolvePipeline(DEF, overlay, NONE, {house_review: 'sec:audit'}, [], NO_TICKET);
+    expect(missing.problems).toEqual(['overlay slot "house_review" has no installed skill and no built-in step: builtin: skills map names sec:audit, not installed']);
+    expect(resolvePipeline(DEF, overlay, NONE, {house_review: 'sec:audit'}, ['sec:audit'], NO_TICKET).problems).toEqual([]);
+  });
+
   test('overlay problems and disabled stages travel with the plan', () => {
     const plan = resolvePipeline(DEF, {disable: ['build', 'nope']}, NONE, {}, [], NO_TICKET);
     expect(plan.stages).toEqual([]);
@@ -93,6 +102,35 @@ describe('resolvePipeline', () => {
     const ui = resolvePipeline(def, undefined, NONE, {}, [], ticket(['ui']));
     expect(ui.stages[0]?.slots.map(s => s.slot)).toContain('design');
     expect(resolvePipeline(def, undefined, NONE, {}, [], NO_TICKET).stages[0]?.slots.map(s => s.slot)).not.toContain('design');
+  });
+});
+
+describe('the ci_review slot', () => {
+  const root = join(import.meta.dir, '..', '..', '..');
+  const plan = (paths: string[], packs: string[], overrides = {}, installed: string[] = []) =>
+    resolvePipeline(loadDefinition(root), undefined, NONE, overrides, installed, {...NO_TICKET, paths, packs}, {pluginRoot: root});
+  const review = (p: ReturnType<typeof plan>) => p.stages.find(s => s.id === 'review')!;
+  const names = (p: ReturnType<typeof plan>) => review(p).slots.map(s => s.slot);
+
+  test('ci_review runs beside review when a ticket touches a workflow and the ci pack is installed', () => {
+    for (const path of ['.github/workflows/ci.yml', '.circleci/config.yml', '.github/workflows', '.circleci']) {
+      const p = plan([path], ['ci']);
+      expect(names(p)).toEqual(['review', 'ci_review']);
+      expect(review(p).slots[1]).toMatchObject({contract: 'review_findings', invoke: 'file', target: join(root, 'skills/ci_review/SKILL.md')});
+    }
+  });
+
+  test('ci_review is skipped without the ci pack or a workflow path', () => {
+    for (const p of [plan(['.github/workflows/ci.yml'], []), plan(['src/a.ts'], ['ci']), plan([], ['ci'])]) {
+      expect(names(p)).toEqual(['review']);
+      expect(review(p).skipped.map(s => s.slot)).toEqual(['ci_review']);
+    }
+  });
+
+  test('a skills map entry for ci_review wins over the built-in step', () => {
+    const p = plan(['.circleci/config.yml'], ['ci'], {ci_review: 'ci:audit'}, ['ci:audit']);
+    expect(review(p).slots[1]).toMatchObject({invoke: 'skill', target: 'ci:audit', reason: expect.stringContaining('skills map')});
+    expect(review(p).slots[0]).toMatchObject({slot: 'review', invoke: 'file'});
   });
 });
 

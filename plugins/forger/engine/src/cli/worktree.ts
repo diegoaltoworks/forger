@@ -68,7 +68,8 @@ export const gc: Command = {
                    and each verify checkout whose verify process is not alive, and each per-folder forger entry in the
                    harness's plugin record whose folder is gone (a backup of the record is kept beside it). Prints one line per thing
                    removed and one per thing kept with why (an open pull request, commits beyond the merged
-                   head, uncommitted changes, a running verify)`,
+                   head, uncommitted changes, a running verify). The verify checkout part also runs on its own:
+                   when \`run\` starts, and on the supervisor's tick at most once an hour`,
   run(ctx) {
     const run = ctx.run();
     const root = loopRootOf(run, ctx.projectRoot);
@@ -79,6 +80,6 @@ export const gc: Command = {
     const pluginEntries = dropGoneForgerEntries(ctx.deps.home ?? homedir());
     const entries = pluginEntries > 0 ? `removed ${pluginEntries} plugin record ${pluginEntries === 1 ? 'entry' : 'entries'} for folders that are gone` : '';
     const text = renderGc(report);
-    console.log(ctx.values.json ? JSON.stringify({...report, pluginEntries}) : entries ? [text === 'nothing to remove' ? '' : text, entries].filter(Boolean).join('\n') : text);
+    console.log(ctx.values.json ? JSON.stringify({...report, pluginEntries, verifySweepAlsoRuns: ['run start', 'supervise tick, at most hourly']}) : entries ? [text === 'nothing to remove' ? '' : text, entries].filter(Boolean).join('\n') : text);
   },
 };

@@ -4,18 +4,8 @@ import {dirname, join, relative, resolve} from 'path';
 
 import {ENVIRONMENT_FILE_PATH, environmentLine, LAUNCHD_LABEL, UNIT_NAME, unitFile} from '../../supervisor';
 import type {CommandContext} from '../command';
+import {lingering, realService} from '../detach';
 import {unitPlanOf} from './unit';
-
-type Service = NonNullable<CommandContext['deps']['service']>;
-
-function realService(argv: string[]) {
-  try {
-    const out = Bun.spawnSync(argv, {stdout: 'pipe', stderr: 'pipe'});
-    return {exitCode: out.exitCode, stdout: out.stdout.toString(), stderr: out.stderr.toString()};
-  } catch (err) {
-    return {exitCode: 127, stdout: '', stderr: (err as Error).message};
-  }
-}
 
 const uid = (): number => process.getuid?.() ?? 0;
 
@@ -27,12 +17,6 @@ function fail(flag: string, reason: string): void {
 
 function report(ctx: CommandContext, lines: string[], data: Record<string, unknown>): void {
   console.log(ctx.values.json ? JSON.stringify(data) : lines.join('\n'));
-}
-
-/** Whether lingering is on for the user: without it a systemd user manager stops at logout and starts no unit at boot. */
-function lingering(service: Service, user: string): boolean {
-  const out = service(['loginctl', 'show-user', user, '--property=Linger']);
-  return out.exitCode === 0 && out.stdout.trim() === 'Linger=yes';
 }
 
 function check(kind: 'systemd' | 'launchd'): string {

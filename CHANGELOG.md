@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.8.0
+
+### Added
+
+- #951 feat: orient and status warn when the supervisor shares the caller's scope (PR #966)
+- #952 feat: one command updates forger under a running loop (PR #967)
+- #957 feat: a ci pack finds runtime versions that disagree and caches that never refresh (PR #970)
+- #958 feat: tickets and pull requests give the answer first, in short sentences (PR #971)
+- #959 feat: plan one change across many repositories (PR #972)
+- #962 feat: a ticket that changes CI gets a CI review step (PR #976)
+- #964 feat: the ci pack finds work that CI does twice (PR #977)
+
+### Fixed
+
+- no ticket build(deps-dev): bump knip from 6.56.0 to 6.56.2 in /plugins/forger/engine in the minor-and-patch group (PR #941)
+- no ticket build(deps-dev): bump the minor-and-patch group in /plugins/forger/starters/bun-typescript with 2 updates (PR #947)
+- #950 feat: a detached loop survives the end of the session that started it (PR #960)
+- #940 feat: forger removes its temporary files once they are no longer needed (PR #963)
+- no ticket docs: record the open issues review and its proposed solutions (PR #954)
+- no ticket docs: plan a loop that outlives its session and updates with one command (PR #953)
+- #955 feat: verify accepts a closing reference written as a full URL (PR #968)
+- #956 feat: forger migrate points the docs at the files it moved (PR #969)
+- #961 feat: a project can add its own slot and keep the skill for it in its repository (PR #973)
+- #965 feat: the branch and worktree of a merged ticket are removed again (PR #974)
+
 ## 0.7.0
 
 ### Added

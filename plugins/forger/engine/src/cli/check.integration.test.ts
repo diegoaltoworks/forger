@@ -100,7 +100,7 @@ describe('check ticket', () => {
   });
 
   test('a filled Guards section passes without a warning', async () => {
-    const r = await capture(ctx(project(), ['ticket', '5'], '## Acceptance\n- [ ] `bun run check` exits 0\n\n## Guards\n\nnone\n\n## Placement\n\nnone\n'));
+    const r = await capture(ctx(project(), ['ticket', '5'], 'The gates must pass.\n\n## Acceptance\n- [ ] `bun run check` exits 0\n\n## Guards\n\nnone\n\n## Placement\n\nnone\n'));
     expect(r.code).toBe(0);
     expect(r.out).not.toContain('warning');
   });

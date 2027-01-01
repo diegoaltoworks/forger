@@ -3,6 +3,8 @@ import {mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSyn
 import {tmpdir} from 'os';
 import {join} from 'path';
 
+import type {CliDeps} from './command';
+import {realService} from './detach';
 import {main} from './main';
 import type {CommandRunner} from '../ports';
 
@@ -23,12 +25,12 @@ function project(sandbox: string | null, extra: Record<string, unknown> = {}): s
   return root;
 }
 
-async function runCli(argv: string[], run: CommandRunner, spawnSession?: (argv: string[], cwd: string) => number): Promise<string> {
+async function runCli(argv: string[], run: CommandRunner, spawnSession?: (argv: string[], cwd: string) => number, host: CliDeps = {platform: 'darwin'}): Promise<string> {
   const lines: string[] = [];
   const log = spyOn(console, 'log').mockImplementation((...a: unknown[]) => void lines.push(a.join(' ')));
   const err = spyOn(console, 'error').mockImplementation((...a: unknown[]) => void lines.push(a.join(' ')));
   try {
-    await main(argv, {run, spawnSession});
+    await main(argv, {run, spawnSession, ...host});
   } finally {
     log.mockRestore();
     err.mockRestore();
@@ -87,6 +89,23 @@ describe('run --detach', () => {
     expect(status.engine_start).toEqual({mode: 'session', pid: 4242});
   });
 
+  test('run --detach spawns through systemd-run and status names the unit', async () => {
+    process.chdir(project('host'));
+    const spawned: string[][] = [];
+    const host: CliDeps = {platform: 'linux', service: argv => ({exitCode: 0, stdout: argv[0] === 'loginctl' ? 'Linger=yes\n' : '', stderr: ''})};
+    const started = await runCli(['run', '--continuous', '--detach'], fakeDocker(false, []), argv => (spawned.push(argv), 4243), host);
+    const argv = spawned[0] ?? [];
+    expect(argv.slice(0, 5)).toEqual(['systemd-run', '--user', '--scope', '--collect', '--quiet']);
+    expect(argv[5]).toMatch(/^--unit=forger-engine-[0-9a-f]+$/);
+    expect(argv[6]).toBe('--');
+    expect(argv.slice(-2)).toEqual(['run', '--continuous']);
+    const unit = `${argv[5]?.slice('--unit='.length)}.scope`;
+    expect(started).toContain(`in its own systemd scope ${unit}, pid 4243`);
+    expect(await runCli(['status'], fakeDocker(false, []))).toContain(unit);
+    const status = JSON.parse(await runCli(['status', '--json'], fakeDocker(false, [])));
+    expect(status.engine_start).toEqual({mode: 'scope', pid: 4243, unit});
+  });
+
   test('run --detach with Docker reachable and no sandbox field starts a host session', async () => {
     process.chdir(project(null));
     const calls: string[] = [];
@@ -111,4 +130,8 @@ describe('run --detach', () => {
     expect(out).toContain('Not starting');
     expect(process.exitCode).toBe(1);
   });
+});
+
+test('a host command that does not exist answers as a failure, so a probe for it reads as no scope', () => {
+  expect(realService(['forger-no-such-program']).exitCode).toBe(127);
 });

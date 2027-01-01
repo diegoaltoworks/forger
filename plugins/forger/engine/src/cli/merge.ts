@@ -1,5 +1,7 @@
+import {basename} from 'path';
+
 import {ticketNaming} from '../config';
-import {gcBranches, worktreesDirOf, loopRootOf, approvalProved, eventLine, guardFilesOfPr, issueOfTicket, mergeMode, mergePr, terminalEvent, ticketFromBranch, verdictsHome, workerIdentity, type MergeMode} from '../loop';
+import {gcBranches, worktreesDirOf, loopRootOf, approvalProved, eventLine, guardFilesOfPr, issueOfTicket, mergeMode, mergePr, terminalEvent, ticketFromBranch, verdictsHome, workerIdentity, workerWorktree, ticketBranch, type MergeMode} from '../loop';
 import type {CommandRunner} from '../ports';
 import type {Command, CommandContext} from './command';
 import {markRun, moveWorkerTicket, refuseChangedEngine, refuseOtherEngine} from './verify';
@@ -72,7 +74,9 @@ function removeMergedTicket(ctx: CommandContext, pr: number, head: string): void
     const run = ctx.run();
     const branch = run(`gh pr view ${pr} --json headRefName --jq .headRefName`).trim();
     const root = loopRootOf(run, ctx.projectRoot);
-    const report = gcBranches(run, {root, worktreesDir: worktreesDirOf(root, ctx.config.paths.state)}, {branch, mergedHead: head});
+    const worktree = workerWorktree(ctx.deps.env ?? process.env);
+    const inUse = worktree ? ticketBranch(basename(worktree)) : undefined;
+    const report = gcBranches(run, {root, worktreesDir: worktreesDirOf(root, ctx.config.paths.state), inUse}, {branch, mergedHead: head});
     for (const l of [...report.removed, ...report.kept]) console.error(l.action === 'removed' ? `removed ${l.what}` : `kept ${l.what}: ${l.why}`);
   } catch (e) {
     console.error(`merge: PR #${pr} merged but its worktree and branch were not cleaned up: ${(e as Error).message}`);

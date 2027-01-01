@@ -1,13 +1,13 @@
 {
-  "forger": "0.5.0",
+  "forger": "0.7.0",
   "packs": [
     {
       "id": "base",
-      "version": "1.12.0",
+      "version": "1.13.0",
       "files": [
         {
           "path": ".forger/templates/pr.md",
-          "sha256": "1b46a44a7a6a6bc8de964bb68c3093ba502234a093e99fee611ed780633526a6"
+          "sha256": "a547f4870576647791e80c66fe617409e14321a0392af1c55d06fdc9a1e7162a"
         },
         {
           "path": ".forger/templates/product.md",
@@ -31,11 +31,15 @@
         },
         {
           "path": ".forger/templates/ticket.md",
-          "sha256": "0fa7f18c28821256d0623fc16dd5a7f9e55239a42b7ec86fbf914d0f810cfeaa"
+          "sha256": "9dcb77b1503bbfad864e5ef88e2f1b9e1cb794e5058c46c1267ca07387877dbf"
         },
         {
           "path": ".forger/templates/work-order.md",
           "sha256": "414d31c77970a1151af74d6c5c840b3d1aa89e4c01ba102a483af739b980cbfe"
+        },
+        {
+          "path": ".forger/templates/writing.md",
+          "sha256": "778790eeaa396f3040adc79d8094f3c9b09682cef0971f45f65dfeeedb3d3726"
         }
       ]
     },
@@ -81,7 +85,7 @@
         },
         {
           "path": ".github/workflows/dependency-merge.yml",
-          "sha256": "f286e75373fc975135a88caffc948cbc2768fed2dbbceae281c4d8bd09620c49"
+          "sha256": "700eb6840fc75e29e8f3d132463bab23df018af7aecaf4b2bea04c0af1cffa35"
         }
       ]
     },

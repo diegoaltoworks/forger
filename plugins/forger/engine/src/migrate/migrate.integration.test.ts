@@ -1,13 +1,15 @@
 import {afterEach, describe, expect, test} from 'bun:test';
 import {execSync} from 'child_process';
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'fs';
+import {existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
 
 import {execRunner} from '../adapters';
 import {main} from '../cli';
 import {runDecisionsCheck} from '../checks';
-import {MigrateRefused, formatMigrate, planMoves, runMigrate, trackedNames} from './migrate';
+import {sha256} from '../packs';
+import {rewriteMovedPaths, staleReferences} from './docs';
+import {MigrateRefused, foreignWorkerCommand, formatMigrate, planMoves, runMigrate, trackedNames} from './migrate';
 
 const dirs: string[] = [];
 const startCwd = process.cwd();
@@ -122,11 +124,98 @@ describe('migrate', () => {
   });
 });
 
+describe('the references to moved files', () => {
+  const moved = new Set(['process.md', 'opinions']);
+
+  test('rewrites this project\'s moved paths only, and keeps the full stop after one', () => {
+    const rewrite = (text: string) => rewriteMovedPaths(text, moved);
+    expect(rewrite('Read .claude/process.md. Then `.claude/opinions/docs.md`')).toBe('Read .forger/process.md. Then `.forger/opinions/docs.md`');
+    for (const kept of ['$HOME/.claude/process.md', 'packages/a/.claude/process.md', '../.claude/process.md', '.claude/state.json']) {
+      expect(rewrite(kept)).toBe(kept);
+    }
+  });
+
+  test('reports each line of the grep output that names a moved file', () => {
+    const grep = ['a.sh\u00001\u0000cat .claude/process.md', 'a.sh\u00002\u0000cat ~/.claude/process.md', 'b c.md\u00007\u0000../.claude/opinions/x'].join('\n');
+    expect(staleReferences(grep, moved)).toEqual([{path: 'a.sh', line: 1}, {path: 'b c.md', line: 7}]);
+    expect(staleReferences('', moved)).toEqual([]);
+  });
+});
+
+describe('migrate and the references outside the config', () => {
+  const read = (root: string, file: string) => readFileSync(join(root, file), 'utf-8');
+
+  test('the process doc and a root CLAUDE.md name the new paths, and the lock still matches the pack file', () => {
+    const root = legacyRepo();
+    writeFileSync(join(root, '.claude/process.md'), 'Config: `.claude/workloop.config.json`.\n');
+    writeFileSync(join(root, '.claude/opinions/docs.md'), 'See .claude/process.md.\n');
+    writeFileSync(join(root, '.claude/forger.lock.json'), JSON.stringify({packs: [{id: 'docs', version: '1', files: [{path: '.claude/opinions/docs.md', sha256: sha256('See .claude/process.md.\n')}]}]}));
+    writeFileSync(join(root, 'CLAUDE.md'), 'Read .claude/process.md first, then [the backlog](./.claude/backlog.json). Keep ~/.claude/process.md and .claude/settings.local.json.\n');
+    symlinkSync('CLAUDE.md', join(root, 'AGENTS.md'));
+    const r = runMigrate(root, execRunner(root));
+    expect(read(root, '.forger/process.md')).toBe('Config: `.forger/workloop.config.json`.\n');
+    expect(read(root, 'CLAUDE.md')).toBe('Read .forger/process.md first, then [the backlog](./.forger/backlog.json). Keep ~/.claude/process.md and .claude/settings.local.json.\n');
+    expect(lstatSync(join(root, 'AGENTS.md')).isSymbolicLink()).toBe(true);
+    expect(r.rewritten).toEqual(['.forger/opinions/docs.md', '.forger/process.md', 'CLAUDE.md']);
+    expect(read(root, '.forger/forger.lock.json')).toContain(sha256('See .forger/process.md.\n'));
+    expect(r.next).toBe('forger setup --upgrade');
+  });
+
+  test('another tracked file with an old path is listed and unchanged', () => {
+    const root = legacyRepo();
+    const script = 'echo start\ncat "$ROOT/.claude/backlog.json" ~/.claude/backlog.json\ncat .claude/settings.local.json\n';
+    writeFileSync(join(root, 'run.sh'), script);
+    execSync('git add run.sh', {cwd: root});
+    const r = runMigrate(root, execRunner(root));
+    expect(r.stale).toEqual([{path: 'run.sh', line: 2}]);
+    expect(read(root, 'run.sh')).toBe(script);
+  });
+
+  test("a worker_command from another plugin is named with the value to use", () => {
+    const root = legacyRepo();
+    writeFileSync(join(root, '.claude/workloop.config.json'), '{"worker_command":"other:auto-ticket"}');
+    rmSync(join(root, '.claude/forger.lock.json'));
+    execSync('git rm -q --cached .claude/forger.lock.json', {cwd: root});
+    const out = formatMigrate(runMigrate(root, execRunner(root)));
+    expect(out).toContain('"other:auto-ticket" is not forger\'s; set it to "forger:auto-ticket"');
+    expect(out).toEndWith('next: forger setup');
+  });
+
+  test("forger's own worker_command, however it is spelled, is not warned about", () => {
+    for (const command of ['forger:auto-ticket', '/forger:auto-ticket', 'forger-auto-ticket']) {
+      expect(foreignWorkerCommand(JSON.stringify({worker_command: command}))).toBeNull();
+    }
+  });
+
+  test('a second run changes nothing', () => {
+    const root = legacyRepo();
+    writeFileSync(join(root, 'CLAUDE.md'), 'Read .claude/process.md.\n');
+    writeFileSync(join(root, '.claude/process.md'), 'x\n');
+    execSync('git add CLAUDE.md', {cwd: root});
+    runMigrate(root, execRunner(root));
+    const snapshot = () => execSync('git status --porcelain && git diff', {cwd: root, encoding: 'utf-8'}) + read(root, 'CLAUDE.md');
+    const before = snapshot();
+    const second = runMigrate(root, execRunner(root));
+    expect(second).toMatchObject({status: 'nothing', rewritten: [], next: null});
+    expect(snapshot()).toBe(before);
+  });
+});
+
 describe('formatMigrate', () => {
   test('lists each move, each kept name and each ignore line, or says there is nothing', () => {
-    expect(formatMigrate({status: 'nothing', moved: [], skipped: [], gitignoreAdded: []})).toBe('nothing to migrate');
-    expect(formatMigrate({status: 'migrated', moved: ['a.json'], skipped: ['b.json'], gitignoreAdded: ['.forger/x']})).toBe(
-      'moved   .claude/a.json -> .forger/a.json\nkept    .claude/b.json (.forger/b.json already exists)\nignored .forger/x'
-    );
+    expect(formatMigrate({status: 'nothing', moved: [], skipped: [], gitignoreAdded: [], rewritten: [], stale: [], workerCommand: null, next: null})).toBe('nothing to migrate');
+    const full = formatMigrate({
+      status: 'migrated', moved: ['a.json'], skipped: ['b.json'], gitignoreAdded: ['.forger/x'],
+      rewritten: ['CLAUDE.md'], stale: [{path: 'ci.sh', line: 2}], workerCommand: {current: 'other:run', use: 'forger:auto-ticket'}, next: 'forger setup',
+    });
+    expect(full.split('\n')).toEqual([
+      'moved   .claude/a.json -> .forger/a.json',
+      'kept    .claude/b.json (.forger/b.json already exists)',
+      'ignored .forger/x',
+      'updated CLAUDE.md',
+      'stale   ci.sh:2 (names a path in .claude/; not changed)',
+      'warning: worker_command "other:run" is not forger\'s; set it to "forger:auto-ticket" in .forger/workloop.config.json',
+      'next: forger setup',
+    ]);
   });
 });

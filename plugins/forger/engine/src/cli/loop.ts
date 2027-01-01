@@ -12,7 +12,7 @@ import {detachEngine, engineStartLine, readEngineStart} from './detach';
 import type {AutomationState} from '../loop';
 import type {Command} from './command';
 import {engineFacts, engineLines} from './version/command';
-import {readSupervisor, supervisorEngineLine} from './supervise/lease';
+import {readSupervisor, supervisorAnomalies} from './supervise/lease';
 import {readGreenPrs} from './supervisor';
 
 /** The marker keeps the child from restarting itself again: one restart only. */
@@ -28,7 +28,8 @@ export const run: Command = {
   help: `  run [N]          Run N iterations (default: 1); first fast-forwards a base branch that is behind its remote
   run --continuous Run until all tasks complete
   run --continuous --detach
-                   Start the engine so it outlives this session: a container with a restart policy under the docker sandbox, else a new session
+                   Start the engine so it outlives this session: a container with a restart policy under the docker sandbox, else a systemd scope
+                   of its own on Linux where a user scope can start, else a new session; it says which
                    Only one runner works a repo at a time: a second run refuses while the runner named in the lock file is alive.
                    Stops after N iterations (enforced per session), when no progress is made for maxStallIterations (stall detection), when the HALT file exists, and on maxConsecutiveFailures consecutive failures.
                    Config: .forger/workloop.config.json in the consumer repo (see docs/reference/configuration.md).`,
@@ -102,16 +103,16 @@ export const status: Command = {
     const {values, runner, config} = ctx;
     const releases = cancelledReleases(ctx.run(), config.release, config.base_branch);
     const supervisor = readSupervisor(ctx);
-    const anomaly = supervisorEngineLine(ctx, supervisor);
+    const anomalies = supervisorAnomalies(ctx, supervisor);
     const engine = engineFacts(ctx, runner.runningEngineFolder());
     const green = ctx.tracker().queue === 'tracker' ? readGreenPrs(ctx) : null;
-    if (values.json) console.log(JSON.stringify({...runner.statusReport(), engine, engine_start: readEngineStart(ctx), supervisor, anomalies: anomaly ? [anomaly] : [], green_prs: green ?? [], cancelled_releases: releases}));
+    if (values.json) console.log(JSON.stringify({...runner.statusReport(), engine, engine_start: readEngineStart(ctx), supervisor, anomalies, green_prs: green ?? [], cancelled_releases: releases}));
     else {
       runner.showStatus();
       for (const line of engineLines(engine)) console.log(line);
       console.log(engineStartLine(ctx));
       if (supervisor) console.log(supervisorLine(supervisor));
-      if (anomaly) console.log(`! ${anomaly}`);
+      for (const a of anomalies) console.log(`! ${a}`);
       for (const g of green ?? []) console.log(greenPrLine(g));
       for (const r of releases ?? []) console.log(`! ${cancelledReleaseLine(r)}`);
       if (releases === null) console.log('Release checks: unknown, the open pull requests could not be read');

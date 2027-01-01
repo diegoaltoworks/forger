@@ -18,6 +18,25 @@ describe('resolveSubject', () => {
   test('a closing reference in the body names the ticket when the branch does not', () => {
     expect(resolveSubject({...base, branch: 'docs/x', body: 'text\n\nCloses #206\n'})).toEqual({kind: 'ticket', ticket: 'issue-206'});
   });
+  const prUrl = 'https://github.com/acme/widgets/pull/9';
+  const closing = (body: string) => resolveSubject({...base, branch: 'docs/x', body, prUrl});
+
+  test('a full issue URL or owner/repo#n for this repository names the ticket', () => {
+    for (const body of ['Closes https://github.com/acme/widgets/issues/7', 'Closes acme/widgets#7', 'Fixes: Acme/Widgets#7', 'Closes other/repo#1\nCloses #7']) {
+      expect(closing(body)).toEqual({kind: 'ticket', ticket: 'issue-7'});
+    }
+  });
+  test('every closing keyword the code host reads names the ticket', () => {
+    for (const word of ['close', 'closes', 'closed', 'fix', 'fixes', 'fixed', 'resolve', 'resolves', 'resolved']) {
+      expect(closing(`${word} #7`)).toEqual({kind: 'ticket', ticket: 'issue-7'});
+    }
+  });
+  test('a reference to another repository or host gives no ticket', () => {
+    for (const body of ['Closes https://github.com/acme/other/issues/7', 'Closes other/widgets#7', 'Closes https://example.test/acme/widgets/issues/7']) {
+      expect(() => closing(body)).toThrow('cannot tell');
+    }
+    expect(() => resolveSubject({...base, branch: 'docs/x', body: 'Closes acme/widgets#7'})).toThrow('cannot tell');
+  });
   test('the closing reference wins over the branch name', () => {
     expect(resolveSubject({...base, branch: 'feat/issue-3', body: 'Fixes #4'})).toEqual({kind: 'ticket', ticket: 'issue-4'});
   });
@@ -53,6 +72,16 @@ describe('a pull request on a tracker that names tickets by a key in the title',
     expect(resolveSubject({...keyed, branch: 'feat/issue-3', body: '', title: 'feat: x'})).toEqual({kind: 'ticket', ticket: 'issue-3'});
     expect(() => resolveSubject({...keyed, branch: 'docs/x', body: 'Closes #5', title: 'feat: x'})).toThrow(/closing reference/);
     expect(() => resolveSubject({...keyed, branch: 'feat/issue-3', body: 'Closes #5', title: 'ABC-3: x'})).toThrow(/closing reference/);
+  });
+
+  test('a full URL or owner/repo#n for this repository is refused, and one for another is not', () => {
+    const prUrl = 'https://github.com/acme/widgets/pull/9';
+    for (const body of ['Closes https://github.com/acme/widgets/issues/5', 'this fixes acme/widgets#5']) {
+      expect(() => resolveSubject({...keyed, branch: 'feat/issue-3', body, prUrl, title: 'ABC-3: x'})).toThrow(/closing reference/);
+      expect(closingReferenceRefusal('key-in-title', body)).not.toBeNull();
+    }
+    expect(closingReferenceRefusal('key-in-title', 'Closes other/repo#5', prUrl)).toBeNull();
+    expect(closingReferenceRefusal('key-in-title', 'Closes other/repo#5, closes #6', prUrl)).toContain('"closes #6"');
   });
 
   test('the refusal names the closing reference and only applies to this naming', () => {

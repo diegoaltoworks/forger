@@ -1,8 +1,9 @@
 import {spawn} from 'child_process';
+import {randomBytes} from 'crypto';
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'fs';
 import {dirname, join} from 'path';
 
-import {PLUGIN_COPY, credentialPlan, describeStart, dockerCheck, findHarness, parseEngineStart, planDetach, type EngineStart} from '../adapters';
+import {PLUGIN_COPY, credentialPlan, describeStart, dockerCheck, findHarness, parseEngineStart, planDetach, planSpawn, scopeArgv, type EngineStart, type SpawnFacts} from '../adapters';
 import type {CommandContext} from './command';
 
 const ENGINE_START_FILE = 'engine-start.json';
@@ -70,14 +71,66 @@ export function detachEngine(ctx: CommandContext): void {
     console.log(`engine started in container ${decided.name}`);
     return;
   }
+  const started = startDetached(ctx, 'engine', [process.argv[0] ?? process.execPath, join(pluginRoot, 'bin', 'work.ts'), 'run', '--continuous'], projectRoot);
+  record(ctx, started.unit === null ? {mode: 'session', pid: started.pid} : {mode: 'scope', pid: started.pid, unit: started.unit});
+  console.log(`engine started ${started.how}, pid ${started.pid}${started.why}`);
+}
+
+export type Service = NonNullable<CommandContext['deps']['service']>;
+
+export function realService(argv: string[]) {
+  try {
+    const out = Bun.spawnSync(argv, {stdout: 'pipe', stderr: 'pipe'});
+    return {exitCode: out.exitCode, stdout: out.stdout.toString(), stderr: out.stderr.toString()};
+  } catch (err) {
+    return {exitCode: 127, stdout: '', stderr: (err as Error).message};
+  }
+}
+
+/** Whether lingering is on for the user: without it a systemd user manager stops at logout and starts no unit at boot. */
+export function lingering(service: Service, user: string): boolean {
+  const out = service(['loginctl', 'show-user', user, '--property=Linger']);
+  return out.exitCode === 0 && out.stdout.trim() === 'Linger=yes';
+}
+
+function spawnFacts(ctx: CommandContext): SpawnFacts {
+  const platform = ctx.deps.platform ?? process.platform;
+  const uid = process.getuid?.() ?? 0;
+  if (platform !== 'linux') return {platform, uid, cgroup: null, lingering: false, scopeProbe: false};
+  const service = ctx.deps.service ?? realService;
+  const cgroup = service(['cat', '/proc/self/cgroup']);
+  return {
+    platform,
+    uid,
+    cgroup: cgroup.exitCode === 0 ? cgroup.stdout : null,
+    lingering: lingering(service, String(uid)),
+    // `is-system-running` also fails on a host that is only degraded, so a real scope is the probe.
+    scopeProbe: service(['systemd-run', '--user', '--scope', '--quiet', 'true']).exitCode === 0,
+  };
+}
+
+export interface Detached {
+  pid: number;
+  /** The systemd scope holding the process; null for a plain session. */
+  unit: string | null;
+  /** How it started, for the line the command prints. */
+  how: string;
+  /** Why it has no scope of its own, as a suffix for that line. */
+  why: string;
+}
+
+/** Starts the engine, the supervisor or an update where ending the caller leaves it running. */
+export function startDetached(ctx: CommandContext, role: 'engine' | 'supervisor' | 'update', argv: string[], cwd: string): Detached {
   const spawnSession = ctx.deps.spawnSession ?? spawnInOwnSession;
-  const pid = spawnSession([process.argv[0] ?? process.execPath, join(pluginRoot, 'bin', 'work.ts'), 'run', '--continuous'], projectRoot);
-  record(ctx, {mode: 'session', pid});
-  console.log(`engine started in its own session, pid ${pid}`);
+  const plan = planSpawn(spawnFacts(ctx));
+  if (plan.kind === 'session') return {pid: spawnSession(argv, cwd), unit: null, how: 'in its own session', why: ` (no systemd scope: ${plan.reason})`};
+  const name = `forger-${role}-${randomBytes(4).toString('hex')}`;
+  const unit = `${name}.scope`;
+  return {pid: spawnSession(scopeArgv(name, argv), cwd), unit, how: `in its own systemd scope ${unit}`, why: ''};
 }
 
 /** A new session and process group, with no stdio tied to this one, so ending the caller's session leaves it running. */
-export function spawnInOwnSession(argv: string[], cwd: string): number {
+function spawnInOwnSession(argv: string[], cwd: string): number {
   const [command = '', ...args] = argv;
   const child = spawn(command, args, {cwd, detached: true, stdio: 'ignore'});
   child.unref();

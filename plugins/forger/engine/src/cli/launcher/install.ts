@@ -24,16 +24,16 @@ const MARKETPLACE = 'diegoaltoworks/forger';
 const PLUGIN = 'forger@forger';
 const UPDATE_BRANCH = 'chore/forger-update';
 
-type Shell = NonNullable<CommandContext['deps']['shell']>;
+export type Shell = NonNullable<CommandContext['deps']['shell']>;
 
-interface Row {
+export interface Row {
   part: string;
   before: string;
   after: string;
   todo: string;
 }
 
-function realShell(argv: string[], cwd?: string): {exitCode: number; stdout: string; stderr: string} {
+export function realShell(argv: string[], cwd?: string): {exitCode: number; stdout: string; stderr: string} {
   try {
     const r = Bun.spawnSync(argv, {...(cwd ? {cwd} : {}), stdout: 'pipe', stderr: 'pipe'});
     return {exitCode: r.exitCode ?? 1, stdout: r.stdout.toString(), stderr: r.stderr.toString()};
@@ -57,7 +57,7 @@ export function latestTag(lsRemote: string): string | null {
   return tags.at(-1) ?? null;
 }
 
-interface Loop {
+export interface Loop {
   repo: string;
   pid: number;
   folder: string | null;
@@ -65,7 +65,7 @@ interface Loop {
 }
 
 /** The live runner of each repository set up on this machine, with the engine folder it recorded. */
-function liveLoops(projects: string[]): Loop[] {
+export function liveLoops(projects: string[]): Loop[] {
   const found: Loop[] = [];
   for (const repo of projects) {
     try {
@@ -81,7 +81,7 @@ function liveLoops(projects: string[]): Loop[] {
   return found;
 }
 
-function inside(folder: string, parent: string): boolean {
+export function inside(folder: string, parent: string): boolean {
   const [f, p] = [resolve(folder), resolve(parent)];
   return f === p || f.startsWith(p + sep);
 }
@@ -99,7 +99,7 @@ function settingsOf(home: string): {enabled: boolean | null; env: string | null}
   }
 }
 
-function packsOf(repo: string): string | null {
+export function packsOf(repo: string): string | null {
   const lock = join(repo, '.forger', 'forger.lock.json');
   if (!existsSync(lock)) return null;
   try {
@@ -154,7 +154,7 @@ function upgradeRepo(sh: Shell, repo: string, engineRoot: string, version: strin
   return '';
 }
 
-function table(rows: Row[]): string[] {
+export function table(rows: Row[]): string[] {
   const head: Row = {part: 'part', before: 'before', after: 'after', todo: 'to do'};
   const all = [head, ...rows];
   const w = (k: keyof Row) => Math.max(...all.map(r => r[k].length));
@@ -168,34 +168,23 @@ export function installArgs(argv: string[]): string[] {
   return argv.map((a, i) => (a === '--repos' && (argv[i + 1] === undefined || argv[i + 1]?.startsWith('-') || argv[i + 1] === 'install') ? '--repos=all' : a));
 }
 
-export const install: Command = {
-  name: 'install',
-  needs: 'none',
-  flags: ['version', 'repos', 'dir', 'json'],
-  help: `  install [--version V] [--repos] [--dir DIR] [--json]
-                   Install forger on this machine, or bring it to one version when it is already there; running it again changes nothing.
-                   It moves ~/.forger/engine to the latest release tag (or V), cloning it when missing, and refuses while a loop's engine runs from it,
-                   links the launcher (as link does), brings the harness's forger plugin to the same version with the harness's own plugin commands,
-                   says whether the engine-location variable is set and prints the line to set when it is not, lists the set-up repositories whose packs are behind,
-                   and lists each loop that runs another version with the command that restarts it. With --repos it also upgrades the packs of each repository with no live engine, on a branch, landed by pull request.
-                   It ends with one table: each part, the version before, the version after and what is still to do. It edits no shell profile and no harness settings file`,
-  run(ctx) {
-    const env = ctx.deps.env ?? process.env;
-    const home = env.HOME || homedir();
-    const sh: Shell = ctx.deps.shell ?? realShell;
-    const json = ctx.values.json === true;
-    const fail = (message: string): void => {
-      if (json) console.log(JSON.stringify({error: message}));
-      else console.error(message);
-      process.exitCode = 1;
-    };
+/** The release tag named by `--version`, else the latest one on the remote; null when it cannot be read. */
+export function targetTag(sh: Shell, named: string | undefined): string | null {
+  if (named) return `v${named.replace(/^v/, '')}`;
+  const remote = sh(['git', 'ls-remote', '--tags', '--refs', REPO_URL]);
+  return remote.exitCode === 0 ? latestTag(remote.stdout) : null;
+}
 
-    let tag = ctx.values.version ? `v${String(ctx.values.version).replace(/^v/, '')}` : null;
-    if (tag === null) {
-      const remote = sh(['git', 'ls-remote', '--tags', '--refs', REPO_URL]);
-      tag = remote.exitCode === 0 ? latestTag(remote.stdout) : null;
-      if (tag === null) return fail('Could not read the release tags of forger; check the network and run install again, or name one with --version.');
-    }
+export const NO_TAGS = 'Could not read the release tags of forger; check the network and run install again, or name one with --version.';
+
+export type Installed = {ok: true; version: string; engine: string; parts: Row[]} | {ok: false; error: string};
+
+/** Brings the engine, launcher and plugin to the tag and, with `repos`, the packs of each repository with no live engine. */
+export function installAll(ctx: CommandContext, tag: string, repos: boolean): Installed {
+  const env = ctx.deps.env ?? process.env;
+  const home = env.HOME || homedir();
+  const sh: Shell = ctx.deps.shell ?? realShell;
+  const fail = (error: string): Installed => ({ok: false, error});
     const version = tag.slice(1);
     const engineDir = join(home, '.forger', 'engine');
     const engineRoot = join(engineDir, 'plugins', 'forger');
@@ -208,7 +197,7 @@ export const install: Command = {
     const at = cloned ? sh(['git', '-C', engineDir, 'describe', '--tags', '--exact-match']).stdout.trim() : '';
     if (!cloned || at !== tag) {
       const running = liveLoops(projects).find(l => l.folder !== null && inside(l.folder, engineDir));
-      if (running) return fail(`Will not move ${engineDir}: the loop in ${running.repo} (pid ${running.pid}) runs its engine from it. Run forger halt --wait there first, then run install again.`);
+      if (running) return fail(`Will not move ${engineDir}: the loop in ${running.repo} (pid ${running.pid}) runs its engine from it. Run forger halt --wait there first, then run install again, or run forger install --restart.`);
       const moved = cloned
         ? sh(['git', '-C', engineDir, 'fetch', '--depth', '1', 'origin', 'tag', tag]).exitCode === 0 && sh(['git', '-C', engineDir, 'checkout', '--detach', tag]).exitCode === 0
         : sh(['git', 'clone', '--depth', '1', '--branch', tag, REPO_URL, engineDir]).exitCode === 0;
@@ -271,9 +260,9 @@ export const install: Command = {
     for (const repo of projects) {
       const packs = packsOf(repo);
       if (packs === null || !isOlderVersion(packs, version)) continue;
-      let todo = busy.has(repo) ? 'an engine is alive there; upgrade after it ends: /forger:update' : ctx.values.repos !== undefined ? '' : 'run install --repos, or /forger:update there';
+      let todo = busy.has(repo) ? 'an engine is alive there; upgrade after it ends: /forger:update' : repos ? '' : 'run install --repos, or /forger:update there';
       let after = packs;
-      if (ctx.values.repos !== undefined && !busy.has(repo)) {
+      if (repos && !busy.has(repo)) {
         todo = upgradeRepo(sh, repo, engineRoot, version);
         after = todo === '' ? (packsOf(repo) ?? version) : packs;
       }
@@ -299,10 +288,33 @@ export const install: Command = {
       }
     }
 
-    if (json) {
-      console.log(JSON.stringify({version, engine: engineDir, parts: rows}));
-      return;
-    }
-    console.log([`forger ${version}`, ...table(rows)].join('\n'));
+    return {ok: true, version, engine: engineDir, parts: rows};
+}
+
+export const install: Command = {
+  name: 'install',
+  needs: 'none',
+  flags: ['version', 'repos', 'dir', 'json'],
+  help: `  install [--version V] [--repos] [--dir DIR] [--json]
+                   Install forger on this machine, or bring it to one version when it is already there; running it again changes nothing.
+                   It moves ~/.forger/engine to the latest release tag (or V), cloning it when missing, and refuses while a loop's engine runs from it,
+                   links the launcher (as link does), brings the harness's forger plugin to the same version with the harness's own plugin commands,
+                   says whether the engine-location variable is set and prints the line to set when it is not, lists the set-up repositories whose packs are behind,
+                   and lists each loop that runs another version with the command that restarts it. With --repos it also upgrades the packs of each repository with no live engine, on a branch, landed by pull request.
+                   It ends with one table: each part, the version before, the version after and what is still to do. It edits no shell profile and no harness settings file`,
+  run(ctx) {
+    const json = ctx.values.json === true;
+    const fail = (message: string): void => {
+      if (json) console.log(JSON.stringify({error: message}));
+      else console.error(message);
+      process.exitCode = 1;
+    };
+    const tag = targetTag(ctx.deps.shell ?? realShell, ctx.values.version);
+    if (tag === null) return fail(NO_TAGS);
+    const done = installAll(ctx, tag, ctx.values.repos !== undefined);
+    if (!done.ok) return fail(done.error);
+    const {version, engine, parts} = done;
+    if (json) console.log(JSON.stringify({version, engine, parts}));
+    else console.log([`forger ${version}`, ...table(parts)].join('\n'));
   },
 };

@@ -56,7 +56,7 @@ async function runCli(root: string, git: Git, extra: {restart?: () => number; pl
   const err = spyOn(console, 'error').mockImplementation((...a: unknown[]) => void lines.push(a.join(' ')));
   let spawned = 0;
   try {
-    await main(argv, {run: fakeGit(git, calls), spawnSession: () => ++spawned, ...extra});
+    await main(argv, {run: fakeGit(git, calls), spawnSession: () => ++spawned, platform: 'darwin', ...extra});
   } finally {
     log.mockRestore();
     err.mockRestore();
