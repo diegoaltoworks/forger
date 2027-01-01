@@ -25,14 +25,14 @@ export type TerminalEventKind = (typeof TERMINAL_EVENTS)[number];
 
 /**
  * Facts about the run that are not terminal: the pick, an approval asked, a
- * halt a person cleared and each attempt at a slot's output contract, a PR left open for the owner (`reason` carries the PR) and a ticket handed back by a failed probe (`reason` carries the command and its result), a ticket set aside after a worker's stop (`reason` carries why), the owner's answer that returned such a ticket to the queue (`reason` carries the answer), a ticket merged (the count a structure review is due by) and a structure review or an access review filed (`reason` carries why), the drafted tickets of a merged structure review filed (`ticket` is the review, `filed` the tickets, `reason` what happened), the dependency tickets `deps --file` filed (`filed` the tickets, `reason` what happened), a gate that failed and passed on a rerun with no change (`reason` starts with the PR and names the check and the failed tests), and the outcome of a delivery after a merge (`reason` starts with the PR, as `PR #n: ...`), an engine the long-running supervisor started (the count its restart guard reads), a ticket a worker declined (`reason` carries why; `parts` the split it suggested), an item the supervisor told the owner (`item` carries its kind, `reason` its text), and a run that ended with its pull request pushed and not failing, which the next pick finishes (`reason` carries the PR, `head` the head that waits). They
+ * halt a person cleared and each attempt at a slot's output contract, a PR left open for the owner (`reason` carries the PR) and a ticket handed back by a failed probe (`reason` carries the command and its result), a ticket set aside after a worker's stop (`reason` carries why), the owner's answer that returned such a ticket to the queue (`reason` carries the answer), a ticket merged (the count a structure review is due by) and a structure review or an access review filed (`reason` carries why), the drafted tickets of a merged structure review filed (`ticket` is the review, `filed` the tickets, `reason` what happened), the dependency tickets `deps --file` filed (`filed` the tickets, `reason` what happened), a gate that failed and passed on a rerun with no change (`reason` starts with the PR and names the check and the failed tests), and the outcome of a delivery after a merge (`reason` starts with the PR, as `PR #n: ...`), an engine the long-running supervisor started (the count its restart guard reads), a ticket a worker declined (`reason` carries why; `parts` the split it suggested), an item the supervisor told the owner (`item` carries its kind, `reason` its text), and a run that ended with its pull request pushed and not failing, which the next pick finishes (`reason` carries the PR, `head` the head that waits), and a pull request the engine refused, which a later run fixes (`reason` starts with the PR and says why, `head` is the head refused). They
  * share the file, but the terminal readers (`readEvents`, `awaitEvent`) skip
  * them, so a watcher never wakes on one.
  * `reason` carries the detail: the action and its authority for an approval,
  * the cleared halt's reason for a clear, the previous holder for a lease
  * takeover, the slot, attempt and problems for a contract attempt.
  */
-export const RECORDED_EVENTS = ['picked', 'approval_asked', 'halt_cleared', 'lease_takeover', 'contract_attempt', 'owner_review', 'probe_failed', 'merged', 'structure_review_filed', 'access_review_filed', 'structure_tickets_filed', 'structure_review_held', 'deps_filed', 'set_aside', 'answered', 'delivered', 'delivery_failed', 'rolled_back', 'rollback_failed', 'flaky_gate', 'engine_started', 'declined', 'owner_told', 'waiting_for_verify'] as const;
+export const RECORDED_EVENTS = ['picked', 'approval_asked', 'halt_cleared', 'lease_takeover', 'contract_attempt', 'owner_review', 'probe_failed', 'merged', 'structure_review_filed', 'access_review_filed', 'structure_tickets_filed', 'structure_review_held', 'deps_filed', 'set_aside', 'answered', 'delivered', 'delivery_failed', 'rolled_back', 'rollback_failed', 'flaky_gate', 'engine_started', 'declined', 'owner_told', 'waiting_for_verify', 'fix_round'] as const;
 
 type RecordedEventKind = (typeof RECORDED_EVENTS)[number];
 
@@ -76,7 +76,7 @@ export interface TerminalEvent {
   filed?: number[];
   /** On `structure_tickets_filed`: drafts may be left in the review document. */
   unfiled?: boolean;
-  /** On `sent_back`: the pull request's head when it was returned. On `waiting_for_verify`: the head that waits. */
+  /** On `sent_back`: the pull request's head when it was returned. On `waiting_for_verify`: the head that waits. On `fix_round`: the head refused. */
   head?: string | undefined;
 }
 

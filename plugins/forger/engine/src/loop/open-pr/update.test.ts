@@ -52,8 +52,8 @@ describe('waitForNewHead', () => {
   };
 
   test('the old head and unfinished checks are waited past', async () => {
-    expect(await wait([fact('old', 'success'), null, fact('new', 'pending'), fact('new', 'success')])).toEqual({checks: 'success', failing_checks: []});
-    expect(await wait([fact('new', 'failure')])).toEqual({checks: 'failure', failing_checks: ['gates']});
+    expect(await wait([fact('old', 'success'), null, fact('new', 'pending'), fact('new', 'success')])).toEqual({checks: 'success', failing_checks: [], head: 'new'});
+    expect(await wait([fact('new', 'failure')])).toEqual({checks: 'failure', failing_checks: ['gates'], head: 'new'});
   });
 
   test('a head that never moves ends as pending at the limit', async () => {

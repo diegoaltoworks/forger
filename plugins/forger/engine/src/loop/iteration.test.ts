@@ -6,6 +6,7 @@ import {join} from 'path';
 import {type BacklogData, backlogFrom} from '../backlog';
 import {localStateFor, memoryStateStore} from '../adapters';
 import {mergeConfig} from '../config';
+import {sealRecord, verdictsFolder} from './engine-home/seal';
 import {eventLine, parseAllEvents, terminalEvent} from './events';
 import {keepsWork} from './iteration';
 import {AutomationRunner} from './runner';
@@ -374,8 +375,10 @@ async function runBesideAnotherPr(built: boolean) {
     if (cmd === "git ls-remote --heads origin 'feat/other'") return 'ccc';
     return '';
   };
-  mkdirSync(join(root, '.forger', 'verdicts'));
-  writeFileSync(join(root, '.forger', 'verdicts', 'pr-75-head75.json'), JSON.stringify({pr: 75, head: 'head75', decision: 'pass', entries: []}));
+  const folder = verdictsFolder(root);
+  dirs.push(folder);
+  mkdirSync(folder, {recursive: true});
+  writeFileSync(join(folder, 'pr-75-head75.json'), JSON.stringify(sealRecord({pr: 75, head: 'head75', ticket: 'the_ticket', verifier: 'm', decision: 'pass', entries: [], problems: [], at: '2000-01-01T00:00:00Z'})));
   const runner = new AutomationRunner(root, config, backlogFrom(() => both, config), {
     stateStore: localStateFor(root, config),
     gitRunner: git,

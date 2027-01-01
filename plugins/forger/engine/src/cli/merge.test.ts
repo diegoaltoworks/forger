@@ -1,12 +1,9 @@
 import {afterEach, describe, expect, test} from 'bun:test';
-import {mkdirSync, writeFileSync} from 'fs';
-import {join} from 'path';
 
-import {loadConfig} from '../config';
 import {workerEnv} from '../loop';
 import type {CommandRunner} from '../ports';
 import {merge} from './merge';
-import {project, removeProjects, verifyContext} from './verify-fake.test';
+import {project, recordVerdict, removeProjects, verifyContext} from './verify-fake.test';
 
 afterEach(removeProjects);
 
@@ -17,9 +14,7 @@ const fail = (): never => {
 /** A root with a passing verdict for the head of pull request 5, which the command merges. */
 function passed(): string {
   const root = project();
-  const verdicts = join(root, loadConfig(root).paths.verdicts);
-  mkdirSync(verdicts, {recursive: true});
-  writeFileSync(join(verdicts, 'pr-5-abc.json'), JSON.stringify({pr: 5, head: 'abc', decision: 'pass', entries: []}));
+  recordVerdict(root, {head: 'abc'});
   return root;
 }
 
@@ -45,8 +40,8 @@ describe('merge', () => {
     expect([c.err, c.codes]).toEqual([['Usage: merge --pr N [--json] [--timeout S]'], [1]]);
   });
 
-  test('a worker on another engine is refused before anything is read', async () => {
-    const c = verifyContext({run: fail, deps: {env: workerEnv('issue-9', 1, '/no/such/engine')}});
+  test('a worker is refused before anything is read', async () => {
+    const c = verifyContext({run: fail, deps: {env: workerEnv('issue-9', 1)}});
     await merge.run(c.ctx);
     expect(c.codes).toEqual([1]);
     expect(c.out).toEqual([]);

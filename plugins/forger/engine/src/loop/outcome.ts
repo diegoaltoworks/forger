@@ -13,7 +13,7 @@ import type {PrFact} from './pr-checks';
 import type {AutomationStatus} from './state';
 import {conflictHalt, type Conflict} from './conflict';
 import {ciNotStartedReason} from './ci-start/refused';
-import {waitingForVerify} from './open-pr';
+import {waitingForVerify, type Finish, type FixRound} from './open-pr';
 
 export interface RunFacts {
   /** The run's own work is on the base branch: its PR merged, or its commits are there. */
@@ -97,6 +97,8 @@ export interface Outcome {
   setAside?: string;
   /** The PR whose jobs GitHub never started, when that is why the ticket is set aside. */
   ciNotStartedPr?: number;
+  /** The engine refused the pull request and a later run fixes it. */
+  fixRound?: {reason: string; head: string | null};
   /** The run left uncommitted work, which the engine committed to the ticket's branch. */
   keptWork?: boolean;
 }
@@ -336,4 +338,29 @@ export function decideOutcome(f: RunFacts): Outcome {
     return failure('failed', said ? `Worker started${model} failed, exit code ${f.exitCode}: ${said}` : `Nothing merged or pushed${model}, exit code ${f.exitCode}`);
   }
   return failure('failed', `Nothing merged or pushed, exit code ${f.exitCode}`);
+}
+
+/**
+ * The outcome when the engine took the ticket's pull request through verify and
+ * merge itself. A refusal is a fix round, not a failure, until the rounds are
+ * spent; unfinished checks are neither. Pure.
+ */
+export function finishedOutcome(finish: Exclude<Finish, {kind: 'none' | 'engine_changed'}>, ticket: string | null, round: FixRound, withOwner: number | null): Outcome {
+  const neutral = {result: 'neutral', merged: false, error: null, halt: null} as const;
+  switch (finish.kind) {
+    case 'merged':
+      return {status: 'completed', result: 'success', merged: true, error: null, warning: null, halt: null};
+    case 'verified':
+      return {...neutral, status: 'owner-review', warning: `PR #${finish.pr} for "${ticket}" is open for the owner to merge`, ownerReviewPr: finish.pr, ...(withOwner === finish.pr ? {alreadyWithOwner: true} : {})};
+    case 'waiting':
+      return {...neutral, status: 'waiting-verify', warning: `PR #${finish.pr} waits: ${finish.why}; a later iteration finishes it`, waitingPr: {number: finish.pr, head: finish.head}};
+    case 'refused': {
+      const reason = `PR #${finish.pr}: ${finish.why}`;
+      if (round.spent) {
+        const aside = `PR #${finish.pr} did not pass in ${round.round} rounds, so the loop hands the ticket to the owner. The last refusal: ${finish.why}`;
+        return {...neutral, status: 'set-aside', error: aside, warning: null, setAside: aside};
+      }
+      return {...neutral, status: 'fix-round', warning: `${reason}; fix round ${round.round} follows`, fixRound: {reason, head: finish.head}};
+    }
+  }
 }

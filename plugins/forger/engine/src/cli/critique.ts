@@ -5,7 +5,7 @@ import {randomUUID} from 'crypto';
 import {agentFor, execCapture, findHarness, sandboxFor, sandboxSite} from '../adapters';
 import {resolveModel, forgerPath} from '../config';
 import {critiquePr, DEFAULT_THRESHOLD, isSeverity, type CritiqueResult} from '../critique';
-import {loopRootOf, verdictsHome, verifierTier} from '../loop';
+import {loopRootOf, verifierTier} from '../loop';
 import {CRITIQUE_SEVERITIES} from '../pipeline';
 import {filedLabels} from '../tracker';
 import {parseUiConfig, UI_PATH} from '../ui';
@@ -57,7 +57,7 @@ export const critique: Command = {
           force: Boolean(values.force),
           threshold,
           visualPaths: visualPaths(ctx),
-          recordsDir: join(dirname(verdictsHome(ctx.run(), projectRoot, config.paths.verdicts)), 'critiques'),
+          recordsDir: join(loopRootOf(ctx.run(), projectRoot), dirname(config.paths.verdicts), 'critiques'),
           tmpDir: join(loopRootOf(ctx.run(), projectRoot), config.paths.tmp),
           tier,
           model: resolveModel(tier.model, config.models),

@@ -63,7 +63,7 @@ reason; `report` lists each uncaused clear under waiting on you.
 
 The engine records at each pick where the worker's commands come from, in the `commands` field of the `picked` event: `engine` when the harness loads the plugin from the engine's root for the session, or every command file `setup` installs for it is in the project and equal to what this engine's `setup` would write; `other` when one is missing or differs. An event with no `commands` field counts as not recorded. `measure --json` reports `worker_commands` as `{from_engine, other_tickets, not_recorded}`, the last being runs with no `picked` event or one without `commands`; the readable output prints one line for it. `measure --report` prints no report and exits 1, naming the tickets, when a run in the period had `other`; otherwise the report carries `worker_commands` as `{from_engine, not_recorded}`. A run with no record is never counted under `from_engine`.
 
-`verify` and `merge` refuse a worker running them from another engine than the one that started it, and refuse a changed engine checkout; see [Verifying a PR](#verifying-a-pr). The loop halts on `engine_changed` and sets no ticket aside.
+`verify` and `merge` refuse a worker, and refuse a changed engine checkout; see [Verifying a PR](#verifying-a-pr). The loop halts on `engine_changed` and sets no ticket aside.
 
 A failed gate is run once more on the same head by `verify`; a pass records a
 `flaky_gate` event (the check and the failed tests in `reason`) and files one
@@ -136,6 +136,14 @@ merged for `maxStallIterations` runs in a row), or it hits
 
 ## Verifying a PR
 
+After a worker exits, the engine runs `verify` and then `merge` on the run's open pull request
+([ADR 0027](../adr/0027-the-engine-verifies-and-merges-after-the-worker-exits.md)). The manager and the owner
+run the same commands by hand for a pull request the engine did not pick.
+
+The commands that judge a pull request are never the pull request's own. `verify` reads the gates and
+`verify.setup` from the config on the remote base branch. When that config cannot be read, it warns and uses
+neither. A pull request that targets another branch is refused before any verdict. A repository whose config file is not tracked uses the config of the checkout `verify` runs in.
+
 `verify` and `merge` look at the engine they were loaded from before anything else. When its source is in a git
 work tree and has an uncommitted change (a changed tracked file, or a new file git does not ignore), they look again every few seconds while it has
 one, up to `limits.engineChangedWaitSeconds`, and go on as if they had found none when the changes go within the wait.
@@ -146,7 +154,7 @@ loop with the command and the paths in the reason, counts no failure, stall or d
 any decline the worker recorded. The ticket keeps its label and its open PR, and the run after the resume picks it
 again. An engine outside a git work tree, as a plugin installed as a plain copy is, is judged by content: the loop records a hash of the engine's files in its state once, at start, and the guard compares the files with it. A difference counts as a change, and so does a missing hash, because an engine that cannot be checked is treated as changed. A git checkout is judged as above.
 
-Before that look, `verify` and `merge` check which engine they run from. A worker whose `FORGER_PLUGIN_ROOT` names another engine than the one running the command (links resolved) is refused with exit 1: no verdict, no status, no merge and no tracker call. The refusal prints the same command through the engine that started the worker, and is recorded as a `worker_denied` event under the rule `other-engine`. It halts nothing and declines nothing: the worker runs the printed command. A session with no worker role is never refused by it.
+Before that look, `verify` and `merge` refuse a worker with exit 1: no verdict, no status, no merge and no tracker call. The refusal is recorded as a `worker_denied` event under the rule `engine-verifies`. It halts nothing and declines nothing: the worker leaves its pull request open and ends its run. A session with no worker role is never refused by it.
 
 `merge` reads the ticket from the pull request: its head branch and its closing references, each issue read from the tracker as it is then. A ticket that says owner reviews holds the pull request unless the owner's approval is proved: an approval comment whose author, as the GitHub API reports it, is the repository's owner or an account in the config's `owners`, or an old-form Decisions entry that the issue's edit history shows such an account wrote. The latest approval or withdrawal that counts decides; a withdrawal counts from anyone. An issue that cannot be read holds the pull request too. A ticket marked when green merges as before.
 
@@ -257,14 +265,15 @@ comment and the manager's report name it, so the owner sees what to supply.
 The output is validated by the verdict validator. Valid output is recorded as
 judged, an unconfirmed `met` demoted to `cannot_tell`; output that cannot be
 read, or breaks the validator's rules, is recorded `cannot_tell` for every
-criterion. The record sits in `verdicts/` keyed by the PR and its head commit,
-so a later push leaves it stale. The command exits 1 unless every criterion is met.
+criterion. The record sits in the engine's own folder, outside every checkout, keyed by the PR and its head commit,
+so a later push leaves it stale. The engine seals it, and `merge` refuses a record whose seal does not match
+([safety](safety.md#the-engine-verifies-and-merges)). The command exits 1 unless every criterion is met.
 
 An attempt can end without a verdict, at its time limit for example. The
 verifier therefore reports each judgement as it reaches it, with
 `verify-note --criterion <id> --result met|not_met|cannot_tell --evidence <kind>:<ref>`.
 The judgement is held to the rules above at that moment, so a cited command
-that was not run is not kept. Kept judgements sit in `verdicts/` for the head
+that was not run is not kept. Kept judgements sit beside the verdict records for the head
 being verified. The next attempt on that head lists them with their results and
 evidence, asks the verifier only for the rest, and builds the verdict from both.
 A `cannot_tell` for `infra` and a criterion whose text changed are judged again.
@@ -284,7 +293,9 @@ branch's required checks: a branch with other required checks keeps them, and an
 unprotected one gets a protection that requires only this check and applies to
 administrators, since a worker usually holds the owner's token. GitHub then
 refuses a merge that skipped `verify`, rather than the engine finding it after
-the code reached the base branch. When the token cannot change the protection,
+the code reached the base branch. With `credentials.github.source` set to `app`, the engine posts the
+status as the GitHub App and `setup` binds the required check to that app, so the same status from any
+other token does not count. When the token cannot change the protection,
 `setup` says so and the owner adds the check by hand; `orient` reports a base
 branch that does not require it.
 
@@ -334,13 +345,22 @@ bun plugins/forger/bin/work.ts merge --pr N
 ## Bounding the verify loop
 
 `handover --pr <n> --json` reads the PR's verdict records and says the next move.
-A round is one record. A passing latest record means merge. Otherwise the worker
-fixes and verifies again while rounds remain (`limits.maxVerifyRounds`). Once they
+A round is one record. A passing latest record means merge. Otherwise the pull request
+needs a fix and a new verify while rounds remain (`limits.maxVerifyRounds`). Once they
 are spent the command labels the issue `needs-human`, takes it out of the backlog,
 comments each unmet or unclear criterion, and exits 1; the run ends as a recorded
 failure. A criterion judged `cannot_tell` in more than one round is called out in
 the comment as one to reword or make mechanical. `handover --list` reports the
 tickets handed over, with the criteria at fault.
+
+The loop bounds its own rounds from its events. Each time the engine refuses a run's pull
+request, for a failed check, a conflict or a verdict that is not a pass, it records a `fix_round` event and the ticket's next
+worker starts on that pull request. `limits.maxVerifyRounds` refusals set the ticket
+aside for the owner. Unfinished checks are not a refusal, and neither is a fault of the
+engine's side: a pull request it could not read, a full disk, a status it could not post.
+The pull request then waits for a later iteration. A wait on a head that already waited
+counts towards a stall, so a check that never finishes cannot hold the loop without end. The count starts again after a
+merge, a set-aside, a `send-back` or a hand-over for the owner's review.
 
 ## Where a worker puts code
 

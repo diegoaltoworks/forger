@@ -20,7 +20,7 @@ const APPROVAL_RULE = 'approval-post';
 export type WorkerActionRule = typeof REVIEW_RULE | typeof WORKFLOW_RULE | typeof REPO_CONFIG_RULE | typeof ISSUE_EDIT_RULE | typeof GIT_HOOKS_RULE | typeof APPROVAL_RULE;
 
 export const WORKER_ACTION_MESSAGES: Record<WorkerActionRule, string> = {
-  [REVIEW_RULE]: 'Refused: a worker does not approve or dismiss a review. The verdict is `work verify --pr <n>`; an approval is the owner\'s.',
+  [REVIEW_RULE]: 'Refused: a worker does not approve or dismiss a review. The verdict comes from the engine; an approval is the owner\'s.',
   [WORKFLOW_RULE]: 'Refused: a worker does not start or re-run a workflow by hand. Push the branch; the checks run on their own.',
   [REPO_CONFIG_RULE]: "Refused: the repository's secrets, variables and settings are the owner's. A worker changes files in its worktree only.",
   [ISSUE_EDIT_RULE]: "Refused: a worker comments on its issue; it does not edit an issue's body, labels or state. The engine moves them (`work decline`, the merge).",

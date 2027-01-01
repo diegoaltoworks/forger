@@ -18,6 +18,38 @@ only named variables. [Adapters](adapters.md#credentials-in-a-sandbox) lists wha
 
 With the `docker` sandbox a worker's container drops all capabilities, takes no new privileges and runs as the image's non-root user. The read-only verifier uses package-cache volumes apart from the worker's, so a worker cannot leave something for the verifier's install to pick up. `check sandbox` warns when the token passed in is the owner's own from the environment. [Run sandboxed](run-sandboxed.md) says how to give the worker a narrower one.
 
+## The engine verifies and merges
+
+A worker cannot judge its own work. Its job ends at "pull request open and gates green"; the engine verifies and merges
+after the worker exits ([ADR 0027](../adr/0027-the-engine-verifies-and-merges-after-the-worker-exits.md)).
+
+- `verify` and `merge` refuse to run for a worker.
+- `verify` refuses a pull request that targets any branch but the base branch, before it records a verdict or posts a
+  status. The record names the base, so a pull request cannot be judged against one branch and merged into another.
+- The gates and the setup command come from the base branch, so a pull request cannot change the commands that judge it.
+- Verdicts are kept outside every checkout and worktree: in `FORGER_STATE_HOME`, else `forger` under `XDG_STATE_HOME`, else
+  `~/.local/state/forger`. Each record carries a seal made with a key in that folder. `merge` refuses a record with no seal,
+  a wrong seal or a changed field.
+- The worker's hook refuses a write to that folder and a read of the key.
+
+**What this does not stop.** With the `host` sandbox a worker runs as the same system user as the engine. The hook
+judges the commands it can read, not what a program such as an interpreter opens, so such a program can read the key and
+write a record. The `docker` sandbox is the strong form: the engine's folder is not
+in the container.
+
+**Who can post the check.** Without a GitHub App, any holder of a token that writes commit statuses can set
+`forger/verify` to success. That includes a worker, which pushes with such a token; only the hook refuses the call. `status`
+prints which form the project has.
+
+To close this, configure a GitHub App:
+
+1. Set `credentials.github.source` to `app` and give the engine the app id and private key
+   ([adapters](adapters.md#credentials-in-a-sandbox)). The app needs write access to commit statuses.
+2. Run `setup`. It binds the required check to the app, so GitHub ignores the same status from any other token.
+3. Choose the `docker` sandbox, so a worker reads neither the app's private key nor the seal key.
+
+A worker's token from the app cannot write statuses or checks.
+
 ## A pull request's code runs in the sandbox
 
 When `verify` runs a pull request's own commands - the setup of its copy and, on a repository without CI, the gates - it runs
@@ -60,7 +92,7 @@ by the guarded actions it names plainly. The default rules:
   an API method, or the endpoint of a call that writes (one that names a method,
   a field or an input) that the shell would expand
   (a variable, a substitution, a brace list, a glob) is refused too. A plain
-  read of the API, with no method, field or input, may hold an expansion in its path. The worker merges only through `forger merge --pr <n>`.
+  read of the API, with no method, field or input, may hold an expansion in its path. No worker merges: the engine does, after the run.
 - `push-base`: a push to the base branch (`HEAD:main`, `--delete main`,
   `--all`, `--mirror`, a bare push while on it), a push to the engine's state
   branch, and a forced push (`-f`,
@@ -70,10 +102,10 @@ by the guarded actions it names plainly. The default rules:
   `forger/verify` and no worker writes a status the base branch requires; and
   changing branch protection or rulesets.
 - `state-edit`: editing or removing the engine's state under `.forger/` (state,
-  events, verdicts, checks, HALT, lock, lease), by an editor tool, a shell write,
+  events, checks, HALT, lock, lease) or in the engine's own folder (the verdicts and the key that seals them), by an editor tool, a shell write,
   or any program that is not a reader given one of those paths; and removing or
   moving a folder that holds them. A path counts as state only under the project
-  root or the loop's checkout, so a fixture that looks like one is not.
+  root, the loop's checkout or the engine's folder, so a fixture that looks like one is not.
 - `leave-worktree`: for a worker the engine started in a worktree of its own
   (the engine names it in the worker's environment), an editor tool call, a
   `cd` or a shell write on a path in the loop's checkout outside that
@@ -151,7 +183,7 @@ command quoted in one is not judged.
 The manager reads `facts --json` instead, because a changed HEAD can move the
 worker off its branch.
 
-`verify` and `merge` also refuse to run from a changed engine checkout, or from another engine than the one that started the worker; that is told in [`engine.md`](engine.md#verifying-a-pr).
+`verify` and `merge` also refuse a worker, and refuse to run from a changed engine checkout; that is told in [`engine.md`](engine.md#verifying-a-pr).
 
 ## The tracker's site is not the worker's
 
@@ -167,7 +199,7 @@ and `merge` refuse one.
 ## A session stays in its own folder
 
 The worker's hook refuses a `cd` or a write in the loop's checkout outside the
-worker's worktree. A verifier is started by a worker's `verify` call, and its
+worker's worktree. A verifier is started by the engine and held by the same rules, and its
 own folder is its copy of the pull request: it may `cd` into that copy and
 write there, and nowhere else in the loop's checkout. A worker is still refused
 in every verify copy.

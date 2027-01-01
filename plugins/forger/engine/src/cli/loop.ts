@@ -4,8 +4,8 @@ import {harnessOfRoot} from './harness-of';
 import {commandsGateProblems, commandsGateRefusal, hooksGateProblems, hooksGateRefusal, modelsGateRefusal, modelsProblems, readCatalogue} from '../checks';
 import {spawnSync} from 'child_process';
 import {join, relative} from 'path';
-import {processTitle, currentTicket, greenPrLine, parseWatchedEvents, RunnerLock, waitForExit, fastForwardRefusal, parseHaltClear, planBaseSync, readBaseSync, RESUME_FORMS, touchesPlugin} from '../loop';
-import {detectLayout} from '../config';
+import {processTitle, currentTicket, greenPrLine, parseWatchedEvents, RunnerLock, waitForExit, fastForwardRefusal, parseHaltClear, planBaseSync, readBaseSync, RESUME_FORMS, touchesPlugin, verifyStatusPoster} from '../loop';
+import {detectLayout, publishesVerifyStatus} from '../config';
 import {cancelledReleaseLine, cancelledReleases, supervisorLine} from '../supervisor';
 import {gitignoreLines} from '../packs';
 import {detachEngine, engineStartLine, readEngineStart} from './detach';
@@ -106,12 +106,14 @@ export const status: Command = {
     const anomalies = supervisorAnomalies(ctx, supervisor);
     const engine = engineFacts(ctx, runner.runningEngineFolder());
     const green = ctx.tracker().queue === 'tracker' ? readGreenPrs(ctx) : null;
-    if (values.json) ctx.out(JSON.stringify({...runner.statusReport(), engine, engine_start: readEngineStart(ctx), supervisor, anomalies, green_prs: green ?? [], cancelled_releases: releases}));
+    const poster = publishesVerifyStatus(config) ? verifyStatusPoster(config.credentials.github.source === 'app') : null;
+    if (values.json) ctx.out(JSON.stringify({...runner.statusReport(), verify_status: poster, engine, engine_start: readEngineStart(ctx), supervisor, anomalies, green_prs: green ?? [], cancelled_releases: releases}));
     else {
       runner.showStatus();
       for (const line of engineLines(engine)) ctx.out(line);
       ctx.out(engineStartLine(ctx));
       if (supervisor) ctx.out(supervisorLine(supervisor));
+      if (poster) ctx.out(`Verify status: ${poster}`);
       for (const a of anomalies) ctx.out(`! ${a}`);
       for (const g of green ?? []) ctx.out(greenPrLine(g));
       for (const r of releases ?? []) ctx.out(`! ${cancelledReleaseLine(r)}`);

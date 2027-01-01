@@ -6,7 +6,7 @@ import {join} from 'path';
 import type {Sandbox, SandboxStart} from '../ports';
 import {agentFor} from './harnesses';
 import {findHarness} from './harnesses';
-import {githubToken} from './github-token';
+import {githubToken, postStatusAsApp} from './github-token';
 import {runArgs, runEnv} from './docker-plan';
 import {dropGoneForgerEntries, installedForger} from '../packs';
 
@@ -148,5 +148,42 @@ describe('the plugin record', () => {
   test('installedForger reads the user-scope entry', () => {
     const {home} = homeWith({'forger@forger': [{scope: 'local', projectPath: '/wt/x', installPath: '/old/0.1.0'}, {scope: 'user', installPath: '/new/0.5.0'}]});
     expect(installedForger(home)?.folder).toBe('/new/0.5.0');
+  });
+});
+
+describe('the verify status as the app', () => {
+  const github = {source: 'app' as const, variable: 'GH_TOKEN', read_variable: 'GH_READ_TOKEN', app_id_variable: 'ID', app_key_variable: 'KEY'};
+  const origin = 'https://github.com/acme/widgets.git';
+  async function appScene(statusAnswer = 201) {
+    const {generateKeyPairSync} = await import('crypto');
+    const key = generateKeyPairSync('rsa', {modulusLength: 2048}).privateKey.export({type: 'pkcs1', format: 'pem'}).toString();
+    const posts: {path: string; bearer: string; body: unknown}[] = [];
+    const api = {
+      async request(method: 'GET' | 'POST', path: string, bearer: string, body?: unknown) {
+        if (method === 'GET') return {status: 200, body: {id: 9, permissions: {contents: 'write', statuses: 'write', checks: 'write', administration: 'write', metadata: 'read'}}};
+        posts.push({path, bearer, body});
+        return path.includes('/statuses/') ? {status: statusAnswer, body: {}} : {status: 201, body: {token: 'minted'}};
+      },
+    };
+    return {input: {github, env: {ID: '1', KEY: key}, origin, api, nowSeconds: 1}, posts};
+  }
+
+  test('is posted with a token that can only write statuses', async () => {
+    const {input, posts} = await appScene();
+    const status = {state: 'success', context: 'forger/verify', description: 'verdict: pass'};
+    expect(await postStatusAsApp(input, 'abc', status)).toBeNull();
+    expect(posts[0]?.body).toEqual({repositories: ['widgets'], permissions: {statuses: 'write', metadata: 'read'}});
+    expect(posts[1]).toEqual({path: '/repos/acme/widgets/statuses/abc', bearer: 'minted', body: status});
+  });
+
+  test('a refusal is returned', async () => {
+    const {input} = await appScene(403);
+    expect(await postStatusAsApp(input, 'abc', {state: 'success', context: 'c', description: 'd'})).toContain('HTTP 403');
+  });
+
+  test("a worker's app token cannot write a status or a check, nor administer", async () => {
+    const {input, posts} = await appScene();
+    await githubToken(input);
+    expect(posts[0]?.body).toEqual({repositories: ['widgets'], permissions: {contents: 'write', statuses: 'read', checks: 'read', metadata: 'read'}});
   });
 });

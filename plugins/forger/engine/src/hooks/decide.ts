@@ -72,19 +72,19 @@ type BuiltinRule = DefaultRule | WorkerActionRule | typeof TRACKER_SITE_RULE | t
 export function ruleMessage(rule: BuiltinRule, baseBranch: string): string {
   switch (rule) {
     case 'merge':
-      return 'Refused: a worker does not merge by hand. Stop at PR open and green: `work verify --pr <n>`, then `work merge --pr <n>`, which merges only on green checks and a passing verdict.';
+      return 'Refused: a worker does not merge. Stop at pull request open and gates green: the engine verifies and merges it after the run.';
     case 'push-base':
       return `Refused: never push to ${baseBranch} or the engine's state branch, and never force a push. Push your own feat branch (\`git push -u origin <branch>\`); after \`work rebase\`, update it with \`git push --force-with-lease\`.`;
     case 'status-write':
-      return "Refused: commit statuses and check runs are the engine's, and branch protection and rulesets are the owner's. `work verify --pr <n>` records the verdict and sets forger/verify.";
+      return "Refused: commit statuses and check runs are the engine's, and branch protection and rulesets are the owner's. The engine verifies the pull request after the run and sets forger/verify.";
     case 'state-edit':
-      return "Refused: the engine's state under .forger/ (state, events, verdicts, HALT, lock) is written by the engine only. Use the work commands (`work decline`, `work verify`) instead.";
+      return "Refused: the engine's state (state, events, verdicts and their key, HALT, lock) is the engine's alone. Use the work commands (`work decline`) instead.";
     case 'leave-worktree':
       return "Refused: this path is in the loop's checkout, outside your worktree. All work happens in your worktree; read the loop's checkout by path, never enter or write it.";
     case TRACKER_SITE_RULE:
       return "Refused: a worker never calls the tracker's site. Read a ticket with `work ticket <n>`; the engine reads and moves the issues.";
     case VERIFY_NOTE_RULE:
-      return 'Refused: only the verifier of a running verify reports a judgement. Run `work verify --pr <n>`, which starts it.';
+      return 'Refused: only the verifier of a running verify reports a judgement. The engine starts it after the run.';
     case HIDDEN_RULE:
       return 'Refused: the hook cannot tell what this runs. Name the program plainly: no variable or substitution as the command word, no alias for a tool, no change to the FORGER_ variables, and no tool the hook does not know.';
     case NO_PROJECT_RULE:
@@ -408,7 +408,13 @@ function reads(words: string[]): boolean {
   return READERS.has(program);
 }
 
+/** The key that seals the verdicts: reading it is enough to forge one. */
+function isSealKey(path: string, statePaths: string[], at?: {cwd: string; roots: string[]}): boolean {
+  return /(^|\/)verdict\.key$/.test(path) && isStatePath(path, statePaths, at);
+}
+
 function breaksState(segment: Segment, statePaths: string[], at?: {cwd: string; roots: string[]}): boolean {
+  if ([...segment.words, ...segment.redirects].some(w => isSealKey(w, statePaths, at))) return true;
   if (writesTo(segment, p => isStatePath(p, statePaths, at))) return true;
   if (segment.words.length === 0) return false;
   const program = programName(nth(segment.words, 0));
@@ -491,6 +497,8 @@ export function decideWorker(policy: HookPolicy, call: ToolCall, facts: WorkerFa
   if (call.tool_name !== 'Bash') {
     const server = toolServer(call.tool_name);
     if (server !== null) return policy.servers.includes(server) ? ALLOW : refuse(HIDDEN_RULE, call.tool_name);
+    const path = inputPath(call.tool_input);
+    if (path !== null && policy.rules.includes('state-edit') && isSealKey(path, facts.statePaths, facts.roots ? {cwd: facts.cwd ?? '', roots: facts.roots} : undefined)) return refuse('state-edit', `${call.tool_name} ${path}`);
     return isReadOnlyTool(call.tool_name) ? ALLOW : refuse(HIDDEN_RULE, call.tool_name);
   }
   const command = commandOf(call);

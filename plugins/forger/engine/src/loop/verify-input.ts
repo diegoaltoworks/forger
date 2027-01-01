@@ -127,6 +127,8 @@ export interface VerdictRecord {
   pr: number;
   /** The head commit verified; a later push makes the record stale. */
   head: string;
+  /** The branch it was judged against. */
+  base?: string;
   ticket: string;
   verifier: string;
   decision: Decision;
@@ -146,6 +148,8 @@ export interface VerdictRecord {
   commandLog?: string | null;
   /** The setup command that ran in the verifier's copy and where it came from; null when none ran. */
   setup?: {command: string; source: 'configured' | 'gates' | 'lockfile'} | null;
+  /** The engine's proof that it wrote this record; see `engine-home/seal.ts`. */
+  seal?: string;
 }
 
 export interface RecordSubject {

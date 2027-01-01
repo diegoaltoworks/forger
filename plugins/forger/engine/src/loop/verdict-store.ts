@@ -9,6 +9,7 @@ import {dirname, isAbsolute, join} from 'path';
 
 import {isProjectRoot} from '../config';
 import type {CommandRunner} from '../ports';
+import {engineRecorded, verdictsFolder} from './engine-home/seal';
 import type {Decision} from './verdict';
 import type {VerdictRecord} from './verify-input';
 
@@ -30,9 +31,9 @@ export function loopRootOf(run: CommandRunner, projectRoot: string, isRoot: (dir
   return isRoot(root) ? root : projectRoot;
 }
 
-/** The one place verdicts are written and read, whichever checkout the command runs in. */
-export function verdictsHome(run: CommandRunner, projectRoot: string, verdictsPath: string, isRoot?: (dir: string) => boolean): string {
-  return join(loopRootOf(run, projectRoot, isRoot), verdictsPath);
+/** The one place verdicts are written and read, whichever checkout the command runs in: the engine's folder, outside every checkout. */
+export function verdictsHome(run: CommandRunner, projectRoot: string, isRoot?: (dir: string) => boolean): string {
+  return verdictsFolder(loopRootOf(run, projectRoot, isRoot));
 }
 
 /**
@@ -42,6 +43,11 @@ export function verdictsHome(run: CommandRunner, projectRoot: string, verdictsPa
  */
 export function recordedDecision(records: VerdictRecord[], head: string | null, statusPassed: boolean): Decision | null {
   return decisionForHead(records, head) ?? (head && statusPassed ? 'pass' : null);
+}
+
+/** The records kept for a PR that the engine wrote and nothing has changed since. */
+export function engineVerdicts(dir: string, pr: number): VerdictRecord[] {
+  return readVerdicts(dir, pr).filter(r => engineRecorded(r));
 }
 
 /** Every readable record kept for a PR, whatever head it was made at. */
@@ -67,8 +73,8 @@ function decisionForHead(records: VerdictRecord[], head: string | null): Decisio
   return records.find(r => r.head === head)?.decision ?? null;
 }
 
-/** Why a PR may not merge on its verdicts; null when its head has a passing one. */
-export function verdictRefusal(records: VerdictRecord[], head: string | null): string | null {
+/** Why a PR may not merge on its verdicts; null when its head has a passing one that `recorded` says the engine wrote. */
+export function verdictRefusal(records: VerdictRecord[], head: string | null, recorded: (r: VerdictRecord) => boolean = () => true): string | null {
   if (!head) return 'cannot tell the PR head, so no verdict can be matched to it';
   const record = records.find(r => r.head === head);
   if (!record) {
@@ -76,6 +82,7 @@ export function verdictRefusal(records: VerdictRecord[], head: string | null): s
       ? `the verdict is stale: it was made for an earlier head, not ${head.slice(0, 7)}; run verify again`
       : 'no verdict recorded for the PR head; run verify first';
   }
+  if (!recorded(record)) return 'the verdict for the PR head was not recorded by the engine for this base branch, or was changed since; run verify again';
   if (record.decision === 'pass') return null;
   const open = record.entries.filter(e => e.verdict !== 'met');
   const named = open.map(e => `${e.criterion} (${e.verdict})`).join(', ') || 'none named';

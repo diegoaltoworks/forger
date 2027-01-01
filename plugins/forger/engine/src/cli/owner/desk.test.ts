@@ -8,6 +8,7 @@ import type {CommandRunner} from '../../ports';
 import type {DeskItem} from '../../supervisor';
 import {BASELINE_MANIFEST, baselinePath, encodePng} from '../../ui';
 import {main} from '../main';
+import {verdictsFolder} from '../../loop';
 
 const dirs: string[] = [];
 const startCwd = process.cwd();
@@ -84,8 +85,8 @@ function tree(dir: string): Record<string, string> {
 describe('desk', () => {
   test('desk lists a pull request the owner reviews with the approve and send-back commands', async () => {
     const root = project();
-    mkdirSync(join(root, '.forger', 'verdicts'));
-    writeFileSync(join(root, '.forger', 'verdicts', 'pr-9-abc.json'), '{}');
+    mkdirSync(verdictsFolder(root), {recursive: true});
+    writeFileSync(join(verdictsFolder(root), 'pr-9-abc.json'), '{}');
     const item = (await items({reviews: [REVIEW]})).find(i => i.kind === 'review');
     expect(item?.number).toBe(9);
     expect(item?.answer).toEqual(['approve 7', 'send-back --pr 9 "<why>"']);

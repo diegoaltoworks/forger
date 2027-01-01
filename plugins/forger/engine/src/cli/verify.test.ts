@@ -1,10 +1,8 @@
 import {afterEach, describe, expect, test} from 'bun:test';
 import {writeFileSync} from 'fs';
-import {join} from 'path';
 
 import {workerEnv} from '../loop';
-import {githubTracker} from '../tracker';
-import {markRun, moveWorkerTicket, refuseChangedEngine, refuseOtherEngine, verify} from './verify';
+import {refuseChangedEngine, refuseWorker, verify} from './verify';
 import {fakeGh, project, removeProjects, verifierSaying, verifyContext} from './verify-fake.test';
 
 afterEach(removeProjects);
@@ -88,30 +86,7 @@ describe('verify', () => {
   });
 });
 
-describe("the worker's own ticket", () => {
-  const env = workerEnv('issue-9', 2);
-
-  test('each line of a move and a move that cannot be made go to standard error', () => {
-    const moved = verifyContext({deps: {env}, parts: {tracker: () => ({moveStatus: () => ['moved to review']})}});
-    moveWorkerTicket(moved.ctx, 'review');
-    expect(moved.err).toEqual(['moved to review']);
-    const failed = verifyContext({deps: {env}, parts: {tracker: () => ({...githubTracker(fakeGh()), moveStatus: broken('no column')})}});
-    moveWorkerTicket(failed.ctx, 'review');
-    expect(failed.err).toEqual(['review move: no column']);
-    expect(failed.codes).toEqual([]);
-  });
-
-  test('a time that cannot be recorded is said and nothing fails', () => {
-    const root = project();
-    writeFileSync(join(root, '.forger', 'output'), 'a file, not a folder');
-    const c = verifyContext({root, deps: {env}});
-    markRun(c.ctx, {step: 'merge', at: 1});
-    expect(c.err.join('\n')).toStartWith('merge: the time was not recorded: ');
-    expect(c.codes).toEqual([]);
-  });
-});
-
-describe('refusing an engine', () => {
+describe('refusing to run', () => {
   test('a change that clears during the wait is not refused', async () => {
     const root = project({limits: {engineChangedWaitSeconds: 0.01}});
     let looks = 0;
@@ -123,17 +98,17 @@ describe('refusing an engine', () => {
 
   const store = {appendEvent: broken('disk full'), readState: () => 'not json', readEvents: () => ''};
 
-  test('a worker on another engine is refused even when the refusal cannot be recorded', () => {
-    const env = workerEnv('issue-9', 1, '/no/such/engine');
+  test('a worker is refused even when the refusal cannot be recorded', () => {
+    const env = workerEnv('issue-9', 1);
     const c = verifyContext({values: {json: true}, deps: {env}, parts: {stateStore: store}});
-    expect(refuseOtherEngine(c.ctx, 'merge')).toBe(true);
+    expect(refuseWorker(c.ctx, 'merge')).toBe(true);
     expect(c.err).toEqual(['merge: the refusal was not recorded: disk full']);
-    expect(JSON.parse(c.out[0] ?? '')).toMatchObject({refused: 'other_engine', started_by: '/no/such/engine'});
+    expect(JSON.parse(c.out[0] ?? '')).toMatchObject({refused: 'worker'});
     expect(c.codes).toEqual([1]);
     const text = verifyContext({deps: {env}});
-    expect(refuseOtherEngine(text.ctx, 'verify')).toBe(true);
+    expect(refuseWorker(text.ctx, 'verify')).toBe(true);
     expect(text.err.join('\n')).toContain('verify: refused.');
-    expect(text.events.join('')).toContain('worker_denied');
+    expect(text.events.join('')).toContain('engine-verifies: verify');
   });
 
   test('uncommitted engine changes are refused after the wait, whatever the state record holds', async () => {

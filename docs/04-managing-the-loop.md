@@ -342,7 +342,7 @@ Act on anomalies by the approval policy. A worker that timed out after pushing
 has made progress; a ticket marked completed with nothing merged is not done.
 Verify each merge against its PR's CI result: `facts --json --issue <n>` gives
 the closing PR's `checks`. A merge whose checks are anything but `success`, on a
-repo with CI, is an anomaly: the worker merged red or did not wait. The engine
+repo with CI, is an anomaly: something merged red or did not wait. The engine
 makes the same check after every run and halts with `merged_red`, or `unverified` when the PR head has no passing verdict.
 A halt with a known, checkable recovery is recovered by `recover`; see below.
 A halt that says `CI did not run` has none: only the repository's Actions settings can end it.
@@ -355,7 +355,7 @@ the ticket, the rule and the command. It is a mid-run event: `events --json`
 lists it, and `await-event` and `watch` wake on it, but the run goes on. Report it; denials
 repeated on one ticket mean the ticket or the process tells the worker to do
 something it may not. `measure` counts them by rule and by ticket (`worker_denials`).
-`verify` and `merge` refuse a changed engine checkout (an `engine_changed` event that halts the loop) and a worker running them from another engine (a `worker_denied` event under `other-engine`); `measure` counts the denials. The rules are in [`reference/engine.md`](reference/engine.md#verifying-a-pr).
+`verify` and `merge` refuse a changed engine checkout (an `engine_changed` event that halts the loop) and refuse a worker (a `worker_denied` event under `engine-verifies`); `measure` counts the denials. The rules are in [`reference/engine.md`](reference/engine.md#verifying-a-pr).
 `verify` finds a PR's ticket from a `Closes #n` line in its body, then from a
 `feat/issue-<n>` branch (on a local tracker, `feat/<ticket-id>`). The line may
 also name the issue as `<owner>/<repo>#n` or by its full URL, if the repository

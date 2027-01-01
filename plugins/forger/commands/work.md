@@ -210,7 +210,7 @@ work release --plan
 work release --file [--bump patch|minor|major]
 ```
 
-A worker builds the ticket and merges its pull request when green. If that pull
+A worker builds the ticket and the engine merges its pull request when green and verified. If that pull
 request is left open, merge it with `verify --pr` and `merge --pr` as above. Where
 the project has a workflow that tags a merged release, check both the tag and the
 published release before you say it is out:
