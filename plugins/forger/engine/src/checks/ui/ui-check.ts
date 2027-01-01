@@ -9,7 +9,8 @@ import {join} from 'path';
 
 import {loadConfig} from '../../config';
 import type {CommandRunner} from '../../ports';
-import {mergeBase, parseNameStatus} from '../decisions';
+import {parseNameStatus} from '../decisions';
+import {mergeBase} from '../merge-base';
 import type {Gap} from '../gaps';
 import type {Finding} from '../waivers';
 import {loadUiConfig} from './a11y-check';

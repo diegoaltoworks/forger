@@ -9,6 +9,7 @@ reads the tree and hands it to them.
 - `checks.ts` - the umbrella check and its report. Reads the lock and waivers.
 - `drafts/` - `check drafts <file>`, run on one document and not by the umbrella check; see its README.
 - `waivers.ts` - findings, waivers and path globs, shared by every check. Pure.
+- `merge-base.ts` - where a branch left the base, for the checks that diff against it.
 - `gaps.ts` - coverage gaps (a check that could not measure something) and the
   modality-to-severity mapping. Pure.
 - `files.ts` - the files a check scans: tracked, and untracked but not ignored.
@@ -24,7 +25,7 @@ reads the tree and hands it to them.
 ## Entry point
 
 `index.ts`: the umbrella check and every single check. A check folder may
-import `../waivers` and `../files` directly; every other folder goes through `index.ts`.
+import `../waivers`, `../files` and `../merge-base` directly; every other folder goes through `index.ts`.
 
 ## May import
 
