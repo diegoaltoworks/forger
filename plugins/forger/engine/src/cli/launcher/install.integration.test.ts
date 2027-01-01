@@ -592,6 +592,15 @@ describe('install --restart in one project', () => {
     expect(u.state.tag).toBe('v0.4.0');
   });
 
+  test('install --restart does not move the engine folder another project has a supervisor on', async () => {
+    const {u, b} = twoProjects('v0.4.0');
+    const supervisor = supervisorIn([b]);
+    const r = await u.run(['install', '--restart']);
+    expect(r.err).toContain(`another project runs from it: ${b}`);
+    expect(supervisor.killed).toBe(false);
+    expect(u.state.tag).toBe('v0.4.0');
+  });
+
   test('install --restart does not stop a supervisor another project shares', async () => {
     const {u, a, b} = twoProjects();
     const supervisor = supervisorIn([a, b]);
@@ -607,6 +616,15 @@ describe('install --restart in one project', () => {
     expect(JSON.parse((await u.run(['install', '--restart', '--dry-run', '--json'])).out)).toMatchObject({version: '0.4.0', behind: 'nothing', steps: []});
     expect((await u.run(['install', '--restart'])).out).toContain('names engine v0.4.0');
     expect(u.world.spawned).toBe(0);
+  });
+
+  test('install --restart goes on past another project whose config it cannot read', async () => {
+    const {u, b} = twoProjects('v0.4.0');
+    writeFileSync(join(b, '.forger', 'workloop.config.json'), 'not json');
+    const r = await u.run(['install', '--restart']);
+    expect(r.out).toContain(`left alone: ${b}`);
+    expect(r.out).toContain('update done');
+    expect(u.state.tag).toBe('v0.5.0');
   });
 
   test('install --restart outside a set-up project says to run it in one or pass --all', async () => {
@@ -731,6 +749,15 @@ describe('install when something on the machine cannot be read', () => {
     const json = JSON.parse((await u.run(['install', '--restart', '--all', '--dry-run', '--json'])).out);
     expect(json.unfinished).toMatchObject({running: false, paused: [a], stopped: [a, 'the supervisor service']});
     expect((await u.run(['install', '--restart', '--all', '--dry-run'])).out).toContain(`unfinished update to 0.5.0 (pid ${0x7ffffff0}, dead); still paused: ${a}`);
+  });
+
+  test('install --restart --dry-run does not call a pause its own in a project it cannot read', async () => {
+    const u = updating();
+    const a = setUp(u.home);
+    writeFileSync(join(a, '.forger', 'workloop.config.json'), 'not json');
+    writeFileSync(u.record, JSON.stringify({version: '0.5.0', pid: 0x7ffffff0, done: [], pause: [a], loops: [a], supervisors: [], engines: []}));
+    const r = await u.run(['install', '--restart', '--all', '--dry-run', '--json']);
+    expect(JSON.parse(r.out).unfinished.paused).toEqual([]);
   });
 
   test('install --restart --dry-run adds a supervisor that started after the unfinished update', async () => {
