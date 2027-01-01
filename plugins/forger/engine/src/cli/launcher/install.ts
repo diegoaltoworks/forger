@@ -13,6 +13,7 @@ import {join, resolve, sep} from 'path';
 import {loadConfig} from '../../config';
 import {RunnerLock, pidAlive, viewLease} from '../../loop';
 import {installedForger, isOlderVersion, parseLock, readEngineVersion} from '../../packs';
+import {exitCodeOf} from '../../ports';
 import {supervisorHolder} from '../../supervisor';
 import type {Command, CommandContext} from '../command';
 import {readSupervisorEngine, supervisorLeaseStore} from '../supervise/lease';
@@ -36,7 +37,7 @@ export interface Row {
 export function realShell(argv: string[], cwd?: string): {exitCode: number; stdout: string; stderr: string} {
   try {
     const r = Bun.spawnSync(argv, {...(cwd ? {cwd} : {}), stdout: 'pipe', stderr: 'pipe'});
-    return {exitCode: r.exitCode ?? 1, stdout: r.stdout.toString(), stderr: r.stderr.toString()};
+    return {exitCode: exitCodeOf(r.exitCode), stdout: r.stdout.toString(), stderr: r.stderr.toString()};
   } catch (e) {
     return {exitCode: 127, stdout: '', stderr: (e as Error).message};
   }
