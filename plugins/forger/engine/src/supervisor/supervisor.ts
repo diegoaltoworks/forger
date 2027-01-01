@@ -4,6 +4,7 @@
  * (`commands/work.md`) calls these through the CLI and keeps only judgement.
  */
 
+import {scheduleShareLines, type ScheduleShares} from '../backlog';
 import {type TerminalEvent, conflictAnswer, behindBaseAnomaly, dirtyCheckoutAnomaly, type BaseSync, missingVerifyStatusAnomaly, type LeaseView, openLabel, recommendationFor, type HandedOver, type StatusReport, ticketFromBranch, OWNER_REVIEW_LABEL} from '../loop';
 import type {Measures} from './measure';
 import {processChangeLine, type Period, type ProcessChanges} from './waiting';
@@ -203,6 +204,8 @@ export interface ReportInputs {
   cycleTime?: CycleTime;
   /** Pushes and CI runs per ticket; absent leaves the section out, null when they could not be read. */
   ciUse?: CiUse | null;
+  /** Absent when workers do not run together and no decision was recorded. */
+  scheduling?: ScheduleShares | undefined;
   status: StatusReport;
   plan: OrientPlan;
   branch: string;
@@ -242,6 +245,7 @@ export interface Report {
   cycle_time: CycleTime | null;
   /** Null when the CI runs could not be read. */
   ci_use?: CiUse | null;
+  scheduling?: ScheduleShares;
   /** Null when the repository does not hold the engine, has no record, or the read failed. */
   process_changes: ProcessChanges | null;
 }
@@ -305,6 +309,7 @@ export function buildReport(i: ReportInputs): Report {
     measures: i.measures === undefined ? null : buildReportMeasures(i.measures),
     cycle_time: i.cycleTime ?? null,
     ...(i.ciUse === undefined ? {} : {ci_use: i.ciUse && {...i.ciUse, tickets: i.ciUse.tickets.map(t => ({...t, ticket: label(t.ticket)}))}}),
+    ...(i.scheduling === undefined ? {} : {scheduling: i.scheduling}),
     process_changes: i.processChanges ?? null,
   };
 }
@@ -344,5 +349,6 @@ export function formatReport(r: Report): string {
     ...(r.measures === null ? [] : ['', '**Measures**', ...formatReportMeasures(r.measures)]),
     ...(r.cycle_time === null ? [] : ['', '**Cycle time**', ...formatCycleTime(r.cycle_time)]),
     ...(r.ci_use === undefined ? [] : ['', '**Pushes and CI runs (GitHub Actions)**', ...formatCiUse(r.ci_use)]),
+    ...(r.scheduling === undefined ? [] : ['', '**Scheduling decisions**', ...scheduleShareLines(r.scheduling)]),
   ].join('\n');
 }

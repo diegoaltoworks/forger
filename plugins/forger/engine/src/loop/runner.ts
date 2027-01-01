@@ -11,7 +11,7 @@ import {join} from 'path';
 
 import {backlogReader, forgerPath, resolveModel, type WorkloopConfig} from '../config';
 import {followBase} from './base-follow';
-import {describeBlocked, pick, schedule, startDecision, type Backlog, type FolderMap, type Schedulable} from '../backlog';
+import {describeBlocked, pick, schedule, startDecision, type Backlog, type FolderMap, type Schedulable, freeSlotLines, freeSlots, type FreeSlots} from '../backlog';
 import {capturing, type AgentRunner, type CapturingRunner, type CommandRunner, type ProbeRunner, type StateStore, type Tracker} from '../ports';
 import {openTracker} from '../tracker';
 import {type AutomationState, currentTicket, LoopStore} from './state';
@@ -1194,6 +1194,28 @@ export class AutomationRunner {
       maxStallIterations: this.config.limits.maxStallIterations,
       maxConsecutiveFailures: this.config.limits.maxConsecutiveFailures,
       spendLimit: this.agent.spendLimit?.(this.modelsInPlay()) ?? 'none',
+      freeSlots: this.freeSlotReport(),
+    });
+  }
+
+  /** Null unless a live engine has a worker running and may run more. */
+  private freeSlotReport(): FreeSlots | null {
+    const {parallelism, limits} = this.config;
+    if (parallelism <= 1 || this.lock.liveHolder() === null || this.store.isHalted()) return null;
+    const state = this.store.load();
+    const live = state.in_flight.flatMap(r => (r.ticket !== null && (r.pid === null || this.isAliveFn(r.pid)) ? [r.ticket] : []));
+    if (live.length === 0) return null;
+    const candidates = this.backlog.candidates();
+    const events = parseAllEvents(this.stateStore.readEvents());
+    const spent = spentOn(events, utcDay(this.now()));
+    return freeSlots({
+      candidates,
+      running: live.map(id => candidates.find(c => c.id === id) ?? {id, footprint: this.backlog.footprint(id)}),
+      parallelism,
+      map: (this.folderMap ??= loadFolderMap(this.projectRoot)),
+      options: {graph: this.backlog.graph()},
+      setAside: {tickets: avoidedTickets(state.set_aside_tasks), footprints: avoidedFootprints(state.set_aside_tasks)},
+      ...(limits.dailyBudget === undefined ? {} : {affordable: (ticket: string) => fits(spent, this.backlog.tier(ticket).budget, limits.dailyBudget as number)}),
     });
   }
 
@@ -1221,6 +1243,8 @@ export class AutomationRunner {
     this.terminal.write(`Stall count: ${state.stall_count || 0}/${maxStall}`);
     this.terminal.write(`Remaining tasks: ${remaining} (${this.getWorkableCount()} workable now)`);
     this.terminal.write(`Next task: ${this.getNextTaskName() || 'none'}`);
+    const slots = this.freeSlotReport();
+    for (const line of slots === null ? [] : freeSlotLines(slots)) this.terminal.write(line);
     for (const run of state.in_flight) {
       const stale = run.pid !== null && !this.isAliveFn(run.pid);
       this.terminal.write(`In flight: ${run.ticket ?? 'no ticket'} (pid ${run.pid ?? 'unknown'})${stale ? ' - stale: its pid is dead; run `orient` to close it out' : ''}`);

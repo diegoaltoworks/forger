@@ -79,6 +79,11 @@ export function readCiRuns(ctx: CommandContext): CiRun[] | null {
   }
 }
 
+/** The scheduling decisions this machine recorded. */
+export function readScheduleDecisions(ctx: CommandContext): ReturnType<typeof readSchedule> {
+  return readSchedule(join(ctx.projectRoot, ctx.config.paths.output, 'schedule-decisions.jsonl'));
+}
+
 /** Reads the logs, the transcripts and the tracker into the measures; the arithmetic is in `computeMeasures`. */
 export function gatherMeasures(ctx: CommandContext, ciRuns: CiRun[] | null = readCiRuns(ctx)): Measures {
   const {values, projectRoot, config} = ctx;
@@ -107,7 +112,7 @@ export function gatherMeasures(ctx: CommandContext, ciRuns: CiRun[] | null = rea
     sessionCosts,
     // Records an engine kept in the checkout count here as history; `merge` never reads them.
     verdicts: [...readAllVerdicts(join(loopRootOf(ctx.run(), projectRoot), config.paths.verdicts)), ...readAllVerdicts(verdictsHome(ctx.run(), projectRoot))],
-    schedule: readSchedule(join(outDir, 'schedule-decisions.jsonl')),
+    schedule: readScheduleDecisions(ctx),
     events: parseEvents(ctx.stateStore.readEvents()),
     records: allEvents,
     clears: allEvents.filter(e => e.event === 'halt_cleared'),

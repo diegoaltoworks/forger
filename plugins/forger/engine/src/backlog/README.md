@@ -17,6 +17,8 @@ reads; a tracker is an adapter behind it.
 - `schedule.ts` - which tickets may run together. It reads the Knock-on
   footprint and the folder map. Then `schedule` rules on a pair. Then `pick`
   works over the ordered candidates (ADR 0011). Pure, no I/O.
+- `footprint/` - what a ticket with no footprint costs, and why a worker slot is
+  free. See its README.
 - `github-backlog.ts` - GitHub Issues as a Backlog, through an injected
   `CapturingRunner`. Pure over it. A second query fetches the whole blocker
   list of a ticket the first query cut short. When handed upkeep it also links a
