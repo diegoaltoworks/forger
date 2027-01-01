@@ -6,7 +6,7 @@
   "private": true,
   "scripts": {
     "test": "bun test",
-    "check": "bun run lint && tsc --noEmit && bun test",
+    "check": "bun run lint && tsc --noEmit && bun test --coverage --coverage-reporter=lcov",
     "lint": "biome lint --error-on-warnings ."
   },
   "devDependencies": {

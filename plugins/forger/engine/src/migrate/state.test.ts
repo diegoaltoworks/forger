@@ -118,3 +118,11 @@ describe('formatMigrateState', () => {
     );
   });
 });
+
+describe('a local lease file that cannot be read', () => {
+  test('holds nobody, so the state moves', () => {
+    const f = fixture();
+    writeFileSync(join(f.repo, '.forger/lease.json'), 'not json');
+    expect(() => runMigrateState({projectRoot: f.repo, branch: f.branch()})).not.toThrow();
+  });
+});

@@ -198,3 +198,14 @@ describe('setup --upgrade on the dependency merge workflow', () => {
     expect(readFileSync(join(root, `${DEPENDENCY_MERGE_PATH}.upstream`), 'utf-8')).toContain('"Lint"');
   });
 });
+
+describe('files that cannot be parsed', () => {
+  test('a broken workflow is not waited for and a broken merge file lists nothing', () => {
+    expect(pullRequestWorkflows(project({'.github/workflows/bad.yml': 'on: [unclosed'}))).toEqual([]);
+    expect(listedWorkflows('on: [unclosed')).toEqual([]);
+  });
+
+  test('a config that cannot be read writes no merge file', () => {
+    expect(dependencyMergeFile(project({'.forger/workloop.config.json': 'not json'}))).toBeNull();
+  });
+});

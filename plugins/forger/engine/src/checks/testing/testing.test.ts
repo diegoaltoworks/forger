@@ -28,7 +28,7 @@ const config: TestingConfig = {
   integration_paths: ['**/integration/**'],
   network_modules: ['http', 'https', 'child_process', 'axios'],
   runtime_calls: ['Bun.spawn', 'Bun.serve', 'fetch'],
-  coverage_report: 'coverage/lcov.info',
+  coverage_report: ['coverage/lcov.info'],
   coverage_baseline: '.forger/coverage-baseline.json',
   coverage_exclude: [],
 };

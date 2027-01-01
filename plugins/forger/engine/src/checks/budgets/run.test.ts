@@ -229,3 +229,18 @@ describe('budget sets', () => {
     expect(() => parseBudgets(JSON.stringify({budgets: [{...set, members: 3}]}))).toThrow('"members"');
   });
 });
+
+describe('a command the shell cannot run', () => {
+  const failing = (ok: string | null): CommandRunner => cmd => {
+    if (ok !== null && cmd.includes(ok)) return 'a\nforger-budget-exit:0\n';
+    throw new Error('spawn failed');
+  };
+  const set = {name: 'trips', members: 'list-entries', command: 'count-trips', direction: 'down'};
+
+  test('is a finding for a number, a member list and a member count', () => {
+    for (const [budget, ok] of [[b('bundle', 'size'), null], [set, null], [set, 'list-entries']] as const) {
+      const {findings} = runBudgetsCheck(repo([budget]), failing(ok));
+      expect(findings[0]?.detail).toContain('could not be run: spawn failed');
+    }
+  });
+});

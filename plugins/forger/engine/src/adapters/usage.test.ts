@@ -62,3 +62,9 @@ describe('the harness error', () => {
     expect(claudeHarness.error).toBeUndefined();
   });
 });
+
+describe('a stream cut mid line', () => {
+  test('a partial event is skipped and the steps before it still count', () => {
+    expect(opencodeHarness.spentUsd!('{"type":"step_finish","part":{"cost":0.5}}\n{"type":"step_fin')).toBeCloseTo(0.5, 6);
+  });
+});

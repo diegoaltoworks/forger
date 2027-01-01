@@ -23,6 +23,7 @@ import {openTracker} from '../tracker';
 import {STAGES, type Adapters, type CliDeps, type CommandContext, type Stage} from './command';
 import {FLAGS} from './flags';
 import {installArgs} from './launcher';
+import {handOver} from './launcher/pinned';
 import {releaseArgs} from '../supervisor';
 import {versionArgs} from './version/command';
 import {openBacklog} from './open-backlog';
@@ -139,6 +140,24 @@ export function unexpectedError(err: unknown, debug: boolean): string {
   return debug && err instanceof Error && err.stack ? `${line}\n${err.stack}` : line;
 }
 
+const PLUGIN_ROOT = resolve(import.meta.dir, '../../..');
+
+/** A project may name another engine version than this one; that engine then runs the command. */
+function handedToNamedEngine(): Promise<boolean> {
+  return handOver(PLUGIN_ROOT, process.argv.slice(2), () => findProjectRoot());
+}
+
+/** What `bin/work.ts` runs: an error nothing caught becomes one line on stderr and a failing exit code. */
+export async function entry(run: () => Promise<void> = main, env: Record<string, string | undefined> = process.env, handedOver: () => Promise<boolean> = handedToNamedEngine): Promise<void> {
+  try {
+    if (await handedOver()) return;
+    await run();
+  } catch (err) {
+    console.error(unexpectedError(err, env.FORGER_DEBUG === '1'));
+    process.exitCode = 1;
+  }
+}
+
 export async function main(argv: string[] = process.argv.slice(2), deps: CliDeps = {}): Promise<void> {
   let parsed: ReturnType<typeof parseArgs<{options: typeof FLAGS; allowPositionals: true}>>;
   try {
@@ -173,7 +192,7 @@ export async function main(argv: string[] = process.argv.slice(2), deps: CliDeps
     values,
     positionals,
     deps,
-    pluginRoot: deps.pluginRoot ?? resolve(import.meta.dir, '../../..'),
+    pluginRoot: deps.pluginRoot ?? PLUGIN_ROOT,
     installedSkills: deps.installedSkills ?? (() => listInstalledSkills(homedir(), process.cwd())),
     collectionRoots: deps.collectionRoots ?? (() => listCollectionRoots(homedir())),
   });

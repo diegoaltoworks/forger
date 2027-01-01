@@ -10,7 +10,7 @@ import {renderHookPolicy} from '../hooks';
 import {HOOK_COMMAND_LINE} from '../packs';
 import {mergeConfig} from '../config';
 import {eventLine, parseWatchedEvents, terminalEvent, workerEnv} from '../loop';
-import {contextFor, findProjectRoot, main, unexpectedError} from './main';
+import {contextFor, entry, findProjectRoot, main, unexpectedError} from './main';
 import type {CommandRunner} from '../ports';
 
 const dirs: string[] = [];
@@ -2283,5 +2283,40 @@ describe('screenshot --before and gc', () => {
     repo();
     const report = JSON.parse(await capture(['gc', '--json'], cmd => (cmd.startsWith('gh ') ? '[]' : '')));
     expect(report.verifySweepAlsoRuns).toEqual(['run start', 'supervise tick, at most hourly']);
+  });
+});
+
+describe('the entry point', () => {
+  test('prints an uncaught error as one line and fails', async () => {
+    const before = process.exitCode;
+    const printed: unknown[] = [];
+    const original = console.error;
+    console.error = (line: unknown) => printed.push(line);
+    try {
+      await entry(async () => {
+        throw new Error('boom');
+      }, {}, async () => false);
+      expect(process.exitCode).toBe(1);
+    } finally {
+      console.error = original;
+      process.exitCode = before ?? 0;
+    }
+    expect(printed).toEqual(['forger: boom']);
+  });
+
+  test('runs nothing here when the engine the project names took over', async () => {
+    let ran = false;
+    await entry(async () => {
+      ran = true;
+    }, {}, async () => true);
+    expect(ran).toBe(false);
+  });
+
+  test('runs the command here when the project names no other engine', async () => {
+    let ran = false;
+    await entry(async () => {
+      ran = true;
+    });
+    expect(ran).toBe(true);
   });
 });

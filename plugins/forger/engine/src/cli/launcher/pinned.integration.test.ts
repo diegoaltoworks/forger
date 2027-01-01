@@ -1,9 +1,9 @@
-import {afterEach, describe, expect, test} from 'bun:test';
+import {afterEach, beforeEach, describe, expect, spyOn, test} from 'bun:test';
 import {mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
 import {join, resolve} from 'path';
 
-import {chooseEngine, installVersion, namedEngine, versionPlugin} from './pinned';
+import {chooseEngine, handOver, installVersion, namedEngine, versionPlugin} from './pinned';
 
 const PLUGIN = realpathSync(resolve(import.meta.dir, '../../../..'));
 const dirs: string[] = [];
@@ -121,5 +121,56 @@ describe('a project runs the engine version it names', () => {
     };
     expect(installVersion(wrong, home, 'url', 'v3.0.0').ok).toBe(false);
     expect(readdirSync(join(home, '.forger', 'engines'))).toEqual([]);
+  });
+});
+
+/** The handover in this process, with the environment a session the engine did not start would have. */
+describe('the handover', () => {
+  const NAMES = ['HOME', 'FORGER_ROLE', 'FORGER_PLUGIN_ROOT', 'FORGER_ENGINE_FIXED'];
+  const saved = NAMES.map(k => [k, process.env[k]] as const);
+  let exitCode: typeof process.exitCode;
+
+  beforeEach(() => {
+    exitCode = process.exitCode;
+    for (const k of NAMES) delete process.env[k];
+    process.env.HOME = tmp();
+  });
+
+  afterEach(() => {
+    process.exitCode = exitCode ?? 0;
+    for (const [k, v] of saved) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  });
+
+  test('loads the engine the project names and tells it which folder it runs from', async () => {
+    const folder = versionPlugin(process.env.HOME!, 'v1.0.0');
+    fakeEngine(folder, '1.0.0');
+    writeFileSync(join(folder, 'bin', 'work.ts'), 'process.env.FORGER_ENGINE_FIXED = "loaded";\n');
+    const root = project('v1.0.0');
+    expect(await handOver(PLUGIN, ['status'], () => root)).toBe(true);
+    expect(process.env.FORGER_ENGINE_FIXED).toBe('loaded');
+    expect(process.env.FORGER_PLUGIN_ROOT).toBe(folder);
+  });
+
+  test('refuses a version that is not installed', async () => {
+    const root = project('v9.9.9');
+    const error = spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      expect(await handOver(PLUGIN, ['status'], () => root)).toBe(true);
+      expect(error.mock.calls[0]?.[0]).toContain('install --engine v9.9.9');
+      expect(process.exitCode).toBe(1);
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  test('keeps this engine outside a project, and holds it for what run starts', async () => {
+    const outside = () => {
+      throw new Error('no repository');
+    };
+    expect(await handOver(PLUGIN, ['--json', 'run'], outside)).toBe(false);
+    expect(process.env.FORGER_ENGINE_FIXED).toBe('1');
   });
 });

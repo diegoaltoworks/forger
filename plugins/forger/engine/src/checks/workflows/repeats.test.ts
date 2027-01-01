@@ -106,3 +106,14 @@ describe('through check ci', () => {
     expect(out.unmeasured).toEqual([...CI_OPINIONS]);
   });
 });
+
+describe('jobs with needs and jobs split over two files', () => {
+  test('a job behind a needed job still runs on both events', () => {
+    expect(rules({'ci.yml': flow(BOTH, '  pre:\n    runs-on: ubuntu-latest\n', job('gates', 'npm test', '    needs: pre\n'))})).toContain('ci.tested-once');
+  });
+
+  test('two files whose scripts differ but call the same suite are one job', () => {
+    const split = {'pr.yml': flow('on: [pull_request]\n', job('gates', 'npm test')), 'main.yml': flow('on:\n  push:\n    branches: [main]\n', job('gates', 'echo hi && npm test'))};
+    expect(rules(split)).toEqual(['ci.tested-once']);
+  });
+});

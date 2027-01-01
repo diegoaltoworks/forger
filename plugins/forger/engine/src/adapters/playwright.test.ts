@@ -533,3 +533,17 @@ describe('the Playwright adapter measuring text', () => {
     expect(pages?.[0]?.fits).toEqual([{textWidth: 120, availableWidth: 100, wraps: true, clipped: false}]);
   });
 });
+
+describe('the Playwright adapter probing text scales', () => {
+  test('a probe that asks for fits returns what the scaled script reads', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'forger-pw-'));
+    dirs.push(root);
+    const page = {async goto() {}, async screenshot() {}, on() {}, async addScriptTag() {}, async evaluate() { return []; }};
+    const context = {async newPage() { return page; }, async close() {}};
+    const browser = {async newContext() { return context; }, async close() {}};
+    const pages = await playwrightScreenshotter(root, () => ({chromium: {async launch() { return browser; }}}) as never).capture([
+      {url: 'http://x', width: 100, height: 100, theme: 'light', probe: {boxes: [], pixels: [], fits: {selectors: ['#a'], scales: [2]}}},
+    ]);
+    expect(pages?.[0]?.scaled).toEqual([]);
+  });
+});

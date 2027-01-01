@@ -1,10 +1,12 @@
 import {describe, expect, test} from 'bun:test';
-import {readFileSync} from 'node:fs';
-import {join} from 'node:path';
+import {copyFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {basename, join} from 'node:path';
 
 import {resvgRasteriser} from './raster';
 import {ICO_FILE, packIco, pngSize, RASTERS} from './plan';
 import {renderBrand} from './render';
+import {writeBrand} from './write';
 
 const DIR = join(import.meta.dir, '../../assets/brand');
 const read = (name: string) => readFileSync(join(DIR, name), 'utf8');
@@ -55,5 +57,19 @@ describe('renderBrand over the committed SVGs', () => {
   test('the social preview names this repository, not the sheet\'s', () => {
     expect(read('social-preview.svg')).toContain('<title>forger');
     expect(read('social-preview.svg')).not.toContain('forger-labs');
+  });
+});
+
+describe('writeBrand', () => {
+  test('writes every raster and the icon from the SVGs in the folder', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'forger-brand-'));
+    try {
+      for (const name of readdirSync(DIR).filter(n => n.endsWith('.svg'))) copyFileSync(join(DIR, name), join(dir, name));
+      const written = writeBrand(dir);
+      expect(written.map(p => basename(p))).toEqual([...RASTERS.map(r => r.file), ICO_FILE]);
+      for (const path of written) expect(existsSync(path)).toBe(true);
+    } finally {
+      rmSync(dir, {recursive: true, force: true});
+    }
   });
 });

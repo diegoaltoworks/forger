@@ -144,7 +144,8 @@ function coverageNextStep(ctx: CommandContext, chosen: string[]): CoverageAdvice
   try {
     const settingsPath = forgerPath(root, '.forger/testing.json');
     const settings = existsSync(settingsPath) ? (JSON.parse(readFileSync(settingsPath, 'utf-8')) as {coverage_report?: unknown}) : {};
-    const report = typeof settings.coverage_report === 'string' ? settings.coverage_report : DEFAULT_REPORT;
+    const named: unknown = Array.isArray(settings.coverage_report) ? settings.coverage_report[0] : settings.coverage_report;
+    const report = typeof named === 'string' ? named : DEFAULT_REPORT;
     return coverageAdvice({gates: loadConfig(root).gates, report, reportExists: existsSync(join(root, report)), facts: readRepoFacts(root)});
   } catch {
     return undefined;

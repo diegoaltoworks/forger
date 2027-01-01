@@ -2,7 +2,7 @@ import {describe, expect, test} from 'bun:test';
 
 import {jiraDefaults} from '../../config';
 import type {CapturingRunner} from '../../ports';
-import {formatTrackerLines, jiraSetupNote, trackerLines} from './site-check';
+import {formatJiraSetupNote, formatTrackerLines, jiraSetupNote, trackerLines} from './site-check';
 
 const settings = {...jiraDefaults(), site: 'https://example.atlassian.net', project: 'ABC', statuses: {started: 'In Progress', review: 'In Review', done: 'Done'}};
 const env = {JIRA_EMAIL: 'me@example.com', JIRA_API_TOKEN: 'secret-token-value'};
@@ -69,5 +69,11 @@ describe('check tracker', () => {
   test('the setup note names the missing variables', () => {
     expect(jiraSetupNote({})).toEqual({missing_variables: ['JIRA_EMAIL', 'JIRA_API_TOKEN'], checks_run: false});
     expect(jiraSetupNote(env).checks_run).toBe(true);
+  });
+});
+
+describe('the Jira setup note', () => {
+  test('says nothing once both variables are set', () => {
+    expect(formatJiraSetupNote(jiraSetupNote(env))).toEqual([]);
   });
 });

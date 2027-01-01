@@ -175,6 +175,8 @@ describe('install', () => {
     const r = JSON.parse((await m.run(['install', '--engine', 'v0.4.0', '--json'])).out);
     expect(r).toEqual({version: '0.4.0', folder: join(m.home, '.forger', 'engines', 'v0.4.0'), action: 'installed'});
     expect(existsSync(m.engineDir)).toBe(false);
+    plugin(join(r.folder, 'plugins', 'forger'), '0.4.0');
+    expect((await m.run(['install', '--engine', 'v0.4.0'])).out).toBe(`unchanged: forger 0.4.0 at ${r.folder}`);
     expect((await m.run(['install', '--engine', 'nope'])).err).toContain('takes a release tag');
   });
 

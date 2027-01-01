@@ -92,3 +92,9 @@ describe('budget sets in the guard', () => {
     expect(loosenedBudgets('b.json', before, at({'trips/a': 5, 'trips/total': 4}), up, ['trips/b'])).toHaveLength(1);
   });
 });
+
+describe('a budgets baseline that is not JSON', () => {
+  test('is still read line by line, so a loosened number is found', () => {
+    expect(loosenedBudgets('b.json', '"bytes": 5,', '"bytes": 9,', {bytes: 'down'})).toHaveLength(1);
+  });
+});

@@ -189,3 +189,10 @@ test('criteria.max_count is validated and has a default', () => {
     expect(() => mergeConfig({criteria: {max_count: bad as number}})).toThrow('criteria.max_count');
   }
 });
+
+describe('required_checks', () => {
+  test('takes a list of check names and refuses a blank one', () => {
+    expect(mergeConfig({required_checks: ['gates']}).required_checks).toEqual(['gates']);
+    expect(() => mergeConfig({required_checks: [' ']})).toThrow('required_checks must be a list of check names');
+  });
+});
