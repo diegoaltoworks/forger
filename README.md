@@ -56,6 +56,8 @@ You need [Bun](https://bun.sh), `gh` and one supported harness.
 
    Switch to a branch first (`git switch -c forger-setup`): setup refuses on the base branch. Then run setup, review what it wrote, commit it, open a pull request and merge the pull request. Workers build from the remote base branch.
 
+   If setup prints a `coverage` line or the tracker is `local`, do [the two extra steps](docs/getting-started.md) before you commit.
+
    ```
    /forger-setup
    ```

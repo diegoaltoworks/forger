@@ -185,7 +185,7 @@ move, it runs `install --restart`, which does this:
    manager. For a loop that had no supervisor, it starts the engine.
 
 It changes nothing when the engine folder must move and another project's loop
-runs from it, or when this supervisor also runs another project. In that case,
+or supervisor runs from it, or when this supervisor also runs another project. In that case,
 give the project [its own engine version](reference/install.md#one-engine-version-per-project).
 `--restart` never moves a project that names a version: change the tag, install
 it and run `/forger:update` there.

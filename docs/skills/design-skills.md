@@ -31,7 +31,7 @@ Forger also finds either skill when it is copied into the skills directory.
 Run it on a branch, then merge the pull request: setup refuses on the base branch.
 
 ```
-forger setup --flavour product --packs base,ui
+forger setup --flavour product --packs base,structure,ui
 ```
 
 ## Do not run unattended

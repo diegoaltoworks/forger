@@ -29,5 +29,6 @@ Follow the steps in order. This skill fetches nothing.
    - In a repository with no source file, setup copies a starter with its own gates. Leave out `--gates`, unless the owner names a command.
 
    Setup lists every file it writes into the repository as `written` or `kept`. It keeps an existing file, so an answer does not change a config that exists. Show its output to the owner.
-6. Tell the owner to review what setup wrote, commit it, open a pull request and merge the pull request. Workers build from the remote base branch.
-7. Tell the owner what to type after the merge, from `docs/getting-started.md` in the engine folder. A harness that takes colon commands uses `/forger:plan`, then `/forger:work`. The others use `/forger-plan`, then `/forger-work`, with a `$` instead of the `/` where the harness's skills start with `$`. Restart the harness first when it lists commands only at start.
+6. If setup printed a `coverage` line, set the first baseline before the commit: run the tests with coverage, then `forger check coverage --update`. Without a baseline the gates fail. If the tracker is `local`, delete `example_ticket` from `.forger/backlog.json`: the loop builds every ticket in that file.
+7. Tell the owner to review what setup wrote, commit it, open a pull request and merge the pull request. Workers build from the remote base branch.
+8. Tell the owner what to type after the merge, from `docs/getting-started.md` in the engine folder. A harness that takes colon commands uses `/forger:plan`, then `/forger:work`. The others use `/forger-plan`, then `/forger-work`, with a `$` instead of the `/` where the harness's skills start with `$`. Restart the harness first when it lists commands only at start.
