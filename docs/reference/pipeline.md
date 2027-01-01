@@ -118,7 +118,8 @@ flowchart TD
 ```
 
 A project may add `.forger/pipeline.json`, an overlay that can only disable a
-stage, add a slot to a stage or replace a stage's gate:
+stage, add a slot to a stage or replace a stage's gate. An added slot takes the
+place of a shipped slot with the same name in that stage:
 
 ```json
 {

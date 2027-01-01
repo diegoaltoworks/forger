@@ -21,7 +21,10 @@ function text(v: unknown): v is string {
   return typeof v === 'string' && v.trim() !== '';
 }
 
-/** The default definition with the project's overlay applied. Pure; never reorders stages. */
+/**
+ * The default definition with the project's overlay applied. Pure; never reorders stages.
+ * An added slot takes the place of a shipped slot of its name in the same stage, so it never runs twice.
+ */
 export function mergeOverlay(definition: Definition, overlay: unknown): Merged {
   const problems: string[] = [];
   if (overlay === undefined || overlay === null) return {definition, disabled: [], added: [], problems};
@@ -71,7 +74,11 @@ export function mergeOverlay(definition: Definition, overlay: unknown): Merged {
 
   const stages = definition.stages
     .filter(s => !disabled.has(s.id))
-    .map((s): Stage => ({...s, slots: [...s.slots, ...(added.get(s.id) ?? [])], gate: gates.get(s.id) ?? s.gate}));
+    .map((s): Stage => {
+      const own = added.get(s.id) ?? [];
+      const kept = s.slots.filter(shipped => !own.some(a => a.slot === shipped.slot));
+      return {...s, slots: [...kept, ...own], gate: gates.get(s.id) ?? s.gate};
+    });
   const listed = definition.stages.flatMap(s => (added.get(s.id) ?? []).map(a => ({slot: a.slot, command: s.command})));
   return {definition: {...definition, stages}, disabled: [...disabled], added: listed, problems};
 }

@@ -164,17 +164,17 @@ describe('contract, bad input', () => {
 });
 
 describe('contract on an overlay slot', () => {
-  const overlay = (contractName: string) => JSON.stringify({add: [{stage: 'review', slot: {slot: 'ci_review', contract: contractName}}]});
+  const overlay = (contractName: string) => JSON.stringify({add: [{stage: 'review', slot: {slot: 'house_review', contract: contractName}}]});
 
   test('an added slot is validated by the contract its overlay names', async () => {
     const root = project();
     process.chdir(root);
     writeFileSync(join(root, '.forger', 'pipeline.json'), overlay('review_findings'));
     writeFileSync(join(root, 'out.json'), JSON.stringify([{severity: 'medium', file: 'src/a.ts', line: 1, summary: 'odd'}]));
-    const bad = await contract(['--slot', 'ci_review', '--file', 'out.json']);
+    const bad = await contract(['--slot', 'house_review', '--file', 'out.json']);
     expect(bad.out.problems).toEqual(['review_findings[0] is medium and has no disposition']);
     writeFileSync(join(root, 'out.json'), '[]');
-    const good = await contract(['--slot', 'ci_review', '--file', 'out.json']);
+    const good = await contract(['--slot', 'house_review', '--file', 'out.json']);
     expect(good.out).toEqual({ok: true, problems: []});
     expect(good.code).toBe(0);
   });
@@ -187,7 +187,7 @@ describe('contract on an overlay slot', () => {
     const lines: string[] = [];
     const spy = spyOn(console, 'error').mockImplementation((...a: unknown[]) => void lines.push(a.join(' ')));
     try {
-      await main(['contract', '--slot', 'ci_review', '--file', 'out.json'], {run});
+      await main(['contract', '--slot', 'house_review', '--file', 'out.json'], {run});
     } finally {
       spy.mockRestore();
     }
