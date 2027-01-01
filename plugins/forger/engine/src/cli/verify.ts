@@ -7,6 +7,7 @@ import {awaitCleanEngine, engineChangedMessage, engineChanges, eventLine, flakyR
 import type {Sandbox} from '../ports';
 import {titleReader} from '../tracker';
 import type {Command, CommandContext} from './command';
+import {countedAgent} from './spend';
 
 /**
  * Refuses `verify` or `merge` for a worker, whose job ends at pull request open
@@ -91,7 +92,7 @@ export function verifyOne(ctx: CommandContext, pr: number, runLog?: string): Pro
   const sandbox = () => (made ??= ctx.deps.sandbox ?? ctx.adapters.sandboxFor(config.sandbox, ctx.adapters.execCapture(projectRoot), sandboxSite(config, projectRoot, ctx.pluginRoot)));
   // A stand-in agent without a stand-in sandbox keeps the copy's commands on the stand-in runner.
   const inCopy = ctx.deps.agent && !ctx.deps.sandbox ? undefined : sandboxCopyCommand(sandbox(), {ref: `pull/${pr}/head`, timeoutMs: config.limits.timeoutMinutes * 60_000, graceMs: config.limits.killGraceSeconds * 1000});
-  return verifyPr(ctx.run(), ctx.deps.agent ?? ctx.adapters.agentFor(findHarness(config.harness), config.model_prices, sandbox()), {
+  return verifyPr(ctx.run(), countedAgent(ctx, ctx.deps.agent ?? ctx.adapters.agentFor(findHarness(config.harness), config.model_prices, sandbox())), {
     pr,
     queue: queueHome(config),
     tracker: ctx.tracker(),

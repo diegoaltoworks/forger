@@ -107,6 +107,9 @@ a pipeline of your own.
 - An `owner_merged` event is mid-run too: `merge` run outside a worker merged a
   pull request (`ticket`, and `reason` names the PR). A running supervisor
   starts the loop again on it; keep watching.
+- A `daily_limit` event is mid-run too: `limits.dailyBudget` holds the next run
+  back until the next UTC day. It is not a failure or a halt. Tell the owner the
+  `reason` and keep watching.
 - A `waiting` event is mid-run too: the engine could not reach the tracker or
   the state branch and is waiting it out, retrying with growing waits. It is
   written once per stretch of waiting and charges no ticket. Keep watching.

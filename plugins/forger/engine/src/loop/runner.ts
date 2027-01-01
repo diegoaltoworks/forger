@@ -45,6 +45,7 @@ import {repoTree} from './ticket-size';
 import {eventLine, parseAllEvents, terminalEvent, type EventExtra, type EventKind, type TerminalEventKind} from './events';
 import {UNCAUSED, type HaltClearWhy} from './halt-clear';
 import {appendSchedule} from './schedule-log';
+import {fits, limitReason, msToNextDay, spentOn, utcDay} from './spend';
 import {buildStatus, type StatusReport} from './status-report';
 import type {OpenPrPorts} from './open-pr';
 import type {PhaseClock} from './phases';
@@ -137,6 +138,9 @@ function loadFolderMap(projectRoot: string): FolderMap {
     }
   });
 }
+
+/** How often a loop held by the daily limit looks for a HALT. */
+const DAY_POLL_MS = 60_000;
 
 /** Watch redraws often; the backlog behind it is re-read only every this many redraws. */
 export const WATCH_BACKLOG_EVERY = 30;
@@ -785,6 +789,13 @@ export class AutomationRunner {
         break;
       }
 
+      if (!this.fitsToday(this.backlog.next())) {
+        if (!continuous) break;
+        await this.waitForNextDay();
+        iteration--;
+        continue;
+      }
+
       this.logger.log('INFO', `Remaining tasks: ${remaining}`);
 
       if (await this.runIteration(iteration, iterationsThisSession > 1)) {
@@ -808,6 +819,37 @@ export class AutomationRunner {
     const followed = followBase(this.gitRunner, this.config.base_branch, file ? this.config.paths.backlog : null, message => this.logger.log('WARN', message));
     this.backlog.markCompleted(followed.kind === 'stuck' ? followed.landed : []);
     if (followed.kind === 'moved' && file) await this.refreshBacklog();
+  }
+
+  /**
+   * Whether the budget of a run on `ticket` fits what is left of the day's
+   * limit. `starting` are the runs started beside it, whose budget is held until
+   * their own record is in the events. The first refusal of a day is recorded.
+   */
+  private fitsToday(ticket: string | null, starting: {ticket: string; since: number}[] = []): boolean {
+    const limit = this.config.limits.dailyBudget;
+    if (limit === undefined) return true;
+    const events = parseAllEvents(this.stateStore.readEvents());
+    const day = utcDay(this.now());
+    const unrecorded = starting.filter(s => !events.some(e => e.event === 'spend_started' && e.ticket === s.ticket && Date.parse(e.at) >= s.since));
+    const spent = unrecorded.reduce((sum, s) => sum + this.backlog.tier(s.ticket).budget, spentOn(events, day));
+    const {budget} = this.backlog.tier(ticket);
+    if (fits(spent, budget, limit)) return true;
+    if (!events.some(e => e.event === 'daily_limit' && e.at.startsWith(day))) {
+      const reason = limitReason(spent, budget, limit);
+      this.logger.log('WARN', reason);
+      this.emit('daily_limit', this.store.load().iteration, ticket, reason);
+    }
+    return false;
+  }
+
+  /** Waits out the UTC day; a halt or a lost lease ends the wait. */
+  private async waitForNextDay(): Promise<void> {
+    const day = utcDay(this.now());
+    while (utcDay(this.now()) === day && !this.leaseLost && !this.store.isHalted()) {
+      await this.sleep(Math.min(DAY_POLL_MS, msToNextDay(this.now())));
+    }
+    await this.refreshBacklog();
   }
 
   private waiting(): SetAsideEntry[] {
@@ -950,7 +992,10 @@ export class AutomationRunner {
 
     const abort = new AbortController();
     const judged = new Set<string>();
-    const running = new Map<string, {done: Promise<void>; scheduled: Schedulable}>();
+    const running = new Map<string, {done: Promise<void>; scheduled: Schedulable; since: number}>();
+    // The day and worker count at which the daily limit last held a start back: neither changed, neither does the answer.
+    let heldAt: string | null = null;
+    const now = (): string => `${utcDay(this.now())}|${running.size}`;
     let iteration = initial.iteration;
     let started = 0;
     let completed = 0;
@@ -959,6 +1004,7 @@ export class AutomationRunner {
     let gaveUp: string | null = null;
     const start = (c: Schedulable): void => {
       started++;
+      const since = this.now();
       const notFirst = started > 1;
       const first = this.placeWorker(c.id, abort.signal);
       if (typeof first === 'string') {
@@ -988,7 +1034,7 @@ export class AutomationRunner {
         .catch(e => {
           if (!(e instanceof StoppedWaiting)) throw e;
         });
-      running.set(c.id, {done, scheduled: c});
+      running.set(c.id, {done, scheduled: c, since});
     };
 
     while (true) {
@@ -1020,7 +1066,8 @@ export class AutomationRunner {
           this.halt(`Too many consecutive failures (${maxConsecutiveFailures})`, 'too_many_failures');
           continue;
         }
-        if (gaveUp === null && (continuous || started < iterations)) {
+        if (gaveUp === null && heldAt !== now() && (continuous || started < iterations)) {
+          heldAt = null;
           const together = [...running.values()].map(r => r.scheduled);
           const choose = (): Schedulable[] => {
             const candidates = this.backlog.candidates().filter(c => !running.has(c.id));
@@ -1035,9 +1082,18 @@ export class AutomationRunner {
           }
           for (const c of chosen.slice(0, continuous ? chosen.length : iterations - started)) {
             if (this.store.isHalted()) break;
+            if (!this.fitsToday(c.id, [...running].map(([ticket, r]) => ({ticket, since: r.since})))) {
+              heldAt = now();
+              break;
+            }
             start(c);
           }
           if (this.store.isHalted()) continue;
+        }
+        if (running.size === 0 && heldAt === now()) {
+          if (!continuous) break;
+          await this.waitForNextDay();
+          continue;
         }
         if (running.size === 0 && gaveUp !== null) {
           this.endRun('unreachable', gaveUp);
