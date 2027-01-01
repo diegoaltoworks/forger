@@ -125,6 +125,29 @@ describe('run --detach', () => {
     expect(calls.some(c => c.startsWith("docker 'create'"))).toBe(false);
   });
 
+  test('an engine container that is already running is not replaced', async () => {
+    process.chdir(project('docker', {sandbox_image: 'w:1', sandbox_engine_image: 'engine:1'}));
+    const calls: string[] = [];
+    const docker = fakeDocker(true, calls);
+    const out = await runCli(['run', '--continuous', '--detach'], cmd => (cmd.startsWith('docker inspect') ? 'true\n' : docker(cmd)));
+    expect(out).toContain('is already running');
+    expect(process.exitCode).toBe(1);
+    expect(calls.some(c => c.startsWith('docker rm'))).toBe(false);
+  });
+
+  test('a container step that fails removes the container and says which step', async () => {
+    process.chdir(project('docker', {sandbox_image: 'w:1', sandbox_engine_image: 'engine:1'}));
+    const calls: string[] = [];
+    const docker = fakeDocker(true, calls);
+    const out = await runCli(['run', '--continuous', '--detach'], cmd => {
+      if (cmd.startsWith('docker start')) throw new Error('no space');
+      return docker(cmd);
+    });
+    expect(out).toContain('Not starting: docker start failed');
+    expect(process.exitCode).toBe(1);
+    expect(calls.at(-1)).toStartWith('docker rm -f');
+  });
+
   test('the docker sandbox without a reachable Docker API refuses to detach', async () => {
     process.chdir(project('docker', {sandbox_image: 'w:1'}));
     const out = await runCli(['run', '--continuous', '--detach'], fakeDocker(false, []));

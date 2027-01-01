@@ -38,27 +38,27 @@ export const run: Command = {
     process.title = processTitle('run', [projectRoot]);
     const unguarded = guardRefusal(findHarness(config.harness), config.allow_unguarded);
     if (unguarded) {
-      console.error(`Not starting: ${unguarded}.`);
-      process.exitCode = 1;
+      ctx.err(`Not starting: ${unguarded}.`);
+      ctx.setExitCode(1);
       return;
     }
     const hooks = hooksGateRefusal(hooksGateProblems(projectRoot, pluginRoot, harnessOfRoot(projectRoot)));
     if (hooks) {
-      console.error(`Not starting: ${hooks}.`);
-      process.exitCode = 1;
+      ctx.err(`Not starting: ${hooks}.`);
+      ctx.setExitCode(1);
       return;
     }
     const commands = commandsGateRefusal(commandsGateProblems(projectRoot, pluginRoot, run(), harnessOfRoot(projectRoot)));
     if (commands) {
-      console.error(`Not starting: ${commands}.`);
-      process.exitCode = 1;
+      ctx.err(`Not starting: ${commands}.`);
+      ctx.setExitCode(1);
       return;
     }
     const harness = harnessOfRoot(projectRoot);
     const models = modelsGateRefusal(modelsProblems(config, harness, readCatalogue(harness, run())));
     if (models) {
-      console.error(`Not starting: ${models}.`);
-      process.exitCode = 1;
+      ctx.err(`Not starting: ${models}.`);
+      ctx.setExitCode(1);
       return;
     }
     const base = config.base_branch;
@@ -67,14 +67,14 @@ export const run: Command = {
       const before = ctx.capture()('git rev-parse HEAD').stdout.trim();
       const merged = ctx.capture()(`git merge --ff-only origin/${base}`);
       if (merged.exitCode !== 0) {
-        console.error(`Not starting: ${fastForwardRefusal(base, merged.stderr || merged.stdout)}.`);
-        process.exitCode = 1;
+        ctx.err(`Not starting: ${fastForwardRefusal(base, merged.stderr || merged.stdout)}.`);
+        ctx.setExitCode(1);
         return;
       }
       const changed = ctx.capture()(`git diff --name-only ${before} HEAD`).stdout;
       if (!values.detach && process.env.FORGER_RESTARTED !== '1' && touchesPlugin(changed, relative(projectRoot, pluginRoot))) {
-        console.log(`${base} moved the plugin the engine runs from; starting again on the new code`);
-        process.exitCode = (ctx.deps.restart ?? restartSelf)();
+        ctx.out(`${base} moved the plugin the engine runs from; starting again on the new code`);
+        ctx.setExitCode((ctx.deps.restart ?? restartSelf)());
         return;
       }
     }
@@ -85,11 +85,11 @@ export const run: Command = {
     const iterationArg = positionals[1] || (values.iterations as string);
     const started = await runner.run(parseInt(iterationArg, 10), values.continuous as boolean);
     if (runner.endedBy !== null) {
-      console.error(`The run ended without finishing: ${runner.endedBy}. See the event file.`);
-      process.exitCode = 1;
+      ctx.err(`The run ended without finishing: ${runner.endedBy}. See the event file.`);
+      ctx.setExitCode(1);
     } else if (!started) {
-      console.error('Another runner is already running; not starting a second one.');
-      process.exitCode = 1;
+      ctx.err('Another runner is already running; not starting a second one.');
+      ctx.setExitCode(1);
     }
   },
 };
@@ -106,16 +106,16 @@ export const status: Command = {
     const anomalies = supervisorAnomalies(ctx, supervisor);
     const engine = engineFacts(ctx, runner.runningEngineFolder());
     const green = ctx.tracker().queue === 'tracker' ? readGreenPrs(ctx) : null;
-    if (values.json) console.log(JSON.stringify({...runner.statusReport(), engine, engine_start: readEngineStart(ctx), supervisor, anomalies, green_prs: green ?? [], cancelled_releases: releases}));
+    if (values.json) ctx.out(JSON.stringify({...runner.statusReport(), engine, engine_start: readEngineStart(ctx), supervisor, anomalies, green_prs: green ?? [], cancelled_releases: releases}));
     else {
       runner.showStatus();
-      for (const line of engineLines(engine)) console.log(line);
-      console.log(engineStartLine(ctx));
-      if (supervisor) console.log(supervisorLine(supervisor));
-      for (const a of anomalies) console.log(`! ${a}`);
-      for (const g of green ?? []) console.log(greenPrLine(g));
-      for (const r of releases ?? []) console.log(`! ${cancelledReleaseLine(r)}`);
-      if (releases === null) console.log('Release checks: unknown, the open pull requests could not be read');
+      for (const line of engineLines(engine)) ctx.out(line);
+      ctx.out(engineStartLine(ctx));
+      if (supervisor) ctx.out(supervisorLine(supervisor));
+      for (const a of anomalies) ctx.out(`! ${a}`);
+      for (const g of green ?? []) ctx.out(greenPrLine(g));
+      for (const r of releases ?? []) ctx.out(`! ${cancelledReleaseLine(r)}`);
+      if (releases === null) ctx.out('Release checks: unknown, the open pull requests could not be read');
     }
   },
 };
@@ -155,18 +155,18 @@ export const resume: Command = {
     const {runner, values} = ctx;
     const parsed = parseHaltClear(values.cause, values['not-a-defect']);
     if (!parsed.ok) {
-      console.error(`Not resuming: ${parsed.problem}. The halt stays. Give one of:\n  ${RESUME_FORMS}`);
-      process.exitCode = 1;
+      ctx.err(`Not resuming: ${parsed.problem}. The halt stays. Give one of:\n  ${RESUME_FORMS}`);
+      ctx.setExitCode(1);
       return;
     }
     const {cause} = parsed.why;
     if (cause !== null && ctx.tracker().queue === 'tracker' && !ctx.tracker().exists(Number(cause))) {
-      console.error(`Not resuming: #${cause} is not an issue in the tracker. The halt stays. Give the issue that fixes or tracks the cause, or use --not-a-defect "<why>".`);
-      process.exitCode = 1;
+      ctx.err(`Not resuming: #${cause} is not an issue in the tracker. The halt stays. Give the issue that fixes or tracks the cause, or use --not-a-defect "<why>".`);
+      ctx.setExitCode(1);
       return;
     }
     runner.clearHalt('halt_cleared', null, parsed.why);
-    console.log('Halt cleared. You can now run automation again.');
+    ctx.out('Halt cleared. You can now run automation again.');
     runner.showStatus();
   },
 };
@@ -177,7 +177,8 @@ export const halt: Command = {
   flags: ['wait', 'timeout'],
   help: `  halt [reason] [--wait [--timeout S]]
                    Manually halt automation; with --wait, block until the runner has stopped and say which ticket it ended on (exit 1 at the timeout)`,
-  async run({positionals, runner, values, stateStore, config, projectRoot, deps}) {
+  async run(ctx) {
+    const {positionals, runner, values, stateStore, config, projectRoot, deps} = ctx;
     const reason = positionals[1] || 'Manual halt';
     const lock = new RunnerLock(join(projectRoot, config.paths.lock));
     const pid = lock.liveHolder();
@@ -187,7 +188,7 @@ export const halt: Command = {
     runner.halt(reason);
     if (!values.wait) return;
     if (pid === null) {
-      console.log('No runner is alive.');
+      ctx.out('No runner is alive.');
       return;
     }
     const stopped = await waitForExit(pid, parseInt(values.timeout as string, 10) * 1000, {
@@ -195,8 +196,8 @@ export const halt: Command = {
       now: deps.now ?? Date.now,
     });
     if (!stopped) {
-      console.error(`Runner pid ${pid} is still alive after ${values.timeout}s.`);
-      process.exitCode = 1;
+      ctx.err(`Runner pid ${pid} is still alive after ${values.timeout}s.`);
+      ctx.setExitCode(1);
       return;
     }
     const ended = parseWatchedEvents(stateStore.readEvents())
@@ -204,6 +205,6 @@ export const halt: Command = {
       .filter(e => !(e.event === 'halted' && e.reason === reason))
       .at(-1);
     const last = ended?.ticket ?? ticket;
-    console.log(`Runner pid ${pid} has stopped. Last ticket: ${last ?? 'none'}${ended ? `, ended ${ended.event}${ended.reason ? `: ${ended.reason}` : ''}` : ''}.`);
+    ctx.out(`Runner pid ${pid} has stopped. Last ticket: ${last ?? 'none'}${ended ? `, ended ${ended.event}${ended.reason ? `: ${ended.reason}` : ''}` : ''}.`);
   },
 };

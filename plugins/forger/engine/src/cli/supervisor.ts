@@ -299,9 +299,9 @@ function supervise(which: 'orient' | 'report') {
       mkdirSync(join(projectRoot, config.paths.output), {recursive: true});
       writeFileSync(marker, JSON.stringify({at: new Date().toISOString()}));
     }
-    if (values.json) console.log(JSON.stringify(out));
-    else if (which === 'report') console.log(formatReport(out as ReturnType<typeof buildReport>));
-    else console.log([...cleared.map(c => `cleared ${c}`), `${plan.action}: ${plan.reason}`, ...(greenPrList ?? []).map(g => greenPrLine(g)), engineStartLine(ctx), supervisor ? supervisorLine(supervisor) : `manager step: ${managerStep(supervisor)} - no supervisor holds this loop; run \`supervise --repos ${projectRoot} --detach\``, ...anomalies.map(a => `! ${a}`)].join('\n'));
+    if (values.json) ctx.out(JSON.stringify(out));
+    else if (which === 'report') ctx.out(formatReport(out as ReturnType<typeof buildReport>));
+    else ctx.out([...cleared.map(c => `cleared ${c}`), `${plan.action}: ${plan.reason}`, ...(greenPrList ?? []).map(g => greenPrLine(g)), engineStartLine(ctx), supervisor ? supervisorLine(supervisor) : `manager step: ${managerStep(supervisor)} - no supervisor holds this loop; run \`supervise --repos ${projectRoot} --detach\``, ...anomalies.map(a => `! ${a}`)].join('\n'));
   };
 }
 

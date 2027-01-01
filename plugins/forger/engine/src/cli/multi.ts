@@ -30,16 +30,24 @@ export async function watchRepos(ctx: CommandContext): Promise<void> {
   const paths = reposOf(ctx);
   const names = repoNames(paths);
   const repos = paths.map((p, i) => followedRepo(names[i]!, p));
-  await followEvents({repos, emit: line => console.log(line), timeoutMs: parseInt(ctx.values.timeout as string, 10) * 1000});
-  process.exitCode = 2;
+  await followEvents({repos, emit: line => ctx.out(line), timeoutMs: parseInt(ctx.values.timeout as string, 10) * 1000});
+  ctx.setExitCode(2);
 }
 
 /** One repository's report, produced by the same command run in that repository. */
+/** Runs one of this engine's commands in a repository and waits for it. */
+export function spawnEngine(pluginRoot: string) {
+  return (repo: string, args: string[]) => {
+    const out = Bun.spawnSync(['bun', resolve(pluginRoot, 'bin/work.ts'), ...args], {cwd: repo, stdout: 'pipe', stderr: 'pipe'});
+    return {exitCode: out.exitCode, stdout: out.stdout.toString(), stderr: out.stderr.toString()};
+  };
+}
+
 function reportOf(path: string, ctx: CommandContext): Report {
   const args = ['report', '--json', ...(ctx.values.since !== undefined ? ['--since', ctx.values.since] : []), ...(ctx.values.from !== undefined ? ['--from', ctx.values.from] : [])];
-  const out = Bun.spawnSync(['bun', resolve(ctx.pluginRoot, 'bin/work.ts'), ...args], {cwd: path, stdout: 'pipe', stderr: 'pipe'});
-  if (out.exitCode !== 0) throw new Error(out.stderr.toString().trim() || `report exited ${out.exitCode}`);
-  return JSON.parse(out.stdout.toString()) as Report;
+  const out = (ctx.deps.engine ?? spawnEngine(ctx.pluginRoot))(path, args);
+  if (out.exitCode !== 0) throw new Error(out.stderr.trim() || `report exited ${out.exitCode}`);
+  return JSON.parse(out.stdout) as Report;
 }
 
 export function reportRepos(ctx: CommandContext): void {
@@ -53,5 +61,5 @@ export function reportRepos(ctx: CommandContext): void {
     }
   });
   const merged = mergeReports(reports);
-  console.log(ctx.values.json ? JSON.stringify(merged) : formatMultiReport(merged));
+  ctx.out(ctx.values.json ? JSON.stringify(merged) : formatMultiReport(merged));
 }
