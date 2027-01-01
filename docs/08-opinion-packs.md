@@ -218,7 +218,7 @@ Files: [`plugins/forger/packs/ui/`](../plugins/forger/packs/ui/files/ui.md), wit
 | `ui.baselines` | check (`check ui`) | a capture the owner approved with `ui approve` stays within the configured tolerance of its baseline; a difference fails and writes a side-by-side diff image next to the capture |
 | `ui.narrowest-viewport` | check (`check ui`) | the capture matrix includes the narrowest supported width; a warning when no viewport in `ui.json` is 360 px wide or less |
 | `ui.screenshots-branch` | check (`check ui`) | with `screenshots_branch` set in `ui.json`, a PR body that links images on that branch counts as evidence, as well as files under `docs/screenshots/` |
-| `ui.assertions` | tool (`check ui --states`, `screenshot`) | a named state declares assertions (console errors, blank, in viewport, shown, hidden, dominant hue); a failure names the state, viewport, theme and assertion |
+| `ui.assertions` | tool (`check ui --states`, `screenshot`) | a named state declares assertions (console errors, blank, in viewport, shown, hidden, dominant hue, text that fits at 100% and 200% text); a failure names the state, viewport, theme and assertion |
 | `ui.a11y` | check (`check a11y`) | axe-core runs on every route at every viewport and theme; serious and critical violations fail, and an audit that cannot run is a gap |
 | `ui.keyboard` | check (`check a11y`) | a Tab walk of every route at every viewport finds no focus trap, no control the Tab key never reaches and no focused element without a visible change; a walk that cannot run is a gap |
 | `ui.contrast`, `ui.responsive` | rule | text contrast meets WCAG AA, layouts hold at phone width |
