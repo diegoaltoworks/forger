@@ -1,4 +1,5 @@
 export * from './config';
+export * from './label-match';
 export * from './ci-proves';
 export * from './layout';
 export * from './home';

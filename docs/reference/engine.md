@@ -190,6 +190,26 @@ The engine appends one JSON line for each event to the file at `paths.events`, o
 | `waiting_for_verify` | recorded | A run ended with its pull request pushed and not failing. |
 | `fix_round` | recorded | The engine refused a pull request, which a later run fixes. |
 
+## Who may start work from an issue
+
+A stranger can open an issue. One decision, in `loop/approval/start.ts`, says what
+forger may do with it. The trusted accounts are the repository's owner and the
+accounts in the config's `owners`.
+
+| Decision | When |
+|---|---|
+| `ignore` | A bot opened the issue, the issue is closed, or it has a label in `tracker.ignore`. An approval changes nothing. |
+| `start` | A trusted account approved the title and body as they are now. Or a trusted account opened the issue and no other account changed that text. |
+| `reply` | Every other issue. Forger may ask questions or draft a ticket, and builds nothing. |
+
+An approval holds for the text that the approver saw. A change to the title or
+the body after it needs a new approval. An approval from another account counts
+for nothing. Set `intake.start_without_approval` to `false` to require an
+approval for a trusted account's own issue too.
+
+No command runs this decision. The loop picks a ticket by its intake label,
+which only an account with triage rights can set.
+
 ## Verifying a PR
 
 After a worker exits, the engine runs `verify` and then `merge` on the run's open pull request

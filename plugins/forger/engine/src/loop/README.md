@@ -26,7 +26,8 @@ Pure:
   and tells a merge that predates a run. See its README.
 - `delivery/` - runs the delivery pack's commands after a merge. See its README.
 - `approval/` - what proves the owner's approval of an `owner reviews` ticket:
-  who wrote it, as the tracker reports. Pure.
+  who wrote it, as the tracker reports. Also who may start work from an issue.
+  Pure.
 - `held/` - the hold on a pull request that changes a guard file. See its README.
 - `open-pr/` - a picked ticket's open green pull request is verified and merged
   by the engine before any worker starts. See its README.

@@ -195,8 +195,10 @@ export interface WorkloopConfig {
    * with the files the engine owns (`paths`). A directory covers what is under it.
    */
   local_only: string[];
-  /** Accounts besides the repository's owner whose approval of an `owner reviews` ticket counts. */
+  /** Accounts trusted beside the repository's owner: they approve an `owner reviews` ticket and start work from an issue. */
   owners: string[];
+  /** `start_without_approval`: an issue a trusted account opened starts work with no approval. */
+  intake: {start_without_approval: boolean};
   /**
    * Skill slot -> installed skill name, or `{file}` naming a SKILL.md (absolute, or
    * relative to an installed collection's root or the forger plugin root). An unmapped slot, or a skill that is not
@@ -253,6 +255,7 @@ export interface WorkloopConfigInput {
   state?: Partial<WorkloopConfig['state']>;
   local_only?: string[];
   owners?: string[];
+  intake?: Partial<WorkloopConfig['intake']>;
   skills?: Record<string, SkillMapping>;
   flavour?: string;
   model_names?: string[];
@@ -263,7 +266,7 @@ export const CONFIG_KEYS: readonly string[] = Object.keys({
   repo: 0, worker_command: 0, gates: 0, base_branch: 0, required_checks: 0, models: 0, model_by_priority: 0, model_prices: 0,
   effort_multiplier: 0, verifier: 0, verify: 0, harness: 0, allow_unguarded: 0, sandbox: 0, sandbox_image: 0,
   sandbox_engine_image: 0, sandbox_limits: 0, worker: 0, credentials: 0, parallelism: 0, limits: 0, paths: 0, tracker: 0,
-  release: 0, deps: 0, supervise: 0, measures: 0, criteria: 0, guards: 0, state: 0, local_only: 0, owners: 0, skills: 0,
+  release: 0, deps: 0, supervise: 0, measures: 0, criteria: 0, guards: 0, state: 0, local_only: 0, owners: 0, intake: 0, skills: 0,
   flavour: 0, model_names: 0,
 } satisfies Record<keyof WorkloopConfigInput, 0>);
 
@@ -347,6 +350,7 @@ export const DEFAULT_CONFIG: WorkloopConfig = {
   state: {home: 'local', branch: 'forger-state'},
   local_only: [],
   owners: [],
+  intake: {start_without_approval: true},
   skills: {},
   flavour: 'default',
   model_names: ['claude', 'anthropic', 'opus', 'sonnet', 'haiku', 'gpt', 'openai', 'gemini', 'llama', 'mistral'],
@@ -466,6 +470,10 @@ export function mergeConfig(
   if (!Number.isInteger(criteria.max_count) || criteria.max_count < 1) {
     throw new Error(`criteria.max_count must be a positive integer, got ${JSON.stringify(criteria.max_count)}`);
   }
+  const intake = {...base.intake, ...(user.intake ?? {})};
+  if (typeof intake.start_without_approval !== 'boolean') {
+    throw new Error(`intake.start_without_approval must be true or false, got ${JSON.stringify(intake.start_without_approval)}`);
+  }
   const verify = {...base.verify, ...(user.verify ?? {})};
   validateCiProves(verify.ci_proves);
   validateGenerated(verify.generated);
@@ -494,6 +502,7 @@ export function mergeConfig(
     supervise,
     measures,
     criteria,
+    intake,
     release: user.release ? {files: user.release.files ?? [], changelog: user.release.changelog ?? 'CHANGELOG.md', pins: user.release.pins ?? []} : base.release,
     guards: user.guards ?? base.guards,
     skills: {...base.skills, ...(user.skills ?? {})},

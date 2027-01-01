@@ -7,6 +7,7 @@ over them, and the model roles.
 
 - `config.ts` - `mergeConfig` and the defaults are pure, and validate the
   `state` section. `loadConfig` reads the file and resolves its paths.
+- `label-match.ts` - whether a label matches a `tracker.ignore` pattern. Pure.
 - `workspaces.ts` - `readWorkspaces`: the folders of the workspace packages, from
   `package.json` and `pnpm-workspace.yaml`, and the patterns it did not expand.
 - `ci-proves.ts` - the shape of a `verify.ci_proves` entry and its validation.

@@ -12,7 +12,6 @@ import {
   githubBacklog,
   issueStatus,
   issuesCommand,
-  labelMatches,
   ISSUES_QUERY,
   BLOCKERS_QUERY,
   blockersCommand,
@@ -147,15 +146,6 @@ describe('ticketFromIssue', () => {
 
   test('a label that only looks like a priority is ignored', () => {
     expect(ticketFromIssue(issue(7, {labels: ['ready-for-agent', 'P9']}), tracker).priority).toBeUndefined();
-  });
-});
-
-describe('labelMatches', () => {
-  test('a trailing star matches a prefix; otherwise the match is exact', () => {
-    expect(labelMatches('wayfinder:map', 'wayfinder:*')).toBe(true);
-    expect(labelMatches('wayfinder', 'wayfinder:*')).toBe(false);
-    expect(labelMatches('question', 'question')).toBe(true);
-    expect(labelMatches('questions', 'question')).toBe(false);
   });
 });
 
