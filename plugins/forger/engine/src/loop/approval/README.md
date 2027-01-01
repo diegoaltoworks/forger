@@ -13,6 +13,8 @@ counts from anyone, since it can only hold a pull request back.
   the comments and the body's edit history prove an approval. Pure.
 - `start.ts` - whether an issue gets `start`, `reply` or `ignore`, from who
   opened, changed and approved it. Pure.
+- `intake.ts` - what `intake` does with an issue. It holds the words that approve it.
+  It says which edits count as changes, and whether forger has to answer. Pure.
 
 ## May import
 

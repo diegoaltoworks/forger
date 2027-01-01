@@ -41,6 +41,7 @@ export function agentFor(harness: Harness, prices: Record<string, ModelPrice>, s
       return kinds.size === 1 && only !== undefined ? only : 'partial';
     },
     async run(opts) {
+      if (opts.noWrite && !harness.noWrite) throw new Error(`the ${harness.id} harness cannot start a session that only reads`);
       const hadEntry = harness.sessionPlugin && forgerEntriesFor(home, opts.cwd) > 0;
       const spec = harness.spawn(opts.pluginRoot && sandbox.pluginRoot ? {...opts, pluginRoot: sandbox.pluginRoot} : opts);
       const engineLimit = spendLimitOf(harness, opts.model, prices) === 'engine';

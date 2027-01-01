@@ -14,6 +14,7 @@ configured kind into a tracker. A read is a method and a write is data.
   existence and state. A call takes the plain one unless the caller asks
   for the whole result.
 - `quote.ts` - quotes a label, a title or a text for the shell. Pure.
+- `intake-reads.ts` - the reads `intake` needs: one issue with its authors and history, and comments. Pure.
 - `github-graphql.ts` - the GraphQL calls and the parsers of their answers.
   Pure. Three calls read. They give the open tickets with a label.
   They give a ticket's text and blockers with its node id. They give the facts

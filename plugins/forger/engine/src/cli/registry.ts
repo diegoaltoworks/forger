@@ -20,6 +20,7 @@ import {facts} from './facts';
 import {halt, reset, resume, run, status, watch} from './loop';
 import {handover} from './handover';
 import {hook} from './hook';
+import {intakeCommand} from './intake';
 import {intent} from './intent';
 import {install, link, unlink} from './launcher';
 import {measure} from './measure';
@@ -82,6 +83,7 @@ const DECLARED: Command[] = [
   verify,
   verifyNote,
   critique,
+  intakeCommand,
   replay,
   runLogged,
   decline,

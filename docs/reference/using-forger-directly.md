@@ -58,6 +58,7 @@ A person should not run these. Each acts on one ticket's pull request or the loo
 | `split` | Files the parts a decline named. |
 | `handover` | After a failed verify, says the next move. |
 | `critique` | Files the critic's findings as tickets. |
+| `intake` | Posts a comment on an issue, and may put it in the backlog. CI or the loop calls it. |
 | `approval` | Answers who may do an action, for the manager or the supervisor. |
 | `worktree` | Creates a ticket's worktree and branch. |
 | `gc` | Removes the worktrees, branches and verify checkouts that merged tickets and dead verifies left, and the plugin-record entries of folders that are gone. |

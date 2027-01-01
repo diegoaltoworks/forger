@@ -232,6 +232,11 @@ the body after it needs a new approval. An approval from another account counts
 for nothing. Set `intake.start_without_approval` to `false` to require an
 approval for a trusted account's own issue too.
 
+[`intake`](commands.md) reads each change of the title and the body, renames
+included, and asks this decision. The approval is a comment by a trusted account
+whose first line is `forger: start`. The sections that forger adds below a text,
+with its own account, do not count as a change.
+
 No command runs this decision. The loop picks a ticket by its intake label,
 which only an account with triage rights can set.
 

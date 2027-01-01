@@ -59,6 +59,8 @@ export interface Harness {
   error?(output: string): string | null;
   /** Whether the harness loads forger's plugin from a directory for one session, and so takes its commands from the engine's root and not from files `setup` wrote. */
   sessionPlugin: boolean;
+  /** Whether `spawn` can start a session that only reads (`AgentRunOptions.noWrite`); absent means it cannot. */
+  noWrite?: boolean;
   /** How the worker is started headless for one iteration. */
   spawn(opts: AgentRunOptions): SpawnSpec;
   /**

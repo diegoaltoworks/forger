@@ -199,8 +199,11 @@ export interface WorkloopConfig {
   local_only: string[];
   /** Accounts trusted beside the repository's owner: they approve an `owner reviews` ticket and start work from an issue. */
   owners: string[];
-  /** `start_without_approval`: an issue a trusted account opened starts work with no approval. */
-  intake: {start_without_approval: boolean};
+  /**
+   * `start_without_approval`: an issue a trusted account opened starts work with no approval.
+   * `daily_replies`: the most replies `intake` posts to people who are not trusted in one UTC day.
+   */
+  intake: {start_without_approval: boolean; daily_replies: number};
   /**
    * Skill slot -> installed skill name, or `{file}` naming a SKILL.md (absolute, or
    * relative to an installed collection's root or the forger plugin root). An unmapped slot, or a skill that is not
@@ -352,7 +355,7 @@ export const DEFAULT_CONFIG: WorkloopConfig = {
   state: {home: 'local', branch: 'forger-state'},
   local_only: [],
   owners: [],
-  intake: {start_without_approval: true},
+  intake: {start_without_approval: true, daily_replies: 10},
   skills: {},
   flavour: 'default',
   model_names: ['claude', 'anthropic', 'opus', 'sonnet', 'haiku', 'gpt', 'openai', 'gemini', 'llama', 'mistral'],
@@ -479,6 +482,9 @@ export function mergeConfig(
   const intake = {...base.intake, ...(user.intake ?? {})};
   if (typeof intake.start_without_approval !== 'boolean') {
     throw new Error(`intake.start_without_approval must be true or false, got ${JSON.stringify(intake.start_without_approval)}`);
+  }
+  if (!Number.isInteger(intake.daily_replies) || intake.daily_replies < 0) {
+    throw new Error(`intake.daily_replies must be a whole number of 0 or more, got ${JSON.stringify(intake.daily_replies)}`);
   }
   const verify = {...base.verify, ...(user.verify ?? {})};
   validateCiProves(verify.ci_proves);

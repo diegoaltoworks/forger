@@ -50,6 +50,8 @@ export interface AgentRunOptions {
   onStart?: ((pid: number) => void) | undefined;
   /** The run only reads: a sandbox gives it a GitHub token that cannot push or write. */
   readOnly?: boolean | undefined;
+  /** The session may read its working folder and nothing else: no command, no write. Only a harness with `noWrite` can start one. */
+  noWrite?: boolean | undefined;
   /** A ref of origin (`pull/<n>/head`) the sandbox checks out instead of the ticket branch. */
   ref?: string | undefined;
   /** The engine's plugin root; a harness that loads a plugin for one session loads this one, so the worker's commands are the engine's own. */
