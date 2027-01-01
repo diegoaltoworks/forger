@@ -209,6 +209,15 @@ work but *before* the branch leaves the machine, stranding a completed ticket
 locally while the backlog claims it is done. Pushing first costs seconds and
 makes the worst case an unmerged branch on the remote rather than lost work.
 
+**Push only after the local gate passes.** Each push starts a full CI run. This
+holds for the first push and for every later one: run the gates on the final
+tree, and push only when they pass.
+
+**One review round, one push.** A round is everything one source reports at
+once: the review slots, one `verify`, one CI run, or one set of comments on the
+pull request. Fix all of it, run the gates once, then push once. Never push one
+fix at a time.
+
 After `work rebase` rewrites a branch that is already pushed, update it with
 `git push --force-with-lease origin <branch>` (the rebase output names it as `next`),
 never `-f` or `--force`: the hook refuses those.
