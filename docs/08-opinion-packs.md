@@ -221,6 +221,7 @@ Files: [`plugins/forger/packs/ui/`](../plugins/forger/packs/ui/files/ui.md), wit
 | `ui.screenshots-branch` | check (`check ui`) | with `screenshots_branch` set in `ui.json`, a PR body that links images on that branch counts as evidence, as well as files under `docs/screenshots/` |
 | `ui.assertions` | tool (`check ui --states`, `screenshot`) | a named state declares assertions (console errors, blank, in viewport, shown, hidden, dominant hue, text that fits at 100% and 200% text); a failure names the state, viewport, theme and assertion |
 | `ui.a11y` | check (`check a11y`) | axe-core runs on every route at every viewport and theme; serious and critical violations fail, and an audit that cannot run is a gap |
+| `ui.a11y-undecided` | check (`check a11y`) | a serious or critical result axe-core could not decide is a warning that names the elements, until a waiver records the answer |
 | `ui.keyboard` | check (`check a11y`) | a Tab walk of every route at every viewport finds no focus trap, no control the Tab key never reaches and no focused element without a visible change; a walk that cannot run is a gap |
 | `ui.contrast`, `ui.responsive` | rule | text contrast meets WCAG AA, layouts hold at phone width |
 | `ui.wireframe` | template | a ticket that changes a screen gets a wireframe under `docs/design/<ticket>/` first, and the build ticket waits for the owner to approve it |

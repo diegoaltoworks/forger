@@ -10,17 +10,18 @@ import {UiInfrastructureError, type AccessibilityAuditor, type AppServer} from '
 import {UI_PATH, parseUiConfig, planCaptures, type UiConfig} from '../../ui';
 import type {Gap} from '../gaps';
 import type {Finding} from '../waivers';
-import {A11Y_OPINION, axeFindings, unauditedDetail} from './a11y';
+import {A11Y_OPINION, UNDECIDED_OPINION, axeFindings, axeUndecided, unauditedDetail} from './a11y';
 import {KEYBOARD_OPINION, TAB_LIMIT, keyboardFindings, walkPages} from './keyboard';
 import {forgerPath} from '../../config';
 
-export async function runA11y(config: UiConfig, server: AppServer, auditor: AccessibilityAuditor): Promise<Finding[]> {
+export async function runA11y(config: UiConfig, server: AppServer, auditor: AccessibilityAuditor): Promise<{findings: Finding[]; warnings: Finding[]}> {
   const pages = planCaptures(config).map(c => ({url: c.url, width: c.width, height: c.height, theme: c.theme}));
   try {
     await server.start(config.start);
     await server.waitReady(config.url, config.ready_timeout * 1000);
-    const audited = axeFindings(await auditor.audit(pages), config.url);
-    return [...audited, ...keyboardFindings(await auditor.keyboard(walkPages(pages), TAB_LIMIT), config.url)];
+    const audited = await auditor.audit(pages);
+    const walked = keyboardFindings(await auditor.keyboard(walkPages(pages), TAB_LIMIT), config.url);
+    return {findings: [...axeFindings(audited, config.url), ...walked], warnings: axeUndecided(audited, config.url)};
   } finally {
     await server.stop();
   }
@@ -31,12 +32,12 @@ export interface A11yPorts {
   auditor: AccessibilityAuditor;
 }
 
-export async function runA11yCheckOutput(projectRoot: string, ports?: A11yPorts): Promise<{findings: Finding[]; gaps: Gap[]; unmeasured?: string[]}> {
-  const unaudited = (why: string) => ({findings: [], gaps: [{file: UI_PATH, opinion: A11Y_OPINION, modality: 'SHOULD' as const, detail: why}], unmeasured: [A11Y_OPINION, KEYBOARD_OPINION]});
+export async function runA11yCheckOutput(projectRoot: string, ports?: A11yPorts): Promise<{findings: Finding[]; warnings?: Finding[]; gaps: Gap[]; unmeasured?: string[]}> {
+  const unaudited = (why: string) => ({findings: [], gaps: [{file: UI_PATH, opinion: A11Y_OPINION, modality: 'SHOULD' as const, detail: why}], unmeasured: [A11Y_OPINION, UNDECIDED_OPINION, KEYBOARD_OPINION]});
   if (!ports) return unaudited('no browser is available to this run; run `check a11y`');
   const config = loadUiConfig(projectRoot);
   try {
-    return {findings: await runA11y(config, ports.server, ports.auditor), gaps: []};
+    return {...(await runA11y(config, ports.server, ports.auditor)), gaps: []};
   } catch (e) {
     if (!(e instanceof UiInfrastructureError)) throw e;
     return unaudited(unauditedDetail(e));

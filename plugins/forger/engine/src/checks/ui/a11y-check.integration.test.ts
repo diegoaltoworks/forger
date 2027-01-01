@@ -41,7 +41,7 @@ const auditor: AccessibilityAuditor = {
         const violations: AxeViolation[] = body.includes('<img>')
           ? [{id: 'image-alt', impact: 'critical', help: 'Images must have alternate text', nodes: [{target: ['img']}]}]
           : [];
-        return {request, results: {violations}};
+        return {request, results: {violations, incomplete: []}};
       })
     );
   },
@@ -61,10 +61,11 @@ describe('check a11y against a fixture site', () => {
       JSON.stringify({paths: ['site/**'], start: `bun serve.ts site ${p}`, url: `http://127.0.0.1:${p}`, routes: ['/', '/broken'], ready_timeout: 20})
     );
 
-    const findings = await runA11y(config, shellAppServer(root), auditor);
+    const {findings, warnings} = await runA11y(config, shellAppServer(root), auditor);
 
     expect(new Set(findings.map(f => f.file))).toEqual(new Set(['/broken']));
     expect(findings).toHaveLength(4);
+    expect(warnings).toEqual([]);
     expect(findings.every(f => f.opinion === 'ui.a11y' && f.rule === 'image-alt')).toBe(true);
     await expect(fetch(`http://127.0.0.1:${p}/`, {signal: AbortSignal.timeout(1000)})).rejects.toThrow();
   });

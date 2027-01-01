@@ -1,13 +1,17 @@
 /**
- * `ui.a11y`: serious and critical axe violations fail. Mapping axe's output to
- * findings is pure; running axe is the adapter's job.
+ * `ui.a11y`: serious and critical axe violations fail. A serious or critical
+ * result axe could not decide warns. Mapping axe's output to findings is pure;
+ * running axe is the adapter's job.
  */
 
 import type {AuditedPage, AxeViolation, UiInfrastructureError} from '../../ports';
 import {routeOf} from '../../ui';
-import type {Finding} from '../waivers';
+import {WAIVERS_PATH, type Finding} from '../waivers';
 
 export const A11Y_OPINION = 'ui.a11y';
+/** Apart from `ui.a11y`, so a waiver that records an answer never silences a violation. */
+export const UNDECIDED_OPINION = 'ui.a11y-undecided';
+const NAMED_ELEMENTS = 5;
 
 const BLOCKING = new Set(['serious', 'critical']);
 
@@ -27,6 +31,31 @@ export function axeFindings(pages: AuditedPage[], base: string): Finding[] {
       })
     )
   );
+}
+
+/** One warning per route and rule, naming its elements across every viewport and theme. */
+export function axeUndecided(pages: AuditedPage[], base: string): Finding[] {
+  const open = new Map<string, {file: string; result: AxeViolation; elements: Set<string>}>();
+  for (const {request, results} of pages) {
+    const file = routeOf(request.url, base);
+    for (const result of results.incomplete.filter(isBlocking)) {
+      const key = `${file} ${result.id}`;
+      const entry = open.get(key) ?? {file, result, elements: new Set<string>()};
+      for (const node of result.nodes) entry.elements.add(String(node.target[0] ?? 'unknown'));
+      open.set(key, entry);
+    }
+  }
+  return [...open.values()].map(({file, result, elements}): Finding => {
+    const named = [...elements].slice(0, NAMED_ELEMENTS).join(', ');
+    const more = elements.size > NAMED_ELEMENTS ? ` and ${elements.size - NAMED_ELEMENTS} more` : '';
+    return {
+      file,
+      line: 1,
+      rule: result.id,
+      opinion: UNDECIDED_OPINION,
+      detail: `${result.impact}: axe could not decide "${result.help}" for ${named}${more}; look at it, fix what fails, then record the answer as a waiver of ${UNDECIDED_OPINION} for ${file} in ${WAIVERS_PATH}`,
+    };
+  });
 }
 
 /** One line saying what stopped the audit and what to do about it. */

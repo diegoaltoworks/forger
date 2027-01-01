@@ -72,6 +72,19 @@ describe('check ui --states and check a11y', () => {
     expect(r.code).toBe(1);
   });
 
+  test('check a11y prints an undecided result on stderr, and a waiver silences it', async () => {
+    const results = {violations: [], incomplete: [{id: 'color-contrast', impact: 'serious', help: 'Contrast', nodes: [{target: ['p']}]}]};
+    const parts = {adapters: {shellAppServer: () => server, playwrightAuditor: () => ({audit: async () => [{request: {url: 'http://localhost:9/', width: 400, height: 300, theme: 'light'}, results}], keyboard: async () => []})}};
+    const open = await checked(['a11y'], {root: ui(), values: {json: true}, parts});
+    expect(open.err).toContain('warning /:1: ui.a11y-undecided: color-contrast');
+    expect(JSON.parse(open.out)).toEqual([]);
+    expect(open.code).toBe(0);
+
+    const root = ui();
+    writeFileSync(join(root, '.forger', 'waivers.json'), JSON.stringify({waivers: [{opinion: 'ui.a11y-undecided', path: '/', reason: 'read by eye', approved_by: 'owner'}]}));
+    expect((await checked(['a11y'], {root, values: {json: true}, parts})).err).toBe('');
+  });
+
   test('an accessibility audit with nothing to report exits 0', async () => {
     const r = await checked(['a11y'], {root: ui(), values: {json: true}, parts: {adapters: adapters(async () => [])}});
     expect(JSON.parse(r.out)).toEqual([]);

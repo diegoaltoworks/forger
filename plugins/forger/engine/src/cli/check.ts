@@ -125,7 +125,9 @@ export const check: Command = {
     }
     if (positionals[1] === 'a11y') {
       try {
-        const findings = await runA11y(loadUiConfig(projectRoot), ctx.adapters.shellAppServer(projectRoot), ctx.adapters.playwrightAuditor(projectRoot));
+        const {findings, warnings} = await runA11y(loadUiConfig(projectRoot), ctx.adapters.shellAppServer(projectRoot), ctx.adapters.playwrightAuditor(projectRoot));
+        // On stderr, so --json stays the list of findings.
+        for (const w of applyWaivers(warnings, loadWaivers(projectRoot)).violations) ctx.err(`warning ${w.file}:${w.line}: ${w.opinion}: ${w.rule}: ${w.detail}`);
         ctx.out(values.json ? JSON.stringify(findings) : formatViolations(findings, 'a11y'));
         if (findings.length > 0) ctx.setExitCode(1);
       } catch (e) {

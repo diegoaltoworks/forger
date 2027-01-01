@@ -10,7 +10,7 @@ served app, by name and in the umbrella `check`.
 - `ui.ts` - the rule over a parsed diff. Pure.
 - `tokens.ts` - finds colour literals in file contents, comments blanked. Pure.
 - `direction.ts` - `ui.direction`: reads DESIGN.md, compares its colours with the token files and computes the contrast of its text pairs. Pure.
-- `a11y.ts` - maps axe results to findings; serious and critical block. Pure.
+- `a11y.ts` - maps axe results to findings; serious and critical block, and one axe could not decide warns. Pure.
 - `keyboard.ts` - maps a Tab walk to findings: a focus trap, an
   unreachable control, a focus that does not show. Pure.
 - `baseline-check.ts` - compares every approved capture with its baseline image and writes the diff image beside a changed one.
