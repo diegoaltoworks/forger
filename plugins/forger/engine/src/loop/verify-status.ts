@@ -168,5 +168,5 @@ export function verifyStatusPoster(app: boolean): string {
 }
 
 export function missingVerifyStatusAnomaly(branch: string): string {
-  return `${branch} does not require the ${VERIFY_STATUS_CONTEXT} check, so GitHub allows a merge with no passing verdict; run setup, or add it to the branch protection`;
+  return `${branch} does not require the ${VERIFY_STATUS_CONTEXT} check, so GitHub allows a merge with no passing verdict; run setup --protect, or add it to the branch protection`;
 }

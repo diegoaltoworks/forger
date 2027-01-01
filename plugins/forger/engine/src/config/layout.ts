@@ -120,3 +120,6 @@ export function legacyWarning(layout: Layout): string | null {
 export function rewriteReferences(text: string): string {
   return text.replace(/\.claude\/([A-Za-z0-9_.-]+)/g, (whole, top: string) => (OWNED.includes(top) ? `${FORGER_DIR}/${top}` : whole));
 }
+
+/** The project file that installs the hook, for each harness. A change to one changes the guard. */
+export const HOOK_FILES = {claude: '.claude/settings.json', codex: '.codex/hooks.json', copilot: '.github/hooks/forger.json', opencode: '.opencode/plugins/forger-guard.js'} as const;

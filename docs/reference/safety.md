@@ -45,7 +45,7 @@ To close this, configure a GitHub App:
 
 1. Set `credentials.github.source` to `app` and give the engine the app id and private key
    ([adapters](adapters.md#credentials-in-a-sandbox)). The app needs write access to commit statuses.
-2. Run `setup`. It binds the required check to the app, so GitHub ignores the same status from any other token.
+2. Run `setup --protect`. It binds the required check to the app, so GitHub ignores the same status from any other token.
 3. Choose the `docker` sandbox, so a worker reads neither the app's private key nor the seal key.
 
 A worker's token from the app cannot write statuses or checks.
@@ -337,8 +337,8 @@ cooldown and the setting that groups patch and minor updates. It writes neither.
 
 A change to the files that guard the project is judged by the very change
 it makes, so it is merged by the owner whatever the ticket's Merge section says.
-The guard files are the hook's configuration, the harness settings that install
-the hook, the workloop configuration (the gates and the verify settings), the
+The guard files are the hook's configuration, the file that installs
+the hook in each supported harness, the Claude Code settings, the workloop configuration (the gates and the verify settings), the
 safety configuration, and the CI workflows, plus the globs under `guard_paths` in
 `.forger/safety.json`. A project adds to the defaults and cannot remove them; a
 project with no `guard_paths` has the defaults. `merge` refuses such a pull

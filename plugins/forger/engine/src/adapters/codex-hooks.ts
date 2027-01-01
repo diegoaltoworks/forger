@@ -4,10 +4,11 @@
  * project's `.codex/` layer is trusted and the hook is reviewed with `/hooks`.
  */
 
+import {HOOK_FILES} from '../config';
 import type {HarnessHooks} from '../ports';
 import {preToolUseHooks} from './claude-hooks';
 
-const CODEX_HOOKS = '.codex/hooks.json';
+const CODEX_HOOKS = HOOK_FILES.codex;
 
 const CODEX_MATCHER = 'Bash|apply_patch|Edit|Write';
 

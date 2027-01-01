@@ -153,3 +153,7 @@ describe('the check bound to the GitHub App', () => {
     expect(verifyStatusPoster(true)).toContain('GitHub App');
   });
 });
+
+test('the missing verify status warning names setup --protect', () => {
+  expect(missingVerifyStatusAnomaly('main')).toContain('run setup --protect');
+});

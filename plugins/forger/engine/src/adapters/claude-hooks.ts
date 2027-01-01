@@ -6,10 +6,11 @@
  * hooks are kept as they are.
  */
 
+import {HOOK_FILES} from '../config';
 import {closedHookLine, failsClosed, isBareHookLine} from '../hooks';
 import type {HarnessHooks} from '../ports';
 
-const CLAUDE_SETTINGS = '.claude/settings.json';
+const CLAUDE_SETTINGS = HOOK_FILES.claude;
 
 /** The tools whose calls the hook judges: the shell and the editors. */
 export const HOOK_MATCHER = 'Bash|Edit|Write|MultiEdit|NotebookEdit';

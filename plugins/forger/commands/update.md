@@ -63,7 +63,10 @@ installed, and nothing is deleted. Relay the report. For each path in `review`:
 a `conflict` has the pack's version beside it as `<file>.upstream` - show the
 difference and ask the owner whether to merge, keep theirs or take the pack's;
 a `removed` or `deleted` file only needs mentioning. Once the owner has decided,
-delete the `.upstream` file. Do not decide a conflict yourself.
+put the chosen content in `<file>` and run `work setup --resolved <path>`. It records
+the pack's version in the lock and removes the `.upstream` file. A `.upstream` file
+deleted by hand leaves the old version in the lock, and the conflict comes back.
+Do not decide a conflict yourself.
 
 ## 5. Nothing written
 
