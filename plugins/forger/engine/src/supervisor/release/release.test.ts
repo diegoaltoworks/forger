@@ -127,6 +127,17 @@ describe('write and check', () => {
     expect(log).toContain('### Fixed\n\n- #11 fix: two (PR #12)');
   });
 
+  test('a docs ticket is not listed as a fix', () => {
+    const entry = changelogEntry('0.2.0', [change(2, ['documentation']), change(3, ['documentation', 'bug']), change(4, []), change(5, ['bug'])]);
+    expect(entry).toBe('## 0.2.0\n\n### Changed\n\n- #3 t4 (PR #4)\n\n### Fixed\n\n- #4 t5 (PR #5)\n\n### Documentation\n\n- #1 t2 (PR #2)\n- #2 t3 (PR #3)\n');
+  });
+
+  test('internal work has its own heading', () => {
+    const entry = changelogEntry('0.2.0', [change(2, ['internal', 'enhancement']), change(3, ['documentation']), change(4, ['enhancement'])]);
+    expect(entry.match(/^### .*$/gm)).toEqual(['### Added', '### Documentation', '### Internal']);
+    expect(entry).toContain('### Internal\n\n- #1 t2 (PR #2)');
+  });
+
   test('release --check names the file that holds another version', () => {
     const w = deps(world);
     runRelease({mode: 'write', json: false, version: '0.2.0'}, w.deps);
@@ -169,6 +180,16 @@ describe('filing', () => {
     const open = deps({...world, open: [{number: 40, title: 'Release 0.2.0'}]});
     expect(runRelease({mode: 'file', json: false}, open.deps).out).toContain('#40');
     expect(open.writes).toHaveLength(0);
+  });
+
+  test('the release ticket asks for a summary and the steps to update', () => {
+    const w = deps(world);
+    runRelease({mode: 'file', json: false}, w.deps);
+    const {body} = w.writes[0] as Extract<TrackerWrite, {kind: 'file'}>;
+    expect(body).toContain('write a short summary in the 0.2.0 entry, above the first list');
+    for (const heading of ['What is new', 'To update', 'What behaves differently']) expect(body).toContain(`### ${heading}`);
+    expect(body).toContain('If it must do nothing, say so.');
+    expect(body).toContain('Write each line as one sentence in plain words');
   });
 
   test('release with no files configured says so and exits 1', () => {

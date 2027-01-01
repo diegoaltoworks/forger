@@ -78,6 +78,7 @@ shape. Good tickets:
 - have **testable** acceptance criteria, each a named test, a command with its expected result, a sourced number or a named UI state (`work.ts check ticket <n>` on the filed issue must pass; otherwise the engine skips it as `needs-info`);
 - name under `What to build` or `Placement` every file they create that a criterion names, and hold no criterion that can only be read after the merge; one labelled `effort:large` is split, or says why not in a `## Decisions` entry beginning `Not split:` (`check ticket` refuses each);
 - carry `depends_on` so the order is mechanical;
+- carry the label `internal` when the work has no effect for a user of the project (a release lists it apart);
 - name a `repo` if the work belongs to another codebase;
 - state whether they write to a datastore, with the safety argument if the repo
   has write-scope rules.

@@ -174,4 +174,4 @@ export function jiraTracker(capture: CapturingRunner, config: Config, log: (line
 }
 
 /** The labels besides the intake label that the loop reads or sets on an issue. */
-const ENGINE_LABELS = ['needs-info', 'needs-human', 'halted', 'owner-review', 'deferred', 'needs-triage', 'flaky-gate', 'merged', 'P0', 'P1', 'P2', 'P3', 'effort:small', 'effort:medium', 'effort:large'];
+const ENGINE_LABELS = ['needs-info', 'needs-human', 'halted', 'owner-review', 'deferred', 'needs-triage', 'flaky-gate', 'internal', 'merged', 'P0', 'P1', 'P2', 'P3', 'effort:small', 'effort:medium', 'effort:large'];
