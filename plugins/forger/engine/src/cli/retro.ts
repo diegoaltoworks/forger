@@ -24,45 +24,45 @@ export const retro: Command = {
     if (positionals[1] === 'demote') {
       const min = values['min-merged'] === undefined ? DEFAULT_MIN_MERGED : Number(values['min-merged']);
       if (!Number.isInteger(min) || min < 0) {
-        console.error('--min-merged must be a whole number');
-        process.exitCode = 1;
+        ctx.err('--min-merged must be a whole number');
+        ctx.setExitCode(1);
         return;
       }
       const loaded = loadOpinionFailures(ctx);
       if (loaded === null || (!values.list && values.opinion === undefined)) {
-        console.error(loaded === null ? 'nothing is recorded yet: no check run inside a worker has written records' : 'Usage: retro demote --list | --opinion ID');
-        process.exitCode = 1;
+        ctx.err(loaded === null ? 'nothing is recorded yet: no check run inside a worker has written records' : 'Usage: retro demote --list | --opinion ID');
+        ctx.setExitCode(1);
         return;
       }
       if (values.list) {
         const list = demotionCandidates(loaded.rows, loaded.rungs, loaded.merged, min);
-        console.log(values.json ? JSON.stringify({candidates: list}) : formatCandidates(list));
+        ctx.out(values.json ? JSON.stringify({candidates: list}) : formatCandidates(list));
         return;
       }
       const row = loaded.rows.find(r => r.opinion === values.opinion);
       const rung = loaded.rungs.get(values.opinion ?? '');
       if (row === undefined || rung === undefined) {
-        console.error(`${values.opinion} is not an installed opinion with a check`);
-        process.exitCode = 1;
+        ctx.err(`${values.opinion} is not an installed opinion with a check`);
+        ctx.setExitCode(1);
         return;
       }
       const a = assessDemotion(row, rung, loaded.merged, min);
       if (!a.candidate) {
-        console.error(`${formatNumbers(a)}: not a candidate for demotion`);
-        process.exitCode = 1;
+        ctx.err(`${formatNumbers(a)}: not a candidate for demotion`);
+        ctx.setExitCode(1);
         return;
       }
       const d = draftDemotion(a);
-      console.log(values.json ? JSON.stringify({...d, assessment: a}) : `${d.title}\n\n${d.body}`);
+      ctx.out(values.json ? JSON.stringify({...d, assessment: a}) : `${d.title}\n\n${d.body}`);
       return;
     }
     if (positionals[1] === 'upstream') {
       try {
         const d = draftUpstreamIssue({title: values.title ?? '', lesson: values.lesson ?? '', evidence: values.evidence ?? []});
-        console.log(values.json ? JSON.stringify(d) : `${d.title}\n\n${d.body}`);
+        ctx.out(values.json ? JSON.stringify(d) : `${d.title}\n\n${d.body}`);
       } catch (e) {
-        console.error((e as Error).message);
-        process.exitCode = 1;
+        ctx.err((e as Error).message);
+        ctx.setExitCode(1);
       }
       return;
     }
@@ -80,18 +80,18 @@ export const retro: Command = {
       };
       const problem = ruleProblem(rule);
       if (problem) {
-        console.error(problem);
-        process.exitCode = 1;
+        ctx.err(problem);
+        ctx.setExitCode(1);
         return;
       }
       const path = ruleFilePath(rule.name);
       const file = forgerPath(projectRoot, path);
       mkdirSync(dirname(file), {recursive: true});
       writeFileSync(file, renderRule(rule));
-      console.log(values.json ? JSON.stringify({path}) : path);
+      ctx.out(values.json ? JSON.stringify({path}) : path);
       return;
     }
-    console.error('Usage: retro rule|upstream|demote ...');
-    process.exitCode = 1;
+    ctx.err('Usage: retro rule|upstream|demote ...');
+    ctx.setExitCode(1);
   },
 };

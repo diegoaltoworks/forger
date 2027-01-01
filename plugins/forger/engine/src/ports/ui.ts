@@ -41,6 +41,17 @@ export interface ElementFit {
   wraps: boolean;
   /** Some of the text is cut off or spills out of the element. */
   clipped: boolean;
+  /** False for a match the page does not render. */
+  shown?: boolean;
+}
+
+/** The page measured at one text scale. */
+export interface ScaledFit {
+  scale: number;
+  /** CSS pixels the page can scroll sideways; 0 when it cannot. */
+  sideways: number;
+  /** One entry per match of each selector. */
+  fits: Record<string, ElementFit[]>;
 }
 
 /** The selectors a page model must describe. */
@@ -49,6 +60,8 @@ export interface Probe {
   boxes: string[];
   /** Selectors whose pixels are sampled; a subset of `boxes` in practice. */
   pixels: string[];
+  /** Selectors whose text is measured at each scale; the answer is `PageModel.scaled`. */
+  fits?: {selectors: string[]; scales: number[]};
 }
 
 export interface Box {
@@ -75,6 +88,8 @@ export interface PageModel {
   elements: Record<string, ElementModel>;
   /** Set for a shot that asked for a `fit`: one entry per matched element. */
   fits?: ElementFit[];
+  /** Set for a probe that asked for `fits`. */
+  scaled?: ScaledFit[];
 }
 
 export interface Screenshotter {
@@ -124,6 +139,8 @@ export interface AxeViolation {
 
 export interface AxeResults {
   violations: AxeViolation[];
+  /** Results axe could not decide either way. */
+  incomplete: AxeViolation[];
 }
 
 export interface AuditRequest {
@@ -136,6 +153,21 @@ export interface AuditRequest {
 export interface AuditedPage {
   request: AuditRequest;
   results: AxeResults;
+}
+
+/** One animation still running after a page settled. */
+export interface RunningAnimation {
+  element: string;
+  /** The keyframes name, transition property or id; empty when it has none. */
+  name: string;
+  /** It never finishes by itself. */
+  endless: boolean;
+}
+
+/** What a page still animates when the viewer asks for reduced motion. */
+export interface MotionRead {
+  request: AuditRequest;
+  animations: RunningAnimation[];
 }
 
 /** One element that took the focus during a keyboard walk. */
@@ -161,6 +193,8 @@ export interface AccessibilityAuditor {
   audit(pages: AuditRequest[]): Promise<AuditedPage[]>;
   /** Presses Tab from the top of each page and records what took the focus. */
   keyboard(pages: AuditRequest[], limit: number): Promise<KeyboardWalk[]>;
+  /** Opens each page with reduced motion set and reads the animations still running once it settles. */
+  motion(pages: AuditRequest[]): Promise<MotionRead[]>;
 }
 
 /**

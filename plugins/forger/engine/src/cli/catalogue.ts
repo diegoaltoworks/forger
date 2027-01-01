@@ -17,8 +17,8 @@ export const catalogue: Command = {
   run(ctx) {
     const path = join(ctx.projectRoot, CATALOGUE_PATH);
     if (!existsSync(path)) {
-      console.error(`catalogue: ${CATALOGUE_PATH} does not exist`);
-      process.exitCode = 1;
+      ctx.err(`catalogue: ${CATALOGUE_PATH} does not exist`);
+      ctx.setExitCode(1);
       return;
     }
     const text = readFileSync(path, 'utf-8');
@@ -28,8 +28,8 @@ export const catalogue: Command = {
     const pr = ticket === null ? null : branchPr(run);
     const facts = tracker && factsOnMerge(text, tracker, ticket, pr);
     if (!tracker || !facts) {
-      console.error('catalogue: the tracker could not be reached (gh needs a repository and a token)');
-      process.exitCode = 1;
+      ctx.err('catalogue: the tracker could not be reached (gh needs a repository and a token)');
+      ctx.setExitCode(1);
       return;
     }
     const next = ctx.values.update ? updateCatalogue(text, facts) : text;
@@ -40,12 +40,12 @@ export const catalogue: Command = {
       ...parsed.open.map(r => ({title: r.title, status: 'open', issues: r.tickets, prs: r.prs})),
       ...parsed.fixed.map(r => ({title: r.title, status: 'fixed', issues: r.tickets, prs: r.prs})),
     ];
-    if (ctx.values.json) console.log(JSON.stringify({updated: next !== text, entries, problems}));
+    if (ctx.values.json) ctx.out(JSON.stringify({updated: next !== text, entries, problems}));
     else {
-      for (const e of entries) console.log(`${e.status}\t${e.title}`);
-      for (const p of problems) console.error(`${CATALOGUE_PATH}:${p.line}: ${p.rule}: ${p.detail}`);
-      if (next !== text) console.log(`catalogue: updated ${CATALOGUE_PATH}`);
+      for (const e of entries) ctx.out(`${e.status}\t${e.title}`);
+      for (const p of problems) ctx.err(`${CATALOGUE_PATH}:${p.line}: ${p.rule}: ${p.detail}`);
+      if (next !== text) ctx.out(`catalogue: updated ${CATALOGUE_PATH}`);
     }
-    if (problems.length > 0) process.exitCode = 1;
+    if (problems.length > 0) ctx.setExitCode(1);
   },
 };

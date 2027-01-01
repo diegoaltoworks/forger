@@ -236,14 +236,14 @@ describe('the accessibility audit in the umbrella check', () => {
       calls,
       ports: {
         server: {start: async () => void calls.push('start'), waitReady: ready, stop: async () => void calls.push('stop')},
-        auditor: {audit, keyboard: async () => []},
+        auditor: {audit, keyboard: async () => [], motion: async () => []},
       },
     };
   }
   const violating =
     (impact: 'serious' | 'minor'): AccessibilityAuditor['audit'] =>
     async pages =>
-      pages.map(request => ({request, results: {violations: [{id: 'image-alt', impact, help: 'Images must have alternate text', nodes: [{target: ['img']}]}]}}));
+      pages.map(request => ({request, results: {violations: [{id: 'image-alt', impact, help: 'Images must have alternate text', nodes: [{target: ['img']}]}], incomplete: []}}));
   const umbrella = (root: string, b: ReturnType<typeof browser>) => runChecks(root, pluginRoot, git, undefined, undefined, undefined, b.ports);
   const a11y = (r: Awaited<ReturnType<typeof umbrella>>) => r.results.find(x => x.check === 'a11y')!;
 
@@ -251,7 +251,7 @@ describe('the accessibility audit in the umbrella check', () => {
     const b = browser(violating('minor'));
     const r = await umbrella(project(['ui']), b);
     expect(r.results.map(x => x.check)).toEqual(['ui', 'a11y']);
-    expect(a11y(r)).toMatchObject({status: 'passed', opinions: ['ui.a11y', 'ui.keyboard']});
+    expect(a11y(r)).toMatchObject({status: 'passed', opinions: ['ui.a11y', 'ui.a11y-undecided', 'ui.reduced-motion', 'ui.keyboard']});
     expect(b.calls).toEqual(['start', 'stop']);
   });
 

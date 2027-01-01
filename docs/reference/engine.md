@@ -99,14 +99,17 @@ under `## Open from the last review`, and `check drafts` refuses a draft with th
 title of an open ticket the review document names under that heading.
 
 When a ticket labelled `structure-review` merges, the engine reads
-`docs/review-code-structure.md` on the base branch and files each draft under
+the review document (`review.document` in `.forger/structure.json`, default
+`docs/review-code-structure.md`) on the base branch and files each draft under
 `## Drafted tickets` (the shape `check drafts` holds) as a queued ticket, in
 phase order, blocked by the drafts it names and by every ticket of the phase
 before it. A ticket gets the intake label only after its blockers are linked.
 The `structure_tickets_filed` event names the review, lists the tickets in
 `filed` and says in its reason what happened, including a filing that stopped
 part way; a review is filed from once. This is the `file_structure_tickets`
-action, done alone and reported.
+action, done alone and reported. If filing stopped, or the drafts did not pass,
+the event also carries `unfiled` and the supervisor queues `drafts_not_filed`
+for the owner until the next review is filed.
 
 The safety pack has a second periodic review of the same shape, the access
 review. When `access_review.every_merged` in `.forger/safety.json` is above `0`
@@ -290,6 +293,23 @@ commit to the merge (`--match-head-commit`), so GitHub refuses the merge when a
 push moved the head after the verdict. It also refuses, with a reason, a pull
 request whose base is not `base_branch` in `.forger/workloop.config.json`, or
 whose base it cannot read.
+
+## Required checks
+
+A CI that reports commit statuses may post a job's status only when the job
+starts. Between two jobs every posted status reads as passed, and a merge in
+that gap lands code the later jobs never tested. Name the CI's last job in
+`required_checks`:
+
+```json
+{"required_checks": ["ci/last-job"]}
+```
+
+A named check that is not on the head, or not finished, reads as pending.
+`merge`, the engine's own merge of an open green pull request, and the check
+after a merge all read the list. `merge` refuses at its time limit and names
+the checks that were never posted, so name only checks that run on every pull
+request.
 
 ## A pull request that is not a ticket's
 

@@ -52,7 +52,11 @@ interface FileLengthExemption {
 export interface StructureReviewConfig {
   every_merged: number;
   warnings_over: number;
+  /** Where the review writes its document, from the repository root. */
+  document: string;
 }
+
+export const DEFAULT_REVIEW_DOCUMENT = 'docs/review-code-structure.md';
 
 class StructureConfigError extends Error {
   constructor(problem: string) {
@@ -72,7 +76,7 @@ const DEFAULTS: StructureConfig = {
   client_markers: ['"use client"', "'use client'"],
   boundaries: [],
   cycles: false,
-  review: {every_merged: 25, warnings_over: 40},
+  review: {every_merged: 25, warnings_over: 40, document: DEFAULT_REVIEW_DOCUMENT},
   file_length_indicator: {source: 300, tests: 600},
   file_length_exempt: [],
 };
@@ -120,7 +124,7 @@ export function parseStructureConfig(text: string): StructureConfig {
 function parseReview(v: unknown): StructureReviewConfig {
   if (v === undefined) return {...DEFAULTS.review};
   const o = objectAt(v, '"review"');
-  for (const key of Object.keys(o)) if (key !== 'every_merged' && key !== 'warnings_over') throw new StructureConfigError(`unknown key "review.${key}"`);
+  for (const key of Object.keys(o)) if (key !== 'every_merged' && key !== 'warnings_over' && key !== 'document') throw new StructureConfigError(`unknown key "review.${key}"`);
   const out = {...DEFAULTS.review};
   for (const key of ['every_merged', 'warnings_over'] as const) {
     const n = o[key];
@@ -128,7 +132,16 @@ function parseReview(v: unknown): StructureReviewConfig {
     if (typeof n !== 'number' || !Number.isInteger(n) || n < 0) throw new StructureConfigError(`"review.${key}" must be a whole number, 0 to turn it off`);
     out[key] = n;
   }
+  if (o.document !== undefined) out.document = documentPath(o.document);
   return out;
+}
+
+/** The path goes into a shell command and into `git show`, so it is held to plain names inside the repository. */
+function documentPath(v: unknown): string {
+  if (typeof v !== 'string' || !/^[\w.-]+(\/[\w.-]+)*$/.test(v) || v.split('/').some(part => part === '.' || part === '..')) {
+    throw new StructureConfigError('"review.document" must be a file path from the repository root, of letters, digits, ".", "_", "-" and "/"');
+  }
+  return v;
 }
 
 function objectAt(v: unknown, where: string): Record<string, unknown> {

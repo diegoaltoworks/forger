@@ -111,6 +111,20 @@ state an `assert` object and these defects fail before any model looks:
   (`red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `magenta`) or
   `[from, to]` degrees, plus an optional `tolerance` in degrees. Greys, black
   and white have no hue and fail.
+- `fits`: a selector, or a list, names the elements that hold text. It fails
+  when a shown match has clipped or spilling text, or when the page scrolls
+  sideways, at a text scale of 100% and 200% (the page's root font size, so
+  sizes in `rem` follow). Text that wraps inside its box passes.
+
+Short sample data hides a bad fit. Give the state the worst believable data:
+the longest name, the largest number, a long word with no spaces, in the
+longest locale. Load it with a `route` the app reads as a fixture
+(`/people?sample=worst`), or type it with `fill` steps.
+
+```json
+{"states": [{"name": "long-names", "route": "/people?sample=worst",
+  "assert": {"fits": [".card-title", ".card-total"]}}]}
+```
 
 ```json
 {"states": [{"name": "desert", "route": "/world?biome=desert",
@@ -167,7 +181,10 @@ The built-in step needs no design tool. Copy `docs/design/example/` to
 `docs/design/<ticket>/` and replace the boxes: static HTML linking the shared
 `docs/design/wireframe.css`, greys and boxes, no brand. Then run
 `screenshot --wireframe <ticket>`, which serves `docs/design/` itself and writes
-`<ticket>-<viewport>-light.png` beside the page. The ticket's Design review
+`<ticket>-<viewport>-light.png` beside the page. It then runs the `check a11y`
+audit on the page: a blocking finding exits 1, with the images still written.
+Fix the findings before you show the frame. Without `axe-core` the command says
+that the frame was not audited. The ticket's Design review
 section links the page and the images. Diagrams are for processes (the docs
 pack); wireframes are for screens.
 
@@ -178,6 +195,43 @@ alpha forms - in a text file under `paths`, unless the file matches `tokens` in
 `.forger/ui.json`. Define a colour once in a token file and reference it
 everywhere else. Comments are ignored. A deliberate exception is a waiver, in
 the open.
+
+## The design direction is written down (check: ui.direction)
+
+Tokens hold values and no reasons. Keep both in one optional file, in the
+[DESIGN.md](https://github.com/google-labs-code/design.md) format, and name it in
+`.forger/ui.json` with `"direction": "DESIGN.md"`:
+
+```markdown
+---
+colors:
+  ink: "#1a1c1e"
+  paper: "#ffffff"
+components:
+  card:
+    textColor: "{colors.ink}"
+    backgroundColor: "{colors.paper}"
+---
+
+## Colors
+
+Why the product looks this way.
+```
+
+Forger reads the colours, the type, the component colour pairs and the `##`
+headings. `check ui` then fails:
+
+- a colour whose value differs from the token of the same name in the files
+  named by `tokens`. CSS custom properties and SCSS variables are read, and
+  `onSurface`, `on-surface` and `--color-on-surface` are one name. When a theme
+  defines a token again, one matching definition is enough.
+- a component with `textColor` and `backgroundColor` below WCAG AA contrast:
+  4.5:1, or 3:1 when its `typography` is large.
+
+A colour with no token, or in a form that cannot be compared or computed, is a
+warning. So is a named file that is not there. The worker of a ticket labelled
+`ui` is told to read the file. The plan step writes the owner's pick there, and
+adds a correction only in the owner's words.
 
 ## Approved baselines (check: ui.baselines)
 
@@ -211,12 +265,35 @@ gap that says how to fix it: the audit did not run, which is not a pass.
 `check a11y` by name exits 2 in that case, an environment problem rather than a
 failure of the change. Run it in CI where a browser is available.
 
+The run includes the tap target rule of WCAG 2.2 (`target-size`): a target
+smaller than 24 by 24 CSS px, without enough space around it, fails.
+
+axe-core cannot decide some results, such as the contrast of text on a
+gradient. A serious or critical one is a warning that names the route, the rule
+and the elements (ui.a11y-undecided). It is not a pass. Look at each element and
+fix what fails. Then record the answer in `.forger/waivers.json`, with the route
+as the `path`. The waiver covers every undecided result on that route, and never
+a violation.
+
 The same run presses Tab from the top of each page, at every route and
 viewport, until the focus returns or comes back to an element it already
 visited, and fails on a focus trap, on a control a pointer can use that the Tab
 key never reaches, and on a focused element that looks the same as when it is
 not focused (ui.keyboard). A clean walk shows the keyboard can reach the page,
 not that the page is operable or conformant.
+
+## Motion stops when the viewer asks (check: ui.reduced-motion)
+
+Animation and screen shake stop or soften under the viewer's
+`prefers-reduced-motion` setting, and the work is still usable without them.
+`check a11y` opens every route at every viewport with reduced motion set. An
+animation that still runs after the page settles, and never ends, is a warning
+that names the element. One that ends is no finding. If a movement has to stay,
+record why as a waiver of ui.reduced-motion for the route.
+
+The check reads CSS and Web Animations only. It cannot read a canvas, video, an
+animated image or a script that moves elements frame by frame. Look at those
+yourself with the setting on.
 
 ## An absolute rule is measured first (tool: ui.measure)
 

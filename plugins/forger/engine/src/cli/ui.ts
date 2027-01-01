@@ -17,8 +17,8 @@ export const ui: Command = {
   run(ctx) {
     const {values, positionals, projectRoot} = ctx;
     const fail = (message: string): void => {
-      console.error(message);
-      process.exitCode = 1;
+      ctx.err(message);
+      ctx.setExitCode(1);
     };
     if (positionals[1] !== 'approve' || positionals[2] === undefined) return fail('Usage: ui approve STATE [--owner NAME] [--json]');
     try {
@@ -38,7 +38,7 @@ export const ui: Command = {
       const manifest: BaselineManifest = existsSync(manifestPath) ? parseBaselines(readFileSync(manifestPath, 'utf-8')) : {approved: []};
       const entry = {name, approved_by: by, files: targets.map(t => t.file)};
       writeFileSync(manifestPath, JSON.stringify(withApproval(manifest, entry), null, 2) + '\n');
-      console.log(values.json ? JSON.stringify(entry) : `approved "${name}" (${entry.files.length} images) by ${by}`);
+      ctx.out(values.json ? JSON.stringify(entry) : `approved "${name}" (${entry.files.length} images) by ${by}`);
     } catch (e) {
       fail((e as Error).message);
     }

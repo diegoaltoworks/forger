@@ -1,5 +1,5 @@
 {
-  "forger": "0.7.0",
+  "forger": "0.8.2",
   "packs": [
     {
       "id": "base",
@@ -91,15 +91,15 @@
     },
     {
       "id": "testing",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "files": [
         {
           "path": ".forger/budgets.json",
-          "sha256": "b38c35870bd195b74abd4151ba168feb404790f414f86592cc3db98e6584cf92"
+          "sha256": "415d4261ad24bc16c20a4104b94239089279f8bb46b45b8e607a1d9a3aaa2f07"
         },
         {
           "path": ".forger/opinions/testing.md",
-          "sha256": "8208f65fb81232c5edeb3cbb2f498e743b0bec3868fa18eab52b666a65cb5fc6"
+          "sha256": "cd7c7c25e72fea3fd38e94a0de17d1c95840a87b7f2accb02b57b1b3395f2577"
         },
         {
           "path": ".forger/testing.json",
@@ -109,11 +109,11 @@
     },
     {
       "id": "structure",
-      "version": "1.4.1",
+      "version": "1.5.0",
       "files": [
         {
           "path": ".forger/opinions/structure.md",
-          "sha256": "5b76c9528f35f062d629828b76285d8e4ed5f8d2025de67ee9502d7fd8915a61"
+          "sha256": "87d849a2dd749d14f5ca0343759cb26dbdb5b7bac90d06a4037fdb61f519649f"
         },
         {
           "path": ".forger/structure.json",

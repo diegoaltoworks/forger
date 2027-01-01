@@ -1,9 +1,9 @@
 import {APPROVAL_ENTRY, OWNER_REVIEW_LABEL, appendDecision, approvalComment, approvedByOwner, decisionEntry, eventLine, mergeMode, terminalEvent, ticketBranch, workerIdentity} from '../../loop';
 import type {Command, CommandContext} from '../command';
 
-function refuse(message: string): void {
-  console.error(`approve: ${message}`);
-  process.exitCode = 1;
+function refuse(ctx: CommandContext, message: string): void {
+  ctx.err(`approve: ${message}`);
+  ctx.setExitCode(1);
 }
 
 interface ListedPr {
@@ -40,38 +40,38 @@ export const approve: Command = {
   run(ctx) {
     const {positionals, values, stateStore} = ctx;
     const raw = positionals[1] ?? '';
-    if (!/^#?\d+$/.test(raw)) return refuse('usage: approve <issue-number>');
-    if (workerIdentity(ctx.deps.env ?? process.env)) return refuse('an approval is the owner\'s word; a worker never records one');
+    if (!/^#?\d+$/.test(raw)) return refuse(ctx, 'usage: approve <issue-number>');
+    if (workerIdentity(ctx.deps.env ?? process.env)) return refuse(ctx, 'an approval is the owner\'s word; a worker never records one');
     const issue = parseInt(raw.replace(/^#/, ''), 10);
     const ticket = `issue-${issue}`;
     const tracker = ctx.tracker();
-    if (tracker.queue !== 'tracker') return refuse('approvals are recorded on a tracker issue; the backlog is a file');
+    if (tracker.queue !== 'tracker') return refuse(ctx, 'approvals are recorded on a tracker issue; the backlog is a file');
     const view = tracker.text(issue, {whole: true});
-    if (view.exitCode !== 0) return refuse(`#${issue} is not an issue in the tracker`);
-    if (tracker.state(issue).state !== 'OPEN') return refuse(`#${issue} is closed; there is nothing left to merge`);
+    if (view.exitCode !== 0) return refuse(ctx, `#${issue} is not an issue in the tracker`);
+    if (tracker.state(issue).state !== 'OPEN') return refuse(ctx, `#${issue} is closed; there is nothing left to merge`);
     const open = prsOf(ctx, ticket, 'open');
-    if (open.length === 0 && prsOf(ctx, ticket, 'merged').length > 0) return refuse(`the pull request of #${issue} is already merged`);
-    if (mergeMode(view.stdout) !== 'owner reviews') return refuse(`#${issue} does not say "owner reviews"; the engine already merges it when green`);
+    if (open.length === 0 && prsOf(ctx, ticket, 'merged').length > 0) return refuse(ctx, `the pull request of #${issue} is already merged`);
+    if (mergeMode(view.stdout) !== 'owner reviews') return refuse(ctx, `#${issue} does not say "owner reviews"; the engine already merges it when green`);
     const who = tracker.account({whole: true});
     const login = who.exitCode === 0 ? who.stdout.trim() : '';
-    if (login === '') return refuse('cannot tell who is approving; the tracker returned no account');
+    if (login === '') return refuse(ctx, 'cannot tell who is approving; the tracker returned no account');
     const now = new Date();
     if (!approvedByOwner(view.stdout)) {
       const body = appendDecision(view.stdout, decisionEntry(APPROVAL_ENTRY, login, now.toISOString().slice(0, 10)));
-      if (tracker.apply({kind: 'body', ticket: issue, body}, {whole: true}).exitCode !== 0) return refuse(`could not update #${issue}`);
+      if (tracker.apply({kind: 'body', ticket: issue, body}, {whole: true}).exitCode !== 0) return refuse(ctx, `could not update #${issue}`);
     }
     // The comment is the proof: the tracker names its author, which text in the body cannot show.
     if (tracker.apply({kind: 'comment', ticket: issue, body: approvalComment('approved')}, {whole: true}).exitCode !== 0) {
-      return refuse(`could not record the approval on #${issue}`);
+      return refuse(ctx, `could not record the approval on #${issue}`);
     }
     const released = release(ctx, issue, open);
-    if (!released) console.error(`approve: recorded the approval, but could not remove the ${OWNER_REVIEW_LABEL} label from #${issue} or its pull request; remove it by hand`);
+    if (!released) ctx.err(`approve: recorded the approval, but could not remove the ${OWNER_REVIEW_LABEL} label from #${issue} or its pull request; remove it by hand`);
     try {
       stateStore.appendEvent(eventLine(terminalEvent('approved', 0, ticket, `by ${login}`, now)), now);
     } catch (e) {
-      console.error(`approve: recorded on #${issue}, but the event was not written: ${(e as Error).message}`);
+      ctx.err(`approve: recorded on #${issue}, but the event was not written: ${(e as Error).message}`);
     }
-    if (values.json) console.log(JSON.stringify({issue, approved_by: login, released}));
-    else console.log(`Approved #${issue}. The engine merges its pull request once it is green and verified.`);
+    if (values.json) ctx.out(JSON.stringify({issue, approved_by: login, released}));
+    else ctx.out(`Approved #${issue}. The engine merges its pull request once it is green and verified.`);
   },
 };

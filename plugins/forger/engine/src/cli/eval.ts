@@ -52,8 +52,8 @@ export const evalCommand: Command = {
     const slot = values.slot as string | undefined;
     const skillArg = values.skill as string | undefined;
     const fail = (message: string): void => {
-      console.error(`eval: ${message}`);
-      process.exitCode = 1;
+      ctx.err(`eval: ${message}`);
+      ctx.setExitCode(1);
     };
     if (!slot || !skillArg) return fail('--slot and --skill are required');
     const contract = evalContract(slot);
@@ -95,8 +95,8 @@ export const evalCommand: Command = {
     const outDir = join(projectRoot, config.paths.output);
     mkdirSync(outDir, {recursive: true});
     writeFileSync(join(outDir, `eval-${slot}-${skill.label.replace(/[^A-Za-z0-9._-]/g, '_')}.json`), JSON.stringify(summary, null, 2));
-    if (summary.passed !== summary.total) process.exitCode = 1;
-    if (values.json) return console.log(JSON.stringify(summary));
-    console.log([`${slot} / ${skill.label}: ${summary.passed}/${summary.total} cases passed, score ${summary.score.toFixed(2)}`, ...scores.map(s => `  ${s.passed ? 'pass' : 'FAIL'} ${s.case} (${s.score.toFixed(2)})${s.contract.ok ? '' : ': ' + s.contract.problems.join('; ')}${s.properties.filter(p => !p.met).map(p => `\n    missed: ${p.property}`).join('')}`)].join('\n'));
+    if (summary.passed !== summary.total) ctx.setExitCode(1);
+    if (values.json) return ctx.out(JSON.stringify(summary));
+    ctx.out([`${slot} / ${skill.label}: ${summary.passed}/${summary.total} cases passed, score ${summary.score.toFixed(2)}`, ...scores.map(s => `  ${s.passed ? 'pass' : 'FAIL'} ${s.case} (${s.score.toFixed(2)})${s.contract.ok ? '' : ': ' + s.contract.problems.join('; ')}${s.properties.filter(p => !p.met).map(p => `\n    missed: ${p.property}`).join('')}`)].join('\n'));
   },
 };

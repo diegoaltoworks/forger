@@ -9,14 +9,14 @@ import {unitPlanOf} from './unit';
 
 const uid = (): number => process.getuid?.() ?? 0;
 
-function fail(flag: string, reason: string): void {
-  console.error(`supervise ${flag}: ${reason}`);
-  process.exitCode = 1;
+function fail(ctx: CommandContext, flag: string, reason: string): void {
+  ctx.err(`supervise ${flag}: ${reason}`);
+  ctx.setExitCode(1);
 }
 
 
 function report(ctx: CommandContext, lines: string[], data: Record<string, unknown>): void {
-  console.log(ctx.values.json ? JSON.stringify(data) : lines.join('\n'));
+  ctx.out(ctx.values.json ? JSON.stringify(data) : lines.join('\n'));
 }
 
 function check(kind: 'systemd' | 'launchd'): string {
@@ -30,7 +30,7 @@ export function installUnit(ctx: CommandContext): void {
   const {plan, repos, variables} = found;
   const file = plan.kind === 'systemd' || plan.kind === 'launchd' ? unitFile(plan.kind) : null;
   if (file === null || (plan.kind !== 'systemd' && plan.kind !== 'launchd')) {
-    { fail('--install', 'a container is not installed as a service: run the command `supervise --unit` prints'); return; }
+    { fail(ctx, '--install', 'a container is not installed as a service: run the command `supervise --unit` prints'); return; }
   }
   const home = ctx.deps.home ?? homedir();
   const service = ctx.deps.service ?? realService;
@@ -40,11 +40,11 @@ export function installUnit(ctx: CommandContext): void {
 
   for (const repo of repos) {
     const rel = relative(resolve(repo), resolve(envPath));
-    if (!rel.startsWith('..') && rel !== '') { fail('--install', `the environment file ${envPath} would sit inside the repository ${repo}`); return; }
+    if (!rel.startsWith('..') && rel !== '') { fail(ctx, '--install', `the environment file ${envPath} would sit inside the repository ${repo}`); return; }
   }
   const text = `${plan.text}\n`;
   if (existsSync(unitPath) && readFileSync(unitPath, 'utf8') !== text && !ctx.values.force) {
-    { fail('--install', `${unitPath} exists and differs from what this would write; pass --force to replace it`); return; }
+    { fail(ctx, '--install', `${unitPath} exists and differs from what this would write; pass --force to replace it`); return; }
   }
 
   const wanted = [...new Set(['FORGER_PLUGIN_ROOT', 'PATH', 'GH_TOKEN', 'GIT_SSH_COMMAND', ...variables])];
@@ -56,7 +56,7 @@ export function installUnit(ctx: CommandContext): void {
     const value = values[name];
     if (value === undefined || value === '') { missing.push(name); continue; }
     const line = environmentLine(name, value);
-    if (line === null) { fail('--install', `the value of ${name} cannot be written to an environment file: it holds a quote or a line break`); return; }
+    if (line === null) { fail(ctx, '--install', `the value of ${name} cannot be written to an environment file: it holds a quote or a line break`); return; }
     lines.push(line);
     written.push(name);
   }
@@ -73,7 +73,7 @@ export function installUnit(ctx: CommandContext): void {
   for (const argv of steps) {
     const r = service(argv);
     // bootout of an agent that is not loaded is the usual first install, not a failure.
-    if (r.exitCode !== 0 && argv[1] !== 'bootout') { fail('--install', `\`${argv.join(' ')}\` failed: ${(r.stderr || r.stdout).trim() || `exit ${r.exitCode}`}`); return; }
+    if (r.exitCode !== 0 && argv[1] !== 'bootout') { fail(ctx, '--install', `\`${argv.join(' ')}\` failed: ${(r.stderr || r.stdout).trim() || `exit ${r.exitCode}`}`); return; }
   }
 
   const user = env.USER ?? userInfo().username;
@@ -94,14 +94,14 @@ export function uninstallUnit(ctx: CommandContext): void {
   const found = unitPlanOf(ctx, '--uninstall');
   if (!found) return;
   const {plan} = found;
-  if (plan.kind !== 'systemd' && plan.kind !== 'launchd') { fail('--uninstall', 'a container is not installed as a service: stop it with `docker rm -f forger-supervisor`'); return; }
+  if (plan.kind !== 'systemd' && plan.kind !== 'launchd') { fail(ctx, '--uninstall', 'a container is not installed as a service: stop it with `docker rm -f forger-supervisor`'); return; }
   const home = ctx.deps.home ?? homedir();
   const service = ctx.deps.service ?? realService;
   const unitPath = join(home, unitFile(plan.kind)!);
   const envPath = join(home, ENVIRONMENT_FILE_PATH);
   const stop = plan.kind === 'systemd' ? ['systemctl', '--user', 'disable', '--now', UNIT_NAME] : ['launchctl', 'bootout', `gui/${uid()}/${LAUNCHD_LABEL}`];
   const r = service(stop);
-  if (r.exitCode !== 0 && existsSync(unitPath)) { fail('--uninstall', `\`${stop.join(' ')}\` failed: ${(r.stderr || r.stdout).trim() || `exit ${r.exitCode}`}`); return; }
+  if (r.exitCode !== 0 && existsSync(unitPath)) { fail(ctx, '--uninstall', `\`${stop.join(' ')}\` failed: ${(r.stderr || r.stdout).trim() || `exit ${r.exitCode}`}`); return; }
   const removed = [unitPath, envPath].filter(p => existsSync(p));
   for (const p of removed) rmSync(p, {force: true});
   if (plan.kind === 'systemd') service(['systemctl', '--user', 'daemon-reload']);

@@ -6,9 +6,8 @@
 
 import type {AppServer, ElementFit, PageModel, Screenshotter, ShotRequest} from '../ports';
 import {planCaptures, type Capture} from './plan';
+import {TEXT_SCALES} from './text-scales';
 import {UiConfigError, type UiConfig} from './ui-config';
-
-const TEXT_SCALES: readonly number[] = [1, 2];
 
 export interface FitRow {
   viewport: string;

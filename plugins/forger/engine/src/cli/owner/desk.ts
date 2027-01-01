@@ -46,12 +46,12 @@ export const desk: Command = {
                    (exit 1 when a worker runs the command)`,
   run(ctx) {
     if (workerIdentity(ctx.deps.env ?? process.env)) {
-      console.error("desk: the desk is the owner's; a worker never reads it to answer it");
-      process.exitCode = 1;
+      ctx.err("desk: the desk is the owner's; a worker never reads it to answer it");
+      ctx.setExitCode(1);
       return;
     }
     const links = evidenceLinks(ctx);
     const items = deskOrder([...deskWaiting(ctx, links), ...baselines(ctx.projectRoot), ...untriaged(ctx, links)]);
-    console.log(ctx.values.json ? JSON.stringify({items}) : formatDesk(items));
+    ctx.out(ctx.values.json ? JSON.stringify({items}) : formatDesk(items));
   },
 };

@@ -32,8 +32,8 @@ export const worktree: Command = {
     const {values} = ctx;
     const o = options(values.ticket as string | undefined, ctx);
     const r = values.remove ? removeWorktree(runner(ctx), o) : createWorktree(runner(ctx), o);
-    if (!r.ok) process.exitCode = 1;
-    console.log(values.json ? JSON.stringify(r) : r.ok ? r.path : `worktree: ${r.error}`);
+    if (!r.ok) ctx.setExitCode(1);
+    ctx.out(values.json ? JSON.stringify(r) : r.ok ? r.path : `worktree: ${r.error}`);
   },
 };
 
@@ -48,14 +48,14 @@ export const rebase: Command = {
                    carries next: the git push --force-with-lease to run`,
   run(ctx) {
     const r = rebaseOnBase(runner(ctx), options(ctx.values.ticket as string | undefined, ctx));
-    if (r.status !== 'clean') process.exitCode = 1;
+    if (r.status !== 'clean') ctx.setExitCode(1);
     const text =
       r.status === 'clean'
         ? `${r.branch} is on ${r.onto}${r.next ? `\nnext: ${r.next}` : ''}`
         : r.status === 'conflict'
           ? `${r.branch} conflicts with ${r.onto}: ${r.files.join(', ')}`
           : `rebase: ${r.error}`;
-    console.log(ctx.values.json ? JSON.stringify(r) : text);
+    ctx.out(ctx.values.json ? JSON.stringify(r) : text);
   },
 };
 
@@ -80,6 +80,6 @@ export const gc: Command = {
     const pluginEntries = dropGoneForgerEntries(ctx.deps.home ?? homedir());
     const entries = pluginEntries > 0 ? `removed ${pluginEntries} plugin record ${pluginEntries === 1 ? 'entry' : 'entries'} for folders that are gone` : '';
     const text = renderGc(report);
-    console.log(ctx.values.json ? JSON.stringify({...report, pluginEntries, verifySweepAlsoRuns: ['run start', 'supervise tick, at most hourly']}) : entries ? [text === 'nothing to remove' ? '' : text, entries].filter(Boolean).join('\n') : text);
+    ctx.out(ctx.values.json ? JSON.stringify({...report, pluginEntries, verifySweepAlsoRuns: ['run start', 'supervise tick, at most hourly']}) : entries ? [text === 'nothing to remove' ? '' : text, entries].filter(Boolean).join('\n') : text);
   },
 };

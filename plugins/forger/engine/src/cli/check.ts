@@ -18,7 +18,7 @@ import {
   runCommandsCheck,
   runModelsCheck,
   runHooksCheck,
-  runBudgetsCheck,
+  runBudgetsReport,
   runDeliveryCheckOutput,
   classifyGaps,
   runJourneysCheck,
@@ -41,19 +41,18 @@ import {
   runUiCheck,
   updateCoverageBaseline,
 } from '../checks';
-import {checkContract, ownerTokenWarning, contractItems, formatContract, resolveSandboxImage, playwrightAuditor, playwrightScreenshotter, shellAppServer} from '../adapters';
+import {checkContract, ownerTokenWarning, contractItems, formatContract, resolveSandboxImage} from '../adapters';
 import {existsSync, readFileSync} from 'fs';
 import {resolve} from 'path';
 
 import {jiraSettingsOf, loadConfig} from '../config';
 import {checkSequencing} from '../backlog';
-import {WORKER_ITERATION_VAR, WORKER_ROLE_VAR, WORKER_TICKET_VAR, checkTicketText, criterionOptions, hasNotSplit, placementProblems, reachFindings, repoTree, sizeProblems, draftAcceptanceRule, openTickets} from '../loop';
+import {WORKER_ITERATION_VAR, WORKER_ROLE_VAR, WORKER_TICKET_VAR, checkTicketText, criterionOptions, hasNotSplit, placementProblems, reachFindings, repoTree, sizeProblems, draftAcceptanceRule, openTickets, loopRootOf} from '../loop';
 import {placementContext} from './placement-context';
 import type {CommandRunner, Harness, Tracker} from '../ports';
 import {UiInfrastructureError} from '../ports';
 import {harnessOfRoot} from './harness-of';
 import {commandFilePaths} from '../packs';
-import {loopRootOf, realHookIo} from './hook';
 import {formatTrackerLines, trackerLines} from '../tracker';
 import type {Command} from './command';
 import {specProvider} from './spec-provider';
@@ -65,7 +64,7 @@ function checkWorker(env: Record<string, string | undefined>): {ticket: string; 
   return ticket ? {ticket, iteration: Number.isInteger(n) && n >= 0 ? n : 0} : null;
 }
 
-const SINGLE = {hooks: (root: string) => runHooksCheck(root, harnessOfRoot(root)), docs: (root: string, run: CommandRunner, tracker: () => Tracker, help: Record<string, string>) => runDocsCheck(root, run, undefined, ticketLookup(tracker()), help), arch: runArchCheck, decisions: runDecisionsCheck, guards: (root: string, run: CommandRunner, tracker: () => Tracker) => runGuardsCheck(root, run, tracker()), budgets: (root: string, run: CommandRunner) => runBudgetsCheck(root, run).findings, tests: runTestsCheck, coverage: runCoverageCheck, ui: runUiCheck};
+const SINGLE = {hooks: (root: string) => runHooksCheck(root, harnessOfRoot(root)), docs: (root: string, run: CommandRunner, tracker: () => Tracker, help: Record<string, string>) => runDocsCheck(root, run, undefined, ticketLookup(tracker()), help), arch: runArchCheck, decisions: runDecisionsCheck, guards: (root: string, run: CommandRunner, tracker: () => Tracker) => runGuardsCheck(root, run, tracker()), tests: runTestsCheck, coverage: runCoverageCheck, ui: runUiCheck};
 
 function commandPathsOf(pluginRoot: string, harness: Harness | undefined): string[] {
   return harness ? commandFilePaths(pluginRoot, harness) : [];
@@ -88,13 +87,13 @@ export const check: Command = {
   check safety [--json] Fail on an added secret or a stored-shape change with no test; a lockfile change with no reason warns on stderr, and fails when .forger/safety.json sets "lockfile_change": "fail"
   check delivery [--json] Validate .forger/deliver.json (check required, commands non-empty, timeouts positive); runs none of the commands; the pack's placeholder check is not configured: a gap, not a pass (with --json on stderr)
   check journeys [--json] [--update [--slower]] Start the app, run each journey in .forger/journeys.json and fail on one that exits non-zero or is slower than its record in .forger/journeys-baseline.json by more than time_tolerance; no journey named, or none recorded, is a gap; --json adds each journey's seconds; --update records new and faster times and refuses a slower one unless --slower
-  check budgets [--json] [--update] Run each command in .forger/budgets.json and fail on a number worse than its recorded one, an output that is not a number or a failing command; a budget with no record is a gap; --update records new and better numbers and refuses a worse one
+  check budgets [--json] [--update] Run each command in .forger/budgets.json and fail on a number worse than its recorded one, an output that is not a number or a failing command; a budget with "members" is a set, one number per member and a total, and a member with no measurement fails; a budget with no record is a gap; --update records new and better numbers, refuses a worse one and drops a member no longer listed; --json adds each number
   check tests [--json] Fail on a fix with no test, or a unit test that imports a network or process module
   check coverage [--json] [--update] Fail when line or function coverage drops below the baseline, or a file misses the coverage_floor of .forger/testing.json; excluded files are listed on stderr; --update raises the baseline
   check coverage --uncovered PATH  Print the uncovered lines plus the functions never called over the files under PATH
   check coverage --files           List each file below full coverage with its line and function counts
   check ui [--json] Fail when a branch changes UI files and updates no screenshot under docs/screenshots/, or a UI file holds a raw colour literal
-  check ui --states [--json] Serve the app, load every named state at every viewport and theme, and fail on a state assertion in ui.json (console errors, not_blank, in_viewport, visible, hidden, colour); exit 2 when Playwright or the app is unavailable
+  check ui --states [--json] Serve the app, load every named state at every viewport and theme, and fail on a state assertion in ui.json (console errors, not_blank, in_viewport, visible, hidden, colour, fits); exit 2 when Playwright or the app is unavailable
   check a11y [--json] Serve the app and fail on serious or critical axe violations on every route, viewport and theme (exit 2 when Playwright, axe-core or the app is unavailable)
   check spec [--json] Fail when a requirement the issue names is unsatisfied or a MUST regresses; the slcr binary is the provider; none is a gap, not a pass
   check drafts FILE [--json] Fail when a draft under "## Drafted tickets" of FILE lacks a part, names no existing phase, is blocked by what is not a draft in the file or has a criterion check ticket would refuse
@@ -109,50 +108,52 @@ export const check: Command = {
     const {values, positionals, projectRoot, pluginRoot} = ctx;
     if (positionals[1] === 'ui' && values.states) {
       try {
-        const findings = await runStatesCheck(loadUiConfig(projectRoot), shellAppServer(projectRoot), playwrightScreenshotter(projectRoot));
-        console.log(values.json ? JSON.stringify(findings) : formatViolations(findings, 'ui states'));
-        if (findings.length > 0) process.exitCode = 1;
+        const findings = await runStatesCheck(loadUiConfig(projectRoot), ctx.adapters.shellAppServer(projectRoot), ctx.adapters.playwrightScreenshotter(projectRoot));
+        ctx.out(values.json ? JSON.stringify(findings) : formatViolations(findings, 'ui states'));
+        if (findings.length > 0) ctx.setExitCode(1);
       } catch (e) {
-        console.error(values.json ? JSON.stringify({ok: false, infrastructure: e instanceof UiInfrastructureError, error: (e as Error).message}) : (e as Error).message);
-        process.exitCode = e instanceof UiInfrastructureError ? 2 : 1;
+        ctx.err(values.json ? JSON.stringify({ok: false, infrastructure: e instanceof UiInfrastructureError, error: (e as Error).message}) : (e as Error).message);
+        ctx.setExitCode(e instanceof UiInfrastructureError ? 2 : 1);
       }
       return;
     }
     if (positionals[1] === 'tracker') {
-      const lines = trackerLines(jiraSettingsOf(loadConfig(projectRoot)), process.env, ctx.capture());
-      console.log(values.json ? JSON.stringify({ok: lines.every(l => l.ok), lines}) : formatTrackerLines(lines));
-      if (!lines.every(l => l.ok)) process.exitCode = 1;
+      const lines = trackerLines(jiraSettingsOf(loadConfig(projectRoot)), ctx.deps.env ?? process.env, ctx.capture());
+      ctx.out(values.json ? JSON.stringify({ok: lines.every(l => l.ok), lines}) : formatTrackerLines(lines));
+      if (!lines.every(l => l.ok)) ctx.setExitCode(1);
       return;
     }
     if (positionals[1] === 'a11y') {
       try {
-        const findings = await runA11y(loadUiConfig(projectRoot), shellAppServer(projectRoot), playwrightAuditor(projectRoot));
-        console.log(values.json ? JSON.stringify(findings) : formatViolations(findings, 'a11y'));
-        if (findings.length > 0) process.exitCode = 1;
+        const {findings, warnings} = await runA11y(loadUiConfig(projectRoot), ctx.adapters.shellAppServer(projectRoot), ctx.adapters.playwrightAuditor(projectRoot));
+        // On stderr, so --json stays the list of findings.
+        for (const w of applyWaivers(warnings, loadWaivers(projectRoot)).violations) ctx.err(`warning ${w.file}:${w.line}: ${w.opinion}: ${w.rule}: ${w.detail}`);
+        ctx.out(values.json ? JSON.stringify(findings) : formatViolations(findings, 'a11y'));
+        if (findings.length > 0) ctx.setExitCode(1);
       } catch (e) {
-        console.error(values.json ? JSON.stringify({ok: false, infrastructure: e instanceof UiInfrastructureError, error: (e as Error).message}) : (e as Error).message);
-        process.exitCode = e instanceof UiInfrastructureError ? 2 : 1;
+        ctx.err(values.json ? JSON.stringify({ok: false, infrastructure: e instanceof UiInfrastructureError, error: (e as Error).message}) : (e as Error).message);
+        ctx.setExitCode(e instanceof UiInfrastructureError ? 2 : 1);
       }
       return;
     }
     if (positionals[1] === undefined) {
       try {
-        const report = await runChecks(projectRoot, pluginRoot, ctx.run(), specProvider(ctx), harnessOfRoot(projectRoot), ctx.tracker(), {server: shellAppServer(projectRoot), auditor: playwrightAuditor(projectRoot)}, ctx.commandHelp());
-        console.log(values.json ? JSON.stringify(report) : values.summary ? formatSummary(report) : formatCheckReport(report));
-        if (!report.ok) process.exitCode = 1;
-        const warning = appendCheckRecords(report, checkWorker(process.env), loopRootOf(realHookIo, projectRoot, projectRoot), loadConfig(projectRoot).paths.checks);
-        if (warning) console.error(warning);
+        const report = await runChecks(projectRoot, pluginRoot, ctx.run(), specProvider(ctx), harnessOfRoot(projectRoot), ctx.tracker(), {server: ctx.adapters.shellAppServer(projectRoot), auditor: ctx.adapters.playwrightAuditor(projectRoot)}, ctx.commandHelp());
+        ctx.out(values.json ? JSON.stringify(report) : values.summary ? formatSummary(report) : formatCheckReport(report));
+        if (!report.ok) ctx.setExitCode(1);
+        const warning = appendCheckRecords(report, checkWorker(ctx.deps.env ?? process.env), loopRootOf(ctx.run(), projectRoot), loadConfig(projectRoot).paths.checks);
+        if (warning) ctx.err(warning);
       } catch (e) {
-        console.error((e as Error).message);
-        process.exitCode = 1;
+        ctx.err((e as Error).message);
+        ctx.setExitCode(1);
       }
       return;
     }
     if (positionals[1] === 'drafts') {
       const file = positionals[2];
       if (!file || !existsSync(resolve(projectRoot, file))) {
-        console.error(file ? `check drafts: no such file: ${file}` : 'check drafts: give the file, as in "check drafts docs/review-code-structure.md"');
-        process.exitCode = 1;
+        ctx.err(file ? `check drafts: no such file: ${file}` : 'check drafts: give the file, as in "check drafts docs/review-code-structure.md"');
+        ctx.setExitCode(1);
         return;
       }
       const doc = parseDrafts(readFileSync(resolve(projectRoot, file), 'utf-8'));
@@ -160,29 +161,29 @@ export const check: Command = {
       try {
         open = doc.carried.length > 0 ? openTickets(ctx.tracker(), doc.carried) : [];
       } catch (e) {
-        console.error(`check drafts: could not read the tickets named as open from the last review: ${(e as Error).message}`);
-        process.exitCode = 1;
+        ctx.err(`check drafts: could not read the tickets named as open from the last review: ${(e as Error).message}`);
+        ctx.setExitCode(1);
         return;
       }
       const problems = draftsProblems(doc, draftAcceptanceRule(criterionOptions(projectRoot, loadConfig(projectRoot))), open);
       const ok = problems.length === 0;
-      console.log(values.json ? JSON.stringify({file, ok, drafts: doc.drafts.map(d => d.title), problems}) : ok ? `${file}: ${doc.drafts.length} draft(s), each can be filed` : `${file}: ${problems.length} problem(s)\n${problems.map(p => `- ${p}`).join('\n')}`);
-      if (!ok) process.exitCode = 1;
+      ctx.out(values.json ? JSON.stringify({file, ok, drafts: doc.drafts.map(d => d.title), problems}) : ok ? `${file}: ${doc.drafts.length} draft(s), each can be filed` : `${file}: ${problems.length} problem(s)\n${problems.map(p => `- ${p}`).join('\n')}`);
+      if (!ok) ctx.setExitCode(1);
       return;
     }
     if (positionals[1] === 'ticket') {
       const n = Number(positionals[2]);
       if (!Number.isInteger(n) || n <= 0) {
-        console.error('check ticket: give the issue number, as in "check ticket 42"');
-        process.exitCode = 1;
+        ctx.err('check ticket: give the issue number, as in "check ticket 42"');
+        ctx.setExitCode(1);
         return;
       }
       let body: string;
       try {
         body = ctx.tracker().text(n);
       } catch (e) {
-        console.error(`check ticket: could not read issue #${n}: ${(e as Error).message}`);
-        process.exitCode = 1;
+        ctx.err(`check ticket: could not read issue #${n}: ${(e as Error).message}`);
+        ctx.setExitCode(1);
         return;
       }
       const config = loadConfig(projectRoot);
@@ -216,39 +217,39 @@ export const check: Command = {
       result.problems.push(...reach.problems);
       result.warnings.push(...reach.warnings);
       result.ok = result.problems.length === 0;
-      console.log(
+      ctx.out(
         values.json
           ? JSON.stringify({issue: n, ok: result.ok, problems: result.problems, warnings: result.warnings, criteria: result.criteria})
           : (result.ok ? `#${n}: every acceptance criterion can be checked` : `#${n}: ${result.problems.length} problem(s)\n${result.problems.map(p => `- ${p}`).join('\n')}`) +
             result.warnings.map(w => `\nwarning: ${w}`).join('')
       );
-      if (!result.ok) process.exitCode = 1;
+      if (!result.ok) ctx.setExitCode(1);
       return;
     }
     if (positionals[1] === 'sandbox') {
       const config = loadConfig(projectRoot);
       if (config.sandbox !== 'docker') {
-        console.log(values.json ? JSON.stringify({sandbox: config.sandbox, ok: true, items: []}) : `sandbox ${config.sandbox}: nothing to check`);
+        ctx.out(values.json ? JSON.stringify({sandbox: config.sandbox, ok: true, items: []}) : `sandbox ${config.sandbox}: nothing to check`);
         return;
       }
       const run = ctx.capture();
       const found = resolveSandboxImage(run, projectRoot, config.sandbox_image, run('git remote get-url origin').stdout.trim());
       if ('error' in found) {
-        console.error(values.json ? JSON.stringify({sandbox: 'docker', ok: false, error: found.error}) : found.error);
-        process.exitCode = 1;
+        ctx.err(values.json ? JSON.stringify({sandbox: 'docker', ok: false, error: found.error}) : found.error);
+        ctx.setExitCode(1);
         return;
       }
       const results = checkContract(run, found.image, contractItems(config.harness));
       const ok = results.every(r => r.ok);
-      const warning = ownerTokenWarning(config.credentials.github, process.env);
-      console.log(values.json ? JSON.stringify({sandbox: 'docker', image: found.image, ok, items: results, warnings: warning ? [warning] : []}) : [...formatContract(found.image, results), ...(warning ? [`warning: ${warning}`] : [])].join('\n'));
-      if (!ok) process.exitCode = 1;
+      const warning = ownerTokenWarning(config.credentials.github, ctx.deps.env ?? process.env);
+      ctx.out(values.json ? JSON.stringify({sandbox: 'docker', image: found.image, ok, items: results, warnings: warning ? [warning] : []}) : [...formatContract(found.image, results), ...(warning ? [`warning: ${warning}`] : [])].join('\n'));
+      if (!ok) ctx.setExitCode(1);
       return;
     }
     if (positionals[1] === 'spec') {
       const {findings, gaps, summary} = runSpecDecision(ctx.run(), specProvider(ctx), ctx.tracker());
-      console.log(values.json ? JSON.stringify({findings, gaps, summary}) : formatViolations(findings, 'spec') + gaps.map(g => `\ngap (${g.modality}): ${g.opinion}: ${g.detail}`).join(''));
-      if (findings.length > 0 || gaps.some(g => g.modality === 'MUST')) process.exitCode = 1;
+      ctx.out(values.json ? JSON.stringify({findings, gaps, summary}) : formatViolations(findings, 'spec') + gaps.map(g => `\ngap (${g.modality}): ${g.opinion}: ${g.detail}`).join(''));
+      if (findings.length > 0 || gaps.some(g => g.modality === 'MUST')) ctx.setExitCode(1);
       return;
     }
     if (positionals[1] === 'structure') {
@@ -257,21 +258,21 @@ export const check: Command = {
         if (values.baseline || values.update) {
           const n = values.baseline ? writeStructureBaseline(projectRoot, run) : updateStructureBaseline(projectRoot, run);
           const out = values.baseline ? {baseline: 'written', entries: n} : {baseline: 'updated', removed: n};
-          console.log(values.json ? JSON.stringify(out) : values.baseline ? `structure baseline: ${n} entries recorded` : `structure baseline: ${n} entries removed`);
+          ctx.out(values.json ? JSON.stringify(out) : values.baseline ? `structure baseline: ${n} entries recorded` : `structure baseline: ${n} entries removed`);
           return;
         }
-        const {findings, warnings} = runStructureCheck(projectRoot, run, ctx.tracker(), {inRun: process.env[WORKER_ROLE_VAR] === 'worker'});
+        const {findings, warnings} = runStructureCheck(projectRoot, run, ctx.tracker(), {inRun: (ctx.deps.env ?? process.env)[WORKER_ROLE_VAR] === 'worker'});
         const open = applyWaivers(findings, loadWaivers(projectRoot)).violations;
         const shape = (f: {file: string; line: number; rule: string; detail: string}) => ({rule: f.rule, path: f.file, line: f.line, message: f.detail});
-        if (values.json) console.log(JSON.stringify({findings: open.map(shape), warnings: warnings.map(w => ({...shape(w), lines: w.lines, marked: w.marked}))}));
+        if (values.json) ctx.out(JSON.stringify({findings: open.map(shape), warnings: warnings.map(w => ({...shape(w), lines: w.lines, marked: w.marked}))}));
         else {
-          console.log(formatViolations(open, 'structure'));
-          for (const w of warnings) console.error(`${w.marked ? 'marked' : 'warning'}: ${w.file}:${w.line}: ${w.rule}: ${w.detail}`);
+          ctx.out(formatViolations(open, 'structure'));
+          for (const w of warnings) ctx.err(`${w.marked ? 'marked' : 'warning'}: ${w.file}:${w.line}: ${w.rule}: ${w.detail}`);
         }
-        if (open.length > 0) process.exitCode = 1;
+        if (open.length > 0) ctx.setExitCode(1);
       } catch (e) {
-        console.error((e as Error).message);
-        process.exitCode = 1;
+        ctx.err((e as Error).message);
+        ctx.setExitCode(1);
       }
       return;
     }
@@ -281,7 +282,7 @@ export const check: Command = {
         if (values.baseline || values.update) {
           const n = values.baseline ? writeCiBaseline(projectRoot, run) : updateCiBaseline(projectRoot, run);
           const out = values.baseline ? {baseline: 'written', entries: n} : {baseline: 'updated', removed: n};
-          console.log(values.json ? JSON.stringify(out) : values.baseline ? `ci baseline: ${n} entries recorded` : `ci baseline: ${n} entries removed`);
+          ctx.out(values.json ? JSON.stringify(out) : values.baseline ? `ci baseline: ${n} entries recorded` : `ci baseline: ${n} entries removed`);
           return;
         }
         const {findings, warnings, gaps} = runCiCheck(projectRoot, run, ctx.tracker());
@@ -289,30 +290,30 @@ export const check: Command = {
         const {violations} = applyWaivers(findings, waivers);
         const soft = applyWaivers(warnings, waivers).violations;
         const open = classifyGaps(gaps, waivers).filter(g => !g.waiver);
-        if (values.json) console.log(JSON.stringify({findings: violations, warnings: soft, gaps: open}));
+        if (values.json) ctx.out(JSON.stringify({findings: violations, warnings: soft, gaps: open}));
         else {
-          console.log([formatViolations(violations, 'ci'), ...open.map(g => `gap (${g.severity}) ${g.file}: ${g.opinion}: ${g.detail}`)].join('\n'));
-          for (const w of soft) console.error(`warning: ${w.file}:${w.line}: ${w.opinion}: ${w.detail}`);
+          ctx.out([formatViolations(violations, 'ci'), ...open.map(g => `gap (${g.severity}) ${g.file}: ${g.opinion}: ${g.detail}`)].join('\n'));
+          for (const w of soft) ctx.err(`warning: ${w.file}:${w.line}: ${w.opinion}: ${w.detail}`);
         }
-        if (violations.length > 0) process.exitCode = 1;
+        if (violations.length > 0) ctx.setExitCode(1);
       } catch (e) {
-        console.error((e as Error).message);
-        process.exitCode = 1;
+        ctx.err((e as Error).message);
+        ctx.setExitCode(1);
       }
       return;
     }
-    if (!(positionals[1] in SINGLE) && !['commands', 'models', 'delivery', 'safety', 'journeys'].includes(positionals[1])) {
-      console.error('Usage: check [--json | --summary] | check drafts|docs|arch|structure|ci|decisions|guards|hooks|commands|models|safety|delivery|journeys|budgets|tests|coverage|ui|spec|a11y|sandbox [--json] | check coverage --update');
-      process.exitCode = 1;
+    if (!(positionals[1] in SINGLE) && !['commands', 'models', 'delivery', 'safety', 'journeys', 'budgets'].includes(positionals[1])) {
+      ctx.err('Usage: check [--json | --summary] | check drafts|docs|arch|structure|ci|decisions|guards|hooks|commands|models|safety|delivery|journeys|budgets|tests|coverage|ui|spec|a11y|sandbox [--json] | check coverage --update');
+      ctx.setExitCode(1);
       return;
     }
     if (positionals[1] === 'coverage' && (values.uncovered !== undefined || values.files)) {
       try {
         const out = coverageGaps(projectRoot, values.uncovered ?? null);
-        if (out !== '') console.log(out);
+        if (out !== '') ctx.out(out);
       } catch (e) {
-        console.error((e as Error).message);
-        process.exitCode = 1;
+        ctx.err((e as Error).message);
+        ctx.setExitCode(1);
       }
       return;
     }
@@ -321,10 +322,10 @@ export const check: Command = {
         const next = updateCoverageBaseline(projectRoot);
         const pct = (bp: number | null) => (bp === null ? null : bp / 100);
         const out = {updated: next !== null, line_coverage: pct(next?.lines ?? null), function_coverage: pct(next?.functions ?? null)};
-        console.log(values.json ? JSON.stringify(out) : next === null ? 'coverage baseline: unchanged' : `coverage baseline: raised to ${(next.lines / 100).toFixed(2)}% of lines${next.functions === null ? '' : `, ${(next.functions / 100).toFixed(2)}% of functions`}`);
+        ctx.out(values.json ? JSON.stringify(out) : next === null ? 'coverage baseline: unchanged' : `coverage baseline: raised to ${(next.lines / 100).toFixed(2)}% of lines${next.functions === null ? '' : `, ${(next.functions / 100).toFixed(2)}% of functions`}`);
       } catch (e) {
-        console.error((e as Error).message);
-        process.exitCode = 1;
+        ctx.err((e as Error).message);
+        ctx.setExitCode(1);
       }
       return;
     }
@@ -336,31 +337,46 @@ export const check: Command = {
           const update = updateJourneyTimes(projectRoot, run, values.slower === true);
           const violations = applyWaivers(update.findings, waivers).violations;
           const lines = [...update.moved.map(n => `journey "${n}": recorded ${update.times[n]}s${update.loosened.includes(n) ? ' (loosened with --slower: the record is now slower)' : ''}`), ...update.refused, ...(violations.length > 0 ? [formatViolations(violations, 'journeys')] : []), ...(update.moved.length + update.refused.length + violations.length === 0 ? ['journeys baseline: unchanged'] : [])];
-          console.log(values.json ? JSON.stringify({moved: update.moved, refused: update.refused, loosened: update.loosened, times: update.times, findings: violations}) : lines.join('\n'));
-          if (update.refused.length > 0 || violations.length > 0) process.exitCode = 1;
+          ctx.out(values.json ? JSON.stringify({moved: update.moved, refused: update.refused, loosened: update.loosened, times: update.times, findings: violations}) : lines.join('\n'));
+          if (update.refused.length > 0 || violations.length > 0) ctx.setExitCode(1);
           return;
         }
         const {findings, gaps, timings} = runJourneysCheck(projectRoot, run);
         const {violations} = applyWaivers(findings, waivers);
         const open = classifyGaps(gaps, waivers).filter(g => !g.waiver);
         const lines = open.map(g => `gap (${g.severity}) ${g.file}: ${g.opinion}: ${g.detail}`);
-        if (values.json) console.log(JSON.stringify({findings: violations, gaps: open, journeys: timings}));
-        else console.log([formatViolations(violations, 'journeys'), ...timings.map(t => `journey "${t.name}": ${t.seconds === null ? 'failed' : `${t.seconds}s`}`), ...lines].join('\n'));
-        if (violations.length > 0) process.exitCode = 1;
+        if (values.json) ctx.out(JSON.stringify({findings: violations, gaps: open, journeys: timings}));
+        else ctx.out([formatViolations(violations, 'journeys'), ...timings.map(t => `journey "${t.name}": ${t.seconds === null ? 'failed' : `${t.seconds}s`}`), ...lines].join('\n'));
+        if (violations.length > 0) ctx.setExitCode(1);
       } catch (e) {
-        console.error((e as Error).message);
-        process.exitCode = 1;
+        ctx.err((e as Error).message);
+        ctx.setExitCode(1);
       }
       return;
     }
     if (positionals[1] === 'budgets' && values.update) {
       try {
         const update = updateBudgetsBaseline(projectRoot, ctx.run());
-        console.log(values.json ? JSON.stringify(update) : [...update.moved.map(n => `budget "${n}": recorded ${update.baseline[n]}`), ...update.refused, ...(update.moved.length + update.refused.length === 0 ? ['budgets baseline: unchanged'] : [])].join('\n'));
-        if (update.refused.length > 0) process.exitCode = 1;
+        ctx.out(values.json ? JSON.stringify(update) : [...update.moved.map(n => `budget "${n}": recorded ${update.baseline[n]}`), ...update.removed.map(n => `budget "${n}": removed, its member is no longer listed`), ...update.refused, ...(update.moved.length + update.removed.length + update.refused.length === 0 ? ['budgets baseline: unchanged'] : [])].join('\n'));
+        if (update.refused.length > 0) ctx.setExitCode(1);
       } catch (e) {
-        console.error((e as Error).message);
-        process.exitCode = 1;
+        ctx.err((e as Error).message);
+        ctx.setExitCode(1);
+      }
+      return;
+    }
+    if (positionals[1] === 'budgets') {
+      try {
+        const {findings, gaps, budgets} = runBudgetsReport(projectRoot, ctx.run());
+        const waivers = loadWaivers(projectRoot);
+        const {violations} = applyWaivers(findings, waivers);
+        const open = classifyGaps(gaps, waivers).filter(g => !g.waiver);
+        const lines = open.map(g => `gap (${g.severity}) ${g.file}: ${g.opinion}: ${g.detail}`);
+        ctx.out(values.json ? JSON.stringify({findings: violations, gaps: open, budgets}) : [formatViolations(violations, 'budgets'), ...lines].join('\n'));
+        if (violations.length > 0) ctx.setExitCode(1);
+      } catch (e) {
+        ctx.err((e as Error).message);
+        ctx.setExitCode(1);
       }
       return;
     }
@@ -373,13 +389,13 @@ export const check: Command = {
         const lines = open.map(g => `gap (${g.severity}) ${g.file}: ${g.opinion}: ${g.detail}`);
         // --json stays the findings array every single check prints; the gap goes beside it.
         if (values.json) {
-          console.log(JSON.stringify(violations));
-          for (const l of lines) console.error(l);
-        } else console.log(lines.length > 0 ? lines.join('\n') : formatViolations(violations, 'delivery'));
-        if (violations.length > 0) process.exitCode = 1;
+          ctx.out(JSON.stringify(violations));
+          for (const l of lines) ctx.err(l);
+        } else ctx.out(lines.length > 0 ? lines.join('\n') : formatViolations(violations, 'delivery'));
+        if (violations.length > 0) ctx.setExitCode(1);
       } catch (e) {
-        console.error((e as Error).message);
-        process.exitCode = 1;
+        ctx.err((e as Error).message);
+        ctx.setExitCode(1);
       }
       return;
     }
@@ -388,12 +404,12 @@ export const check: Command = {
         const {findings, warnings} = runSafetyCheckOutput(projectRoot, ctx.run(), ctx.tracker());
         const waivers = loadWaivers(projectRoot);
         const {violations} = applyWaivers(findings, waivers);
-        console.log(values.json ? JSON.stringify(violations) : formatViolations(violations, 'safety'));
-        for (const w of applyWaivers(warnings, waivers).violations) console.error(`warning: ${w.file}:${w.line}: ${w.opinion}: ${w.rule}: ${w.detail}`);
-        if (violations.length > 0) process.exitCode = 1;
+        ctx.out(values.json ? JSON.stringify(violations) : formatViolations(violations, 'safety'));
+        for (const w of applyWaivers(warnings, waivers).violations) ctx.err(`warning: ${w.file}:${w.line}: ${w.opinion}: ${w.rule}: ${w.detail}`);
+        if (violations.length > 0) ctx.setExitCode(1);
       } catch (e) {
-        console.error((e as Error).message);
-        process.exitCode = 1;
+        ctx.err((e as Error).message);
+        ctx.setExitCode(1);
       }
       return;
     }
@@ -403,17 +419,17 @@ export const check: Command = {
       const found = positionals[1] === 'models' ? runModelsCheck(loadConfig(projectRoot), harnessOfRoot(projectRoot)) : positionals[1] === 'commands' ? runCommandsCheck(projectRoot, commandPathsOf(pluginRoot, harnessOfRoot(projectRoot)), run) : SINGLE[positionals[1] as keyof typeof SINGLE](projectRoot, run, () => ctx.tracker(), ctx.commandHelp());
       violations = applyWaivers(found, loadWaivers(projectRoot)).violations;
     } catch (e) {
-      console.error((e as Error).message);
-      process.exitCode = 1;
+      ctx.err((e as Error).message);
+      ctx.setExitCode(1);
       return;
     }
-    console.log(values.json ? JSON.stringify(violations) : formatViolations(violations, positionals[1]));
+    ctx.out(values.json ? JSON.stringify(violations) : formatViolations(violations, positionals[1]));
     if (positionals[1] === 'coverage') {
-      for (const e of coverageExclusions(projectRoot)) console.error(`excluded from the coverage floor: ${e.path}: ${e.reason}`);
+      for (const e of coverageExclusions(projectRoot)) ctx.err(`excluded from the coverage floor: ${e.path}: ${e.reason}`);
     }
     if (positionals[1] === 'docs') {
-      for (const w of runDocsWarnings(projectRoot, ctx.run())) console.error(`warning: ${w.file}:${w.line}: ${w.rule}: ${w.detail}`);
+      for (const w of runDocsWarnings(projectRoot, ctx.run())) ctx.err(`warning: ${w.file}:${w.line}: ${w.rule}: ${w.detail}`);
     }
-    if (violations.length > 0) process.exitCode = 1;
+    if (violations.length > 0) ctx.setExitCode(1);
   },
 };

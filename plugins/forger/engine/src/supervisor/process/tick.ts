@@ -7,7 +7,7 @@
 import {mergedPrOf, reasonSummary, recommendationFor, recoveryFor, type GreenPr, type TerminalEvent} from '../../loop';
 import {approvalFor, type ApprovalAction, type Authority, type OrientAction} from '../supervisor';
 
-export type ItemKind = 'halt' | 'timeout' | 'start_failed' | 'set_aside' | 'owner_review' | 'needs_info' | 'restart_limit' | 'green_pr' | 'remote_unreachable';
+export type ItemKind = 'halt' | 'timeout' | 'start_failed' | 'set_aside' | 'owner_review' | 'needs_info' | 'restart_limit' | 'green_pr' | 'remote_unreachable' | 'drafts_not_filed';
 
 export interface QueuedItem {
   kind: ItemKind;
@@ -143,6 +143,13 @@ export function waitingItems(issues: ParkedIssue[], prs: ReviewPr[], setAside: R
 /** For a loop whose backlog is a local file: no label parks a ticket there, so the run's own record names them. */
 export function setAsideItems(entries: Array<{ticket: string; reason: string}>): QueuedItem[] {
   return entries.map(e => ({kind: 'set_aside', ticket: e.ticket, text: reasonSummary(e.reason)}));
+}
+
+/** The last review's drafts that did not all become tickets; the next review replaces them. */
+export function unfiledDraftItems(events: TerminalEvent[]): QueuedItem[] {
+  const last = events.findLast(e => e.event === 'structure_review_filed' || e.event === 'structure_tickets_filed');
+  if (!last?.unfiled) return [];
+  return [{kind: 'drafts_not_filed', ticket: last.ticket, text: `${reasonSummary(last.reason ?? '')} - file by hand what is left under "## Drafted tickets" of the review document`}];
 }
 
 interface DoneStep {

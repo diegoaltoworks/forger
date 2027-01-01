@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.8.2
+
+### Added
+
+- #989 feat: a named state fails when its text is cut off or spills out (PR #1009)
+- #991 feat: a project keeps its design direction in one file that each worker reads (PR #1013)
+- #929 feat: a budget can hold one number per member of a set, and a member with no number is a finding (PR #1014)
+
+### Fixed
+
+- #938 feat: verify runs a criterion's forger check itself, on a fetched base (PR #1006)
+- #944 feat: a worker's result is read from its own ticket's branch and pull request (PR #1010)
+- #945 feat: work merge waits for required checks a CI has not posted yet (PR #1011)
+
 ## 0.8.1
 
 ### Added

@@ -1,7 +1,8 @@
 /**
  * Runs one worker process under a hard deadline. The worker is spawned as the
  * leader of its own process group so a timeout can end everything it started:
- * SIGTERM to the group, then SIGKILL to the group after a grace period. A
+ * SIGTERM to the group, then SIGKILL to the group after a grace period, or as
+ * soon as the worker itself has exited. An abort ends it the same way. A
  * grandchild that ignores SIGTERM and holds the output pipes would otherwise
  * keep the run alive indefinitely, so the run resolves on the worker's `exit`,
  * waiting only a short drain for `close`, never on `close` alone.
@@ -104,6 +105,8 @@ export function runSupervised(opts: SupervisedOptions): Promise<SupervisedResult
     const finish = (result: SupervisedResult): void => {
       if (settled) return;
       settled = true;
+      // An abort or a spend stop can arrive after the worker's exit, during the drain.
+      if (stopped()) signalGroup(pid, 'SIGKILL');
       clearInterval(deadline);
       clearTimeout(killTimer);
       opts.abort?.removeEventListener('abort', onAbort);
@@ -111,6 +114,8 @@ export function runSupervised(opts: SupervisedOptions): Promise<SupervisedResult
       child.stderr?.destroy();
       resolve(result);
     };
+
+    const stopped = (): boolean => timedOut || overSpend !== null || Boolean(opts.abort?.aborted);
 
     const kill = (): void => {
       output += `\nforger: grace period of ${Math.round(graceMs / 1000)}s over; ending the worker's process group (SIGKILL)\n`;
@@ -167,9 +172,9 @@ export function runSupervised(opts: SupervisedOptions): Promise<SupervisedResult
     child.on('exit', (code, signal) => {
       clearInterval(deadline);
       clearTimeout(killTimer);
-      // The leader is gone; anything left in its group after a timeout is a
-      // straggler that already ignored SIGTERM.
-      if (timedOut) signalGroup(pid, 'SIGKILL');
+      // The leader is gone; anything left in its group after it was told to stop
+      // is a straggler, and nothing would signal it once this run resolves.
+      if (stopped()) signalGroup(pid, 'SIGKILL');
       const result = (): SupervisedResult => ({
         exitCode: code ?? 1,
         signal: signal ?? null,

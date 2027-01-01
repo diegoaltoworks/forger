@@ -1,6 +1,6 @@
 {
   "name": "@forger/engine",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "Repo-agnostic unattended development loop engine for the forger plugin.",
   "type": "module",
   "private": true,

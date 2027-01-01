@@ -2,7 +2,7 @@ import {realpathSync} from 'fs';
 import {join} from 'path';
 import {randomUUID} from 'crypto';
 
-import {agentFor, execCapture, findHarness, sandboxFor, sandboxSite, slcrProvider} from '../adapters';
+import {findHarness, sandboxSite} from '../adapters';
 import {CONFIG_FILE, detectLayout, publishesVerifyStatus, queueHome, resolveModel, ticketNaming} from '../config';
 import {appendMark, runCommandsFile, shellQuote, issueOfTicket, awaitCleanEngine, engineChangedMessage, engineChanges, eventLine, flakyReason, loopRootOf, otherEngine, otherEngineMessage, otherEngineReason, otherEngineRun, terminalEvent, ticketFlaky, verdictsHome, verifierTier, sandboxCopyCommand, verifyPr, workerIdentity, type Mark, type VerifyResult} from '../loop';
 import type {Sandbox, StatusEvent} from '../ports';
@@ -26,9 +26,9 @@ export function moveWorkerTicket(ctx: CommandContext, event: StatusEvent, pr?: s
   const issue = issueOfTicket(workerIdentity(ctx.deps.env ?? process.env)?.ticket ?? null);
   if (issue === null) return;
   try {
-    for (const line of ctx.tracker().moveStatus(issue, event, pr)) console.error(line);
+    for (const line of ctx.tracker().moveStatus(issue, event, pr)) ctx.err(line);
   } catch (e) {
-    console.error(`${event} move: ${(e as Error).message}`);
+    ctx.err(`${event} move: ${(e as Error).message}`);
   }
 }
 
@@ -42,12 +42,12 @@ export function refuseOtherEngine(ctx: CommandContext, command: 'verify' | 'merg
   try {
     ctx.stateStore.appendEvent(eventLine(terminalEvent('worker_denied', worker?.iteration ?? 0, worker?.ticket ?? null, otherEngineReason(command, found.engine))), new Date());
   } catch (e) {
-    console.error(`${command}: the refusal was not recorded: ${(e as Error).message}`);
+    ctx.err(`${command}: the refusal was not recorded: ${(e as Error).message}`);
   }
-  process.exitCode = 1;
+  ctx.setExitCode(1);
   const reason = otherEngineMessage(command, found, run);
-  if (ctx.values.json) console.log(JSON.stringify({refused: 'other_engine', engine: found.engine, started_by: found.startedBy, run, reason}));
-  else console.error(reason);
+  if (ctx.values.json) ctx.out(JSON.stringify({refused: 'other_engine', engine: found.engine, started_by: found.startedBy, run, reason}));
+  else ctx.err(reason);
   return true;
 }
 
@@ -74,12 +74,12 @@ export async function refuseChangedEngine(ctx: CommandContext, command: 'verify'
   try {
     ctx.stateStore.appendEvent(eventLine(terminalEvent('engine_changed', worker?.iteration ?? 0, worker?.ticket ?? null, `${command}: ${paths.join(', ')}`)), new Date());
   } catch (e) {
-    console.error(`${command}: the refusal was not recorded: ${(e as Error).message}`);
+    ctx.err(`${command}: the refusal was not recorded: ${(e as Error).message}`);
   }
-  process.exitCode = 1;
+  ctx.setExitCode(1);
   const message = engineChangedMessage(command, paths);
-  if (ctx.values.json) console.log(JSON.stringify({refused: 'engine_changed', paths, reason: message}));
-  else console.error(message);
+  if (ctx.values.json) ctx.out(JSON.stringify({refused: 'engine_changed', paths, reason: message}));
+  else ctx.err(message);
   return true;
 }
 
@@ -90,7 +90,7 @@ export function markRun(ctx: CommandContext, mark: Mark): void {
   try {
     appendMark(join(loopRootOf(ctx.run(), ctx.projectRoot), ctx.config.paths.output), worker.iteration, mark);
   } catch (e) {
-    console.error(`${mark.step}: the time was not recorded: ${(e as Error).message}`);
+    ctx.err(`${mark.step}: the time was not recorded: ${(e as Error).message}`);
   }
 }
 
@@ -106,10 +106,10 @@ export function verifyOne(ctx: CommandContext, pr: number): Promise<VerifyResult
   const {config, projectRoot} = ctx;
   const tier = verifierTier(config);
   let made: Sandbox | undefined;
-  const sandbox = () => (made ??= ctx.deps.sandbox ?? sandboxFor(config.sandbox, execCapture(projectRoot), sandboxSite(config, projectRoot, ctx.pluginRoot)));
+  const sandbox = () => (made ??= ctx.deps.sandbox ?? ctx.adapters.sandboxFor(config.sandbox, ctx.adapters.execCapture(projectRoot), sandboxSite(config, projectRoot, ctx.pluginRoot)));
   // A stand-in agent without a stand-in sandbox keeps the copy's commands on the stand-in runner.
   const inCopy = ctx.deps.agent && !ctx.deps.sandbox ? undefined : sandboxCopyCommand(sandbox(), {ref: `pull/${pr}/head`, timeoutMs: config.limits.timeoutMinutes * 60_000, graceMs: config.limits.killGraceSeconds * 1000});
-  return verifyPr(ctx.run(), ctx.deps.agent ?? agentFor(findHarness(config.harness), config.model_prices, sandbox()), {
+  return verifyPr(ctx.run(), ctx.deps.agent ?? ctx.adapters.agentFor(findHarness(config.harness), config.model_prices, sandbox()), {
     pr,
     queue: queueHome(config),
     tracker: ctx.tracker(),
@@ -140,9 +140,9 @@ export function verifyOne(ctx: CommandContext, pr: number): Promise<VerifyResult
     engineScript: join(ctx.pluginRoot, 'bin', 'work.ts'),
     runLogged: `bun ${join(ctx.pluginRoot, 'bin', 'work.ts')} run-logged${runLogFlag(ctx)}`,
     verifyNote: `bun ${join(ctx.pluginRoot, 'bin', 'work.ts')} verify-note`,
-    warn: message => console.error(message),
+    warn: message => ctx.err(message),
     capture: ctx.capture(),
-    specReport: dir => slcrProvider({projectRoot: dir, baseBranch: config.base_branch}).report('head'),
+    specReport: dir => ctx.adapters.slcrProvider({projectRoot: dir, baseBranch: config.base_branch}).report('head'),
   });
 }
 
@@ -172,8 +172,8 @@ export const verify: Command = {
     const {values} = ctx;
     const pr = parseInt((values.pr as string | undefined) ?? '', 10);
     if (Number.isNaN(pr)) {
-      console.error('Usage: verify --pr N [--json] [--timeout S]');
-      process.exitCode = 1;
+      ctx.err('Usage: verify --pr N [--json] [--timeout S]');
+      ctx.setExitCode(1);
       return;
     }
     if (refuseOtherEngine(ctx, 'verify') || (await refuseChangedEngine(ctx, 'verify'))) return;
@@ -183,10 +183,10 @@ export const verify: Command = {
     try {
       const record = await verifyOne(ctx, pr);
       pass = record.decision === 'pass';
-      if (record.decision !== 'pass') process.exitCode = 1;
+      if (record.decision !== 'pass') ctx.setExitCode(1);
       else moveWorkerTicket(ctx, 'review');
-      if (record.status?.error) console.error(`verify: the verdict is recorded but the ${record.status.context} status was not set: ${record.status.error}`);
-      console.log(
+      if (record.status?.error) ctx.err(`verify: the verdict is recorded but the ${record.status.context} status was not set: ${record.status.error}`);
+      ctx.out(
         values.json
           ? JSON.stringify(record)
           : `PR #${record.pr} at ${record.head.slice(0, 7)}: ${record.decision}${record.status && !record.status.error ? ` (${record.status.context}: ${record.status.state})` : ''}\n${record.entries.map(e => {
@@ -195,8 +195,8 @@ export const verify: Command = {
             }).join('\n')}${record.summarised ? `\n  summarised, not read: ${record.summarised.join(', ')}` : ''}`
       );
     } catch (e) {
-      console.error(`verify: ${(e as Error).message}`);
-      process.exitCode = 1;
+      ctx.err(`verify: ${(e as Error).message}`);
+      ctx.setExitCode(1);
     } finally {
       markRun(ctx, {step: 'verify', from, to: Date.now(), pass});
     }

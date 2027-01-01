@@ -4,9 +4,9 @@ import {appendDecision, approvalComment, approvedByOwner, decisionEntry, eventLi
 import {quote} from '../../tracker';
 import type {Command, CommandContext} from '../command';
 
-function refuse(message: string): void {
-  console.error(`send-back: ${message}`);
-  process.exitCode = 1;
+function refuse(ctx: CommandContext, message: string): void {
+  ctx.err(`send-back: ${message}`);
+  ctx.setExitCode(1);
 }
 
 interface PrView {
@@ -49,26 +49,26 @@ export const sendBack: Command = {
     const {values, positionals} = ctx;
     const pr = parseInt((values.pr as string | undefined) ?? '', 10);
     const why = (positionals[1] ?? '').trim();
-    if (Number.isNaN(pr) || why === '') return refuse('usage: send-back --pr N "<why>"');
+    if (Number.isNaN(pr) || why === '') return refuse(ctx, 'usage: send-back --pr N "<why>"');
     const tracker = ctx.tracker();
-    if (tracker.queue !== 'tracker') return refuse('owner-review is a label on a tracker ticket; this backlog is a file');
+    if (tracker.queue !== 'tracker') return refuse(ctx, 'owner-review is a label on a tracker ticket; this backlog is a file');
     const view = viewPr(ctx, pr);
-    if (!view) return refuse(`PR #${pr} cannot be read`);
-    if (view.state !== 'OPEN') return refuse(`PR #${pr} is not open (${view.state.toLowerCase()})`);
+    if (!view) return refuse(ctx, `PR #${pr} cannot be read`);
+    if (view.state !== 'OPEN') return refuse(ctx, `PR #${pr} is not open (${view.state.toLowerCase()})`);
     const ticket = ticketFromBranch(view.headRefName);
     const issue = issueOfTicket(ticket);
-    if (issue === null) return refuse(`the branch "${view.headRefName}" of PR #${pr} names no ticket`);
+    if (issue === null) return refuse(ctx, `the branch "${view.headRefName}" of PR #${pr} names no ticket`);
     const text = tracker.text(issue, {whole: true});
-    if (text.exitCode !== 0) return refuse(`#${issue} cannot be read from the tracker`);
-    if (mergeMode(text.stdout) !== 'owner reviews') return refuse(`#${issue} does not say "owner reviews", so the loop already works on PR #${pr}`);
+    if (text.exitCode !== 0) return refuse(ctx, `#${issue} cannot be read from the tracker`);
+    if (mergeMode(text.stdout) !== 'owner reviews') return refuse(ctx, `#${issue} does not say "owner reviews", so the loop already works on PR #${pr}`);
     const now = new Date();
     // First, so an engine that sees the ticket back in the queue also sees why.
     ctx.stateStore.appendEvent(eventLine(terminalEvent('sent_back', 0, ticket, `PR #${pr}: ${why}`, now, {head: view.headRefOid})), now);
     if (!withdrawApproval(ctx, issue, text.stdout, now)) {
-      return refuse(`could not withdraw the approval on #${issue}; run it again`);
+      return refuse(ctx, `could not withdraw the approval on #${issue}; run it again`);
     }
     if (tracker.apply({kind: 'labels', ticket: issue, add: [], remove: [OWNER_REVIEW_LABEL]}, {whole: true}).exitCode !== 0) {
-      return refuse(`could not remove ${OWNER_REVIEW_LABEL} from #${issue}; run it again`);
+      return refuse(ctx, `could not remove ${OWNER_REVIEW_LABEL} from #${issue}; run it again`);
     }
     const comment = postable(`Sent back by the owner: ${why}`, ctx.projectRoot, homedir());
     const unfinished: string[] = [];
@@ -79,8 +79,8 @@ export const sendBack: Command = {
         unfinished.push(command);
       }
     }
-    for (const command of unfinished) console.error(`send-back: #${issue} is back in the queue, but this failed; run it yourself: ${command}`);
-    if (values.json) console.log(JSON.stringify({pr, ticket, why, unfinished}));
-    else console.log(`PR #${pr} is back with the loop; the next worker on #${issue} is told why.`);
+    for (const command of unfinished) ctx.err(`send-back: #${issue} is back in the queue, but this failed; run it yourself: ${command}`);
+    if (values.json) ctx.out(JSON.stringify({pr, ticket, why, unfinished}));
+    else ctx.out(`PR #${pr} is back with the loop; the next worker on #${issue} is told why.`);
   },
 };

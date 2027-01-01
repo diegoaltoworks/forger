@@ -4,7 +4,7 @@ import {readFileSync} from 'fs';
 import {join} from 'path';
 
 import {mergeConfig} from '../config';
-import {buildPrompt} from './prompt';
+import {buildPrompt, directionSection} from './prompt';
 
 describe('buildPrompt', () => {
   test('the worker prompt says Decisions entries override earlier ticket text', () => {
@@ -103,4 +103,22 @@ test('the deadline section of auto-ticket adds no needs-human when checks are no
   expect(section).toContain('Do not add `needs-human`');
   expect(section).toContain('waiting for verify');
   expect(section).toContain('<process>stop deadline</process>');
+});
+
+test('auto-ticket pushes only after the local gate passes, and one review round in one push', () => {
+  const text = readFileSync(join(import.meta.dir, '../../../commands/auto-ticket.md'), 'utf-8');
+  const section = (/^### 8\. Commit \+ PR\n([\s\S]*?)^### /m.exec(text)?.[1] ?? '').replace(/\s+/g, ' ');
+  expect(section).toContain('Push only after the local gate passes');
+  expect(section).toContain('One review round, one push');
+  expect(section).toContain('Never push one fix at a time');
+});
+
+describe('directionSection', () => {
+  test('names the file and its sections, and is empty without a direction', () => {
+    const out = directionSection({path: 'DESIGN.md', headings: ['Overview', 'Colors']});
+    expect(out).toContain('`DESIGN.md`');
+    expect(out).toContain('Overview, Colors');
+    expect(directionSection({path: 'DESIGN.md', headings: []})).not.toContain('sections');
+    expect(directionSection(null)).toBe('');
+  });
 });

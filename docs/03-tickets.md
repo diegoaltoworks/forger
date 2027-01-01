@@ -210,6 +210,8 @@ chain.
 - One PR per ticket: code, tests and docs together. Squash-merge.
 - Push the branch the moment the gates are green, before anything slow, so work
   cannot be lost to a timeout.
+- Push only when the gates pass, and send the fixes of one review round in one
+  push: each push starts a CI run.
 
 ## The backlog entry
 

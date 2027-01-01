@@ -72,7 +72,7 @@ export const version: Command = {
   help: '  version [--json] Print the engine version and the plugin folder it runs from (also --version, -V)',
   run(ctx) {
     const v = readEngineVersion(ctx.pluginRoot);
-    if (ctx.values.json) console.log(JSON.stringify({version: v, folder: ctx.pluginRoot}));
-    else console.log(`${v ?? 'unknown'}\n${ctx.pluginRoot}`);
+    if (ctx.values.json) ctx.out(JSON.stringify({version: v, folder: ctx.pluginRoot}));
+    else ctx.out(`${v ?? 'unknown'}\n${ctx.pluginRoot}`);
   },
 };

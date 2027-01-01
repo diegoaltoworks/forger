@@ -12,15 +12,15 @@ import {readSupervisor} from './lease';
 const CLAIM_WAIT_MS = 60_000;
 const POLL_MS = 250;
 
-function refuse(reason: string): void {
-  console.error(`supervise --detach: ${reason}`);
-  process.exitCode = 1;
+function refuse(ctx: CommandContext, reason: string): void {
+  ctx.err(`supervise --detach: ${reason}`);
+  ctx.setExitCode(1);
 }
 
 /** Starts one supervisor for all the repositories, and succeeds only once that process holds every one of them. */
 export async function detachSupervisor(ctx: CommandContext): Promise<void> {
-  if (ctx.values.once || ctx.values.unit) return refuse('goes with --repos alone, not with --once or --unit');
-  if (ctx.values.repos === undefined) return refuse('pass --repos PATH,PATH');
+  if (ctx.values.once || ctx.values.unit) return refuse(ctx, 'goes with --repos alone, not with --once or --unit');
+  if (ctx.values.repos === undefined) return refuse(ctx, 'pass --repos PATH,PATH');
   const paths = reposOf(ctx);
   const names = repoNames(paths);
   for (const [i, path] of paths.entries()) {
@@ -28,9 +28,9 @@ export async function detachSupervisor(ctx: CommandContext): Promise<void> {
     try {
       held = readSupervisor(ctx.at(path));
     } catch (err) {
-      return refuse(`not starting: ${names[i]} could not be read: ${(err as Error).message}`);
+      return refuse(ctx, `not starting: ${names[i]} could not be read: ${(err as Error).message}`);
     }
-    if (held) return refuse(`not starting: a supervisor already holds ${names[i]}, pid ${held.pid ?? 'unknown'} on ${held.host}`);
+    if (held) return refuse(ctx, `not starting: a supervisor already holds ${names[i]}, pid ${held.pid ?? 'unknown'} on ${held.host}`);
   }
 
   const started = startDetached(ctx, 'supervisor', [process.argv[0]!, join(ctx.pluginRoot, 'bin', 'work.ts'), 'supervise', '--repos', paths.join(',')], paths[0]!);
@@ -56,8 +56,8 @@ export async function detachSupervisor(ctx: CommandContext): Promise<void> {
     // Half a supervisor would leave the other loops to a second one.
     if (pid > 0 && pidAlive(pid)) process.kill(pid, 'SIGTERM');
     const logs = missing.map(p => join(p, ctx.at(p).config.paths.log)).join(', ');
-    return refuse(`the process started (pid ${pid}) does not hold ${missing.map(p => names[paths.indexOf(p)]).join(', ')}; see ${logs}`);
+    return refuse(ctx, `the process started (pid ${pid}) does not hold ${missing.map(p => names[paths.indexOf(p)]).join(', ')}; see ${logs}`);
   }
   const data = {pid, repos: names, mode: unit === null ? 'session' : 'scope', ...(unit === null ? {} : {unit})};
-  console.log(ctx.values.json ? JSON.stringify(data) : `supervisor started ${started.how}, pid ${pid}, holding ${names.join(', ')}${started.why}`);
+  ctx.out(ctx.values.json ? JSON.stringify(data) : `supervisor started ${started.how}, pid ${pid}, holding ${names.join(', ')}${started.why}`);
 }

@@ -5,6 +5,7 @@ import {join} from 'path';
 
 import type {CliDeps} from '../command';
 import {main} from '../main';
+import {unitFile} from '../../supervisor';
 import {installArgs, latestTag} from './install';
 import {readProjects, recordProject} from './projects';
 
@@ -310,7 +311,7 @@ function updating() {
       await Bun.sleep(20);
     },
   };
-  const run = (args: string[]) => m.run(args, {}, deps);
+  const run = (args: string[], env: Record<string, string> = {}, extra: CliDeps = {}) => m.run(args, env, {...deps, ...extra});
   async function runChild() {
     world.ran = true;
     inChild = true;
@@ -474,6 +475,181 @@ describe('install --restart', () => {
     expect(r.out).toContain('install 0.5.0');
     expect(u.world.spawned).toBe(0);
     expect(u.state.log).toEqual([]);
+  });
+});
+
+describe('install when something on the machine cannot be read', () => {
+  const behindRepo = (home: string, config?: string): string => {
+    const repo = tmp();
+    mkdirSync(join(repo, '.forger'), {recursive: true});
+    writeFileSync(join(repo, '.forger', 'forger.lock.json'), JSON.stringify({forger: '0.4.0', packs: []}));
+    if (config !== undefined) writeFileSync(join(repo, '.forger', 'workloop.config.json'), config);
+    recordProject(home, repo);
+    return repo;
+  };
+  const answer = (stdout = '', exitCode = 0) => ({exitCode, stdout, stderr: ''});
+  const todoOf = (out: string, part: string): string | undefined => (JSON.parse(out) as {parts: Array<{part: string; todo: string}>}).parts.find(p => p.part === part)?.todo;
+
+  const upgrades: Array<[string, (line: string, upgraded: boolean) => ReturnType<typeof answer> | undefined, string]> = [
+    ['a failed upgrade is undone', line => (line.includes('setup --upgrade') ? answer('', 1) : undefined), 'setup --upgrade failed'],
+    ['an upgrade that changes nothing leaves nothing to do', (line, upgraded) => (upgraded && line.includes('status --porcelain') ? answer('') : undefined), ''],
+    ['an unreadable upgrade answer goes on to the check', line => (line.includes('work.ts check') ? answer('', 1) : undefined), 'check fails on chore/forger-update'],
+  ];
+  for (const [name, answers, todo] of upgrades) {
+    test(`install --repos: ${name}`, async () => {
+      const m = machine();
+      const repo = behindRepo(m.home, 'not json');
+      let upgraded = false;
+      const switched: string[] = [];
+      m.state.hook = line => {
+        const special = answers(line, upgraded);
+        if (line.includes('setup --upgrade')) upgraded = true;
+        if (/git -C \S+ switch/.test(line)) switched.push(line);
+        if (special) return special;
+        if (line.includes('status --porcelain')) return answer(upgraded ? ' M .forger/x\n' : '');
+        if (line.includes('rev-parse --abbrev-ref')) return answer('main\n');
+        if (line.includes('setup --upgrade')) return answer('not json');
+        return undefined;
+      };
+      const r = await m.run(['install', '--repos', '--json']);
+      if (todo === '') expect(todoOf(r.out, `repo ${repo}`)).toBe('');
+      else expect(todoOf(r.out, `repo ${repo}`)).toContain(todo);
+      if (!todo.startsWith('check')) expect(switched.at(-1)).toEndWith('switch main');
+    });
+  }
+
+  test('a settings file and a lock that cannot be read count as unset', async () => {
+    const m = machine();
+    const repo = behindRepo(m.home);
+    writeFileSync(join(repo, '.forger', 'forger.lock.json'), 'not json');
+    mkdirSync(join(m.home, '.claude'), {recursive: true});
+    writeFileSync(join(m.home, '.claude', 'settings.json'), 'not json');
+    const r = await m.run(['install', '--json']);
+    expect(todoOf(r.out, `repo ${repo}`)).toBeUndefined();
+    expect(todoOf(r.out, 'FORGER_PLUGIN_ROOT')).toContain('set it');
+  });
+
+  test('a machine with no claude command leaves the plugin alone', async () => {
+    const m = machine();
+    m.state.hook = line => (line === 'claude --version' ? answer('', 127) : undefined);
+    const r = await m.run(['install', '--json']);
+    expect(todoOf(r.out, 'plugin')).toContain('no claude command found');
+    expect(m.state.log.some(l => l.startsWith('claude plugin'))).toBe(false);
+  });
+
+  test('a supervisor on another engine is named', async () => {
+    const m = machine();
+    const repo = setUp(m.home);
+    supervisorIn([repo]);
+    const r = await m.run(['install', '--json']);
+    expect(todoOf(r.out, `supervisor ${repo}`)).toContain('run forger supervise again');
+  });
+
+  test('install --restart without release tags says so, as text and as JSON', async () => {
+    const m = machine();
+    m.state.hook = line => (line.startsWith('git ls-remote') ? answer('', 1) : undefined);
+    expect((await m.run(['install', '--restart'])).err).toContain('Could not read the release tags');
+    expect(JSON.parse((await m.run(['install', '--restart', '--json'])).out).error).toContain('Could not read the release tags');
+    expect(process.exitCode).toBe(1);
+  });
+
+  test('install --restart ignores an update record it cannot read', async () => {
+    const u = updating();
+    mkdirSync(join(u.home, '.forger'), {recursive: true});
+    writeFileSync(u.record, 'not json');
+    const r = await u.run(['install', '--restart', '--dry-run', '--json']);
+    expect(JSON.parse(r.out).unfinished).toBeNull();
+  });
+
+  test('install --restart --dry-run passes over a repository whose supervisor cannot be read', async () => {
+    const u = updating();
+    const a = setUp(u.home);
+    writeFileSync(join(a, '.forger', 'workloop.config.json'), 'not json');
+    const r = await u.run(['install', '--restart', '--dry-run', '--json']);
+    expect(JSON.parse(r.out).supervisors).toEqual([]);
+  });
+
+  test('install --restart --dry-run names what an unfinished update left stopped, as JSON and as text', async () => {
+    const u = updating();
+    const a = setUp(u.home);
+    writeFileSync(join(a, '.forger', 'HALT'), '');
+    writeFileSync(join(a, '.forger', 'state.json'), JSON.stringify({status: 'halted', last_error: 'paused for a forger update', set_aside_tasks: [], in_flight: [], iteration: 0}));
+    const supervisors = [{kind: 'detach', pid: 0x7ffffff0, repos: [a]}, {kind: 'service', pid: 0x7ffffff1, repos: []}];
+    writeFileSync(u.record, JSON.stringify({version: '0.5.0', pid: 0x7ffffff0, done: [], pause: [a], loops: [a], supervisors, engines: []}));
+    const json = JSON.parse((await u.run(['install', '--restart', '--dry-run', '--json'])).out);
+    expect(json.unfinished).toMatchObject({running: false, paused: [a], stopped: [a, 'the supervisor service']});
+    expect((await u.run(['install', '--restart', '--dry-run'])).out).toContain(`unfinished update to 0.5.0 (pid ${0x7ffffff0}, dead); still paused: ${a}`);
+  });
+
+  test('install --restart --dry-run adds a supervisor that started after the unfinished update', async () => {
+    const u = updating();
+    const [a, b] = [setUp(u.home), setUp(u.home)];
+    writeFileSync(u.record, JSON.stringify({version: '0.5.0', pid: 0x7ffffff0, done: [], pause: [a], loops: [a], supervisors: [{kind: 'detach', pid: 0x7ffffff0, repos: [a]}], engines: []}));
+    supervisorIn([b]);
+    const r = JSON.parse((await u.run(['install', '--restart', '--dry-run', '--json'])).out);
+    expect(r.steps.filter((s: string) => s.includes('start the supervisor of'))).toEqual([`start the supervisor of ${a}`, `start the supervisor of ${b}`]);
+  });
+
+  test('install --restart follows a running update until its log says it ended', async () => {
+    const u = updating();
+    writeFileSync(u.record, JSON.stringify({version: '0.5.0', pid: process.pid, done: [], pause: [], loops: [], supervisors: [], engines: []}));
+    const log = join(u.home, '.forger', 'update.log');
+    writeFileSync(log, 'install 0.5.0\n');
+    const ends = setTimeout(() => writeFileSync(log, 'install 0.5.0\nupdate done\n'), 50);
+    const r = await u.run(['install', '--restart'], {}, {sleep: undefined});
+    clearTimeout(ends);
+    expect(r.out).toContain('update done');
+  }, 20_000);
+
+  test('install --restart --dry-run starts only the engines that run from the engine folder', async () => {
+    const u = updating();
+    const [a, b] = [setUp(u.home), setUp(u.home)];
+    const elsewhere = join(tmp(), 'dev');
+    plugin(elsewhere, '0.4.0');
+    engineIn(a, u.engineRoot);
+    engineIn(b, elsewhere);
+    writeFileSync(u.record, JSON.stringify({version: '0.5.0', pid: 0x7ffffff0, done: [], pause: [], loops: [], supervisors: [], engines: [a]}));
+    const r = JSON.parse((await u.run(['install', '--restart', '--dry-run', '--json'])).out);
+    expect(r.steps.filter((s: string) => s.startsWith('start the engine'))).toEqual([`start the engine in ${a}`]);
+  });
+
+  test('install --restart says why when a step of the update throws', async () => {
+    const u = updating();
+    const hook = u.state.hook;
+    u.state.hook = line => {
+      if (line.includes('fetch --depth')) throw new Error('the disk is full');
+      return hook?.(line);
+    };
+    const r = await u.run(['install', '--restart']);
+    expect(r.out).toContain('update failed: the disk is full');
+    expect(existsSync(u.record)).toBe(false);
+  });
+
+  test('install --restart stops and starts a launchd service with launchctl', async () => {
+    const m = machine();
+    m.writeEngine('v0.4.0');
+    m.installPlugin();
+    const repo = setUp(m.home);
+    mkdirSync(join(m.home, 'Library', 'LaunchAgents'), {recursive: true});
+    const plist = unitFile('launchd')!;
+    mkdirSync(join(m.home, plist, '..'), {recursive: true});
+    writeFileSync(join(m.home, plist), '');
+    const supervisor = supervisorIn([repo]);
+    const calls: string[] = [];
+    let running = supervisor.pid;
+    const service = (argv: string[]) => {
+      if (argv[1] === 'print') return answer(running ? `pid = ${running}` : '');
+      calls.push(argv.slice(0, 2).join(' '));
+      if (argv[1] === 'bootout') {
+        supervisor.kill('SIGKILL');
+        running = 0;
+      }
+      return answer();
+    };
+    let child: string[] = [];
+    await m.run(['install', '--restart'], {}, {platform: 'darwin', service, spawnSession: argv => ((child = argv.slice(argv.indexOf('install'))), 0x7ffffff0), sleep: async () => {}});
+    await m.run(child, {}, {platform: 'darwin', service, sleep: () => Bun.sleep(20)});
+    expect(calls).toEqual(['launchctl bootout', 'launchctl bootstrap']);
   });
 });
 

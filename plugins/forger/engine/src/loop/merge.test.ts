@@ -86,6 +86,19 @@ const noSleep = async () => {};
 const opts = {pr: 9, baseBranch: 'main', verdictsDir: verdictsDir(record('pass')), timeoutMs: 30_000, pollMs: 10_000, sleep: noSleep};
 
 describe('mergePr', () => {
+  test('merge waits for a required check that is missing from the rollup', async () => {
+    const waiting = fakeGh([['SUCCESS'], ['SUCCESS', 'PENDING'], ['SUCCESS', 'SUCCESS']]);
+    const done = await mergePr(waiting.run, {...opts, requiredChecks: ['check-1']});
+    expect(done).toMatchObject({merged: true, checks: 'success'});
+    expect(waiting.calls.filter(c => c === VIEW).length).toBeGreaterThan(3);
+
+    const never = fakeGh([['SUCCESS']]);
+    const refused = await mergePr(never.run, {...opts, requiredChecks: ['check-1']});
+    expect(refused).toMatchObject({merged: false, checks: 'pending'});
+    expect(refused.reason).toBe('checks still pending after 30s; required checks not posted: check-1');
+    expect(never.calls).not.toContain(MERGE);
+  });
+
   test('merge names the verified head commit', async () => {
     const {run, calls} = fakeGh([['SUCCESS']]);
     await mergePr(run, opts);
@@ -362,6 +375,29 @@ describe('the ticket of a merged PR', () => {
     expect(writes[1]).toEqual({kind: 'labels', ticket: 4, add: ['merged'], remove: []});
     expect(writes[2]).toEqual({kind: 'close', ticket: 4, comment: 'Merged into `develop` by https://example.test/pull/9.'});
     expect(writes[3]).toEqual({kind: 'labels', ticket: 4, add: [], remove: ['ready-for-agent', 'needs-human']});
+  });
+
+  test('a ticket label that already exists does not stop the close', async () => {
+    const {run, writes, options} = delivery('main');
+    const tracker = options.delivered.tracker();
+    const apply = ((w: TrackerWrite) => {
+      if (w.kind === 'createLabel') throw new Error('already exists');
+      return tracker.apply(w);
+    }) as Tracker['apply'];
+    const r = await mergePr(run, {...options, delivered: {...options.delivered, tracker: () => ({...tracker, apply})}});
+    expect(r.ticket_warning).toBeUndefined();
+    expect(writes.map(w => w.kind)).toEqual(['labels', 'close', 'labels']);
+  });
+
+  test('a base branch that cannot be read is not merged into', async () => {
+    const gh = fakeGh([['SUCCESS']]);
+    const run: CommandRunner = cmd => {
+      if (cmd === BASE) throw new Error('gh down');
+      return gh.run(cmd);
+    };
+    const r = await mergePr(run, opts);
+    expect(r.merged).toBe(false);
+    expect(gh.calls).not.toContain(MERGE);
   });
 
   test('merge into the default branch leaves the closing to the code host and writes nothing more', async () => {

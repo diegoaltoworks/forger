@@ -112,7 +112,9 @@ than GitHub no approval can be proved, so the owner merges.
 ### What it tells the owner, and when
 
 Both forms tell the owner what they leave for them. A `halt`, a `timeout`, a
-`start_failed` and a `restart_limit` are told at once. The rest go together as a
+`start_failed`, a `restart_limit` and a `drafts_not_filed` are told at once.
+`drafts_not_filed` means the drafted tickets of a merged structure review did
+not all get filed. The rest go together as a
 digest, at most once per `supervise.digest_minutes`, and the digest is the
 **Waiting on you** section of `report`. Telling is a comment on the loop's
 status issue and, when `supervise.notify_command` is set, that command with the
@@ -394,6 +396,11 @@ spent beyond the first time. The command log of a run holds what went through
 `run-logged`, which is what the verifier runs during a worker's run. A command a
 worker or a commit hook runs directly is not in it. `measures.repeated_min_seconds`
 leaves out short commands. The log stays on the engine's machine.
+
+**Pushes and CI runs** lists each ticket with a run in the period, most runs
+first: the pushes to its branch and the GitHub Actions runs they started. A
+push that started no run is not counted. The section says when the run list was
+cut at its limit.
 
 To clear what waits, the owner types `/forger:desk` in a session at the
 repository. It walks the list of `desk --json` one item at a time, with the

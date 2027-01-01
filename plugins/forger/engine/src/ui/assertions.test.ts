@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'bun:test';
 
-import type {ElementModel, PageModel} from '../ports';
+import type {ElementFit, ElementModel, PageModel} from '../ports';
 import {DEFAULT_ASSERTIONS, dominantHue, evaluateAssertions, parseAssertions, probeFor, type StateAssertions} from './assertions';
 
 const fail = (m: string): never => {
@@ -127,5 +127,44 @@ describe('evaluating assertions', () => {
     expect(dominantHue(fill([128, 128, 128]))).toBeNull();
     const [f] = evaluateAssertions(only({colour: [{selector: '#g', label: 'blue', arc: [200, 260], tolerance: 0}]}), page({'#g': el({pixels: fill([128, 128, 128])})}));
     expect(f?.detail).toContain('no dominant hue');
+  });
+});
+
+describe('the fits assertion', () => {
+  const fit = (over: Partial<ElementFit> = {}): ElementFit => ({textWidth: 80, availableWidth: 100, wraps: false, clipped: false, shown: true, ...over});
+  const measured = (title: ElementFit[], sideways = 0): PageModel => ({
+    ...page(),
+    scaled: [
+      {scale: 1, sideways: 0, fits: {'.title': [fit()]}},
+      {scale: 2, sideways, fits: {'.title': title}},
+    ],
+  });
+  const fits = parse({fits: '.title'});
+
+  test('the probe asks for both text scales', () => {
+    expect(probeFor(parse({fits: ['.title', '.name']})).fits).toEqual({selectors: ['.title', '.name'], scales: [1, 2]});
+  });
+
+  test('clipped text fails the fits assertion', () => {
+    expect(evaluateAssertions(fits, measured([fit(), fit({textWidth: 160, clipped: true})]))).toEqual([
+      {assertion: 'fits ".title"', detail: 'match 1 has text cut off or spilling out at 200% text, in a box 100px wide'},
+    ]);
+  });
+
+  test('a page that scrolls sideways fails the fits assertion', () => {
+    expect(evaluateAssertions(fits, measured([fit()], 42))).toEqual([{assertion: 'fits', detail: 'the page scrolls sideways by 42px at 200% text'}]);
+  });
+
+  test('text that wraps inside its box passes', () => {
+    expect(evaluateAssertions(fits, measured([fit({textWidth: 180, wraps: true})]))).toEqual([]);
+  });
+
+  test('a selector with nothing shown, or a page never measured, is not a pass', () => {
+    expect(evaluateAssertions(fits, measured([fit({shown: false})]))[0]?.detail).toBe('no shown element matches at 200% text');
+    expect(evaluateAssertions(fits, page())[0]?.detail).toBe('the text was not measured');
+  });
+
+  test('a selector cannot be both hidden and fitted', () => {
+    expect(() => parse({fits: '.a', hidden: '.a'})).toThrow('both hidden and shown');
   });
 });

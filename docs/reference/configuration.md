@@ -20,6 +20,7 @@ Every field of `.forger/workloop.config.json`.
 | `worker_command` | Slash command the engine invokes per iteration. Default `forger:auto-ticket`. |
 | `gates` | The quality-gate command; surfaced to the worker. |
 | `base_branch` | Branch an iteration must land on. Merge verification checks HEAD against it. |
+| `required_checks` | Check names, as the pull request lists them, that a merge needs. While one is not posted on the head or not finished, the checks read as pending. Name the CI's last job when it reports commit statuses job by job (see [engine](engine.md#required-checks)). Default none: only the posted checks count. |
 | `models` | Role -> model id the agent adapter is given. Default `fast`, `standard` and `deep`. A project remaps a role here, and tickets, logs and docs keep naming the role. |
 | `model_by_priority` | Role + USD budget per priority (`P0`, `default`, and any others). A tier naming something that is not a role is taken as a literal model id, so an older config keeps working. |
 | `model_prices` | Model id -> `{input, output, cached_input}` in USD per million tokens (`cached_input` defaults to `input`). Lets the engine enforce the budget in a harness that reports tokens and not cost; a model with no price runs with no spend limit there (see [adapters](adapters.md)). Default none. |
@@ -46,6 +47,17 @@ Every field of `.forger/workloop.config.json`.
 | `release` | `{ files, changelog }`. `files` lists `{ path, key }`, JSON files with the key that holds the version; `pins` lists text files that name the release tag as `v<version>`, which `release --write` rewrites and `release --check` holds to the version; `changelog` is the changelog path, default `CHANGELOG.md`. Absent, releases are not configured; see [releases](release.md). |
 
 
+## Budgets
+
+`.forger/budgets.json` holds `budgets`, a list that `check budgets` reads.
+
+| Key | What it sets |
+|---|---|
+| `name` | The name the number is recorded under in `.forger/budgets-baseline.json`. |
+| `command` | A command that prints one number on its last line. In a set, it prints one `key number` line per member it measured. |
+| `direction` | `down` when smaller is better, `up` when larger is. |
+| `members` | Optional. Makes the budget a set: a command that prints one member key per line, read from the source. The record holds `<name>/<key>` per member and `<name>/total`. See [`check budgets`](commands.md#check-tests-coverage-and-budgets). |
+
 ## Structure
 
 `.forger/structure.json` comes with the structure pack, and an unknown key or a wrong type is refused by name. `.forger/ci.json` comes with the ci pack and follows the same rule: `provider` (`auto` or the name of the provider that runs the pull request checks) and `ignore` (globs of files the ci check skips).
@@ -57,9 +69,13 @@ What each rule is for is in the pack's `structure.md`; see also [structure](../0
 | `test_patterns` | Which of them are tests. |
 | `folder_limit`, `prefix_cluster`, `frozen`, `entry_files` | The folder and naming rules. |
 | `server_guards`, `client_markers`, `boundaries`, `cycles` | The import rules. |
-| `review` | `{ every_merged, warnings_over }`: when the loop files a structure review; `0` turns a trigger off. |
+| `review` | `{ every_merged, warnings_over, document }`: when the loop files a structure review, and where the review writes. `0` turns a trigger off. `document` is a file path from the repository root, default `docs/review-code-structure.md`. The review ticket names this path and the engine reads the drafted tickets from it. |
 | `file_length_indicator` | `{ source, tests }`, in lines, each a whole number of at least `1`. Default `300` and `600`. A longer file is a warning, never a failure. |
 | `file_length_exempt` | A list of `{ glob, reason }` for files that are rightly long; an entry with no reason is refused. Default none. |
+
+## UI
+
+`.forger/ui.json` comes with the ui pack. The [`ui` opinions](../../plugins/forger/packs/ui/files/ui.md) explain its keys. The optional `direction` names the design direction file, as a path inside the repository; `check ui` reads it for `ui.direction`, and the worker of a ticket labelled `ui` is told to read it.
 
 ## Credentials
 

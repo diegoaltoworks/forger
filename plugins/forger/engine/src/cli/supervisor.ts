@@ -11,12 +11,12 @@ import {jiraTicketLabel} from '../tracker';
 import {gitignoreLines} from '../packs';
 import {engineStartLine, readEngineStart} from './detach';
 import {quote} from '../tracker';
-import {buildReport, formatReport, formatWaiting, mergedInPeriod, orient as orientPlan, failedDeliveryItems, proposedAdrs, reportPeriod, uncausedClearItems, deskIssues, deskItem, deskReviewPrs, ownerItem, planWaiting, OWNER_LABELS, lastComparedCommit, supervisorLine, managerStep, processChangeItems, processChangesFromLog, readComparisons, type ProcessChangesRead, type RemoteFailure, type AdrText, type OwnerReviewPr, type MergedPrFact, type DeskItem, type WaitingIssue} from '../supervisor';
+import {buildReport, formatReport, formatWaiting, mergedInPeriod, orient as orientPlan, failedDeliveryItems, proposedAdrs, reportPeriod, uncausedClearItems, deskIssues, deskItem, deskReviewPrs, ownerItem, planWaiting, OWNER_LABELS, lastComparedCommit, computeCiUse, supervisorLine, managerStep, processChangeItems, processChangesFromLog, readComparisons, type ProcessChangesRead, type RemoteFailure, type AdrText, type OwnerReviewPr, type MergedPrFact, type DeskItem, type WaitingIssue} from '../supervisor';
 import {hooksGateProblems, hooksGateRefusal} from '../checks';
 import type {Command, CommandContext} from './command';
 import {readSupervisor, supervisorAnomalies} from './supervise/lease';
 import {harnessOfRoot} from './harness-of';
-import {gatherCycleTime, gatherMeasures} from './measure';
+import {gatherCycleTime, gatherMeasures, readCiRuns, CI_RUN_LIMIT} from './measure';
 import {reportRepos} from './multi';
 
 const LAST_REPORT = 'last-report.json';
@@ -128,7 +128,7 @@ export function readGreenPrs(ctx: CommandContext): GreenPr[] | null {
     const prs = JSON.parse(run('gh pr list --state open --limit 100 --json number,headRefName,headRefOid,author,labels,statusCheckRollup')) as ListedPr[];
     const accounts = loopAccounts(run(VIEWER_COMMAND).trim(), ctx.config.tracker.loop_logins);
     const dir = verdictsHome(run, ctx.projectRoot, ctx.config.paths.verdicts);
-    return greenPrs(prs, Date.now(), accounts, OWNER_REVIEW_LABEL, (pr, head, passed) => recordedDecision(readVerdicts(dir, pr), head, passed));
+    return greenPrs(prs, Date.now(), accounts, OWNER_REVIEW_LABEL, (pr, head, passed) => recordedDecision(readVerdicts(dir, pr), head, passed), ctx.config.required_checks);
   } catch {
     return null;
   }
@@ -282,12 +282,14 @@ function supervise(which: 'orient' | 'report') {
     const supervisor = which === 'orient' ? readSupervisor(ctx) : null;
     const greenPrList = which === 'orient' && ctx.tracker().queue === 'tracker' ? readGreenPrs(ctx) : null;
     const anomalies = which === 'orient' ? [...plan.anomalies, ...supervisorAnomalies(ctx, supervisor)] : plan.anomalies;
+    const ciRuns = which === 'report' ? readCiRuns(ctx) : null;
     const out = which === 'orient' ? {...plan, anomalies, green_prs: greenPrList ?? [], cleared, engine_start: readEngineStart(ctx), supervisor, manager_step: managerStep(supervisor)} : buildReport({
           ...waitingInputs(ctx, oriented, processChanges),
           processChanges: processChanges.kind === 'changes' ? processChanges.value : null,
           merged,
           period,
-          measures: gatherMeasures(ctx),
+          measures: gatherMeasures(ctx, ciRuns),
+          ciUse: ciRuns === null ? null : computeCiUse(ciRuns, period, CI_RUN_LIMIT),
           cycleTime: gatherCycleTime(ctx, period),
           recovered: events.filter(e => e.event === 'recovered').map(e => `${e.ticket ?? 'no ticket'}: ${e.reason ?? 'recovered'} (${e.at})`),
           flakyGates: events.filter(e => e.event === 'flaky_gate').map(e => e.reason ?? 'unnamed gate'),
@@ -297,9 +299,9 @@ function supervise(which: 'orient' | 'report') {
       mkdirSync(join(projectRoot, config.paths.output), {recursive: true});
       writeFileSync(marker, JSON.stringify({at: new Date().toISOString()}));
     }
-    if (values.json) console.log(JSON.stringify(out));
-    else if (which === 'report') console.log(formatReport(out as ReturnType<typeof buildReport>));
-    else console.log([...cleared.map(c => `cleared ${c}`), `${plan.action}: ${plan.reason}`, ...(greenPrList ?? []).map(g => greenPrLine(g)), engineStartLine(ctx), supervisor ? supervisorLine(supervisor) : `manager step: ${managerStep(supervisor)} - no supervisor holds this loop; run \`supervise --repos ${projectRoot} --detach\``, ...anomalies.map(a => `! ${a}`)].join('\n'));
+    if (values.json) ctx.out(JSON.stringify(out));
+    else if (which === 'report') ctx.out(formatReport(out as ReturnType<typeof buildReport>));
+    else ctx.out([...cleared.map(c => `cleared ${c}`), `${plan.action}: ${plan.reason}`, ...(greenPrList ?? []).map(g => greenPrLine(g)), engineStartLine(ctx), supervisor ? supervisorLine(supervisor) : `manager step: ${managerStep(supervisor)} - no supervisor holds this loop; run \`supervise --repos ${projectRoot} --detach\``, ...anomalies.map(a => `! ${a}`)].join('\n'));
   };
 }
 
@@ -315,7 +317,7 @@ export const report: Command = {
   name: 'report',
   needs: 'none',
   flags: ['json', 'since', 'from', 'repos'],
-  help: '  report [--json] [--since DATE] [--from local|branch] [--repos PATH,PATH]  One report across the loops at those paths, every item tagged by repository. Merged since the last report (or --since), in progress (real branch), next, waiting on the owner (needs-info, needs-human, needs-triage issues and Proposed ADRs); cost per merged ticket, rework rate, escaped defects, owner interventions; the cycle time of the period\'s runs and the commands one run repeated; the process changes (packs, templates, commands) merged since the last recorded comparison of two replays',
+  help: '  report [--json] [--since DATE] [--from local|branch] [--repos PATH,PATH]  One report across the loops at those paths, every item tagged by repository. Merged since the last report (or --since), in progress (real branch), next, waiting on the owner (needs-info, needs-human, needs-triage issues and Proposed ADRs); cost per merged ticket, rework rate, escaped defects, owner interventions; the cycle time of the period\'s runs and the commands one run repeated; per ticket, the pushes that started CI and the runs they started; the process changes (packs, templates, commands) merged since the last recorded comparison of two replays',
   run(ctx) {
     if (ctx.values.repos !== undefined) return reportRepos(ctx);
     void ctx.runner;

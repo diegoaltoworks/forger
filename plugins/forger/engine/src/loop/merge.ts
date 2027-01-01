@@ -41,7 +41,8 @@ export function mergeStep(pr: PrFact | null, verdicts: VerdictRecord[], waitedMs
   }
   if (pr.checks === 'pending') {
     if (waitedMs >= timeoutMs) {
-      return {action: 'refuse', reason: `checks still pending after ${Math.round(timeoutMs / 1000)}s`};
+      const missing = pr.missing_checks ? `; required checks not posted: ${pr.missing_checks.join(', ')}` : '';
+      return {action: 'refuse', reason: `checks still pending after ${Math.round(timeoutMs / 1000)}s${missing}`};
     }
     return {action: 'wait'};
   }
@@ -62,6 +63,8 @@ export interface MergeOptions {
   /** Directory holding the verdict records `verify` wrote. */
   verdictsDir: string;
   timeoutMs: number;
+  /** Checks, by name, that must be posted and passed on the head. */
+  requiredChecks?: readonly string[];
   /** Who merges the ticket; `owner reviews` makes the merge refuse. */
   mode?: MergeMode;
   /** The guard files the pull request changes; a pull request that changes one is held for the owner. A read that throws holds it too. */
@@ -189,7 +192,7 @@ export async function mergePr(run: CommandRunner, opts: MergeOptions): Promise<M
     if (refused) return result(opts.pr, null, refused);
   }
   const ci = ciConfigured(run, opts.baseBranch);
-  const read = () => viewPr(run, opts.pr, ci);
+  const read = () => viewPr(run, opts.pr, ci, opts.requiredChecks);
 
   for (let waited = 0; ; waited += pollMs) {
     const pr = read();

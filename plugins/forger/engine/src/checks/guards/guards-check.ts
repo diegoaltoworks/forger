@@ -18,7 +18,8 @@ import type {Finding} from '../waivers';
 import {quote} from '../../tracker';
 import {JOURNEYS_PATH} from '../journeys/journeys';
 import {JOURNEYS_BASELINE_PATH} from '../journeys/timing';
-import {BUDGETS_BASELINE_PATH, BUDGETS_PATH, directionsOf, parseBudgets} from '../budgets/budgets';
+import {BUDGETS_BASELINE_PATH, BUDGETS_PATH, directionsOf, parseBudgetBaseline, parseBudgets, recordedMembers} from '../budgets/budgets';
+import {listMembers} from '../budgets/run';
 import {addedLines, decisionsText, deletedFile, loosened, loosenedBudgets, loosenedTimes, matches, skipsIn, withoutDecided} from './guards';
 
 function jsonOf(projectRoot: string, rel: string): Record<string, unknown> | null {
@@ -73,6 +74,21 @@ function budgetDirections(projectRoot: string, run: CommandRunner, mb: string) {
   return {...onDisk, ...read(() => run(`git show ${quote(`${mb}:${BUDGETS_PATH}`)}`))};
 }
 
+/** The recorded set members the base's `members` command no longer lists in the tree; none when it cannot say. */
+function goneMembers(run: CommandRunner, mb: string, before: string): string[] {
+  try {
+    const baseline = parseBudgetBaseline(before);
+    return parseBudgets(run(`git show ${quote(`${mb}:${BUDGETS_PATH}`)}`)).flatMap(b => {
+      if (b.members === undefined) return [];
+      const recorded = recordedMembers(b.name, baseline);
+      const listed = recorded.length > 0 ? listMembers(b.members, run) : null;
+      return listed?.ok ? recorded.filter(k => !listed.members.includes(k)).map(k => `${b.name}/${k}`) : [];
+    });
+  } catch {
+    return [];
+  }
+}
+
 /** `tracker` is where the branch's ticket and its Decisions are read; absent, no Decision excuses a finding. */
 export function runGuardsCheck(projectRoot: string, run: CommandRunner, tracker?: Tracker): Finding[] {
   const mb = mergeBase(run, loadConfig(projectRoot).base_branch);
@@ -98,7 +114,7 @@ export function runGuardsCheck(projectRoot: string, run: CommandRunner, tracker?
     if (!existsSync(disk)) continue;
     if (isGuard && c.status === 'modified') {
       const [before, after] = [run(`git show ${quote(`${mb}:${c.path}`)}`), readFileSync(disk, 'utf-8')];
-      findings.push(...(c.path === BUDGETS_BASELINE_PATH ? loosenedBudgets(c.path, before, after, budgetDirections(projectRoot, run, mb)) : c.path === JOURNEYS_BASELINE_PATH ? loosenedTimes(c.path, before, after) : loosened(c.path, before, after)));
+      findings.push(...(c.path === BUDGETS_BASELINE_PATH ? loosenedBudgets(c.path, before, after, budgetDirections(projectRoot, run, mb), goneMembers(run, mb, before)) : c.path === JOURNEYS_BASELINE_PATH ? loosenedTimes(c.path, before, after) : loosened(c.path, before, after)));
     }
     if (isTest) {
       const lines =

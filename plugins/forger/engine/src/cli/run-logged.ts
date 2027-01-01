@@ -20,8 +20,8 @@ export const runLogged: Command = {
     const file = ctx.values.file as string | undefined;
     const command = commandLine(ctx.positionals.slice(1));
     if (!file || !command) {
-      console.error('Usage: run-logged --file LOG [--root DIR] [--run-log FILE] -- COMMAND...');
-      process.exitCode = 1;
+      ctx.err('Usage: run-logged --file LOG [--root DIR] [--run-log FILE] -- COMMAND...');
+      ctx.setExitCode(1);
       return;
     }
     const root = (ctx.values.root as string | undefined) ?? process.cwd();
@@ -38,9 +38,9 @@ export const runLogged: Command = {
         mkdirSync(dirname(runLog), {recursive: true});
         appendFileSync(runLog, logLine({...run, output: ''}));
       } catch (e) {
-        console.error(`run-logged: the run's command log was not written: ${(e as Error).message}`);
+        ctx.err(`run-logged: the run's command log was not written: ${(e as Error).message}`);
       }
     }
-    process.exitCode = exit;
+    ctx.setExitCode(exit);
   },
 };

@@ -3,6 +3,7 @@
   "worker_command": "forger:auto-ticket",
   "gates": "npm run typecheck && npm run lint && npm test",
   "base_branch": "main",
+  "required_checks": [],
   "model_by_priority": {
     "P0": { "model": "opus", "budget": 22.5 },
     "default": { "model": "sonnet", "budget": 18.0 }
