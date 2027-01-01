@@ -40,6 +40,7 @@ export const facts: Command = {
     const facts = gatherLoopFacts(ctx.run(), {
       tracker: ctx.tracker(),
       baseBranch: config.base_branch,
+      requiredChecks: config.required_checks,
       ignore: [state, log, output, halt, lock, events, declined, verdicts, ...config.local_only],
       issue: num(values.issue),
       pr: num(values.pr),

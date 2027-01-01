@@ -148,13 +148,13 @@ export interface GreenPr {
  * A pull request from another account, a branch that names no ticket and a
  * pull request with failing, pending or no checks are not listed.
  */
-export function greenPrs(prs: ListedPr[], now: number, accounts: string[], ownerReviewLabel: string, verdictOf: (pr: number, head: string, statusPassed: boolean) => Decision | null): GreenPr[] {
+export function greenPrs(prs: ListedPr[], now: number, accounts: string[], ownerReviewLabel: string, verdictOf: (pr: number, head: string, statusPassed: boolean) => Decision | null, requiredChecks: readonly string[] = []): GreenPr[] {
   return [...prs]
     .sort((a, b) => a.number - b.number)
     .flatMap((p): GreenPr[] => {
       const ticket = p.headRefName.startsWith('feat/') ? ticketFromBranch(p.headRefName) : null;
       if (ticket === null || !isLoopAccount(p.author?.login ?? '', accounts)) return [];
-      if (checksConclusion(p.statusCheckRollup, true) !== 'success') return [];
+      if (checksConclusion(p.statusCheckRollup, true, requiredChecks) !== 'success') return [];
       const since = greenSince(p.statusCheckRollup);
       return [{
         pr: p.number,

@@ -49,6 +49,11 @@ export interface WorkloopConfig {
   gates: string;
   /** Branch an iteration must land on; verifyMerged() checks HEAD against it. */
   base_branch: string;
+  /**
+   * Checks, by name, that a merge needs. Name the CI's last job when it reports commit statuses job by job:
+   * between two jobs every posted status reads as passed. Empty reads the posted checks only.
+   */
+  required_checks: string[];
   /** Role -> the model id the agent adapter is given. A tier naming anything else is taken as a model id. */
   models: Record<string, string>;
   model_by_priority: {P0: Tier; default: Tier; [k: string]: Tier};
@@ -220,6 +225,7 @@ export interface WorkloopConfigInput {
   worker_command?: string;
   gates?: string;
   base_branch?: string;
+  required_checks?: string[];
   models?: Record<string, string>;
   model_by_priority?: Record<string, Tier>;
   model_prices?: Record<string, ModelPrice>;
@@ -254,7 +260,7 @@ export interface WorkloopConfigInput {
 
 /** Every key a config file may hold; the compiler refuses a key of the input type that is missing here. */
 export const CONFIG_KEYS: readonly string[] = Object.keys({
-  repo: 0, worker_command: 0, gates: 0, base_branch: 0, models: 0, model_by_priority: 0, model_prices: 0,
+  repo: 0, worker_command: 0, gates: 0, base_branch: 0, required_checks: 0, models: 0, model_by_priority: 0, model_prices: 0,
   effort_multiplier: 0, verifier: 0, verify: 0, harness: 0, allow_unguarded: 0, sandbox: 0, sandbox_image: 0,
   sandbox_engine_image: 0, sandbox_limits: 0, worker: 0, credentials: 0, parallelism: 0, limits: 0, paths: 0, tracker: 0,
   release: 0, deps: 0, supervise: 0, measures: 0, criteria: 0, guards: 0, state: 0, local_only: 0, owners: 0, skills: 0,
@@ -271,6 +277,7 @@ export const DEFAULT_CONFIG: WorkloopConfig = {
   worker_command: 'forger:auto-ticket',
   gates: '',
   base_branch: 'main',
+  required_checks: [],
   harness: 'claude',
   allow_unguarded: false,
   sandbox: 'host',
@@ -410,6 +417,12 @@ function validateWorker(w: WorkloopConfig['worker']): void {
   if (!Array.isArray(w.env) || !w.env.every(v => typeof v === 'string' && VARIABLE_NAME.test(v))) throw new Error(`worker.env must be a list of variable names, got ${JSON.stringify(w.env)}`);
 }
 
+function validateRequiredChecks(names: unknown): void {
+  if (!Array.isArray(names) || !names.every(n => typeof n === 'string' && n.trim() !== '')) {
+    throw new Error(`required_checks must be a list of check names, got ${JSON.stringify(names)}`);
+  }
+}
+
 function validateDeps(d: WorkloopConfig['deps']): void {
   if (!Number.isInteger(d.cooldown_days) || d.cooldown_days < 0) throw new Error(`deps.cooldown_days must be a whole number of 0 or more, got ${JSON.stringify(d.cooldown_days)}`);
   if (!Number.isInteger(d.max_tickets) || d.max_tickets < 1) throw new Error(`deps.max_tickets must be a positive integer, got ${JSON.stringify(d.max_tickets)}`);
@@ -429,6 +442,7 @@ export function mergeConfig(
   if (user.parallelism !== undefined && !validParallelism(user.parallelism)) {
     throw new Error(`parallelism must be a positive integer, got ${JSON.stringify(user.parallelism)}`);
   }
+  if (user.required_checks !== undefined) validateRequiredChecks(user.required_checks);
   const state = {...base.state, ...(user.state ?? {})};
   validateState(state);
   const credentials = {

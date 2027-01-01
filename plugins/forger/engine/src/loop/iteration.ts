@@ -211,7 +211,7 @@ export async function runIteration(
   clearDeclineRecord(declinedFile);
   const clock = ctx.clock ?? SYSTEM_CLOCK;
   clearMarks(ctx.outputDir, iteration);
-  const watch = watchPhases(git, {ticket: attemptedTask, baseBranch: base, outputDir: ctx.outputDir, iteration}, clock);
+  const watch = watchPhases(git, {ticket: attemptedTask, baseBranch: base, requiredChecks: ctx.config.required_checks, outputDir: ctx.outputDir, iteration}, clock);
   const startTime = clock.now();
   const startedAt = new Date(startTime).toISOString();
   const result = await ctx.agent
@@ -242,7 +242,7 @@ export async function runIteration(
   // the loop's next remaining-work check.
   await ctx.refreshBacklog();
 
-  const gather = (): GitRunFacts => gatherFacts(git, base, snapshot, undefined, closingPrOf(ctx.tracker), pickOf(ctx, attemptedTask));
+  const gather = (): GitRunFacts => gatherFacts(git, base, snapshot, undefined, closingPrOf(ctx.tracker), pickOf(ctx, attemptedTask), ctx.config.required_checks);
   let gitFacts = gather();
   // A branch that names no backlog ticket (a typo fix, a recovery branch)
   // leaves the run held to the engine's pick.
@@ -253,7 +253,7 @@ export async function runIteration(
     ctx.logger.log('INFO', `Worker took ${taken} (engine picked ${attemptedTask ?? 'none'})`);
   }
   const backlogCompleted = ticket !== null && ctx.backlog.isCompleted(ticket);
-  if (backlogCompleted && !gitFacts.merged) gitFacts = await awaitMerge(() => lookAgain(git, base, ticket, closingPrOf(ctx.tracker), gather), ctx.sleep);
+  if (backlogCompleted && !gitFacts.merged) gitFacts = await awaitMerge(() => lookAgain(git, base, ticket, closingPrOf(ctx.tracker), gather, ctx.config.required_checks), ctx.sleep);
 
   const logFacts = {
     iteration,
@@ -483,7 +483,7 @@ function rememberTicket(ctx: IterationContext, ticket: string): void {
 function handedOverOf(ctx: IterationContext, git: CommandRunner, ticket: string | null, run: GitRunFacts, root: string): NonNullable<RunFacts['handedOver']> | null {
   if (ticket === null || run.merged || run.pr !== null) return null;
   const number = handedOverPr(ctx.events?.() ?? [], ticket);
-  const pr = number === null ? null : viewPr(git, number, ciConfigured(git, ctx.config.base_branch));
+  const pr = number === null ? null : viewPr(git, number, ciConfigured(git, ctx.config.base_branch), ctx.config.required_checks);
   return pr && {pr, verdict: verdictOf(ctx, pr, root)};
 }
 
@@ -642,7 +642,7 @@ function closeRun(ctx: IterationContext, iteration: number, run: InFlightRun | u
   const taken = ticketFromBranch(gitFacts.branch);
   const held = taken && ctx.backlog.has(taken) ? taken : ticket;
   const backlogCompleted = held !== null && ctx.backlog.isCompleted(held);
-  if (backlogCompleted && !gitFacts.merged) gitFacts = lookAgain(ctx.gitRunner, base, held, closingPrOf(ctx.tracker), gather);
+  if (backlogCompleted && !gitFacts.merged) gitFacts = lookAgain(ctx.gitRunner, base, held, closingPrOf(ctx.tracker), gather, ctx.config.required_checks);
   const outcome = decideOutcome({
     ...gitFacts,
     infraError: null,
@@ -674,10 +674,10 @@ function closeRun(ctx: IterationContext, iteration: number, run: InFlightRun | u
 function factsOfOrphan(ctx: IterationContext, ticket: string | null, base: string, snapshot: RunSnapshot): GitRunFacts {
   if (ticket !== null && validTicket(ticket)) {
     const path = worktreePath(join(ctx.projectRoot, ctx.config.paths.state, '..'), ticket);
-    if (existsSync(path)) return gatherFacts(inWorktree(ctx.gitRunner, path), base, snapshot, undefined, closingPrOf(ctx.tracker), pickOf(ctx, ticket));
-    if (snapshot.baseSha === '' && snapshot.reflogLength !== Number.MAX_SAFE_INTEGER) return gatherFacts(ctx.gitRunner, base, snapshot, ticketBranch(ticket), closingPrOf(ctx.tracker));
+    if (existsSync(path)) return gatherFacts(inWorktree(ctx.gitRunner, path), base, snapshot, undefined, closingPrOf(ctx.tracker), pickOf(ctx, ticket), ctx.config.required_checks);
+    if (snapshot.baseSha === '' && snapshot.reflogLength !== Number.MAX_SAFE_INTEGER) return gatherFacts(ctx.gitRunner, base, snapshot, ticketBranch(ticket), closingPrOf(ctx.tracker), undefined, ctx.config.required_checks);
   }
-  return gatherFacts(ctx.gitRunner, base, snapshot, undefined, closingPrOf(ctx.tracker), pickOf(ctx, ticket));
+  return gatherFacts(ctx.gitRunner, base, snapshot, undefined, closingPrOf(ctx.tracker), pickOf(ctx, ticket), ctx.config.required_checks);
 }
 
 /**

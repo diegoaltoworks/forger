@@ -45,7 +45,7 @@ export function openPrPorts(ctx: CommandContext): OpenPrPorts {
         const listed = JSON.parse(run(`gh pr list --state open --head ${ticketBranch(ticket)} --json number,author`)) as {number: number; author?: {login?: string}}[];
         const first = listed[0];
         if (!first) return null;
-        const pr = viewPr(run, first.number, ciConfigured(run, config.base_branch));
+        const pr = viewPr(run, first.number, ciConfigured(run, config.base_branch), config.required_checks);
         return pr ? {number: pr.number, author: first.author?.login ?? '', checks: pr.checks, failing_checks: pr.failing_checks, ...(pr.checks === 'failure' ? {failing_logs: failingLogs(run, pr.number)} : {}), ...behindState(run, pr, config.base_branch)} : null;
       }, null);
     },
@@ -54,7 +54,7 @@ export function openPrPorts(ctx: CommandContext): OpenPrPorts {
     newHeadChecks(pr, from) {
       const run = ctx.run();
       const ci = ciConfigured(run, config.base_branch);
-      return waitForNewHead(() => viewPr(run, pr, ci), from, {timeoutMs: parseInt(ctx.values.timeout as string, 10) * 1000, sleep: ctx.deps.sleep});
+      return waitForNewHead(() => viewPr(run, pr, ci, config.required_checks), from, {timeoutMs: parseInt(ctx.values.timeout as string, 10) * 1000, sleep: ctx.deps.sleep});
     },
     verify: pr => verifyFor(ctx, pr),
     async merge(pr) {
@@ -64,6 +64,7 @@ export function openPrPorts(ctx: CommandContext): OpenPrPorts {
         verdictsDir: verdictsHome(ctx.run(), ctx.projectRoot, config.paths.verdicts),
         timeoutMs: parseInt(ctx.values.timeout as string, 10) * 1000,
         ticketNaming: ticketNaming(config),
+        requiredChecks: config.required_checks,
         guardFiles: () => guardFilesOfPr(ctx.run(), ctx.projectRoot, pr),
         delivered: {tracker: () => ctx.tracker(), intakeLabel: config.tracker.label},
       });

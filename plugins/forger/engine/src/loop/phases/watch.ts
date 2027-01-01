@@ -35,7 +35,7 @@ export interface PhaseWatch {
   finish(start: number, end: number): Phases;
 }
 
-export function watchPhases(run: CommandRunner, opts: {ticket: string | null; baseBranch: string; outputDir: string; iteration: number}, clock: PhaseClock): PhaseWatch {
+export function watchPhases(run: CommandRunner, opts: {ticket: string | null; baseBranch: string; requiredChecks?: readonly string[]; outputDir: string; iteration: number}, clock: PhaseClock): PhaseWatch {
   const branch = opts.ticket !== null && validTicket(opts.ticket) ? ticketBranch(opts.ticket) : null;
   const attempt = <T>(read: () => T): T | null => {
     try {
@@ -50,7 +50,7 @@ export function watchPhases(run: CommandRunner, opts: {ticket: string | null; ba
     attempt(() => {
       // No pull request yet is the usual answer early in a run, and not worth a line in the engine's output.
       const view = JSON.parse(run(`gh pr view ${branch} --json ${PR_FIELDS} 2>/dev/null`)) as {statusCheckRollup?: unknown};
-      const pr = parsePr(JSON.stringify({...view, statusCheckRollup: withoutVerifyStatus(view.statusCheckRollup)}), ciConfigured(run, opts.baseBranch));
+      const pr = parsePr(JSON.stringify({...view, statusCheckRollup: withoutVerifyStatus(view.statusCheckRollup)}), ciConfigured(run, opts.baseBranch), opts.requiredChecks);
       return pr?.head === head ? pr.checks : null;
     });
 

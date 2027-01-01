@@ -291,6 +291,23 @@ push moved the head after the verdict. It also refuses, with a reason, a pull
 request whose base is not `base_branch` in `.forger/workloop.config.json`, or
 whose base it cannot read.
 
+## Required checks
+
+A CI that reports commit statuses may post a job's status only when the job
+starts. Between two jobs every posted status reads as passed, and a merge in
+that gap lands code the later jobs never tested. Name the CI's last job in
+`required_checks`:
+
+```json
+{"required_checks": ["ci/last-job"]}
+```
+
+A named check that is not on the head, or not finished, reads as pending.
+`merge`, the engine's own merge of an open green pull request, and the check
+after a merge all read the list. `merge` refuses at its time limit and names
+the checks that were never posted, so name only checks that run on every pull
+request.
+
 ## A pull request that is not a ticket's
 
 A person's fix pull request passes the same `forger/verify` gate as a ticket's. With no ticket to read, `verify` reads the criteria from the pull request's own body: the checkbox items under an `## Acceptance` heading, and nothing else in it. Checkboxes under any other heading are not criteria, and a body with no Acceptance heading is refused. The body must not hold a closing reference (`Closes #n`) or sit on a `feat/issue-<n>` branch, or verify takes that issue as the ticket instead.
