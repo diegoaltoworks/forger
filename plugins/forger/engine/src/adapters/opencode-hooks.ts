@@ -5,11 +5,12 @@
  * stops the call. The file is forger's own, so installing writes it whole.
  */
 
+import {HOOK_FILES} from '../config';
 import {EARLIER_HOOK_LINE, HOOK_LINE_MARK, hookCommandLine} from '../hooks';
 import type {HarnessHooks} from '../ports';
 import {HOOK_COMMAND} from './claude-hooks';
 
-const OPENCODE_PLUGIN = '.opencode/plugins/forger-guard.js';
+const OPENCODE_PLUGIN = HOOK_FILES.opencode;
 
 /** OpenCode's tool ids and argument names, mapped to the names the hook judges. */
 const TOOL_NAMES = {bash: 'Bash', edit: 'Edit', write: 'Write', patch: 'Edit', multiedit: 'MultiEdit'};

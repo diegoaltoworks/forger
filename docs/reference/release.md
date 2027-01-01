@@ -66,5 +66,5 @@ tag ruleset on the repository that lets no one update or delete a tag matching `
 workflow that creates it included once it exists. Creating the ruleset is a step for the
 owner, in the repository settings under rules; forger cannot make it. The install skill checks
 the fetched commit against the tag as the host reports it (see
-[`install.md`](install.md)), so a moved tag is caught on the machine even when the ruleset is
-missing.
+[`install.md`](install.md)), but only at the first install. An update does not compare the
+tag, so without the ruleset a tag that moves later is not caught on the machine.

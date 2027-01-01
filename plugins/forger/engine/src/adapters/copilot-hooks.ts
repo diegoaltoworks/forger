@@ -4,11 +4,12 @@
  * it whole; the hook command exits 2, which Copilot always treats as a denial.
  */
 
+import {HOOK_FILES} from '../config';
 import {failsClosed, isBareHookLine} from '../hooks';
 import type {HarnessHooks} from '../ports';
 import {HOOK_COMMAND} from './claude-hooks';
 
-const COPILOT_HOOKS = '.github/hooks/forger.json';
+const COPILOT_HOOKS = HOOK_FILES.copilot;
 
 /** Takes only text `installed` has already parsed. */
 function bare(settings: string): boolean {

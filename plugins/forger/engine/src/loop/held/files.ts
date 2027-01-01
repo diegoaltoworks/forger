@@ -9,10 +9,10 @@
  */
 
 import {globToRegExp} from '../../checks';
-import {FORGER_DIR, LEGACY_DIR} from '../../config';
+import {FORGER_DIR, HOOK_FILES, LEGACY_DIR} from '../../config';
 
-/** The harness's settings install the hook, so they guard it; a project on the older layout keeps its forger files in the same folder. */
-export const DEFAULT_GUARD_PATHS = [...new Set([FORGER_DIR, LEGACY_DIR].flatMap(dir => [`${dir}/hooks.json`, `${dir}/workloop.config.json`, `${dir}/safety.json`])), `${LEGACY_DIR}/settings.json`, `${LEGACY_DIR}/settings.local.json`, '.github/workflows/**'];
+/** Each harness's hook file installs the hook, so it guards it; a project on the older layout keeps its forger files in the same folder. */
+export const DEFAULT_GUARD_PATHS = [...new Set([FORGER_DIR, LEGACY_DIR].flatMap(dir => [`${dir}/hooks.json`, `${dir}/workloop.config.json`, `${dir}/safety.json`])), ...Object.values(HOOK_FILES), `${LEGACY_DIR}/settings.local.json`, '.github/workflows/**'];
 
 /** The changed paths that match a guard path: the defaults, then the project's own. */
 export function guardFilesTouched(changed: string[], extra: string[] = []): string[] {

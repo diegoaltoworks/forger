@@ -15,7 +15,8 @@ over them, and the model roles.
   Pure.
 - `layout.ts` - the only file that names forger's folder. It finds which layout
   a project has (`.forger/`, or the legacy one until `migrate`). It also maps
-  logical paths to physical paths for every other folder.
+  logical paths to physical paths for every other folder. It also names the
+  hook file of each harness.
 - `home.ts` - `homeOf`, pure: which of main, state, tracker or local each forger
   file belongs to (ADR 0015). A path the table does not name throws.
 - `tracker-questions.ts` - one pure function for each question about the

@@ -348,3 +348,8 @@ describe('the moved README sections', () => {
     expect(dropped).toEqual([]);
   });
 });
+
+test('the release and tracker pages state their limits', () => {
+  expect(read('docs/reference/release.md').replace(/\s+/g, ' ')).toContain('only at the first install');
+  expect(read('docs/reference/tracker.md').replace(/\s+/g, ' ')).toContain('Jira does not prove an approval');
+});

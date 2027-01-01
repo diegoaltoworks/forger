@@ -1,6 +1,7 @@
 import {describe, expect, test} from 'bun:test';
 
 import type {CommandRunner} from '../../ports';
+import {HARNESSES} from '../../adapters';
 import {DEFAULT_GUARD_PATHS, guardFilesTouched, guardHoldReason} from './files';
 import {mergePr} from '../merge';
 
@@ -45,4 +46,10 @@ describe('a pull request that touches a guard file is held for the owner', () =>
     expect(r.merged).toBe(false);
     expect(r.reason).toContain('could not be read');
   });
+});
+
+test('the hook file of every harness is a guard file', () => {
+  const files = HARNESSES.flatMap(h => (h.hooks ? [h.hooks.path] : []));
+  expect(files).toHaveLength(HARNESSES.length);
+  for (const file of files) expect(guardHoldReason(guardFilesTouched([file]), 7)).toContain(file);
 });

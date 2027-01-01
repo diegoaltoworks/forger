@@ -144,6 +144,10 @@ each configured status, the intake label on the issues to work, a link type for
 blockers, and an API token for an account that may browse, create and
 transition issues in the project.
 
+Jira does not prove an approval: the engine cannot read from it who wrote one.
+`merge` therefore holds the pull request of an `owner reviews` ticket, also after
+`approve`, and the owner merges it on the code host.
+
 `check tracker` says, one line each, whether the two variables are set, whether
 the site accepts the credential, whether the project exists and whether each
 configured status is one the project has; a status the project lacks fails and
