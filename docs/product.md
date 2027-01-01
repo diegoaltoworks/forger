@@ -12,6 +12,7 @@ An owner who wants a backlog built unattended in their own repository, and who d
 4. Trust a merge: every one passed the project's gates and an independent verify.
 5. Adjust the process (packs, opinions, skills, tracker, harness) without forking forger.
 6. Take a new forger version when they choose to.
+7. Run the loop where they choose (their machine, CI, several machines, several repositories) with the same gates and the same refusals.
 
 ## How success shows
 

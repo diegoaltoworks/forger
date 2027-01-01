@@ -4,6 +4,7 @@
  * inputs.
  */
 
+import type {FreeSlots} from '../backlog';
 import type {SpendLimit} from '../ports';
 import type {StoredPlan} from '../pipeline';
 import {declinedTickets, type DeclineReason} from './decline';
@@ -24,6 +25,8 @@ export interface StatusInputs {
   maxConsecutiveFailures: number;
   /** Whether the engine can stop a worker for passing its budget, over the models the config can pick. */
   spendLimit: SpendLimit;
+  /** Why worker slots stay empty beside the running ones; null or absent when none does. */
+  freeSlots?: FreeSlots | null;
 }
 
 interface InFlightStatus {
@@ -64,6 +67,8 @@ export interface StatusReport {
   completed_tasks: string[];
   /** Tickets the worker declined, each with its latest reason. */
   declined: Array<{ticket: string; reason: DeclineReason}>;
+  /** Why worker slots stay empty beside the running ones, when more than one worker may run. */
+  free_slots: FreeSlots | null;
 }
 
 /** The command that ends a worker and everything it started; the worker leads its own process group. */
@@ -105,5 +110,6 @@ export function buildStatus(i: StatusInputs): StatusReport {
     last_error: s.last_error,
     completed_tasks: s.completed_tasks,
     declined: declinedTickets(s.declined_tasks ?? []),
+    free_slots: i.freeSlots ?? null,
   };
 }

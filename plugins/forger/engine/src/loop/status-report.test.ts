@@ -50,6 +50,7 @@ describe('buildStatus', () => {
       workable: 2,
       last_error: null,
       completed_tasks: [],
+      free_slots: null,
       declined: [],
     });
   });

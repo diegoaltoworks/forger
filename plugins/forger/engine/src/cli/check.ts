@@ -48,7 +48,7 @@ import {existsSync, readFileSync} from 'fs';
 import {resolve} from 'path';
 
 import {jiraSettingsOf, loadConfig} from '../config';
-import {checkSequencing} from '../backlog';
+import {checkSequencing, footprintWarning} from '../backlog';
 import {WORKER_ITERATION_VAR, WORKER_ROLE_VAR, WORKER_TICKET_VAR, checkTicketText, criterionOptions, hasNotSplit, placementProblems, reachFindings, repoTree, sizeProblems, draftAcceptanceRule, openTickets, loopRootOf} from '../loop';
 import {placementContext} from './placement-context';
 import type {CommandRunner, Harness, Tracker} from '../ports';
@@ -101,7 +101,7 @@ export const check: Command = {
   check a11y [--json] Serve the app and fail on serious or critical axe violations on every route, viewport and theme (exit 2 when Playwright, axe-core or the app is unavailable)
   check spec [--json] Fail when a requirement the issue names is unsatisfied or a MUST regresses; the slcr binary is the provider; none is a gap, not a pass
   check drafts FILE [--json] Fail when a draft under "## Drafted tickets" of FILE lacks a part, names no existing phase, is blocked by what is not a draft in the file or has a criterion check ticket would refuse
-  check ticket N [--json] Fail when an acceptance criterion of issue N is not a named test, a command with its result, a sourced number or a named UI state, or uses a subjective word, or when it shares a footprint with another open ticket and neither is ordered against the other
+  check ticket N [--json] Fail when an acceptance criterion of issue N is not a named test, a command with its result, a sourced number or a named UI state, or uses a subjective word, or when it shares a footprint with another open ticket and neither is ordered against the other; warn, when parallelism is more than 1, that a ticket with no path or module under Knock-on runs alone
   check sandbox [--json] Start the configured docker image with the image contract probes (git, bun, the harness CLI, a non-root user) and print one line per item; exit 0 only when every item passes, and 0 with nothing to check under the host sandbox
   check structure [--json] [--baseline | --update] Fail on a new folder over the size limit, prefix cluster, name that repeats its folder, file in a frozen folder, re-export shim, server file without its guard import, client file importing a server module, import across a declared boundary or import cycle; recorded ones in .forger/structure-baseline.json warn; --baseline writes the record once, --update drops entries that no longer hold
   check ci [--json] [--baseline | --update] Report runtime versions that disagree or float across version files, workflows, install scripts and Dockerfiles, a cache key that changes only with a lockfile and has no restore-keys, a job run again on the merge push and a suite two jobs of one event call; each warns until .forger/ci-baseline.json exists, then a new one fails; a provider it cannot read is a gap; --baseline writes the record once, --update drops entries that no longer hold
@@ -220,6 +220,8 @@ export const check: Command = {
       const reach = reachFindings(body, ctx.capture());
       result.problems.push(...reach.problems);
       result.warnings.push(...reach.warnings);
+      const alone = footprintWarning(body, config.parallelism);
+      if (alone !== null) result.warnings.push(alone);
       result.ok = result.problems.length === 0;
       ctx.out(
         values.json
