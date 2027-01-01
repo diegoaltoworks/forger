@@ -87,3 +87,20 @@ on a command that fails. A budget with no recorded number is a gap: run
 `check budgets --update`, which records new and better numbers and refuses a
 worse one. The baseline is a guard file: `check guards` fails a diff that
 moves a number the loose way.
+
+A cost that grows one entry point at a time needs a set, one number per member:
+database round trips per server entry point, requests per screen load, bytes per
+route. A set adds `members`, a command that prints one member key per line, read
+from the source and never written by hand. Its `command` prints one `key number`
+line for each member it measured. `example_set` in the sample shows the shape;
+move it into `budgets` with your own commands.
+
+- The baseline records each member as `<name>/<key>` and their sum as
+  `<name>/total`.
+- A member worse than its record fails, and so does a member with no
+  measurement, a line that is not a key and a number, or an empty member list.
+- A new member with no record is a gap. It still counts in the total, so growth
+  spread over new members fails. `--update` never raises a total: the owner
+  decides such a raise, and the baseline is then edited by hand.
+- `--update` drops a member that `members` no longer lists, takes its number out
+  of the total and reports it. `check guards` allows that removal.
