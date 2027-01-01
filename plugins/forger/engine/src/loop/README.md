@@ -58,7 +58,9 @@ Pure:
 - `state.ts` - the loop state record and `LoopStore`, which persists it
   through the `StateStore` port.
 - `halt-label.ts` - decides HALT from the `halted` label and the local HALT
-  file. It also builds the status body for the pinned loop issue (ADR 0015).
+  file.
+- `loop-status/` - what the pinned loop issue shows, and when it changes. See
+  its README.
 - `iteration-log.ts` - the per-iteration log text.
 - `status-report.ts` - the machine-readable status a manager acts on.
 - `pr-checks.ts` - a PR's CI result, folded from its check rollup.
@@ -105,7 +107,7 @@ Touch the world (their own files, the terminal, the clock):
   need them. It writes the record per PR and head commit.
 - `runner.ts` - the outer loop: lock, halt, stall and failure limits, status
   and watch displays.
-- `halt-tracker.ts` - the `halted` label and status body on the pinned loop
+- `halt-tracker.ts` - the `halted` label and the body on the pinned loop
   issue, through the command port. A failed read means "not halted".
 - `iteration.ts` - one iteration, and the close-out of one a dead engine left
   open.

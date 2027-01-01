@@ -6,6 +6,7 @@
 
 import type {TerminalEvent} from '../../loop';
 import type {CommandResult} from '../../ports';
+import {RESUMED_ITEM} from './resumed';
 import type {ItemKind, QueuedItem} from './tick';
 
 const URGENT: readonly ItemKind[] = ['halt', 'timeout', 'start_failed', 'restart_limit', 'remote_unreachable', 'drafts_not_filed'];
@@ -25,7 +26,7 @@ function alreadyTold(item: QueuedItem, events: TerminalEvent[]): boolean {
 }
 
 function digestDue(events: TerminalEvent[], now: Date, minutes: number): boolean {
-  const last = events.findLast(e => e.event === 'owner_told' && !URGENT.includes(e.item as ItemKind));
+  const last = events.findLast(e => e.event === 'owner_told' && e.item !== RESUMED_ITEM && !URGENT.includes(e.item as ItemKind));
   return last === undefined || now.getTime() - Date.parse(last.at) >= minutes * 60_000;
 }
 

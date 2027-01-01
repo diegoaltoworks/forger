@@ -253,11 +253,13 @@ describe('the command context', () => {
     const runner = ctx.runner as unknown as {
       iteration: {resolvePlan(ticket: string | null): unknown; workerCommands(root: string): string};
       store: {tracker: {writeStatus(text: string): void}};
+      status: {deps: {supervised(): boolean}};
     };
     expect(runner.iteration.resolvePlan(null)).not.toBeNull();
     expect(['engine', 'other']).toContain(runner.iteration.workerCommands(root));
     runner.store.tracker.writeStatus(`stopped in ${root}/src`);
     expect(commands.join('\n')).toContain('stopped in');
     expect(commands.join('\n')).not.toContain(root);
+    expect(runner.status.deps.supervised()).toBe(false);
   });
 });

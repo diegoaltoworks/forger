@@ -4,6 +4,7 @@ import {join} from 'path';
 import {describe, expect, test} from 'bun:test';
 
 import {postable} from './halt-label';
+import {statusBody} from './loop-status/body';
 import {defaultState, LoopStore} from './state';
 import {githubTracker} from '../tracker';
 import {StatusIssueHalt, HALT_READ_TTL_MS} from './halt-tracker';
@@ -96,8 +97,7 @@ describe('StatusIssueHalt', () => {
   test('the status body shows the last error with no absolute path', () => {
     const f = fake(cmd => (cmd.startsWith('gh issue list') ? LISTED : ''));
     const t = new StatusIssueHalt(githubTracker(f.run), Date.now, undefined, scrub);
-    const store = new LoopStore({readState: () => null, writeState: () => {}} as never, '/nonexistent/HALT', t);
-    store.publishStatus({...defaultState(), last_error: leak});
+    t.writeStatus(statusBody({state: {...defaultState(), last_error: leak}, halted: false, lastMerge: null, nextCheck: null, link: ticket => ticket}));
     const edit = f.calls.find(c => c.startsWith('gh issue edit 7 --body')) ?? '';
     expect(edit).toContain(".forger/worktrees/a");
     expect(edit).not.toContain('/srv/me');

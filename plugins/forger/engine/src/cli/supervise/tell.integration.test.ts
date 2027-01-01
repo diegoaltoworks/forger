@@ -110,6 +110,31 @@ describe('telling the owner', () => {
     expect(told(w)).toHaveLength(1);
   });
 
+  test('after a stop and a resume, the last comment says that the loop runs again, once', async () => {
+    const w = world();
+    halt(w, 'a planned stop');
+    await tick(w);
+    rmSync(join(w.root, '.forger', 'HALT'));
+    appendFileSync(join(w.root, '.forger', 'events.jsonl'), eventLine(terminalEvent('halt_cleared', 1, null, 'a planned stop')));
+    await tick(w);
+    await tick(w);
+    expect(w.comments).toHaveLength(2);
+    expect(w.comments[1]).toContain('the loop runs again');
+    expect(told(w).map(e => e.item)).toEqual(['halt', 'resumed']);
+  });
+
+  test('a loop whose engine does not start after a resume is not said to run', async () => {
+    const w = world();
+    const ready = {number: 7, state: 'OPEN', labels: {nodes: [{name: 'ready'}]}, timelineItems: {nodes: []}};
+    w.answer = cmd => (cmd.startsWith('gh api graphql') ? JSON.stringify([{data: {repository: {issues: {nodes: [ready]}}}}]) : undefined);
+    w.engine = () => ({exitCode: 1, stdout: '', stderr: 'no engine'});
+    halt(w, 'a planned stop');
+    rmSync(join(w.root, '.forger', 'HALT'));
+    appendFileSync(join(w.root, '.forger', 'events.jsonl'), eventLine(terminalEvent('halt_cleared', 1, null, 'a planned stop')));
+    expect(await tick(w)).toContain('queued: start_failed');
+    expect(w.comments.join('\n')).not.toContain('runs again');
+  });
+
   test('an item that changed after it was told is told again', async () => {
     const w = world();
     halt(w, 'nothing changed');

@@ -123,7 +123,9 @@ issue, so only the command reaches its owner.
 
 Each item told is recorded as an `owner_told` event with its kind, ticket and
 text, and is not told again until it changes or what it was about has ended
-(the halt is cleared, the ticket is picked again). A failed notify command is
+(the halt is cleared, the ticket is picked again). After a halt ends, the
+supervisor adds one comment that the loop runs again, so the last comment does
+not read as an open halt. A failed notify command is
 logged and stops nothing; the item counts as told when the comment was written.
 Environment values and tokens are removed from the text before it is sent,
 logged or recorded.
@@ -239,7 +241,15 @@ Asked once, written down, refined later (see `05-refining-the-process.md`):
 
 - Read the playbook, the open owner questions and the memory notes.
 - Engine status, HALT (the `halted` label on the pinned loop issue, or the local HALT file), whether an engine is alive.
-  Add the label with a comment to stop the loop from anywhere; remove it to resume. The issue body is a generated status view.
+  Add the label with a comment to stop the loop from anywhere; remove it to resume.
+  The issue body is a generated status view. It shows:
+  - whether the loop is running, idle or halted
+  - a link to each ticket in flight, and to the ticket of the last merge
+  - the time of the next check, when no ticket is ready and a supervisor holds the loop, or when the daily limit is reached
+
+  The engine writes the body when a run starts or ends, after a merge, at a halt or a resume, and when it stops because no
+  ticket is ready. It writes only a text that changed, and at most once a minute, so a change can show a minute late. An engine
+  that ends inside that minute waits for it before it exits. A failed write is logged and stops nothing.
 - The loop lease, when the state lives on the branch. `orient` reports it: a live lease held by another machine is the
   reason not to start, and a stale lease of this machine is an anomaly the next start clears. Restarting an engine
   needs no wait: a stop by SIGTERM or SIGINT releases the lease, and a lease left by a killed engine on this machine

@@ -63,6 +63,8 @@ export interface IterationContext {
   refreshBacklog(): Promise<void>;
   emit(kind: EventKind, iteration: number, ticket: string | null, reason: string | null, extra?: EventExtra): void;
   halt(reason: string, kind?: TerminalEventKind): void;
+  /** Shows what the loop does now in its issue; never throws. */
+  publishStatus?: (() => void) | undefined;
   /** Runs after a merged ticket is recorded; the structure review trigger. */
   afterMerge?: ((iteration: number, ticket: string | null) => void) | undefined;
   /** The pipeline plan for a ticket; absent or null leaves the run without one. */
@@ -146,6 +148,14 @@ export async function runIteration(
   countStall = true,
   placement?: Placement
 ): Promise<boolean> {
+  try {
+    return await runToSettled(ctx, iteration, countStall, placement);
+  } finally {
+    ctx.publishStatus?.();
+  }
+}
+
+async function runToSettled(ctx: IterationContext, iteration: number, countStall: boolean, placement: Placement | undefined): Promise<boolean> {
   const state = ctx.store.load();
   recordOwnerMerges(ctx, state);
   const git = placement?.gitRunner ?? ctx.gitRunner;
@@ -167,6 +177,7 @@ export async function runIteration(
   const plan = ctx.resolvePlan?.(attemptedTask) ?? null;
   updateRun(state, sessionId, {ticket: attemptedTask, plan});
   ctx.store.save(state);
+  ctx.publishStatus?.();
   if (attemptedTask) ctx.emit('picked', iteration, attemptedTask, null, ctx.workerCommands ? {commands: ctx.workerCommands(root)} : undefined);
   const pickedIssue = issueOfTicket(attemptedTask);
   if (pickedIssue !== null) for (const line of ctx.tracker.moveStatus(pickedIssue, 'started')) ctx.logger.log('WARN', line);
@@ -748,6 +759,7 @@ export function closeOrphan(ctx: IterationContext): void {
   // Every run the dead runner had in flight is closed out, not just the first.
   const runs: Array<InFlightRun | undefined> = state.in_flight.length > 0 ? [...state.in_flight] : [undefined];
   for (const run of runs) closeRun(ctx, iteration, run);
+  ctx.publishStatus?.();
 }
 
 function closeRun(ctx: IterationContext, iteration: number, run: InFlightRun | undefined): void {
