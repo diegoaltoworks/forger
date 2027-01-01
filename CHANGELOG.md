@@ -2,6 +2,29 @@
 
 ## 0.9.0
 
+### What is new
+
+- The report shows the pushes and CI runs of each ticket.
+- A project can name the forger version that it runs.
+- A change that touches a screen now gets a design review before the merge, when the `ui` pack is installed.
+- The desk groups decisions and takes one answer for the easy ones.
+- `check a11y` finds small tap targets and motion that does not stop.
+- A new `product` flavour draws a finished frame for an ordinary interface.
+
+### To update
+
+- Run `/forger:update` or `forger install --restart` in each project that is set up.
+- Expect one new `verify` for each pull request that is open at the update.
+
+### What behaves differently
+
+- The engine, not the worker, now verifies and merges each pull request.
+- `verify` now runs the gates that the base branch defines.
+- A worker pushes only after the gates pass.
+- A pull request that the owner sends back now waits for a worker to take it.
+- A change to the hook file of any harness now waits for the owner.
+- An update that you start in one project no longer touches another project.
+
 ### Added
 
 - #936 feat: the report shows pushes and CI runs per ticket (PR #1016)

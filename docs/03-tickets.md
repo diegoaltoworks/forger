@@ -193,6 +193,7 @@ chain.
 | Label | Means |
 |---|---|
 | `ready-for-agent` | build it |
+| `internal` | no effect for a user; a [release](reference/release.md#what-a-changelog-entry-holds) lists it last |
 | `needs-triage` | a follow-up nobody has decided to build yet |
 | `needs-human` | only a person can do it (accounts, dashboards, decisions) |
 | `needs-info` | waiting on an answer |
