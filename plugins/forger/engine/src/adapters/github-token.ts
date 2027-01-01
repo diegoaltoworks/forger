@@ -4,7 +4,7 @@
  * injected `GithubApi`; the real one is `fetchGithubApi`.
  */
 
-import type {WorkloopConfig} from '../config';
+import type {CommitAuthor, WorkloopConfig} from '../config';
 import {appJwt, repoSlug} from './credentials';
 
 interface GithubResponse {
@@ -27,7 +27,8 @@ export const fetchGithubApi: GithubApi = {
   },
 };
 
-export type TokenResult = {ok: true; token: string | null} | {ok: false; error: string};
+/** `appSlug` names the GitHub App that minted the token. */
+export type TokenResult = {ok: true; token: string | null; appSlug?: string} | {ok: false; error: string};
 
 export interface TokenInput {
   github: WorkloopConfig['credentials']['github'];
@@ -76,7 +77,18 @@ export async function githubToken(input: TokenInput): Promise<TokenResult> {
   const minted = await api.request('POST', `/app/installations/${installation}/access_tokens`, jwt, {repositories: [slug.name], ...(permissions ? {permissions} : {})});
   const token = field(minted.body, 'token');
   if (minted.status !== 201 || typeof token !== 'string') return {ok: false, error: `GitHub refused an installation token for ${slug.owner}/${slug.name} (HTTP ${minted.status})`};
-  return {ok: true, token};
+  const appSlug = field(found.body, 'app_slug');
+  return {ok: true, token, ...(typeof appSlug === 'string' && appSlug !== '' ? {appSlug} : {})};
+}
+
+/** The bot account of a GitHub App as a commit author. Without the account's number GitHub may not link the commit, but it still names the App. */
+export async function appAuthor(api: GithubApi, appSlug: string, token: string): Promise<CommitAuthor> {
+  const name = `${appSlug}[bot]`;
+  const id = await api.request('GET', `/users/${encodeURIComponent(name)}`, token).then(
+    r => (r.status === 200 ? field(r.body, 'id') : undefined),
+    () => undefined
+  );
+  return {name, email: `${typeof id === 'number' ? `${id}+` : ''}${name}@users.noreply.github.com`};
 }
 
 /** Posts a commit status as the project's GitHub App; null when it was set, else why not. */

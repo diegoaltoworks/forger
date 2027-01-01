@@ -11,6 +11,13 @@ describe('mergeConfig', () => {
     expect(() => mergeConfig({sandbox_limits: {cpus: 0}})).toThrow('sandbox_limits.cpus');
   });
 
+  test('worker.author names the author of commits and refuses what git cannot record', () => {
+    const fallback = mergeConfig({}).worker.author;
+    expect(fallback.name).not.toBe('');
+    expect(mergeConfig({worker: {author: {name: 'acme bot'}}}).worker).toEqual({env: [], author: {...fallback, name: 'acme bot'}});
+    for (const author of [{name: ''}, {name: 'a\nb'}, {email: 'a b'}, {email: 'a>b'}, {email: ' '}]) expect(() => mergeConfig({worker: {author}})).toThrow('worker.author');
+  });
+
   test('worker.env takes variable names and refuses anything else', () => {
     expect(mergeConfig({worker: {env: ['PROJECT_DB_URL']}}).worker.env).toEqual(['PROJECT_DB_URL']);
     expect(() => mergeConfig({worker: {env: ['A=B']}})).toThrow('worker.env');

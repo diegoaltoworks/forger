@@ -10,10 +10,11 @@
 import {spawnSync} from 'child_process';
 import {join} from 'path';
 
+import type {CommitAuthor} from '../config';
 import type {CapturingRunner, ReturnedFile, ReturnRequest, Sandbox, SupervisedResult} from '../ports';
 import {ticketBranch, worktreeWorkspace} from '../loop';
 import type {CredentialPlan} from './credentials';
-import {fetchGithubApi, githubToken, type GithubApi} from './github-token';
+import {appAuthor, fetchGithubApi, githubToken, type GithubApi} from './github-token';
 import {CREDENTIAL_VARIABLES, DEFAULT_LIMITS, containerName, limitMarker, type ContainerLimits, repoKey, readCopiedFile, runArgs, runEnv, PLUGIN_COPY, TAR_OVERHEAD, WORKDIR} from './docker-plan';
 import {resolveSandboxImage} from './sandbox-image';
 import {runSupervised} from './supervise';
@@ -32,6 +33,8 @@ export interface DockerSandboxOptions {
   limits?: ContainerLimits | undefined;
   /** The project's extra variables for a worker, from `worker.env`. */
   workerEnv?: string[];
+  /** The author of a run's commits, from `worker.author`; a GitHub App's own account wins. */
+  author?: CommitAuthor | undefined;
   /** Receives each token minted for a run, so the wrapper that redacts output knows it. */
   secrets?: Set<string>;
   env?: Record<string, string | undefined> | undefined;
@@ -130,19 +133,22 @@ export function dockerSandbox(git: CapturingRunner, options: DockerSandboxOption
       const run = async (): Promise<SupervisedResult> => {
         let extra = spec.env;
         let token: string | null = null;
+        let author = options.author;
         if (plan) {
-          const minted = await githubToken({github: plan.github, env: hostEnv, origin: url, api: options.api ?? fetchGithubApi, nowSeconds: Math.floor((options.now ?? Date.now)() / 1000), readOnly: spec.readOnly});
+          const api = options.api ?? fetchGithubApi;
+          const minted = await githubToken({github: plan.github, env: hostEnv, origin: url, api, nowSeconds: Math.floor((options.now ?? Date.now)() / 1000), readOnly: spec.readOnly});
           if (!minted.ok) return {exitCode: 1, signal: null, output: minted.error, timedOut: false};
           token = minted.token;
           if (token) {
             options.secrets?.add(token);
             extra = {...spec.env, GH_TOKEN: token};
+            if (minted.appSlug) author = await appAuthor(api, minted.appSlug, token);
           }
         }
         // The host's own write token must not reach a read-only run through the inherited environment.
         if (spec.readOnly) extra = {...extra, GH_TOKEN: token ?? '', GITHUB_TOKEN: token ?? ''};
         // The container is created, given the engine's own plugin directory, then started: the image carries no forger.
-        const created = await runSupervised({...spec, command: 'docker', args: runArgs(input), env: runEnv(input, extra), input: '', abort});
+        const created = await runSupervised({...spec, command: 'docker', args: runArgs(input), env: runEnv({...input, author}, extra), input: '', abort});
         if (created.exitCode !== 0) return {...created, output: `docker create failed: ${created.output}`};
         const copied = git(`docker cp ${quote(join(pluginRoot, '.'))} ${quote(`${name}:${PLUGIN_COPY}`)}`);
         if (copied.exitCode !== 0) return {exitCode: 1, signal: null, output: `copying the plugin into the container failed: ${copied.stderr || copied.stdout}`, timedOut: false};

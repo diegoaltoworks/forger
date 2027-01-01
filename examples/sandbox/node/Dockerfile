@@ -21,7 +21,10 @@ RUN curl -fsSL https://bun.sh/install | BUN_INSTALL=/usr/local bash \
 
 ENV CHROME_BIN=/usr/bin/chromium
 
-RUN useradd --create-home --shell /bin/bash worker \
- && mkdir -p /workspace && chown worker /workspace
+RUN useradd --create-home --shell /bin/bash worker
+
+# Forger clones into /work and mounts a volume on each cache folder. A new volume takes the owner of the folder it covers.
+RUN mkdir -p /work /cache/bun /cache/uv /cache/npm \
+ && chown worker /work /cache/bun /cache/uv /cache/npm
 USER worker
-WORKDIR /workspace
+WORKDIR /work

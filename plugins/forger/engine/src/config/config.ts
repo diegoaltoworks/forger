@@ -40,6 +40,11 @@ interface SandboxLimits {
   tmp: string;
 }
 
+export interface CommitAuthor {
+  name: string;
+  email: string;
+}
+
 export interface WorkloopConfig {
   /** Only tickets with this `repo` (or no `repo`) are worked here. null = no filter. */
   repo: string | null;
@@ -119,8 +124,11 @@ export interface WorkloopConfig {
    * `cpus` is a number of CPUs, `pids` the most processes.
    */
   sandbox_limits: SandboxLimits;
-  /** `env` names variables, beyond the built-in list, that a worker receives from the engine's environment. */
-  worker: {env: string[]};
+  /**
+   * `env` names variables, beyond the built-in list, that a worker receives from the engine's environment.
+   * `author` is the author of commits made in a container; a run with a GitHub App commits as the App instead.
+   */
+  worker: {env: string[]; author: CommitAuthor};
   /**
    * What a sandboxed run is given (ADR 0019). `github` names where the one repository-scoped token
    * comes from: `env` reads the variable `variable` (a read-only run, the verifier's, reads `read_variable` and never the write token); `app` mints an installation token per run from the
@@ -246,7 +254,7 @@ export interface WorkloopConfigInput {
   sandbox_image?: string | null;
   sandbox_engine_image?: string | null;
   sandbox_limits?: Partial<SandboxLimits>;
-  worker?: Partial<WorkloopConfig['worker']>;
+  worker?: {env?: string[]; author?: Partial<CommitAuthor>};
   credentials?: {github?: Partial<WorkloopConfig['credentials']['github']>; model?: Record<string, CredentialKind>};
   parallelism?: number;
   limits?: Partial<WorkloopConfig['limits']>;
@@ -281,6 +289,9 @@ export function resolveModel(role: string, models: Record<string, string>): stri
   return Object.hasOwn(models, role) ? (models[role] ?? role) : role;
 }
 
+/** Names no person and no account: the address is under a domain that can never exist. */
+export const DEFAULT_AUTHOR: CommitAuthor = {name: 'forger worker', email: 'worker@forger.invalid'};
+
 export const DEFAULT_CONFIG: WorkloopConfig = {
   repo: null,
   worker_command: 'forger:auto-ticket',
@@ -293,7 +304,7 @@ export const DEFAULT_CONFIG: WorkloopConfig = {
   sandbox_image: null,
   sandbox_engine_image: null,
   sandbox_limits: {memory: '4g', cpus: 2, pids: 512, tmp: '1g'},
-  worker: {env: []},
+  worker: {env: [], author: DEFAULT_AUTHOR},
   credentials: {
     github: {source: 'env', variable: 'GH_TOKEN', read_variable: 'GH_READ_TOKEN', app_id_variable: 'FORGER_APP_ID', app_key_variable: 'FORGER_APP_PRIVATE_KEY'},
     model: {},
@@ -428,6 +439,9 @@ const VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 function validateWorker(w: WorkloopConfig['worker']): void {
   if (!Array.isArray(w.env) || !w.env.every(v => typeof v === 'string' && VARIABLE_NAME.test(v))) throw new Error(`worker.env must be a list of variable names, got ${JSON.stringify(w.env)}`);
+  const {name, email} = w.author;
+  if (typeof name !== 'string' || name.trim() === '' || /[<>\n\r]/.test(name)) throw new Error(`worker.author.name must be a name on one line without < or >, got ${JSON.stringify(name)}`);
+  if (typeof email !== 'string' || !/^[^\s<>]+$/.test(email)) throw new Error(`worker.author.email must be an email address, got ${JSON.stringify(email)}`);
 }
 
 function validateRequiredChecks(names: unknown): void {
@@ -465,7 +479,7 @@ export function mergeConfig(
   validateCredentials(credentials);
   const sandboxLimits = {...base.sandbox_limits, ...(user.sandbox_limits ?? {})};
   validateSandboxLimits(sandboxLimits);
-  const worker = {...base.worker, ...(user.worker ?? {})};
+  const worker = {...base.worker, ...(user.worker ?? {}), author: {...base.worker.author, ...(user.worker?.author ?? {})}};
   validateWorker(worker);
   const deps = {...base.deps, ...(user.deps ?? {})};
   validateDeps(deps);

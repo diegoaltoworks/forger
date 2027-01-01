@@ -3,6 +3,7 @@ import {mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync} from 'fs';
 import {tmpdir} from 'os';
 import {join} from 'path';
 
+import {DEFAULT_LIMITS, runArgs} from '../adapters';
 import {mergeConfig} from '../config';
 import type {CommandRunner} from '../ports';
 import {main} from './main';
@@ -77,5 +78,52 @@ describe('check sandbox', () => {
     const refused = await run(['check', 'sandbox'], without([]));
     expect(refused).toContain('sandbox_image');
     expect(process.exitCode).toBe(1);
+  });
+
+  const docker = {sandbox: 'docker', sandbox_image: 'mine:1'};
+
+  test('check sandbox reports a work folder the user cannot write', async () => {
+    project(docker);
+    const out = await run(['check', 'sandbox'], without(['mktemp "/work/']));
+    expect(out).toMatch(/missing work folder \(\/work\): .*mkdir -p \/work && chown/);
+    expect(process.exitCode).toBe(1);
+  });
+
+  test('check sandbox reports a cache folder the user cannot write', async () => {
+    project(docker);
+    const out = await run(['check', 'sandbox'], without(['mktemp "/cache/uv/']));
+    expect(out).toContain('pass cache folder (/cache/bun)');
+    expect(out).toMatch(/missing cache folder \(\/cache\/uv\): .*chown.*docker volume rm forger-cache-github-com-acme-widgets-uv/);
+    expect(process.exitCode).toBe(1);
+  });
+
+  test('check sandbox reports an image without gh', async () => {
+    project(docker);
+    const out = await run(['check', 'sandbox'], without(['command -v gh']));
+    expect(out).toContain('missing gh: ');
+    expect(process.exitCode).toBe(1);
+  });
+
+  test('check sandbox reports a home folder that git settings cannot be written to', async () => {
+    project(docker);
+    const out = await run(['check', 'sandbox'], without(['credential fill', 'git -C']));
+    expect(out).toMatch(/missing git credential: .*home folder/);
+    expect(out).toMatch(/missing commit author: .*home folder/);
+    expect(process.exitCode).toBe(1);
+  });
+
+  test('check sandbox starts the container as a real run does', async () => {
+    project({...docker, sandbox_limits: {memory: '2g'}});
+    const asked: string[] = [];
+    await run(['check', 'sandbox'], cmd => (asked.push(cmd), without([])(cmd)));
+    const input = {name: 'n', image: 'mine:1', repoKey: 'github-com-acme-widgets', origin: 'o', baseBranch: 'main', branch: 'b', command: 'c', args: [], passthrough: [], limits: {...DEFAULT_LIMITS, memory: '2g'}};
+    const real = runArgs(input);
+    const flags = real.slice(real.indexOf('--cap-drop'), real.indexOf('-e')).map(a => `'${a}'`).join(' ');
+    const probes = asked.filter(c => c.startsWith('docker run'));
+    expect(probes.length).toBeGreaterThan(0);
+    for (const p of probes) {
+      expect(p).toContain(flags);
+      expect(p).not.toMatch(/--user|--entrypoint/);
+    }
   });
 });
