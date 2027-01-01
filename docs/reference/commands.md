@@ -168,7 +168,7 @@ Fails on a new folder over the size limit, a new prefix cluster, a file named af
 
 ### check ci
 
-Reports runtime versions that disagree or use a floating tag, across version files, GitHub workflows, install scripts and Dockerfiles. It also reports a cache key that changes only with a lockfile and has no `restore-keys`. With no `.forger/ci-baseline.json` each finding warns. `--baseline` writes that record once; after that a new finding fails, and a record that grows on a branch fails too. `--update` only removes entries that no longer hold. `.forger/ci.json` names the `provider` and the `ignore` globs. A provider it cannot read is a gap, not a pass.
+Reports runtime versions that disagree or use a floating tag, across version files, GitHub workflows, install scripts and Dockerfiles. It also reports a cache key that changes only with a lockfile and has no `restore-keys`. It reports a job that runs on a pull request and again on the merge push with no reuse of the result. It reports two jobs of one event that call the same test, lint or typecheck script. With no `.forger/ci-baseline.json` each finding warns. `--baseline` writes that record once; after that a new finding fails, and a record that grows on a branch fails too. `--update` only removes entries that no longer hold. `.forger/ci.json` names the `provider` and the `ignore` globs. A provider it cannot read is a gap, not a pass.
 
 ### check guards
 

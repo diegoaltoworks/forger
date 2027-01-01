@@ -17,7 +17,8 @@ import {quote} from '../../tracker';
 import {CI_BASELINE_PATH, baselineOf, ciBaselineGrew, classifyCi, parseCiBaseline, renderCiBaseline, shrinkCi, type CiBaseline} from './baseline';
 import {CI_DEFAULTS, CI_PATH, READABLE_PROVIDER, parseCiConfig, type CiConfig} from './config';
 import {readWorkflow, type Workflow} from './reader';
-import {CACHE_OPINION, RUNTIME_OPINION, cacheFindings, runtimeFindings, type Observation} from './rules';
+import {repeatFindings} from './repeats';
+import {CI_OPINIONS, cacheFindings, runtimeFindings, type Observation} from './rules';
 import {fileSites, isDockerfile, isInstallScript, isVersionFile, workflowSites} from './versions';
 
 export interface CiOutput {
@@ -66,13 +67,13 @@ function observe(projectRoot: string, run: CommandRunner): Observed {
   const workflows: Array<{workflow: Workflow; text: string}> = [];
   const missing = unreadable(providerOf(config, paths), paths);
   if (missing) {
-    for (const opinion of [RUNTIME_OPINION, CACHE_OPINION]) gaps.push(gap(missing.file, opinion, missing.why));
+    for (const opinion of CI_OPINIONS) gaps.push(gap(missing.file, opinion, missing.why));
   } else {
     for (const file of kept.filter(p => WORKFLOW_FILE.test(p))) {
       const text = read(file);
       const workflow = readWorkflow(file, text);
       if (workflow) workflows.push({workflow, text});
-      else for (const opinion of [RUNTIME_OPINION, CACHE_OPINION]) gaps.push(gap(file, opinion, 'the workflow could not be read'));
+      else for (const opinion of CI_OPINIONS) gaps.push(gap(file, opinion, 'the workflow could not be read'));
     }
   }
 
@@ -80,8 +81,10 @@ function observe(projectRoot: string, run: CommandRunner): Observed {
     ...kept.filter(p => isVersionFile(p) || isDockerfile(p) || isInstallScript(p)).flatMap(p => fileSites(p, read(p))),
     ...workflows.flatMap(w => workflowSites(w.workflow, w.text)),
   ];
+  const parsed = workflows.map(w => w.workflow);
+  const integration = [...new Set([loadConfig(projectRoot).base_branch, 'main', 'master', 'develop'])];
   return {
-    observations: [...runtimeFindings(sites), ...cacheFindings(workflows.map(w => w.workflow))],
+    observations: [...runtimeFindings(sites), ...cacheFindings(parsed), ...repeatFindings(parsed, integration)],
     gaps,
     unmeasured: [...new Set(gaps.map(g => g.opinion))],
   };
