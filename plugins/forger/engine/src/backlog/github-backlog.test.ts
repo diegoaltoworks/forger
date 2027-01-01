@@ -639,13 +639,13 @@ describe('tracker.loop_logins', () => {
   const ok = (stdout: string): CommandResult => ({stdout, stderr: '', exitCode: 0});
   const openPr = (author: string) => ({number: 40, title: 'fix', author: {login: author}, closingIssuesReferences: [{number: 3}]});
 
-  function read(author: string, loop_logins?: string[], viewer: CommandResult = ok('loop\n')) {
+  function read(author: string, loop_logins?: string[], viewer: CommandResult = ok('loop\n'), app: string | null = null) {
     return githubBacklog(cmd => {
       if (cmd === VIEWER_COMMAND) return viewer;
       if (cmd === OPEN_PRS_COMMAND) return ok(JSON.stringify([openPr(author)]));
       if (cmd === mergedPrsCommand('main')) return ok('[]');
       return ok(JSON.stringify([{data: {repository: {issues: {nodes: [issue(3), issue(4)]}}}}]));
-    }, mergeConfig({tracker: {loop_logins}}));
+    }, mergeConfig({tracker: {loop_logins}}), undefined, () => app);
   }
 
   test("a pull request opened by an account in tracker.loop_logins is the loop's own", () => {
@@ -657,6 +657,19 @@ describe('tracker.loop_logins', () => {
     expect(mergedPrNaming([merged], loopAccounts('loop', ['Earlier']), 3)?.number).toBe(41);
     const found = {number: 40, author: 'earlier', checks: 'success' as const, failing_checks: [], behind: false, conflicting: false};
     expect(openPrMove(found, false, loopAccounts('loop', ['Earlier']))).toEqual({move: 'finish', pr: 40});
+  });
+
+  test("a pull request of the configured app is the loop's own", () => {
+    const noUser = {stdout: '', stderr: 'HTTP 403: Resource not accessible by integration', exitCode: 1};
+    for (const viewer of [ok('loop\n'), noUser]) {
+      const backlog = read('app/my-loop', undefined, viewer, 'app/my-loop');
+      expect(backlog.next()).toBe('issue-3');
+      expect(backlog.report()).toMatchObject({held: [], anomalies: []});
+      expect(read('my-loop', undefined, viewer, 'app/my-loop').next()).toBe('issue-4');
+    }
+    expect(read('app/my-loop').next()).toBe('issue-4');
+    const found = {number: 40, author: 'app/my-loop', checks: 'success' as const, failing_checks: [], behind: false, conflicting: false};
+    expect(openPrMove(found, false, loopAccounts('', ['earlier'], 'app/my-loop'))).toEqual({move: 'finish', pr: 40});
   });
 
   test('a pull request opened by an account not listed still holds its ticket', () => {

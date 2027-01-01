@@ -28,10 +28,11 @@ export function openBacklog(
   projectRoot: string,
   config: WorkloopConfig,
   run: CommandRunner | undefined,
-  tracker: () => Tracker
+  tracker: () => Tracker,
+  appLogin?: () => string | null
 ): Backlog {
   const source = backlogSource(config);
   if (source === 'file') return fileBacklog(join(projectRoot, config.paths.backlog), config);
   const capture = run ? capturing(run) : execCapture(projectRoot);
-  return source === 'jira' ? jiraBacklog(capture, config, jiraErrors) : githubBacklog(capture, config, {link: issue => linkBlockers(tracker(), issue), log: line => console.error(line)});
+  return source === 'jira' ? jiraBacklog(capture, config, jiraErrors) : githubBacklog(capture, config, {link: issue => linkBlockers(tracker(), issue), log: line => console.error(line)}, appLogin);
 }

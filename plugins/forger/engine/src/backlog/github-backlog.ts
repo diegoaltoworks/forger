@@ -376,10 +376,10 @@ function ghFailure(run: CapturingRunner, exitCode: number, stderr: string): Erro
  * The open PRs from other accounts. A PR list that cannot be read is not an
  * empty one: it is reported as an anomaly so the pick is not trusted silently.
  */
-function readOutsidePrs(run: CapturingRunner, listed?: string[]): {prs: OpenPr[]; anomaly: string | null; accounts: string[]} {
+function readOutsidePrs(run: CapturingRunner, listed: string[] | undefined, app: string | null): {prs: OpenPr[]; anomaly: string | null; accounts: string[]} {
   const viewer = run(VIEWER_COMMAND);
   const list = run(OPEN_PRS_COMMAND);
-  const accounts = loopAccounts(viewer.exitCode === 0 ? viewer.stdout.trim() : '', listed);
+  const accounts = loopAccounts(viewer.exitCode === 0 ? viewer.stdout.trim() : '', listed, app);
   const unread = {prs: [], anomaly: 'the open pull requests could not be read, so an outside PR for a ticket would go unseen', accounts};
   if (accounts.length === 0 || list.exitCode !== 0) return unread;
   try {
@@ -489,7 +489,8 @@ export function readIssueBacklog(
   tracker: TrackerSettings,
   base: string,
   seen: Set<string> = new Set(),
-  upkeep?: BacklogUpkeep
+  upkeep?: BacklogUpkeep,
+  app: string | null = null
 ): BacklogData {
   const result = run(issuesCommand(tracker));
   if (result.exitCode !== 0 || result.stdout.trim() === '') {
@@ -498,7 +499,7 @@ export function readIssueBacklog(
   const first = parseIssuesResponse(result.stdout);
   const cut = new Set(cutShortBlockers(first).map(i => i.number));
   const issues = first.map(i => (cut.has(i.number) ? withWholeBlockers(run, i) : i));
-  const {prs, anomaly, accounts} = readOutsidePrs(run, tracker.loop_logins);
+  const {prs, anomaly, accounts} = readOutsidePrs(run, tracker.loop_logins, app);
   const data = backlogFromIssues(issues, tracker, prs, commitsOnBase(run, base, seen));
   const merged = holdMerged(run, data, issues, tracker, base, accounts);
   const upkept = upkeep ? linkDeclared(issues, tracker, upkeep) : {stale: [], added: []};
@@ -507,7 +508,8 @@ export function readIssueBacklog(
   return data;
 }
 
-export function githubBacklog(run: CapturingRunner, config: WorkloopConfig, upkeep?: BacklogUpkeep): Backlog {
+/** `appLogin` names the account of the project's GitHub App, null when it has none. */
+export function githubBacklog(run: CapturingRunner, config: WorkloopConfig, upkeep?: BacklogUpkeep, appLogin: () => string | null = () => null): Backlog {
   const seen = new Set<string>();
-  return backlogFrom(() => readIssueBacklog(run, config.tracker, config.base_branch, seen, upkeep), config);
+  return backlogFrom(() => readIssueBacklog(run, config.tracker, config.base_branch, seen, upkeep, appLogin()), config);
 }

@@ -97,6 +97,8 @@ export interface CommandContext {
   capture(): CapturingRunner;
   /** The same command's context in the repository at this path. */
   at(projectRoot: string): CommandContext;
+  /** The account the project's GitHub App opens pull requests as; null when it has no App or its name cannot be read. */
+  appLogin(): string | null;
   /** The tracker for the configured kind, over the runners above. */
   tracker(): Tracker;
   readonly projectRoot: string;

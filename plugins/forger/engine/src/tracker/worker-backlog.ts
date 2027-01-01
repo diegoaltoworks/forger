@@ -3,23 +3,27 @@
  * switches have no default so a new kind must be answered here.
  */
 
-import {jiraOf, type WorkloopConfig} from '../config';
+import {jiraOf, workerHasAppToken, type WorkloopConfig} from '../config';
 
 type Kinded = Pick<WorkloopConfig, 'tracker'>;
+type Worked = Pick<WorkloopConfig, 'tracker' | 'credentials' | 'sandbox'>;
 
 /**
  * How the worker reads and closes tickets. On GitHub the merge is the status
  * update, so the worker must not also write one into backlog.json.
  */
-export function workerBacklogText(config: Kinded): string {
+export function workerBacklogText(config: Worked): string {
   const {kind, label, ignore} = config.tracker;
   switch (kind) {
     case 'github': {
+      const claim = workerHasAppToken(config)
+        ? 'Do not assign the issue: your token is a GitHub App\'s, and GitHub refuses an App as assignee. Put'
+        : 'Claim the issue by assigning yourself; put';
       const lines = [
         '## GitHub Issues are the backlog',
         `- Tracker is GITHUB. Open issues labelled \`${label}\` are the tickets; ticket \`issue-<n>\` is issue #<n>. Branch as \`feat/issue-<n>\`.`,
         '- Priority and effort are labels (`P0`-`P3`, `effort:small|medium|large`); `depends_on` is the issue\'s native blocked-by; `needs-human` and `deferred` labels carry those statuses.',
-        '- Claim the issue by assigning yourself; put `Closes #<issue>` in the PR body. Completed means closed by a merged PR, so do not edit backlog.json.',
+        `- ${claim} \`Closes #<issue>\` in the PR body. Completed means closed by a merged PR, so do not edit backlog.json.`,
         '- The issue\'s `## Decisions` entries are the owner\'s answers and override the ticket\'s earlier text where the two disagree.',
       ];
       if (ignore.length > 0) {

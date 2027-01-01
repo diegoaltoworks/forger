@@ -58,7 +58,7 @@ RUN mkdir -p /work /cache/bun /cache/uv /cache/npm \
  && chown worker /work /cache/bun /cache/uv /cache/npm
 ```
 
-`check sandbox` also warns when the GitHub token a worker would receive is the one from your own environment: that token carries all your rights. Give the worker a fine-grained token limited to the repository, or set `credentials.github.source` to `app`.
+`check sandbox` also warns when the GitHub token a worker would receive is the one from your own environment: that token carries all your rights. Give the worker a fine-grained token limited to the repository, or set `credentials.github.source` to `app`. The loop then merges the pull requests of that App as its own; `tracker.loop_logins` needs no entry for it.
 
 ## What the container is given
 

@@ -20,6 +20,7 @@ export * from './copilot-hooks';
 export * from './opencode-hooks';
 export * from './credentials';
 export * from './redacting-sandbox';
+export * from './github-app';
 export * from './github-token';
 export * from './docker-plan';
 export * from './docker-sandbox';

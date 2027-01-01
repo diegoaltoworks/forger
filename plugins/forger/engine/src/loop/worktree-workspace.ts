@@ -16,7 +16,7 @@ function removeMergedBranch(git: CapturingRunner, o: Pick<WorktreeOptions, 'tick
   gcBranches(run, {root: o.stateDir, worktreesDir: dirname(worktreePath(o.stateDir, o.ticket))}, {branch: ticketBranch(o.ticket)});
 }
 
-export type WorkspaceSandbox = Pick<Sandbox, 'prepare' | 'cleanup' | 'keep'> & Partial<Pick<Sandbox, 'start'>>;
+export type WorkspaceSandbox = Pick<Sandbox, 'prepare' | 'cleanup' | 'keep' | 'inside'> & Partial<Pick<Sandbox, 'start'>>;
 
 export function worktreeWorkspace(git: CapturingRunner): WorkspaceSandbox {
   return {

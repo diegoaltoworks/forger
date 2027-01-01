@@ -9,6 +9,7 @@ export function fakeContext(parts: Record<string, unknown> = {}) {
   const ctx = {
     values: {},
     positionals: [],
+    appLogin: () => null,
     out: (text: string) => void out.push(text),
     err: (text: string) => void err.push(text),
     setExitCode: (code: number) => void codes.push(code),

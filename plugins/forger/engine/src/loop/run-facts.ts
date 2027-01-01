@@ -26,6 +26,7 @@ import type {CommandRunner, Tracker} from '../ports';
 import {quote} from '../tracker';
 import {issueNumber} from './decline';
 import {ciConfigured, viewPr, type PrFact} from './pr-checks';
+import {ticketBranch} from './worktree';
 
 /** The merged pull request that closed a ticket, per the tracker; null when none, or when the tracker cannot say. */
 export type ClosingPr = (ticket: string) => number | null;
@@ -136,6 +137,8 @@ export function branchesBuilt(subjects: string[], current: string): Set<string> 
 export interface Pick {
   ticket: string;
   isTicket(id: string): boolean;
+  /** The worker built in a clone of its own: when no branch shows here, its work is on the ticket's branch of the remote. */
+  elsewhere?: boolean;
 }
 
 /**
@@ -192,7 +195,9 @@ export function gatherFacts(
   requiredChecks: readonly string[] = []
 ): GitRunFacts {
   const after = remoteBase(run, baseBranch);
-  const {own: picked, other} = knownBranch === undefined ? branchesOfRun(run, baseBranch, before, pick) : {own: null, other: knownBranch};
+  const {own: picked, other: seenHere} = knownBranch === undefined ? branchesOfRun(run, baseBranch, before, pick) : {own: null, other: knownBranch};
+
+  const other = seenHere ?? (pick?.elsewhere ? ticketBranch(pick.ticket) : null);
 
   let seen = branchFacts(run, baseBranch, picked ?? other, requiredChecks, closingPr);
   if (picked !== null && other !== null && other !== picked && !seen.pushed && seen.pr === null) seen = branchFacts(run, baseBranch, other, requiredChecks, closingPr);
